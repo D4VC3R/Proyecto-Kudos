@@ -37,63 +37,6 @@ export const staggerItemVariants = {
     }
 };
 
-export const alternateStaggerItemVariants = {
-    hidden: (index) => ({
-        opacity: 0,
-        x: index % 2 === 0 ? -50 : 50,
-    }),
-    visible: {
-        opacity: 1,
-        x: 0,
-        transition: { type: 'spring', damping: 20, stiffness: 100 }
-    },
-    exit: (index) => ({
-        opacity: 0,
-        x: index % 2 === 0 ? -50 : 50,
-        transition: { duration: 0.2, ease: "easeIn" }
-    })
-};
-
-/* -----------------------------------------------------------------
- * TARJETAS Y ELEMENTOS DE INTERFAZ
- * ----------------------------------------------------------------- */
-
-export const bouncyCardVariants = {
-    hidden: { opacity: 0, y: 50 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { type: 'spring', stiffness: 100, damping: 15 }
-    },
-    hover: {
-        y: -8,
-        scale: 1.02,
-        transition: { type: 'spring', stiffness: 400, damping: 10 }
-    },
-    tap: {
-        scale: 0.95,
-    },
-    exit: {
-        opacity: 0,
-        y: 50,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
-export const scaleFadeVariants = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: {
-        opacity: 1,
-        scale: 1,
-        transition: { duration: 0.3, ease: EASING.smooth }
-    },
-    exit: {
-        opacity: 0,
-        scale: 0.95,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
 /* -----------------------------------------------------------------
  * TRANSICIONES GENÉRICAS DE LAYOUT
  * ----------------------------------------------------------------- */
@@ -166,13 +109,6 @@ export const modalPanelVariants = {
         y: 10,
         transition: { duration: 0.2, ease: "easeIn" }
     }
-};
-
-export const infiniteSliderVariants = {
-    animate: (duration) => ({
-        x: ['0%', '-50%'],
-        transition: { ease: 'linear', duration: duration, repeat: Infinity }
-    })
 };
 
 /* -----------------------------------------------------------------
