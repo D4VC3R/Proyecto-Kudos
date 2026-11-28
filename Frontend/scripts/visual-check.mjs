@@ -6,12 +6,15 @@
  *
  * Argumentos (`--k v` o `--k=v`):
  *   --routes   obligatorio. Lista separada por comas, o un `.json` con un array de rutas (`"/x"` o
- *              `{ "path": "/x", "auth": true, "name": "opcional", "click": "selector", "mocks": [...], "clock": "…" }`).
+ *              `{ "path": "/x", "auth": true, "name": "opcional", "click": "selector", "mocks": [...], "clock": "…",
+ *              "expectConsole": ["…"] }`).
  *              `click`: selector (o array de selectores, que se pulsan en orden) que se pulsa tras cargar
  *              (p. ej. una pestaña o un modal); el Tab empieza ahí.
  *              `mocks`: array de `{ "url": "**\/api/x", "method": "POST", "status": 200, "json": {…} }`; responde la
  *              petición sin llegar al backend (`method` y `status` son opcionales; sin `method` vale cualquiera).
  *              `clock`: fecha ISO que fija `Date` (los temporizadores siguen corriendo).
+ *              `expectConsole`: array de cadenas; un `console.error` que contenga alguna no cuenta como fallo (p. ej.
+ *              el «Failed to load resource» de un 404 intencionado) y va a `expectedConsole` en `report.json`.
  *   --base     URL del frontend (por defecto http://localhost:5174).
  *   --widths   anchos en px (por defecto 360,768,1440). --height: alto del viewport (por defecto 900).
  *   --themes   `current` (por defecto, no toca nada), `all` (4 paletas × claro/oscuro) o una lista `azulejo-dark,…`.
@@ -107,7 +110,11 @@ const loadRoutes = async (value, authDefault) => {
     if (route.clock !== undefined && Number.isNaN(new Date(route.clock).getTime())) {
       throw new ToolError(`«clock» de ${path} no es una fecha válida: «${route.clock}»`);
     }
-    return { path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null };
+    const expectConsole = route.expectConsole ?? [];
+    if (!Array.isArray(expectConsole) || expectConsole.some((text) => typeof text !== 'string' || !text)) {
+      throw new ToolError(`«expectConsole» de ${path} debe ser un array de cadenas`);
+    }
+    return { path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null, expectConsole };
   });
   if (!routes.length) throw new ToolError('--routes no tiene ninguna ruta');
   return routes;
@@ -443,6 +450,7 @@ const run = async (args) => {
             error: null,
             jsErrors: [],
             consoleErrors: [],
+            expectedConsole: [],
             overflow: false,
             overflowElements: [],
             h1Count: 0,
@@ -455,7 +463,9 @@ const run = async (args) => {
             const page = await context.newPage();
             page.on('pageerror', (e) => row.jsErrors.push(e.message));
             page.on('console', (m) => {
-              if (m.type() === 'error') row.consoleErrors.push(m.text());
+              if (m.type() !== 'error') return;
+              const text = m.text();
+              (route.expectConsole.some((expected) => text.includes(expected)) ? row.expectedConsole : row.consoleErrors).push(text);
             });
 
             for (const mock of route.mocks) {
