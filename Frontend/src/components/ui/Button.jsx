@@ -2,7 +2,6 @@ import React from 'react';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 import { Loader2 } from 'lucide-react';
-import {VARIANTS, SIZES, RADII} from '../../lib/buttonStyles.js';
 
 const BASE = 'inline-flex items-center justify-center gap-2 rounded-sm border border-transparent font-semibold leading-tight transition-colors';
 
@@ -25,17 +24,11 @@ const NEW_SIZES = {
   lg: 'min-h-14 px-5 text-body',
 };
 
-// API anterior (`color`, `solid`, `soft`, `outline`, `tab`, `ring` y tamaños `sm`/`icon*`): se mantiene hasta que
-// cada página se rediseñe con las variantes nuevas.
-const LEGACY_VARIANTS = ['solid', 'soft', 'outline', 'tab', 'ring'];
-
 const Button = React.forwardRef(({
                          as: Component = 'button',
                          children,
-                         variant = 'primary',  // primary, secondary, ghost, danger, link (y las anteriores: solid, soft, outline, tab, ring)
-                         size = 'md',          // md, lg (y las anteriores: sm, iconSm, iconMd, iconLg)
-                         color,                // solo API anterior: primary, danger, neutral, etc.
-                         radius,               // solo API anterior: md, lg, xl, full
+                         variant = 'primary',  // primary, secondary, ghost, danger, link
+                         size = 'md',          // md, lg
                          isLoading = false,    // Encapsulamos la lógica del spinner
                          isFullWidth = false,  // Para los botones de formularios
                          className = '',
@@ -44,22 +37,10 @@ const Button = React.forwardRef(({
                          icon: Icon,
                          ...props
                        }, ref) => {
-  const isLegacy = color !== undefined || LEGACY_VARIANTS.includes(variant) || !NEW_SIZES[size];
   const isDisabled = disabled || isLoading;
   const isButton = Component === 'button';
 
-  let styles;
-  if (isLegacy) {
-    const legacyVariant = variant === 'primary' ? 'solid' : variant;
-    const variantStyles = VARIANTS[legacyVariant]?.[color ?? 'primary'] || VARIANTS.solid.primary;
-    const sizeStyles = SIZES[size] || SIZES.md;
-    const radiusStyles = RADII[radius] || RADII.xl;
-    styles = clsx('font-bold', variantStyles, sizeStyles, radiusStyles);
-  } else {
-    const variantStyles = NEW_VARIANTS[variant] || NEW_VARIANTS.primary;
-    const sizeStyles = variant === 'link' ? '' : NEW_SIZES[size];
-    styles = clsx(variantStyles, sizeStyles);
-  }
+  const styles = clsx(NEW_VARIANTS[variant] || NEW_VARIANTS.primary, variant === 'link' ? '' : (NEW_SIZES[size] || NEW_SIZES.md));
 
   const elementProps = isButton
     ? {type, disabled: isDisabled}
@@ -71,7 +52,7 @@ const Button = React.forwardRef(({
     <Component
       ref={ref}
       className={twMerge(clsx(
-        isLegacy ? 'inline-flex items-center justify-center gap-2 transition-colors' : BASE,
+        BASE,
         FOCUS,
         DISABLED,
         styles,

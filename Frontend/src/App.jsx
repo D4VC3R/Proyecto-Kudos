@@ -28,11 +28,11 @@ const App = () => {
   const { pathname } = useLocation();
 
   return (
-    <div className="bg-background text-text-highlight flex flex-col font-sans min-h-[100dvh]">
+    <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">
       {/* Primer elemento enfocable: con teclado, salta la cabecera y lleva al contenido de la página. */}
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:font-bold focus:text-text-btn focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-primary"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-bold focus:text-on-accent focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-accent"
       >
         Saltar al contenido
       </a>

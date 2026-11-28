@@ -28,7 +28,7 @@ const CategoryPage = () => {
 
   if (state.showNotFound) {
     return (
-      <div className="flex min-h-[60vh] w-full items-center justify-center px-4">
+      <div className="flex min-h-state w-full items-center justify-center px-4">
         <FeedbackState
           icon={Telescope}
           title="Categoría no encontrada"

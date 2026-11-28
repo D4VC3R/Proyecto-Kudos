@@ -60,7 +60,7 @@ const DailyRewardModal = ({ isOpen, onClose, data }) => {
       title={isRevealed ? "¡Recompensa desbloqueada!" : "Recompensa diaria"}
       footer={modalFooter}
     >
-      <div className="relative flex flex-col items-center justify-center min-h-[260px] sm:min-h-[300px] text-center px-2 py-4">
+      <div className="relative flex flex-col items-center justify-center min-h-64 sm:min-h-72 text-center px-2 py-4">
 
         <AnimatePresence mode="wait">
           {!isRevealed ? (

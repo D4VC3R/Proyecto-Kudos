@@ -78,7 +78,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
   };
 
   if (isLoading) {
-    return <div className="flex justify-center p-4"><Loader2 className="animate-spin text-blue-500" /></div>;
+    return <div className="flex justify-center p-4"><Loader2 className="animate-spin text-accent" /></div>;
   }
 
   return (

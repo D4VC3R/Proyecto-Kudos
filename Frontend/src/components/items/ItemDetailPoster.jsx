@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import StorageImage from '../ui/StorageImage.jsx';
 import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
-import { pickImageVariant } from './ItemImage.jsx';
 import { getCommonsImageCredit } from '../../lib/attribution.js';
+
+// Variante pedida de una imagen; si no existe, la grande de la ficha y, si tampoco, la miniatura.
+const pickImageVariant = (image, preferred = 'banner') => image?.variants?.[preferred] || image?.variants?.banner || image?.variants?.thumb || null;
 
 // Póster de la ficha: se queda fijo mientras se desplaza el texto y nunca se amplía por encima de su tamaño natural.
 const ItemDetailPoster = ({ item, showCredit = true }) => {

@@ -10,8 +10,6 @@ const BackButton = ({to = -1, label = 'Volver', className = ''}) => {
     <Button
       type="button"
       variant="ghost"
-      color="neutral"
-      radius="full"
       icon={ArrowLeft}
       className={`w-fit self-start ${className}`}
       onClick={() => navigate(to)}
