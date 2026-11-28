@@ -36,7 +36,7 @@ const ResetPasswordPage = () => {
 
   if (!token || !email) {
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
+      <div className="flex min-h-box flex-col items-center justify-center p-4">
         <FadeUp className="w-full max-w-md">
           <Card className="p-8 sm:p-10">
             <FeedbackState
@@ -54,7 +54,7 @@ const ResetPasswordPage = () => {
   }
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center p-4">
+    <div className="flex min-h-box flex-col items-center justify-center p-4">
       <FadeUp className="w-full max-w-md">
         <Card className="p-8 sm:p-10">
         {isSuccess ? (

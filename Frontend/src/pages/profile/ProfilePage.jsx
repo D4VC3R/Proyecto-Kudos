@@ -36,7 +36,7 @@ export const ProfilePage = ({tab = 'info'}) => {
         role="tabpanel"
         id={`profile-panel-${activeTab}`}
         aria-labelledby={`profile-tab-${activeTab}`}
-        className="w-full min-h-[50vh]"
+        className="w-full min-h-tabpanel"
       >
         {!isLoading && (isError || !profile) ? (
           <FeedbackState

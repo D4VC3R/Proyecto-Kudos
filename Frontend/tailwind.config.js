@@ -39,25 +39,6 @@ export default {
         'band-muted': rgb('band-muted'),
         'band-line': rgb('band-line'),
         'band-accent': rgb('band-accent'),
-
-        // Alias de los tokens anteriores; desaparecen al migrar las páginas.
-        primary: rgb('accent'),
-        background: rgb('canvas'),
-        border: rgb('line'),
-        'border-strong': rgb('line-strong'),
-
-        text: {
-          highlight: rgb('ink'),
-          normal: rgb('ink-muted'),
-          btn: rgb('on-accent'),
-          subtitle: rgb('band-muted'),
-        },
-
-        nav: {
-          item: rgb('ink-muted'),
-          'hover-bg': rgb('line'),
-          'hover-text': rgb('ink'),
-        },
       },
       fontFamily: {
         sans: ['"Inter Variable"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -183,6 +164,14 @@ export default {
       // Alto mínimo de los estados de carga, vacío o error.
       minHeight: {
         state: '60vh',
+        // El panel de una pestaña del perfil, para que la página no salte al cambiar.
+        tabpanel: '50vh',
+        // Las páginas de una sola caja centrada: recuperar y restablecer la contraseña y verificar el correo.
+        box: '70vh',
+      },
+      // Por encima de la cabecera fija (z-50): el enlace "Saltar al contenido".
+      zIndex: {
+        60: '60',
       },
     },
   },

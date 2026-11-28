@@ -21,7 +21,7 @@ const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: Fallba
     if (fallback) return fallback;
     return (
       <div
-        className={`flex items-center justify-center bg-slate-100 text-slate-400 ${className}`}
+        className={`flex items-center justify-center bg-line text-ink-muted ${className}`}
         {...props}
       >
         <FallbackIcon size={32} strokeWidth={1.5} />

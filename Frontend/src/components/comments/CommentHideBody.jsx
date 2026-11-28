@@ -3,7 +3,7 @@ import InputField from '../ui/InputField.jsx';
 
 const CommentHideBody = ({ hideReason, setHideReason }) => (
   <div className="flex flex-col gap-4">
-    <p className="text-nav-item">
+    <p className="text-ink-muted">
       El comentario se ocultará públicamente pero se mantendrá en el sistema. Los administradores podrán restaurarlo.
     </p>
     <InputField
