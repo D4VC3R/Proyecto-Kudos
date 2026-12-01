@@ -48,9 +48,12 @@ return [
 
     // Listas de usuario (F3-01): máximo de listas vivas por usuario (sin contar editoriales ni borradas)
     // y de ítems por lista (este también vale para las listas editoriales).
+    // preview_items: entradas que trae cada lista en los índices (Mis listas, perfil público) para el collage de su
+    // tarjeta; el frontend pinta 4.
     'lists' => [
         'max_per_user' => 50,
         'max_items' => 100,
+        'preview_items' => 4,
     ],
 
     // Perfil público (F3-03, GET /api/users/{username}).

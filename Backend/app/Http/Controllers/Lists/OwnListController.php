@@ -37,6 +37,7 @@ class OwnListController extends Controller
     /**
      * GET /api/profile/lists: las listas propias (no editoriales), las editadas más recientemente primero.
      * Con ?item_id= cada lista indica si ya contiene ese ítem (`contains_item`).
+     * Cada lista trae en `items` sus primeras entradas visibles (vista previa del collage); el total sigue en `items_count`.
      */
     public function index(ListOwnListsRequest $request): JsonResponse
     {
@@ -46,6 +47,7 @@ class OwnListController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('is_editorial', false)
             ->when($itemId, fn ($q) => $q->withExists(['listItems as contains_item' => fn ($e) => $e->where('item_id', $itemId)]))
+            ->withPreviewItems()
             ->orderByDesc('updated_at')->orderByDesc('id')
             ->get();
 
