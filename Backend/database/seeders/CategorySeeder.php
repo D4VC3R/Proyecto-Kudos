@@ -30,7 +30,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Películas',
                 'slug' => 'peliculas',
-                'description' => 'Clásicos, estrenos y joyas por descubrir: puntúa las películas que has visto y guarda en tu lista las que te faltan.',
+                'description' => 'Estrenos, clásicos y joyas por descubrir: puntúa las que has visto, apunta las pendientes y mira qué opina la comunidad.',
                 'image' => null,
                 'icon' => 'clapperboard',
                 'sort_order' => 1,
@@ -40,7 +40,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Series',
                 'slug' => 'series',
-                'description' => 'De las que se ven de un tirón a las que duran temporadas: valora las series que has visto y apunta las siguientes.',
+                'description' => 'De las que se ven de un tirón a las que duran temporadas: puntúa, apunta las siguientes y compara tu nota con la de la comunidad.',
                 'image' => null,
                 'icon' => 'tv',
                 'sort_order' => 2,
@@ -50,7 +50,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Videojuegos',
                 'slug' => 'videojuegos',
-                'description' => 'Grandes sagas, indies y clásicos de todas las plataformas: puntúa los juegos que has terminado y guarda los pendientes.',
+                'description' => 'Grandes sagas, indies y clásicos de todas las plataformas: puntúa los que has jugado, guarda los pendientes y mira el ranking.',
                 'image' => null,
                 'icon' => 'gamepad-2',
                 'sort_order' => 3,
@@ -60,7 +60,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Destinos',
                 'slug' => 'destinos',
-                'description' => 'Ciudades y países de todo el mundo: valora los que ya conoces y descubre los que te quedan por visitar.',
+                'description' => 'Ciudades y países de todo el mundo: puntúa los que conoces, guarda los que quieres visitar y descubre los favoritos de la comunidad.',
                 'image' => null,
                 'icon' => 'map-pin',
                 'sort_order' => 4,
