@@ -939,6 +939,13 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - `grep -n LegalPending Frontend/src/pages/legal/PrivacyPage.jsx` no saca la rotación.
 - `pnpm build` y `test:seo` en verde; `visual-check` de `/privacidad` sin fallos.
 
+**Notas (F5-27):**
+- **Archivos tocados:** `Backend/compose.prod.yml` (ancla `x-logging: &default-logging` antes de `x-laravel`; `logging: *default-logging` en `x-laravel`, que heredan `app`, `worker` y `scheduler`, y en `nginx`, `postgres` y `redis`); `Frontend/src/pages/legal/PrivacyPage.jsx` (fuera el `<LegalPending>` de la rotación y su import, y el comentario de cabecera cita la aprobación de la §7); `docs/legal/cumplimiento.md` §4; `docs/infra/produccion.md` §2. No hay tests nuevos: las comprobaciones son las del plan (`docker compose config`, `grep`, `pnpm build`, `test:seo`, `visual-check`).
+- **Decisiones del plan (para validar):** la rotación se aplica también a `postgres` y `redis` (la ficha dice "todos los servicios que se quedan corriendo"); el comentario de `PrivacyPage.jsx` pasa a citar la fecha de aprobación de la §7. El texto visible de la §5 no cambia.
+- **Comprobación "falla antes":** antes del cambio, `.logging` era `null` en los 6 servicios y `grep -n LegalPending` sacaba 3 líneas (5, 9 y 70). Ahora `config --format json | jq` da `{"driver":"json-file","options":{"max-file":"3","max-size":"10m"}}` en los 6 y el `grep` solo saca el comentario (línea 8).
+- **Discrepancias con la ficha (R1):** `PrivacyPage.jsx` ya no tenía el `<LegalPending>` en la línea 70 sino que se quitó junto al `{' '}` anterior; el correo sigue como `<LegalPending>` dentro de `LegalContactEmail`. No se ha ejecutado nada contra el VPS.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-28 · Dependencias del backend con avisos de seguridad (BE)
 
 **Depende:** F5-15 · **Cierra:** —
