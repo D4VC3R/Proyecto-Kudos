@@ -19,7 +19,7 @@ const isTypingTarget = (target) =>
  * Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
  *
  * @returns {object} Objeto con el estado y funciones necesarias para la página de votación.
- * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, estados de carga e `isNotFound` (la categoría no existe).
+ * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, estados de carga, `isNotFound` (la categoría no existe) y `remainingCount` (cuántos quedan por votar, o null si el backend no lo envía).
  * - actions: Funciones para avanzar/volver entre pasos, votar (nota, wishlist o "no me interesa") y el toggle de comentarios.
  * */
 export const useVotePage = () => {
@@ -41,6 +41,10 @@ export const useVotePage = () => {
   const isBusy = isPending || isFetching;
   // El panel «¡Hecho!» se va solo al llegar el ítem siguiente, porque el `itemId` guardado ya no coincide.
   const isDone = done !== null && done.itemId === item?.id;
+  // Total real por votar, incluido el ítem en pantalla. Con el «¡Hecho!» ese ítem ya cuenta como votado,
+  // así que el contador baja sin esperar a que llegue el siguiente.
+  const remainingTotal = data?.meta?.remaining_total;
+  const remainingCount = typeof remainingTotal === 'number' ? Math.max(0, remainingTotal - (isDone ? 1 : 0)) : null;
 
   useEffect(() => {
     setShowComments(false);
@@ -149,6 +153,7 @@ export const useVotePage = () => {
       kudosAwarded: isDone ? done.kudosAwarded : 0,
       kudos,
       hasInteracted,
+      remainingCount,
     },
     actions: {
       handleKnown,
