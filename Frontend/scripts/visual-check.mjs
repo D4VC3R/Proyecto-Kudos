@@ -7,7 +7,7 @@
  * Argumentos (`--k v` o `--k=v`):
  *   --routes   obligatorio. Lista separada por comas, o un `.json` con un array de rutas (`"/x"` o
  *              `{ "path": "/x", "auth": true, "name": "opcional", "click": "selector", "mocks": [...], "clock": "…",
- *              "expectConsole": ["…"] }`).
+ *              "expectConsole": ["…"], "expectText": ["…"] }`).
  *              `click`: selector (o array de selectores, que se pulsan en orden) que se pulsa tras cargar
  *              (p. ej. una pestaña o un modal); el Tab empieza ahí.
  *              `mocks`: array de `{ "url": "**\/api/x", "method": "POST", "status": 200, "json": {…} }`; responde la
@@ -15,6 +15,8 @@
  *              `clock`: fecha ISO que fija `Date` (los temporizadores siguen corriendo).
  *              `expectConsole`: array de cadenas; un `console.error` que contenga alguna no cuenta como fallo (p. ej.
  *              el «Failed to load resource» de un 404 intencionado) y va a `expectedConsole` en `report.json`.
+ *              `expectText`: cadena o array de cadenas que deben verse en la página (sin distinguir mayúsculas, porque
+ *              `innerText` aplica `text-transform`); si falta alguna, la fila falla.
  *   --base     URL del frontend (por defecto http://localhost:5174).
  *   --widths   anchos en px (por defecto 360,768,1440). --height: alto del viewport (por defecto 900).
  *   --themes   `current` (por defecto, no toca nada), `all` (4 paletas × claro/oscuro) o una lista `azulejo-dark,…`.
@@ -114,7 +116,11 @@ const loadRoutes = async (value, authDefault) => {
     if (!Array.isArray(expectConsole) || expectConsole.some((text) => typeof text !== 'string' || !text)) {
       throw new ToolError(`«expectConsole» de ${path} debe ser un array de cadenas`);
     }
-    return { path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null, expectConsole };
+    const expectText = route.expectText ? [].concat(route.expectText) : [];
+    if (expectText.some((text) => typeof text !== 'string' || !text)) {
+      throw new ToolError(`«expectText» de ${path} debe ser una cadena o un array de cadenas`);
+    }
+    return { path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null, expectConsole, expectText };
   });
   if (!routes.length) throw new ToolError('--routes no tiene ninguna ruta');
   return routes;
@@ -451,6 +457,7 @@ const run = async (args) => {
             jsErrors: [],
             consoleErrors: [],
             expectedConsole: [],
+            missingText: [],
             overflow: false,
             overflowElements: [],
             h1Count: 0,
@@ -506,6 +513,11 @@ const run = async (args) => {
               await page.evaluate(checkImages);
               await page.waitForTimeout(300);
 
+              if (route.expectText.length) {
+                const visibleText = (await page.evaluate(() => document.body.innerText)).toLowerCase();
+                row.missingText = route.expectText.filter((text) => !visibleText.includes(text.toLowerCase()));
+              }
+
               const layout = await page.evaluate(checkLayout);
               row.overflow = layout.overflow;
               row.overflowElements = layout.offenders;
@@ -537,6 +549,7 @@ const run = async (args) => {
             !row.error &&
             !row.jsErrors.length &&
             !row.consoleErrors.length &&
+            !row.missingText.length &&
             !row.overflow &&
             row.h1Count === 1 &&
             !row.contrast.failedCount &&
@@ -560,6 +573,7 @@ const run = async (args) => {
       sesion: r.auth ? 'sí' : 'no',
       js: r.jsErrors.length,
       consola: r.consoleErrors.length,
+      texto: r.missingText.length,
       desborda: r.overflow ? 'sí' : 'no',
       h1: r.h1Count,
       contraste: r.contrast.failedCount,
@@ -577,6 +591,7 @@ const run = async (args) => {
     if (r.contrast.failedCount > 10) console.log(`  … y ${r.contrast.failedCount - 10} fallos de contraste más (ver report.json)`);
     r.jsErrors.forEach((m) => console.log(`  error de JS: ${m}`));
     r.consoleErrors.forEach((m) => console.log(`  error de consola: ${m}`));
+    r.missingText.forEach((t) => console.log(`  texto esperado que no aparece: «${t}»`));
     if (r.overflow) console.log(`  desbordamiento horizontal: ${r.overflowElements.join(', ') || 'sin elemento identificado'}`);
     if (r.h1Count !== 1 && !r.error) console.log(`  h1 visibles: ${r.h1Count} (debe haber 1)`);
     r.focus.failures.forEach((m) => console.log(`  ${m}`));
