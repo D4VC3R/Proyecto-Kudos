@@ -1103,6 +1103,15 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - `visual-check` de la pestaña de listas de `/profile` con listas de 0, 1 y 4 o más ítems.
 - `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
 
+**Notas (F5-33):**
+- **Archivos tocados:** Backend: `config/kudos.php` (`lists.preview_items` = 4), `app/Models/UserList.php` (`scopeWithPreviewItems`), `app/Http/Controllers/Lists/OwnListController.php` y `app/Services/PublicProfileService.php` (`->withPreviewItems()`), `app/Http/Resources/UserListResource.php` (solo el comentario de `items`). Frontend: `components/lists/ListCollage.jsx` (nuevo, sacado de `EditorialListCard`), `components/home/EditorialListCard.jsx`, `components/lists/MyListCard.jsx` y `components/profile/PublicListCard.jsx`. Documentación: `docs/backend/arquitectura.md` y `docs/frontend/arquitectura.md` §1.
+- **Tests nuevos:** `Backend/tests/Feature/Lists/ListPreviewItemsTest.php` (5): máximo 4 entradas por lista en orden de posición con `items_count` intacto, omite inactivos, borrados y de categoría inactiva, lista vacía con `items: []`, mismas consultas con 1 lista que con 4, y vista previa en el perfil público.
+- **Decisiones del plan (para validar):** la vista previa va en la clave `items` ya existente (truncada, como en la portada) y no en una clave nueva; la del dueño solo muestra ítems visibles, igual que el perfil público (el detalle de edición los muestra todos); la lista vacía pinta 4 huecos con el marco de los pósters y las de 1 a 3 ítems no se rellenan; el perfil público también lleva collage (paso 2 de la ficha).
+- **Discrepancias:** la ficha habla de la «pestaña de listas de `/profile`», pero no existe: «Mis listas» es la página `/mis-listas` (`MyListsPage` → `MyListCard`), y el `visual-check` se hizo sobre esa ruta.
+- **Comprobación "falla antes":** antes de tocar el backend fallaban 4 de los 5 tests (no existía la clave `items`); solo el de consultas pasaba, como era de esperar. Después, los 5 pasan.
+- **Visual-check:** `rutas-listas.json` (`/mis-listas` con `mocks` de 3 listas con 0, 1 y 6 ítems, más `/` con sesión) a 360, 768 y 1440 px en las 8 paletas y modos: 48 comprobaciones, 0 fallos. A ojo, a 360 y 1440 px se ven los 4 huecos vacíos, 1 póster y 4 pósters con la misma altura de collage. Archivos en `.claude/ciclo/F5-33/`, ignorado por git.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-34 · «Quedan N por votar» con el total real (BE, FE)
 
 **Depende:** F5-15 · **Cierra:** —

@@ -123,7 +123,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-30 | Notas con coma decimal | FE | F5-15 | hecho | [#121](https://github.com/D4VC3R/Proyecto-Kudos/issues/121) |
 | F5-31 | Textos de producto que reflejen todo lo que ofrece Kudos | FE, BE | F5-15 | hecho | [#122](https://github.com/D4VC3R/Proyecto-Kudos/issues/122) |
 | F5-32 | Ranking de categoría paginado | FE | F5-15 | hecho | [#123](https://github.com/D4VC3R/Proyecto-Kudos/issues/123) |
-| F5-33 | Collage de portadas en «Mis listas» | BE, FE | F5-15 | pendiente | [#124](https://github.com/D4VC3R/Proyecto-Kudos/issues/124) |
+| F5-33 | Collage de portadas en «Mis listas» | BE, FE | F5-15 | hecho | [#124](https://github.com/D4VC3R/Proyecto-Kudos/issues/124) |
 | F5-34 | «Quedan N por votar» con el total real | BE, FE | F5-15 | pendiente | [#125](https://github.com/D4VC3R/Proyecto-Kudos/issues/125) |
 | F5-35 | Revisión de los modales | FE | F5-15 | pendiente | [#126](https://github.com/D4VC3R/Proyecto-Kudos/issues/126) |
 | F5-36 | Cierre de las partes incompletas de la Fase R | FE, QA | F5-15 | pendiente | [#127](https://github.com/D4VC3R/Proyecto-Kudos/issues/127) |

@@ -142,4 +142,16 @@ class UserList extends Model
     {
         return $query->where('visibility', self::VISIBILITY_PUBLIC);
     }
+
+    /**
+     * Carga las primeras entradas visibles por posición, con su ítem y su categoría: lo que pinta el collage
+     * de las tarjetas de lista. El límite se aplica por lista en una sola consulta, no en una por lista.
+     */
+    public function scopeWithPreviewItems(Builder $query): Builder
+    {
+        return $query->with(['listItems' => fn ($entries) => $entries
+            ->whereHas('item', fn ($item) => $item->visible())
+            ->with('item.category')
+            ->limit((int) config('kudos.lists.preview_items', 4))]);
+    }
 }

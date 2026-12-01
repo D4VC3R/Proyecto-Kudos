@@ -44,7 +44,8 @@ class UserListResource extends JsonResource
                 'name' => $this->user->name,
                 'avatar' => $this->user->profile?->avatar,
             ] : null),
-            // Entradas en orden: posición, nota y el ítem como tarjeta. Solo si se ha cargado listItems.
+            // Entradas en orden: posición, nota y el ítem como tarjeta. Solo si se ha cargado listItems; en los índices
+            // (portada, Mis listas, perfil público) son solo las primeras.
             'items' => $this->whenLoaded('listItems', fn () => $this->listItems
                 ->filter(fn (ListItem $entry) => $entry->relationLoaded('item') && $entry->item !== null)
                 ->values()

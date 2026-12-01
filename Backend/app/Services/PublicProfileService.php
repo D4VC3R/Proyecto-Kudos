@@ -59,7 +59,8 @@ class PublicProfileService
     /**
      * Listas del usuario que se muestran en su perfil: solo las de visibilidad `public`, sin las editoriales ni las
      * borradas (una `unlisted` no sale en listados y una ocultada por moderación ya es `private`). Las más
-     * recientes primero, hasta `lists_limit`.
+     * recientes primero, hasta `lists_limit`. Cada lista trae en `items` sus primeras entradas visibles (vista previa
+     * del collage); el total sigue en `items_count`.
      *
      * @param  User  $user  Dueño del perfil.
      * @return Collection<int, UserList>
@@ -70,6 +71,7 @@ class PublicProfileService
             ->where('user_id', $user->id)
             ->where('is_editorial', false)
             ->publiclyVisible()
+            ->withPreviewItems()
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->limit((int) config('kudos.profiles.lists_limit', 20))
