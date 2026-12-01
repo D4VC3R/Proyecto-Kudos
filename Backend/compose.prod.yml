@@ -15,6 +15,15 @@
 # Sin esto el proyecto se llamaría "backend" (la carpeta) y podría chocar con otros proyectos del VPS.
 name: kudos
 
+# Rotación de los logs de Docker en todos los servicios: la política de privacidad promete
+# conservar como mucho 3 ficheros de 10 MB (los logs llevan IP). Así no depende del daemon.json
+# del VPS. Se aplica al recrear los contenedores (docker compose up -d).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 # Configuración común de app, worker y scheduler: misma imagen, mismas variables y mismos volúmenes.
 x-laravel: &laravel
   image: kudos-api:latest
@@ -23,6 +32,7 @@ x-laravel: &laravel
     target: app
   env_file: .env.production
   restart: unless-stopped
+  logging: *default-logging
   volumes:
     - storage-public:/var/www/html/storage/app/public
     - storage-logs:/var/www/html/storage/logs
@@ -73,6 +83,7 @@ services:
   # de iptables y se salta ufw, así que "8001:80" quedaría abierto a internet.
   nginx:
     image: kudos-web:latest
+    logging: *default-logging
     build:
       context: .
       target: web
@@ -96,6 +107,7 @@ services:
 
   postgres:
     image: postgres:18-alpine
+    logging: *default-logging
     restart: unless-stopped
     environment:
       # Solo se aplican al crear el volumen por primera vez. Cambiar DB_PASSWORD después no cambia
@@ -135,6 +147,7 @@ services:
   # La cola NO va aquí: con maxmemory + allkeys-lru, Redis podría expulsar jobs pendientes.
   redis:
     image: redis:8.10-alpine
+    logging: *default-logging
     restart: unless-stopped
     command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", "60", "1"]
     volumes:

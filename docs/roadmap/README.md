@@ -117,7 +117,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-24 | Categoría inexistente con la 404 común | FE | F5-15 | hecho | [#111](https://github.com/D4VC3R/Proyecto-Kudos/issues/111) |
 | F5-25 | Recompensa diaria con StrictMode | FE | F5-15 | hecho | [#112](https://github.com/D4VC3R/Proyecto-Kudos/issues/112) |
 | F5-26 | Capturas fuera del repositorio | INFRA | F5-15 | hecho | [#117](https://github.com/D4VC3R/Proyecto-Kudos/issues/117) |
-| F5-27 | Legal: §7 aprobada y rotación de logs garantizada en el código | INFRA, LEGAL | F5-15 | pendiente | [#118](https://github.com/D4VC3R/Proyecto-Kudos/issues/118) |
+| F5-27 | Legal: §7 aprobada y rotación de logs garantizada en el código | INFRA, LEGAL | F5-15 | hecho | [#118](https://github.com/D4VC3R/Proyecto-Kudos/issues/118) |
 | F5-28 | Dependencias del backend con avisos de seguridad | BE | F5-15 | pendiente | [#119](https://github.com/D4VC3R/Proyecto-Kudos/issues/119) |
 | F5-29 | Dependencias del frontend con avisos de seguridad | FE | F5-15 | pendiente | [#120](https://github.com/D4VC3R/Proyecto-Kudos/issues/120) |
 | F5-30 | Notas con coma decimal | FE | F5-15 | pendiente | [#121](https://github.com/D4VC3R/Proyecto-Kudos/issues/121) |
