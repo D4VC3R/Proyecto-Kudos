@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -27,7 +28,7 @@ class NextCategoryItemService
      *
      * @param  User  $user  Usuario para el que se obtiene el ítem.
      * @param  Category  $category  Categoría de la que se obtiene el ítem.
-     * @return array|null Retorna un array con el ítem y la cantidad restante, o null si no hay más ítems.
+     * @return array|null Retorna un array con el ítem, lo que queda del lote (`remaining`) y el total real por votar, incluido este ítem (`remaining_total`), o null si no hay más ítems.
      */
     public function getNextItem(User $user, Category $category): ?array
     {
@@ -72,7 +73,41 @@ class NextCategoryItemService
         return [
             'item' => $item,
             'remaining' => count($queue),
+            'remaining_total' => $this->countRemaining($user, $category),
         ];
+    }
+
+    /**
+     * Cuenta los ítems que le quedan por votar al usuario en la categoría: el total real, no el tamaño del lote.
+     * Incluye el ítem que se está sirviendo, porque todavía no está votado.
+     * No se cachea: es un count por índices (items por categoría, estado y calidad; votes por usuario e ítem) y cambia con cada voto.
+     *
+     * @param  User  $user  Usuario para el que se cuenta.
+     * @param  Category  $category  Categoría en la que se cuenta.
+     * @return int Retorna el número de ítems elegibles sin voto (ni skip) del usuario.
+     */
+    public function countRemaining(User $user, Category $category): int
+    {
+        return $this->eligibleItemsQuery($user, $category)->count();
+    }
+
+    /**
+     * Ítems elegibles para la cola del usuario en la categoría: activos, descubribles, sin borrar y sin voto (ni skip) suyo.
+     * Es el único sitio con estos criterios para que el lote y el recuento no se separen.
+     *
+     * @param  User  $user  Usuario dueño de la cola.
+     * @param  Category  $category  Categoría de la cola.
+     * @return Builder<Item> Retorna la consulta, sin columnas ni orden.
+     */
+    private function eligibleItemsQuery(User $user, Category $category): Builder
+    {
+        return Item::query()
+            ->where('category_id', $category->id)
+            ->where('status', Item::STATUS_ACTIVE)
+            ->discoverable() // Sin fichas pobres
+            ->whereDoesntHave('votes', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            });
     }
 
     /**
@@ -114,14 +149,8 @@ class NextCategoryItemService
      */
     private function generateNewBatch(User $user, Category $category): array
     {
-        $eligible = Item::query()
-            ->select(['id', 'popularity', 'released_at', 'quality_score'])
-            ->where('category_id', $category->id)
-            ->where('status', Item::STATUS_ACTIVE)
-            ->discoverable() // Sin fichas pobres (F0-05)
-            ->whereDoesntHave('votes', function ($query) use ($user) {
-                $query->where('user_id', $user->id);
-            });
+        $eligible = $this->eligibleItemsQuery($user, $category)
+            ->select(['id', 'popularity', 'released_at', 'quality_score']);
 
         // Una sola consulta: los más populares más unos cuantos al azar. UNION (sin ALL) quita los repetidos.
         $popular = (clone $eligible)

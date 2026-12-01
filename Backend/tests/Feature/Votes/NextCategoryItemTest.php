@@ -309,7 +309,8 @@ class NextCategoryItemTest extends TestCase
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
-            ->assertJsonPath('meta.remaining', 49);
+            ->assertJsonPath('meta.remaining', 49)
+            ->assertJsonPath('meta.remaining_total', 5000);
 
         $elapsedMs = (microtime(true) - $start) * 1000;
         $queries = collect(DB::getQueryLog());
@@ -317,6 +318,97 @@ class NextCategoryItemTest extends TestCase
         $this->assertSame(1, $queries->filter(fn ($q) => str_contains($q['query'], ' union '))->count());
         $this->assertSame(1, $queries->filter(fn ($q) => str_contains($q['query'], '"popularity"'))->count());
         $this->assertLessThan(2000, $elapsedMs);
+    }
+
+    public function test_el_total_por_votar_es_el_real_aunque_supere_el_lote(): void
+    {
+        $user = $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $series = $this->createCategory('series', 'Series');
+
+        foreach (range(1, 60) as $n) {
+            $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
+        }
+
+        $voted = $this->createItem($peliculas, ['name' => 'Votado']);
+        $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($peliculas, ['name' => 'Ficha pobre', 'images' => [], 'description' => 'Item importado.']);
+        $this->createItem($peliculas, ['name' => 'Borrado'])->delete();
+        $this->createItem($series, ['name' => 'De otra categoría']);
+
+        Vote::factory()->byUser($user)->forItem($voted)->withScore(7)->create();
+
+        Cache::flush();
+
+        $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 60)
+            ->assertJsonPath('meta.remaining', 49);
+    }
+
+    public function test_el_total_por_votar_baja_en_uno_tras_un_voto(): void
+    {
+        $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+
+        foreach (range(1, 60) as $n) {
+            $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
+        }
+
+        Cache::flush();
+
+        $first = $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 60);
+
+        $this->postJson('/api/votes', ['item_id' => $first->json('data.id'), 'type' => 'vote', 'score' => 8])
+            ->assertCreated();
+
+        $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 59);
+    }
+
+    public function test_el_total_por_votar_baja_en_uno_tras_un_skip(): void
+    {
+        $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+
+        foreach (range(1, 60) as $n) {
+            $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
+        }
+
+        Cache::flush();
+
+        $first = $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 60);
+
+        $this->postJson('/api/votes', ['item_id' => $first->json('data.id'), 'type' => 'skip'])
+            ->assertCreated();
+
+        $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 59);
+    }
+
+    public function test_el_total_por_votar_cuenta_el_item_servido(): void
+    {
+        $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $this->createItem($peliculas, ['name' => 'El único']);
+
+        Cache::flush();
+
+        $response = $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('meta.remaining_total', 1)
+            ->assertJsonPath('meta.remaining', 0);
+
+        $this->postJson('/api/votes', ['item_id' => $response->json('data.id'), 'type' => 'vote', 'score' => 8])
+            ->assertCreated();
+
+        $this->getJson('/api/categories/peliculas/next-item')->assertNoContent();
     }
 
     /**
