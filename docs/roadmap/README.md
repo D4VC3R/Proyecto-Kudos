@@ -94,7 +94,7 @@ Resp.: `BE` backend · `FE` frontend · `INFRA` infraestructura · `INT` integra
 
 ## Fase 5: refactor y preparación para `main`. [Fichas](fase-5-refactor.md)
 
-F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-15 (Pint) va la última, antes de la fusión. F5-16 espera a la Fase R (RD-01), a F5-24 y F5-25, que el humano adelantó tras RD-01, y a F5-26…F5-37, que salieron del informe previo a la fusión (2026-12-01).
+F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-15 (Pint) va la última, antes de la fusión. F5-16 espera a la Fase R (RD-01), a F5-24 y F5-25, que el humano adelantó tras RD-01, y a F5-26…F5-38, que salieron del informe previo a la fusión (2026-12-01).
 
 | ID | Tarea | Resp. | Depende de | Estado | Issue |
 |---|---|---|---|---|---|
@@ -128,7 +128,8 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-35 | Revisión de los modales | FE | F5-15 | pendiente | [#126](https://github.com/D4VC3R/Proyecto-Kudos/issues/126) |
 | F5-36 | Cierre de las partes incompletas de la Fase R | FE, QA | F5-15 | pendiente | [#127](https://github.com/D4VC3R/Proyecto-Kudos/issues/127) |
 | F5-37 | Catálogo: el límite de `fetch-new` cuenta solo los ítems nuevos | INT | F5-15 | pendiente | [#128](https://github.com/D4VC3R/Proyecto-Kudos/issues/128) |
-| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-37 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
+| F5-38 | Formularios con zod 4 | FE | F5-29 | pendiente | [#134](https://github.com/D4VC3R/Proyecto-Kudos/issues/134) |
+| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-38 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | pendiente | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | pendiente | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
 | F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | pendiente | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |
