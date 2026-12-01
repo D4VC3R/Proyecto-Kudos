@@ -116,4 +116,20 @@ class CategorySeederTest extends TestCase
             }
         }
     }
+
+    public function test_las_descripciones_presentan_todo_lo_que_ofrece_kudos(): void
+    {
+        $this->seed(CategorySeeder::class);
+
+        $expected = [
+            'peliculas' => 'Estrenos, clásicos y joyas por descubrir: puntúa las que has visto, apunta las pendientes y mira qué opina la comunidad.',
+            'series' => 'De las que se ven de un tirón a las que duran temporadas: puntúa, apunta las siguientes y compara tu nota con la de la comunidad.',
+            'videojuegos' => 'Grandes sagas, indies y clásicos de todas las plataformas: puntúa los que has jugado, guarda los pendientes y mira el ranking.',
+            'destinos' => 'Ciudades y países de todo el mundo: puntúa los que conoces, guarda los que quieres visitar y descubre los favoritos de la comunidad.',
+        ];
+
+        foreach ($expected as $slug => $description) {
+            $this->assertSame($description, Category::query()->where('slug', $slug)->value('description'));
+        }
+    }
 }

@@ -62,7 +62,7 @@ const useVerifyEmail = () => {
       icon: AlertCircle,
       iconColorClass: 'bg-danger/10 text-danger',
       title: "Fallo de verificación",
-      description: "El enlace es inválido o ha expirado por seguridad. Inicia sesión en tu cuenta para solicitar un nuevo enlace.",
+      description: "El enlace es inválido o ha expirado por seguridad. Entra en tu cuenta para pedir un enlace nuevo.",
       actionText: "Ir al login",
       onAction: () => navigate('/login')
     };

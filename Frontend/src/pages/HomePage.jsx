@@ -23,7 +23,7 @@ const HomePage = () => {
           size="display"
           kicker={state.heroKicker}
           title="Descubre qué ver"
-          subtitle="Recomendaciones, novedades y listas para encontrar tu próxima peli, serie, juego o destino."
+          subtitle="Puntúa lo que conoces, guarda lo que te falta y descubre qué opina la comunidad de pelis, series, juegos y destinos."
         />
         <CategoryShortcuts categories={state.categories} />
       </div>
