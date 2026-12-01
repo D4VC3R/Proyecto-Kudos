@@ -1,24 +1,23 @@
 import React from "react";
 import Skeleton from "./Skeleton.jsx";
 
-const SliderSkeleton = () => {
-  const simItems = Array.from({ length: 5 });
-  
-  return (
-    <div className="mb-8 flex w-full flex-col justify-center rounded-3xl bg-surface shadow-xl ring-1 ring-line overflow-hidden">
-      <div className="mt-6 px-8 border-b border-line pb-4">
-        <Skeleton className="h-8 md:h-10 w-64 rounded-lg" />
-      </div>
-      <div className="flex gap-6 px-6 py-8 overflow-hidden">
-        {simItems.map((item, i) => (
-          <Skeleton
-            key={i}
-            className="w-40 sm:w-48 shrink-0 aspect-poster rounded-md ring-1 ring-line"
-          />
-        ))}
-      </div>
+// Esqueleto de una sección con una fila de tarjetas (HomeRowSection): filete y título arriba y pósters con su
+// título y su sello debajo. Usa la misma rejilla que la fila real para que nada salte al cargar.
+const SliderSkeleton = () => (
+  <div aria-hidden="true" className="flex flex-col gap-4">
+    <div className="border-t border-rule pt-3">
+      <Skeleton className="h-8 w-48 max-w-full" />
     </div>
-  )
-}
+    <div className="-mx-4 grid auto-cols-row grid-flow-col gap-3 overflow-hidden px-4 pb-2.5 pt-0.5 md:-mx-6 md:auto-cols-row-md md:gap-4 md:px-6 lg:mx-0 lg:auto-cols-row-lg lg:px-0">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="min-w-0">
+          <Skeleton className="aspect-poster w-full border border-line" />
+          <Skeleton className="mb-1 mt-2.5 h-4 w-3/4" />
+          <Skeleton className="mt-2 h-6 w-10" />
+        </div>
+      ))}
+    </div>
+  </div>
+);
 
 export default SliderSkeleton;
