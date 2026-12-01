@@ -65,12 +65,15 @@ const MyVotesPage = () => {
         isOpen={!!state.voteToDelete}
         onClose={actions.handleCloseDeleteModal}
         title="Eliminar voto"
+        isBusy={state.isDeleting}
+        error={state.deleteError}
+        describeContent
         footer={
           <ModalButtons
             onClose={actions.handleCloseDeleteModal}
             onConfirm={actions.handleConfirmDelete}
             isPending={state.isDeleting}
-            confirmText="Sí, Eliminar"
+            confirmText="Eliminar voto"
             actionStyle="danger"
           />
         }

@@ -12,6 +12,7 @@ const ReportModal = ({ isOpen, onClose, onSubmit, isPending, reason, details, er
     onClose={onClose}
     returnFocusRef={returnFocusRef}
     title="Reportar contenido"
+    isBusy={isPending}
     footer={
       <ModalButtons
         onClose={onClose}

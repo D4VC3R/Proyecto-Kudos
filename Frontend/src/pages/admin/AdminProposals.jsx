@@ -76,11 +76,14 @@ const AdminProposals = () => {
         isOpen={state.isOpen}
         onClose={actions.closeModal}
         title={state.actionType === 'accepted' ? 'Aprobar propuesta' : 'Rechazar propuesta'}
+        isBusy={state.isPending}
+        error={state.modalError}
         footer={
           <ModalButtons
             onClose={actions.closeModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
+            confirmText={state.actionType === 'accepted' ? 'Aprobar' : 'Rechazar'}
             actionStyle={state.actionType === 'accepted' ? 'success' : 'danger'}
           />
         }

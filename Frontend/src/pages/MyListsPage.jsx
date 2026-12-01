@@ -59,6 +59,9 @@ const MyListsPage = () => {
         isOpen={state.isOpen}
         onClose={actions.handleCloseModal}
         title={isDelete ? 'Eliminar lista' : 'Nueva lista'}
+        isBusy={state.isPending}
+        error={state.modalError}
+        describeContent={isDelete}
         footer={
           <ModalButtons
             onClose={actions.handleCloseModal}

@@ -15,6 +15,7 @@ import AdminListDeleteBody from '../../components/admin/modals/AdminListDeleteBo
 import { useAdminListsPage } from '../../hooks/pages/useAdminListsPage.js';
 
 const MODAL_TITLES = { create: 'Nueva lista', edit: 'Editar lista', delete: 'Eliminar lista' };
+const CONFIRM_TEXTS = { create: 'Crear lista', edit: 'Guardar cambios', delete: 'Eliminar' };
 
 const AdminLists = () => {
   const { state, actions } = useAdminListsPage();
@@ -57,11 +58,15 @@ const AdminLists = () => {
         isOpen={state.isOpen}
         onClose={actions.handleCloseModal}
         title={MODAL_TITLES[state.modalType] ?? ''}
+        isBusy={state.isPending}
+        error={state.modalError}
+        describeContent={state.modalType === 'delete'}
         footer={
           <ModalButtons
             onClose={actions.handleCloseModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
+            confirmText={CONFIRM_TEXTS[state.modalType]}
             actionStyle={state.modalType === 'delete' ? 'danger' : 'primary'}
           />
         }

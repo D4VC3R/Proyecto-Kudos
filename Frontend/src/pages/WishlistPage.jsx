@@ -85,6 +85,8 @@ const WishlistPage = () => {
         isOpen={!!state.voteToRate}
         onClose={actions.handleCloseRate}
         title={state.voteToRate?.item?.name}
+        isBusy={state.isUpdating}
+        error={state.rateError}
       >
         <VoteScoreLevels
           onRate={actions.handleRate}

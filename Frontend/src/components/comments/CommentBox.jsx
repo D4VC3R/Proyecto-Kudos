@@ -27,7 +27,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
 
   const { register, handleSubmit, reset } = useForm();
 
-  const { isOpen, modalType, openModal, closeModal } = useModal();
+  const { isOpen, modalType, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [activeCommentId, setActiveCommentId] = useState(null);
   const [hideReason, setHideReason] = useState('');
   const [isReview, setIsReview] = useState(false);
@@ -69,11 +69,12 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
 
   const executeAction = () => {
     if (!activeCommentId) return;
+    setModalError(null);
 
     if (modalType === 'hide') {
-      hideComment({ id: activeCommentId, reason: hideReason }, { onSuccess: closeModal });
+      hideComment({ id: activeCommentId, reason: hideReason }, { onSuccess: closeModal, onError: handleModalError });
     } else if (modalType === 'delete') {
-      deleteComment({ id: activeCommentId, itemId }, { onSuccess: closeModal });
+      deleteComment({ id: activeCommentId, itemId }, { onSuccess: closeModal, onError: handleModalError });
     }
   };
 
@@ -165,12 +166,15 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         isOpen={isOpen}
         onClose={closeModal}
         title={modalType === 'hide' ? 'Ocultar comentario' : 'Eliminar comentario'}
+        isBusy={isDeleting || isHiding}
+        error={modalError}
+        describeContent={modalType === 'delete'}
         footer={
           <ModalButtons
             onClose={closeModal}
             onConfirm={executeAction}
             isPending={isDeleting || isHiding}
-            confirmText="Confirmar"
+            confirmText={modalType === 'delete' ? 'Eliminar' : 'Ocultar'}
             actionStyle={modalType === 'delete' ? 'danger' : 'warning'}
           />
         }

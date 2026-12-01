@@ -47,12 +47,15 @@ const AdminUserDetail = () => {
         isOpen={state.isOpen}
         onClose={actions.closeModal}
         title={state.modalType === 'ban' ? 'Suspender usuario' : 'Revocar sesiones'}
+        isBusy={state.isPending}
+        error={state.modalError}
+        describeContent={state.modalType === 'revoke'}
         footer={
           <ModalButtons
             onClose={actions.closeModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
-            confirmText="Confirmar acción"
+            confirmText={state.modalType === 'ban' ? 'Suspender' : 'Revocar sesiones'}
             actionStyle={state.modalType === 'ban' ? 'danger' : 'warning'}
           />
         }

@@ -75,12 +75,15 @@ const AdminItems = () => {
         isOpen={state.isOpen}
         onClose={actions.closeModal}
         title={state.actionType === 'moderate' ? 'Moderar ítem' : 'Eliminar ítem'}
+        isBusy={state.isPending}
+        error={state.modalError}
+        describeContent={state.actionType === 'delete'}
         footer={
           <ModalButtons
             onClose={actions.closeModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
-            confirmText="Confirmar acción"
+            confirmText={state.actionType === 'delete' ? 'Eliminar' : 'Moderar'}
             actionStyle={state.actionType === 'delete' ? 'danger' : 'info'}
           />
         }
