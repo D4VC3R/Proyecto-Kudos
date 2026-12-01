@@ -47,6 +47,8 @@ const ProfilePrivacyPage = () => {
         isOpen={state.step !== null}
         onClose={actions.closeDelete}
         title="Borrar mi cuenta"
+        isBusy={state.isDeleting}
+        describeContent={state.step === 'confirm'}
         footer={
           state.step === 'password' ? (
             <ModalButtons

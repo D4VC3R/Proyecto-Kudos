@@ -19,6 +19,7 @@ const MODAL_TITLES = {
   delete: 'Eliminar contenido',
   dismiss: 'Descartar reporte',
 };
+const CONFIRM_TEXTS = { hide: 'Ocultar', delete: 'Eliminar', dismiss: 'Descartar' };
 const MODAL_STYLES = {
   hide: 'warning',
   delete: 'danger',
@@ -27,6 +28,10 @@ const MODAL_STYLES = {
 
 const AdminReports = () => {
   const { state, actions } = useAdminReportsPage();
+
+  const confirmText = state.actionType === 'delete' && state.selectedReport?.reportable_type === 'user'
+    ? 'Vaciar perfil'
+    : CONFIRM_TEXTS[state.actionType];
 
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">
@@ -74,11 +79,14 @@ const AdminReports = () => {
         isOpen={state.isOpen}
         onClose={actions.closeModal}
         title={MODAL_TITLES[state.actionType] ?? 'Resolver reporte'}
+        isBusy={state.isPending}
+        error={state.modalError}
         footer={
           <ModalButtons
             onClose={actions.closeModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
+            confirmText={confirmText}
             actionStyle={MODAL_STYLES[state.actionType] ?? 'primary'}
           />
         }

@@ -16,7 +16,7 @@ export const useMyListsPage = () => {
   const total = response?.meta?.total ?? lists.length;
   const maxLists = response?.meta?.max_lists ?? 50;
 
-  const { isOpen, modalType, modalData: selectedList, openModal, closeModal } = useModal();
+  const { isOpen, modalType, modalData: selectedList, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [formData, setFormData] = useState(EMPTY_FORM);
 
   const { mutate: createList, isPending: isCreating } = useCreateMyList();
@@ -35,11 +35,12 @@ export const useMyListsPage = () => {
   };
 
   const executeAction = () => {
+    setModalError(null);
     if (modalType === 'create') {
       if (!formData.title.trim()) return;
-      createList({ ...formData, title: formData.title.trim() }, { onSuccess: handleCloseModal });
+      createList({ ...formData, title: formData.title.trim() }, { onSuccess: handleCloseModal, onError: handleModalError });
     } else if (modalType === 'delete' && selectedList) {
-      deleteList(selectedList.id, { onSuccess: handleCloseModal });
+      deleteList(selectedList.id, { onSuccess: handleCloseModal, onError: handleModalError });
     }
   };
 
@@ -56,6 +57,7 @@ export const useMyListsPage = () => {
       selectedList,
       formData,
       isPending: isCreating || isDeleting,
+      modalError,
     },
     actions: { setFormData, handleOpenCreate, handleOpenDelete, handleCloseModal, executeAction },
   };

@@ -18,6 +18,7 @@ export const useMyVotesPage = () => {
   });
 
   const [voteToDelete, setVoteToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
   const currentView = filters.type || 'all';
   const currentCategory = filters.category_slug;
 
@@ -63,13 +64,21 @@ export const useMyVotesPage = () => {
     setFilters((prev) => ({ ...prev, ...updates }));
   };
 
-  const handleOpenDeleteModal = (vote) => setVoteToDelete(vote);
-  const handleCloseDeleteModal = () => setVoteToDelete(null);
+  const handleOpenDeleteModal = (vote) => {
+    setDeleteError(null);
+    setVoteToDelete(vote);
+  };
+  const handleCloseDeleteModal = () => {
+    setDeleteError(null);
+    setVoteToDelete(null);
+  };
 
   const handleConfirmDelete = () => {
     if (voteToDelete) {
+      setDeleteError(null);
       deleteVote(voteToDelete.id, {
-        onSuccess: () => handleCloseDeleteModal()
+        onSuccess: () => handleCloseDeleteModal(),
+        onError: (error) => setDeleteError(error.message)
       });
     }
   };
@@ -86,6 +95,7 @@ export const useMyVotesPage = () => {
       hasNextPage,
       voteToDelete,
       isDeleting,
+      deleteError,
       isUpdating,
     },
     actions: {

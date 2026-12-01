@@ -19,6 +19,11 @@
  *              el «Failed to load resource» de un 404 intencionado) y va a `expectedConsole` en `report.json`.
  *              `expectText`: cadena o array de cadenas que deben verse en la página (sin distinguir mayúsculas, porque
  *              `innerText` aplica `text-transform`); si falta alguna, la fila falla.
+ *              `dialog`: `true` si tras los `click` queda abierto un diálogo modal. Además comprueba que el foco entra
+ *              en él, que se nombra con `aria-labelledby`, que cabe en la ventana, que el Tab no sale, que el fondo no se
+ *              desplaza con la rueda, que Escape lo cierra y que el foco vuelve al último elemento pulsado fuera del
+ *              diálogo (o, si ya no existe, no queda en `body`). `aria-describedby` solo se anota. Si el diálogo se abre
+ *              solo, sin disparador, no se comprueba la vuelta del foco.
  *   --base     URL del frontend (por defecto http://localhost:5174).
  *   --widths   anchos en px (por defecto 360,768,1440). --height: alto del viewport (por defecto 900).
  *   --themes   `current` (por defecto, no toca nada), `all` (4 paletas × claro/oscuro) o una lista `azulejo-dark,…`.
@@ -125,7 +130,13 @@ const loadRoutes = async (value, authDefault) => {
     if (expectText.some((text) => typeof text !== 'string' || !text)) {
       throw new ToolError(`«expectText» de ${path} debe ser una cadena o un array de cadenas`);
     }
-    return { path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null, expectConsole, expectText };
+    if (route.dialog !== undefined && typeof route.dialog !== 'boolean') {
+      throw new ToolError(`«dialog» de ${path} debe ser true o false`);
+    }
+    return {
+      path, auth: route.auth ?? authDefault, name: route.name || slugify(path), click, mocks, clock: route.clock ?? null,
+      expectConsole, expectText, dialog: route.dialog === true,
+    };
   });
   if (!routes.length) throw new ToolError('--routes no tiene ninguna ruta');
   return routes;
@@ -378,6 +389,24 @@ const inspectFocus = (isFirst) => {
   return { stop: false, desc, label, indicator: true, ratio: ratios.length ? Math.max(...ratios) : 0 };
 };
 
+// Estado de un diálogo recién abierto: foco dentro, nombre accesible y que cabe en la ventana.
+const inspectDialogOpen = () => {
+  const dialog = document.querySelector('[role="dialog"]');
+  if (!dialog) return { found: false };
+  const textOf = (ids) =>
+    ids.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent.trim() ?? '').join('').trim();
+  const labelledBy = dialog.getAttribute('aria-labelledby');
+  const describedBy = dialog.getAttribute('aria-describedby');
+  const rect = dialog.getBoundingClientRect();
+  return {
+    found: true,
+    focusInside: dialog.contains(document.activeElement),
+    labelled: Boolean(labelledBy && textOf(labelledBy)),
+    described: describedBy ? Boolean(textOf(describedBy)) : null,
+    fits: rect.top >= 0 && rect.bottom <= window.innerHeight + 1,
+  };
+};
+
 const run = async (args) => {
   const base = String(args.base || 'http://localhost:5174').replace(/\/+$/, '');
   const widths = parseNumberList(args.widths || '360,768,1440', 'widths');
@@ -469,6 +498,7 @@ const run = async (args) => {
             h1Count: 0,
             contrast: { checked: 0, skipped: 0, failedCount: 0, failures: [] },
             focus: { steps: 0, order: [], failures: [] },
+            dialog: null,
             screenshot: null,
             ok: false,
           };
@@ -509,6 +539,12 @@ const run = async (args) => {
 
             for (const selector of row.error ? [] : route.click) {
               try {
+                // El disparador de un diálogo es el último elemento pulsado fuera de él.
+                if (route.dialog) {
+                  await page.locator(selector).first().evaluate((el) => {
+                    if (!el.closest('[role="dialog"]')) window.__dialogTrigger = el;
+                  }, undefined, { timeout: 10000 });
+                }
                 await page.locator(selector).first().click({ timeout: 10000 });
                 await page.waitForLoadState('networkidle');
               } catch (e) {
@@ -520,6 +556,17 @@ const run = async (args) => {
             if (!row.error) {
               await page.evaluate(checkImages);
               await page.waitForTimeout(300);
+
+              if (route.dialog) {
+                const open = await page.evaluate(inspectDialogOpen);
+                row.dialog = { ...open, failures: [] };
+                if (!open.found) row.dialog.failures.push('no hay ningún diálogo abierto');
+                else {
+                  if (!open.focusInside) row.dialog.failures.push('el foco no entra en el diálogo al abrirlo');
+                  if (!open.labelled) row.dialog.failures.push('el título no da nombre al diálogo (aria-labelledby)');
+                  if (!open.fits) row.dialog.failures.push('el diálogo no cabe en la ventana');
+                }
+              }
 
               if (route.expectText.length) {
                 const visibleText = (await page.evaluate(() => document.body.innerText)).toLowerCase();
@@ -549,6 +596,41 @@ const run = async (args) => {
                 if (!info.indicator) row.focus.failures.push(`sin indicador de foco en ${info.desc}`);
                 else if (info.ratio < 3) row.focus.failures.push(`foco con contraste ${info.ratio}:1 (mín 3) en ${info.desc}`);
               }
+
+              if (row.dialog?.found) {
+                row.dialog.trapped = await page.evaluate(() => {
+                  const dialog = document.querySelector('[role="dialog"]');
+                  return Boolean(dialog && dialog.contains(document.activeElement));
+                });
+                if (!row.dialog.trapped) row.dialog.failures.push('el Tab sale del diálogo');
+
+                // La rueda sobre el fondo no debe desplazar la página que hay detrás.
+                await page.evaluate(() => window.scrollTo(0, 0));
+                await page.mouse.move(2, height - 2);
+                await page.mouse.wheel(0, 600);
+                await page.waitForTimeout(200);
+                const scroll = await page.evaluate(() => ({
+                  y: window.scrollY,
+                  pageScrollable: document.documentElement.scrollHeight > window.innerHeight,
+                }));
+                row.dialog.scrollLocked = scroll.y === 0;
+                row.dialog.pageScrollable = scroll.pageScrollable;
+                if (!row.dialog.scrollLocked) row.dialog.failures.push('el fondo se desplaza con el diálogo abierto');
+
+                await page.keyboard.press('Escape');
+                await page.waitForTimeout(500);
+                const after = await page.evaluate(() => {
+                  const trigger = window.__dialogTrigger;
+                  let focusReturned = null;
+                  if (trigger?.isConnected) focusReturned = document.activeElement === trigger;
+                  else if (trigger) focusReturned = document.activeElement !== document.body;
+                  return { closed: !document.querySelector('[role="dialog"]'), focusReturned };
+                });
+                row.dialog.closed = after.closed;
+                row.dialog.focusReturned = after.focusReturned;
+                if (!after.closed) row.dialog.failures.push('Escape no cierra el diálogo');
+                else if (after.focusReturned === false) row.dialog.failures.push('el foco no vuelve al disparador al cerrar');
+              }
             }
 
             route.mocks.forEach((mock, index) => {
@@ -570,7 +652,8 @@ const run = async (args) => {
             !row.overflow &&
             row.h1Count === 1 &&
             !row.contrast.failedCount &&
-            !row.focus.failures.length;
+            !row.focus.failures.length &&
+            !row.dialog?.failures.length;
           results.push(row);
         }
       }
@@ -596,6 +679,7 @@ const run = async (args) => {
       h1: r.h1Count,
       contraste: r.contrast.failedCount,
       foco: r.focus.failures.length,
+      dialogo: r.dialog ? r.dialog.failures.length : '-',
       estado: r.ok ? 'OK' : 'FALLA',
     })),
   );
@@ -614,6 +698,7 @@ const run = async (args) => {
     if (r.overflow) console.log(`  desbordamiento horizontal: ${r.overflowElements.join(', ') || 'sin elemento identificado'}`);
     if (r.h1Count !== 1 && !r.error) console.log(`  h1 visibles: ${r.h1Count} (debe haber 1)`);
     r.focus.failures.forEach((m) => console.log(`  ${m}`));
+    r.dialog?.failures.forEach((m) => console.log(`  diálogo: ${m}`));
   }
   console.log(`\n${summary.total} comprobaciones, ${summary.failed} con fallos. Salida en ${out}`);
   return summary.failed ? 1 : 0;

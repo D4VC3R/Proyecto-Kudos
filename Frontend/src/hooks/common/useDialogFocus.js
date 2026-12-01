@@ -8,7 +8,7 @@ const FOCUSABLE_SELECTOR =
 // vuelve al elemento que lo abrió (o a `returnFocusRef`, si ese elemento ya no existe al cerrar).
 // El disparador se lee durante el render, al pasar de cerrado a abierto, porque un `autoFocus` del contenido
 // mueve el foco antes de que se ejecute cualquier efecto y `document.activeElement` ya sería otro.
-export const useDialogFocus = ({ isOpen, onClose, returnFocusRef }) => {
+export const useDialogFocus = ({ isOpen, onClose, returnFocusRef, isBusy = false }) => {
   const dialogRef = useRef(null);
   const triggerRef = useRef(null);
   const wasOpenRef = useRef(false);
@@ -19,9 +19,6 @@ export const useDialogFocus = ({ isOpen, onClose, returnFocusRef }) => {
   useEffect(() => {
     if (!isOpen) return undefined;
 
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
-
     return () => {
       const target = returnFocusRef?.current ?? triggerRef.current;
       if (target?.isConnected) target.focus();
@@ -29,6 +26,15 @@ export const useDialogFocus = ({ isOpen, onClose, returnFocusRef }) => {
     // `returnFocusRef` es un ref estable: no debe reabrir el efecto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isBusy) return;
+
+    // Un botón que se desactiva mientras se envía pierde el foco (se va a `<body>`) y con él Escape y el Tab
+    // atrapado: al terminar, el foco vuelve al diálogo.
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+  }, [isOpen, isBusy]);
 
   const handleKeyDown = (event) => {
     if (event.key === 'Escape') {

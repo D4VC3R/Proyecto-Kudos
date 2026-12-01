@@ -14,6 +14,8 @@ import AdminCategoryDeleteBody from "../../components/admin/modals/AdminCategory
 // Hooks
 import { useAdminCategoriesPage } from '../../hooks/pages/useAdminCategoriesPage.js';
 
+const CONFIRM_TEXTS = { create: 'Crear categoría', edit: 'Guardar cambios', delete: 'Eliminar' };
+
 const AdminCategories = () => {
   const { state, actions } = useAdminCategoriesPage();
 
@@ -55,11 +57,15 @@ const AdminCategories = () => {
         isOpen={state.isOpen}
         onClose={actions.handleCloseModal}
         title={state.modalType === 'create' ? 'Nueva categoría' : state.modalType === 'edit' ? 'Editar categoría' : 'Eliminar categoría'}
+        isBusy={state.isPending}
+        error={state.modalError}
+        describeContent={state.modalType === 'delete'}
         footer={
           <ModalButtons
             onClose={actions.handleCloseModal}
             onConfirm={actions.executeAction}
             isPending={state.isPending}
+            confirmText={CONFIRM_TEXTS[state.modalType]}
             actionStyle={state.modalType === 'delete' ? 'danger' : 'primary'}
           />
         }

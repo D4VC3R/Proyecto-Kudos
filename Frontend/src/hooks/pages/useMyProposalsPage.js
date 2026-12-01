@@ -18,6 +18,7 @@ export const useMyProposalsPage = () => {
   const { mutate: deleteProposal, isPending: isDeleting } = useDeleteProposal();
 
   const [proposalToDelete, setProposalToDelete] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
   const { filters, setFilters } = useFilters({
     initialFilters: { status: '', search: '' }
   });
@@ -43,13 +44,21 @@ export const useMyProposalsPage = () => {
 
 
   const updateParams = (updates) => setFilters((prev) => ({ ...prev, ...updates }));
-  const handleOpenDeleteModal = (proposal) => setProposalToDelete(proposal);
-  const handleCloseDeleteModal = () => setProposalToDelete(null);
+  const handleOpenDeleteModal = (proposal) => {
+    setDeleteError(null);
+    setProposalToDelete(proposal);
+  };
+  const handleCloseDeleteModal = () => {
+    setDeleteError(null);
+    setProposalToDelete(null);
+  };
 
   const handleConfirmDelete = () => {
     if (proposalToDelete) {
+      setDeleteError(null);
       deleteProposal(proposalToDelete.id, {
-        onSuccess: () => handleCloseDeleteModal()
+        onSuccess: () => handleCloseDeleteModal(),
+        onError: (error) => setDeleteError(error.message)
       });
     }
   };
@@ -71,6 +80,7 @@ export const useMyProposalsPage = () => {
       isBackgroundUpdating,
       proposalToDelete,
       isDeleting,
+      deleteError,
     },
     actions: {
       updateParams,

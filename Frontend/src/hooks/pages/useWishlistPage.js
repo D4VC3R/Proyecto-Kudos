@@ -35,6 +35,7 @@ export const useWishlistPage = () => {
   });
 
   const [voteToRate, setVoteToRate] = useState(null);
+  const [rateError, setRateError] = useState(null);
 
   // Los ítems en la papelera llegan con `item.id === null`: no se pintan.
   const wishlist = useMemo(() => {
@@ -44,14 +45,24 @@ export const useWishlistPage = () => {
 
   const { available, upcoming } = useMemo(() => splitWishlistByRelease(wishlist), [wishlist]);
 
-  const handleOpenRate = (vote) => setVoteToRate(vote);
-  const handleCloseRate = () => setVoteToRate(null);
+  const handleOpenRate = (vote) => {
+    setRateError(null);
+    setVoteToRate(vote);
+  };
+  const handleCloseRate = () => {
+    setRateError(null);
+    setVoteToRate(null);
+  };
 
   const handleRate = (score) => {
     if (!voteToRate) return;
+    setRateError(null);
     updateVote(
       { id: voteToRate.id, data: { type: 'vote', score } },
-      { onSuccess: () => setVoteToRate(null) }
+      {
+        onSuccess: () => setVoteToRate(null),
+        onError: (error) => setRateError(error.message),
+      }
     );
   };
 
@@ -73,6 +84,7 @@ export const useWishlistPage = () => {
       hasNextPage,
       voteToRate,
       isUpdating,
+      rateError,
       removingId,
     },
     actions: {

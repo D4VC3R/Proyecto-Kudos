@@ -19,7 +19,13 @@ const AddToListModal = () => {
   const canSubmit = Boolean(state.title.trim()) && !state.isBusy;
 
   return (
-    <Modal isOpen onClose={actions.handleClose} title="Añadir a una lista">
+    <Modal
+      isOpen
+      onClose={actions.handleClose}
+      title="Añadir a una lista"
+      isBusy={state.isBusy}
+      error={state.actionError}
+    >
       <div className="flex flex-col gap-5">
         <p className="text-small text-ink-muted">
           Elige dónde guardar <span className="font-semibold text-ink">{state.item.name}</span>.

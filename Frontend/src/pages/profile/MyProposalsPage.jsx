@@ -59,12 +59,15 @@ const MyProposalsPage = () => {
         isOpen={!!state.proposalToDelete}
         onClose={actions.handleCloseDeleteModal}
         title="Eliminar propuesta"
+        isBusy={state.isDeleting}
+        error={state.deleteError}
+        describeContent
         footer={
           <ModalButtons
             onClose={actions.handleCloseDeleteModal}
             onConfirm={actions.handleConfirmDelete}
             isPending={state.isDeleting}
-            confirmText="Sí, Eliminar"
+            confirmText="Eliminar propuesta"
             actionStyle="danger"
           />
         }

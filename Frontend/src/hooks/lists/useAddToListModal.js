@@ -19,6 +19,7 @@ export const useAddToListModal = () => {
 
   const [title, setTitle] = useState('');
   const [visibility, setVisibility] = useState('private');
+  const [actionError, setActionError] = useState(null);
 
   const { mutate: addItem, isPending: isAdding } = useAddMyListItem();
   const { mutate: removeItem, isPending: isRemoving } = useRemoveMyListItem();
@@ -33,31 +34,36 @@ export const useAddToListModal = () => {
   };
 
   const handleClose = () => {
+    setActionError(null);
     resetForm();
     closeAddToList();
   };
 
   const handleToggle = (list) => {
     if (!item) return;
-    if (list.contains_item) removeItem({ listId: list.id, itemId: item.id });
-    else addItem({ listId: list.id, itemId: item.id });
+    setActionError(null);
+    const options = { onError: (e) => setActionError(e.message) };
+    if (list.contains_item) removeItem({ listId: list.id, itemId: item.id }, options);
+    else addItem({ listId: list.id, itemId: item.id }, options);
   };
 
   const handleCreateAndAdd = () => {
     if (!item || !title.trim()) return;
+    setActionError(null);
     createList(
       { title: title.trim(), visibility },
       {
         onSuccess: (created) => {
           resetForm();
-          addItem({ listId: created.data.id, itemId: item.id });
+          addItem({ listId: created.data.id, itemId: item.id }, { onError: (e) => setActionError(e.message) });
         },
+        onError: (e) => setActionError(e.message),
       },
     );
   };
 
   return {
-    state: { item, lists, meta, title, visibility, isLoading, isError, isBusy, isCreating, canCreate },
+    state: { item, lists, meta, title, visibility, isLoading, isError, isBusy, isCreating, canCreate, actionError },
     actions: { setTitle, setVisibility, handleToggle, handleCreateAndAdd, handleClose },
   };
 };
