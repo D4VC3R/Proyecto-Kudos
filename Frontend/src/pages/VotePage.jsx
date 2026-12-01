@@ -20,6 +20,7 @@ import ErrorPage from './ErrorPage.jsx';
 import { useVotePage } from '../hooks/pages/useVotePage.js';
 import { VOTE_STEPS } from '../lib/constants.js';
 import { hasText } from '../lib/text.js';
+import { formatCount } from '../lib/formatters.js';
 
 export const VotePage = () => {
   const { state, actions } = useVotePage();
@@ -46,9 +47,16 @@ export const VotePage = () => {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
-        <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
-          Votar · {item.category?.name}
-        </p>
+        <div>
+          <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
+            Votar · {item.category?.name}
+          </p>
+          {state.remainingCount > 0 && (
+            <p className="mt-1 text-small tabular-nums text-ink-muted">
+              {state.remainingCount === 1 ? 'Queda 1 por votar' : `Quedan ${formatCount(state.remainingCount)} por votar`}
+            </p>
+          )}
+        </div>
         <p className="flex items-center gap-2 text-small text-ink-muted">
           Cada voto suma kudos
           <KudosBadge value={state.kudos} />

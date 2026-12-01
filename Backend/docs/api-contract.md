@@ -174,6 +174,8 @@ Respuesta `200`:
 - Excluye los ítems con los que el usuario ya ha interactuado (cualquier tipo: `vote`, `want`, `not_interested` o `skip`).
 - Usa una cola aleatoria cacheada por usuario y categoría para mantener rotación estable.
 - Si no quedan candidatos, responde `204`.
+- `meta.remaining` es lo que queda del lote cacheado tras servir este ítem (máximo 49), no lo que le queda al usuario.
+- `meta.remaining_total` es el total real que le queda por votar en la categoría, **incluido el ítem servido** (activos, descubribles, sin borrar y sin voto ni `skip` suyo). No se cachea: se cuenta en cada petición.
 
 Respuesta `200`:
 
@@ -184,7 +186,8 @@ Respuesta `200`:
     "name": "..."
   },
   "meta": {
-    "remaining": 3
+    "remaining": 3,
+    "remaining_total": 1234
   }
 }
 ```

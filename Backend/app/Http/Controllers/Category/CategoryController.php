@@ -116,7 +116,7 @@ class CategoryController extends Controller
 
         return $this->respondData(
             data: new ItemDetailResource($result['item']),
-            meta: ['remaining' => $result['remaining']],
+            meta: ['remaining' => $result['remaining'], 'remaining_total' => $result['remaining_total']],
         );
     }
 
