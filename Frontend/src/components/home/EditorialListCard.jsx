@@ -1,13 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Card from '../ui/Card.jsx';
-import StorageImage from '../ui/StorageImage.jsx';
-import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
+import ListCollage from '../lists/ListCollage.jsx';
 import { hasText } from '../../lib/text.js';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
-
-// Pósters del collage de la tarjeta.
-const COLLAGE_SIZE = 4;
 
 // Tarjeta de una lista en la portada: un solo enlace con el collage de sus primeros ítems, título, descripción y meta.
 // Todo son `span` porque dentro de un `<a>` no puede haber bloques de verdad.
@@ -18,29 +14,7 @@ const EditorialListCard = ({ list }) => {
 
   return (
     <Card as={Link} to={`/listas/${list.slug}`} variant="interactive" data-list-card className="grid gap-3">
-      <span className="grid grid-cols-4 gap-1.5">
-        {items.slice(0, COLLAGE_SIZE).map((item) => (
-          <span key={item.id} className="block aspect-poster overflow-hidden rounded border border-line bg-surface">
-            <StorageImage
-              src={item.images?.[0]?.variants?.thumb}
-              alt=""
-              width={200}
-              height={300}
-              className="h-full w-full object-cover"
-              fallback={
-                <ItemPlaceholder
-                  name={item.name}
-                  categorySlug={item.category?.slug}
-                  categoryIcon={item.category?.icon}
-                  variant="thumb"
-                  decorative
-                  className="h-full w-full"
-                />
-              }
-            />
-          </span>
-        ))}
-      </span>
+      <ListCollage items={items} />
       <span className="block font-display text-xl font-semibold leading-tight tracking-tight text-ink">{list.title}</span>
       {hasText(list.description) && (
         <span className="line-clamp-2 text-small text-ink-muted">{list.description}</span>
