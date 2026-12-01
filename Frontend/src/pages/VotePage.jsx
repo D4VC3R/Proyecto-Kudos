@@ -15,6 +15,7 @@ import EmptyVoteState from "../components/votes/EmptyVoteState.jsx";
 import AnimatedItem from "../components/animations/AnimatedItem.jsx";
 import FeedbackState from "../components/ui/FeedbackState.jsx";
 import KudosBadge from '../components/ui/KudosBadge.jsx';
+import ErrorPage from './ErrorPage.jsx';
 // Hooks
 import { useVotePage } from '../hooks/pages/useVotePage.js';
 import { VOTE_STEPS } from '../lib/constants.js';
@@ -35,6 +36,8 @@ export const VotePage = () => {
       </div>
     );
   }
+
+  if (state.isNotFound) return <ErrorPage />;
 
   if (!item) return <EmptyVoteState />;
 

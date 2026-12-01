@@ -7,11 +7,14 @@ import Input from '../components/ui/Input.jsx';
 import SelectFilter from '../components/ui/SelectFilter.jsx';
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 import ItemGrid from '../components/items/ItemGrid.jsx';
+import ErrorPage from './ErrorPage.jsx';
 // Hooks
 import { useExplorePage } from '../hooks/pages/useExplorePage.js';
 
 const ExplorePage = () => {
   const { state, actions, refs } = useExplorePage();
+
+  if (state.showNotFound) return <ErrorPage />;
 
   return (
     <>

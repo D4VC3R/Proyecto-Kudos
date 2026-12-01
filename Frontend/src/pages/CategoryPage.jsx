@@ -1,5 +1,4 @@
 import React from 'react';
-import { Telescope } from 'lucide-react';
 // Componentes
 import Ranking from '../components/ui/ranking/Ranking.jsx';
 import SliderSkeleton from "../components/ui/skeletons/SliderSkeleton.jsx";
@@ -8,8 +7,8 @@ import RankingSkeleton from "../components/ui/skeletons/RankingSkeleton.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import Card from "../components/ui/Card.jsx";
 import ActionMenu from "../components/ui/ActionMenu.jsx";
-import FeedbackState from "../components/ui/FeedbackState.jsx";
 import HomeRowSection from "../components/home/HomeRowSection.jsx";
+import ErrorPage from "./ErrorPage.jsx";
 // Hooks
 import { useCategoryPage } from '../hooks/pages/useCategoryPage.js';
 
@@ -26,19 +25,7 @@ const CategoryPage = () => {
     );
   }
 
-  if (state.showNotFound) {
-    return (
-      <div className="flex min-h-state w-full items-center justify-center px-4">
-        <FeedbackState
-          icon={Telescope}
-          title="Categoría no encontrada"
-          description="Parece que la categoría que buscas no existe o ha sido eliminada."
-          actionText="Volver al inicio"
-          onAction={actions.handleGoHome}
-        />
-      </div>
-    );
-  }
+  if (state.showNotFound) return <ErrorPage />;
 
   return (
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
