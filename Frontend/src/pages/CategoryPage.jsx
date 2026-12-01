@@ -51,9 +51,9 @@ const CategoryPage = () => {
           title={state.category?.name}
           items={state.rankingItems}
           categorySlug={state.categorySlug}
-          hasNextPage={state.hasNextRanking}
-          isFetchingNextPage={state.isFetchingNextRanking}
-          fetchNextPage={actions.fetchNextRanking}
+          meta={state.rankingMeta}
+          onPageChange={actions.setRankingPage}
+          isChangingPage={state.isChangingRankingPage}
         />
       )}
     </div>

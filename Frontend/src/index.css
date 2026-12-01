@@ -246,9 +246,13 @@ html[data-vt="screen"]::view-transition-new(root) { animation: vt-in .38s cubic-
 
 /* Banda del ranking: reasigna los tokens para que las piezas de siempre (títulos, botones, píldoras) se lean sobre
    el fondo de la banda. `canvas` es el hueco del anillo de foco. Los derivados (`stamp`, `rule`, `kicker`) se
-   resuelven en `<html>`, así que cambiar `accent` aquí no los cambia y hay que reasignarlos. */
+   resuelven en `<html>`, así que cambiar `accent` aquí no los cambia y hay que reasignarlos. `surface` (campos y
+   botones secundarios, que llevan texto `ink`) y `danger` (avisos de error) también, o saldrían blanco sobre blanco
+   y rojo oscuro sobre azul. */
 .home-ranking {
   --color-canvas: var(--color-band);
+  --color-surface: var(--color-band);
+  --color-danger: 255 180 171;
   --color-ink: var(--color-band-ink);
   --color-ink-muted: var(--color-band-muted);
   --color-line: var(--color-band-line);
