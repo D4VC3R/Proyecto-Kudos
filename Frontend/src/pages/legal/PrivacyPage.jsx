@@ -2,11 +2,10 @@ import React from 'react';
 import {useLegalPage} from '../../hooks/pages/useLegalPage';
 import LegalPageLayout from '../../components/legal/LegalPageLayout.jsx';
 import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
-import LegalPending from '../../components/legal/LegalPending.jsx';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01. Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -66,8 +65,7 @@ const PrivacyPage = () => {
         <ul className="mt-2 list-disc pl-5">
           <li>
             Registros del servidor: se rotan por tamaño (hasta 3 ficheros de 10 MB), así que solo se conservan los más
-            recientes.{' '}
-            <LegalPending>confirmar la rotación de los registros en el servidor (la documentación indica Docker, 10 MB × 3 ficheros)</LegalPending>
+            recientes.
           </li>
           <li>Registro de auditoría de moderación (acciones sobre reportes): 30 días.</li>
           <li>Copias de seguridad (base de datos e imágenes): 7 días.</li>
