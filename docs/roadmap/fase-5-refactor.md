@@ -1144,9 +1144,25 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - Tests con respuestas simuladas (`Http::fake`, sin APIs reales) comprueban que, con la primera página ya importada, se importan `limit` ítems nuevos de las páginas siguientes y que se para en `MAX_PAGES`.
 - `sail test`, Pint y el CI en verde.
 
+## F5-38 · Formularios con zod 4 (FE)
+
+**Depende:** F5-29 · **Cierra:** —
+
+**Contexto:** F5-29 dejó un aviso alto abierto en `pnpm audit`: `zod` 3.25.76 (GHSA-mrhx-c7xc-m3w5, agotamiento de memoria con colecciones enormes; se corrige en ≥ 4.6.6). `zod@3` ya está en su última versión, así que cerrarlo exige dos saltos de versión mayor: `zod` 4 y `@hookform/resolvers` 5. El humano pidió (2026-12-01) actualizar todas las dependencias con avisos antes de la fusión. Los esquemas están en `Frontend/src/lib/schemas.js` y `zodResolver` se usa en 7 archivos de `src/`.
+
+**Pasos:**
+1. `zod` a la versión 4 corregida y `@hookform/resolvers` a la 5, con el mismo formato de versión de `package.json`; el lock se regenera dentro de Docker. `react-hook-form` solo sube si `@hookform/resolvers` 5 lo exige, sin salto mayor.
+2. Adapta `schemas.js` a la API de zod 4 siguiendo su guía de migración: mensajes de error (`message` → `error` donde cambie), `.email()`, `.url()` y demás formatos, `refine`/`superRefine`, `z.infer` si se usa, y lo que haya cambiado en `errors`/`issues`.
+3. Los mensajes de validación que ve el usuario no cambian: compáralos uno a uno antes y después.
+
+**Hecho cuando:**
+- `pnpm audit` (producción y desarrollo) sin avisos.
+- Un script de Playwright envía con datos inválidos y válidos el login, el registro, el perfil, una propuesta y una lista, y comprueba que salen los mismos mensajes de error que antes del cambio y que el envío válido funciona.
+- `pnpm build`, `check:classes` y `test:seo` en verde; `visual-check` de esas pantallas sin fallos ni errores de consola.
+
 ## F5-16 · Fusión en `main` y paso a producción (HUMANO)
 
-**Depende:** F5-15, F5-24, F5-25 y F5-26 a F5-37
+**Depende:** F5-15, F5-24, F5-25 y F5-26 a F5-38
 
 Sustituye a la F1-11 (D7). El humano:
 1. Revisa la rama y fusiona `rediseno-fase-0` en `main` (ningún agente lo hace, R11).
