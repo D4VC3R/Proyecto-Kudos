@@ -852,9 +852,41 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 
 ---
 
+## F5-24 · Categoría inexistente con la 404 común (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-12 y RD-01 vieron que una URL de un solo tramo que no existe (p. ej. `/ruta-que-no-existe`) la captura `/:categorySlug` (`Frontend/src/routes/routes.jsx:61`) y pinta «Categoría no encontrada» con un `FeedbackState`, en lugar de la 404 de `ErrorState`. Las URL de dos o más tramos sí llegan a `*` → `/404`.
+
+**Pasos:**
+1. En `CategoryPage`, cuando `state.showNotFound`, se pinta la misma 404 que `/404` (o se redirige con `replace`), con un solo `h1`, el *kicker* «Error 404» y «Volver al inicio».
+2. Ninguna consulta extra: se mantiene lo de RA-03 (sin consultas inútiles para una categoría inexistente).
+3. `ExplorePage`, `VotePage` y `NewProposalPage` con un `categorySlug` inexistente se comportan igual.
+
+**Hecho cuando:**
+- Un script de Playwright comprueba que `/ruta-que-no-existe`, `/ruta-que-no-existe/explore` y `/ruta-que-no-existe/vote` muestran la 404, y que falla antes del cambio.
+- El script de RA-00 con `--themes all` pasa sobre esas rutas.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-25 · Recompensa diaria con StrictMode (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-14 y RD-01 confirmaron que, en desarrollo y con `React.StrictMode`, el modal de la recompensa diaria nunca se abre. En `Frontend/src/hooks/users/useDailyRewardCheck.js`, el doble montaje de StrictMode da de baja el observador de `useMutation`, el `onSuccess` pasado a `mutate` no llega a ejecutarse y el candado `checkedUserId` impide repetir la llamada. La recompensa se cobra en el backend, pero el usuario no ve el modal. En producción no hay doble montaje, pero el mismo fallo aparecería si el componente se desmonta antes de que llegue la respuesta. Hoy, para medir esas pantallas, hay que quitar StrictMode a mano de `main.jsx`.
+
+**Pasos:**
+1. El resultado del cobro se trata en un sitio que no dependa de que el observador siga suscrito: el `onSuccess` de `useClaimDailyReward` (en `useMutation`) o el estado de la mutación (`data`/`isSuccess`) en lugar del callback de `mutate`.
+2. El candado sigue impidiendo un segundo `POST /profile/daily-claim` en la misma sesión.
+3. No cambia el contrato de la API ni el aspecto del modal (RC-14).
+
+**Hecho cuando:**
+- Con `StrictMode` activo, un script de Playwright (con la respuesta simulada y el reloj fijo de `visual-check.mjs`) comprueba que el modal aparece y que solo sale un `POST /profile/daily-claim`; falla antes del cambio.
+- Las rutas `recompensa-*` de RC-14 pasan con `--themes all` sin tocar `main.jsx`.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
 ## F5-16 · Fusión en `main` y paso a producción (HUMANO)
 
-**Depende:** F5-15
+**Depende:** F5-15, F5-24, F5-25
 
 Sustituye a la F1-11 (D7). El humano:
 1. Revisa la rama y fusiona `rediseno-fase-0` en `main` (ningún agente lo hace, R11).
@@ -996,35 +1028,3 @@ Fichas más breves. Se planifican cuando F5-16 esté hecha. Para entonces, la ra
    - borrar las ramas locales ya fusionadas (`git branch -d`, nunca `-D` sin permiso).
 
 **Hecho cuando:** `sail test` en verde con el mismo número de tests (salvo la decisión del punto 1, anotada), y `composer.lock` regenerado dentro de Sail.
-
-## F5-24 · Categoría inexistente con la 404 común (FE)
-
-**Depende:** F5-16 · **Cierra:** —
-
-**Contexto:** RC-12 y RD-01 vieron que una URL de un solo tramo que no existe (p. ej. `/ruta-que-no-existe`) la captura `/:categorySlug` (`Frontend/src/routes/routes.jsx:61`) y pinta «Categoría no encontrada» con un `FeedbackState`, en lugar de la 404 de `ErrorState`. Las URL de dos o más tramos sí llegan a `*` → `/404`.
-
-**Pasos:**
-1. En `CategoryPage`, cuando `state.showNotFound`, se pinta la misma 404 que `/404` (o se redirige con `replace`), con un solo `h1`, el *kicker* «Error 404» y «Volver al inicio».
-2. Ninguna consulta extra: se mantiene lo de RA-03 (sin consultas inútiles para una categoría inexistente).
-3. `ExplorePage`, `VotePage` y `NewProposalPage` con un `categorySlug` inexistente se comportan igual.
-
-**Hecho cuando:**
-- Un script de Playwright comprueba que `/ruta-que-no-existe`, `/ruta-que-no-existe/explore` y `/ruta-que-no-existe/vote` muestran la 404, y que falla antes del cambio.
-- El script de RA-00 con `--themes all` pasa sobre esas rutas.
-- `pnpm build`, `check:classes` y `test:seo` en verde.
-
-## F5-25 · Recompensa diaria con StrictMode (FE)
-
-**Depende:** F5-16 · **Cierra:** —
-
-**Contexto:** RC-14 y RD-01 confirmaron que, en desarrollo y con `React.StrictMode`, el modal de la recompensa diaria nunca se abre. En `Frontend/src/hooks/users/useDailyRewardCheck.js`, el doble montaje de StrictMode da de baja el observador de `useMutation`, el `onSuccess` pasado a `mutate` no llega a ejecutarse y el candado `checkedUserId` impide repetir la llamada. La recompensa se cobra en el backend, pero el usuario no ve el modal. En producción no hay doble montaje, pero el mismo fallo aparecería si el componente se desmonta antes de que llegue la respuesta. Hoy, para medir esas pantallas, hay que quitar StrictMode a mano de `main.jsx`.
-
-**Pasos:**
-1. El resultado del cobro se trata en un sitio que no dependa de que el observador siga suscrito: el `onSuccess` de `useClaimDailyReward` (en `useMutation`) o el estado de la mutación (`data`/`isSuccess`) en lugar del callback de `mutate`.
-2. El candado sigue impidiendo un segundo `POST /profile/daily-claim` en la misma sesión.
-3. No cambia el contrato de la API ni el aspecto del modal (RC-14).
-
-**Hecho cuando:**
-- Con `StrictMode` activo, un script de Playwright (con la respuesta simulada y el reloj fijo de `visual-check.mjs`) comprueba que el modal aparece y que solo sale un `POST /profile/daily-claim`; falla antes del cambio.
-- Las rutas `recompensa-*` de RC-14 pasan con `--themes all` sin tocar `main.jsx`.
-- `pnpm build`, `check:classes` y `test:seo` en verde.
