@@ -10,8 +10,10 @@
  *              "expectConsole": ["…"], "expectText": ["…"] }`).
  *              `click`: selector (o array de selectores, que se pulsan en orden) que se pulsa tras cargar
  *              (p. ej. una pestaña o un modal); el Tab empieza ahí.
- *              `mocks`: array de `{ "url": "**\/api/x", "method": "POST", "status": 200, "json": {…} }`; responde la
+ *              `mocks`: array de `{ "url": "**\/api/x", "method": "POST", "status": 200, "expectCalls": 1, "json": {…} }`; responde la
  *              petición sin llegar al backend (`method` y `status` son opcionales; sin `method` vale cualquiera).
+ *              `expectCalls` (opcional, entero ≥ 0) es el número exacto de peticiones que debe responder ese mock;
+ *              si responde otro número, la fila falla y la diferencia va a `callMismatches` de `report.json`.
  *              `clock`: fecha ISO que fija `Date` (los temporizadores siguen corriendo).
  *              `expectConsole`: array de cadenas; un `console.error` que contenga alguna no cuenta como fallo (p. ej.
  *              el «Failed to load resource» de un 404 intencionado) y va a `expectedConsole` en `report.json`.
@@ -108,6 +110,9 @@ const loadRoutes = async (value, authDefault) => {
     const mocks = route.mocks ?? [];
     if (!Array.isArray(mocks) || mocks.some((mock) => !mock || typeof mock.url !== 'string' || !mock.url)) {
       throw new ToolError(`«mocks» de ${path} debe ser un array de objetos con «url»`);
+    }
+    if (mocks.some((mock) => mock.expectCalls !== undefined && !(Number.isInteger(mock.expectCalls) && mock.expectCalls >= 0))) {
+      throw new ToolError(`«expectCalls» de un mock de ${path} debe ser un entero mayor o igual que 0`);
     }
     if (route.clock !== undefined && Number.isNaN(new Date(route.clock).getTime())) {
       throw new ToolError(`«clock» de ${path} no es una fecha válida: «${route.clock}»`);
@@ -458,6 +463,7 @@ const run = async (args) => {
             consoleErrors: [],
             expectedConsole: [],
             missingText: [],
+            callMismatches: [],
             overflow: false,
             overflowElements: [],
             h1Count: 0,
@@ -475,9 +481,11 @@ const run = async (args) => {
               (route.expectConsole.some((expected) => text.includes(expected)) ? row.expectedConsole : row.consoleErrors).push(text);
             });
 
-            for (const mock of route.mocks) {
+            const calls = route.mocks.map(() => 0);
+            for (const [index, mock] of route.mocks.entries()) {
               await page.route(mock.url, (request) => {
                 if (mock.method && mock.method.toUpperCase() !== request.request().method()) return request.fallback();
+                calls[index] += 1;
                 // La API está en otro origen: sin estas cabeceras el navegador rechazaría la respuesta simulada.
                 return request.fulfill({
                   status: mock.status ?? 200,
@@ -542,6 +550,14 @@ const run = async (args) => {
                 else if (info.ratio < 3) row.focus.failures.push(`foco con contraste ${info.ratio}:1 (mín 3) en ${info.desc}`);
               }
             }
+
+            route.mocks.forEach((mock, index) => {
+              if (mock.expectCalls !== undefined && calls[index] !== mock.expectCalls) {
+                row.callMismatches.push(
+                  `${mock.method ? `${mock.method.toUpperCase()} ` : ''}${mock.url}: ${calls[index]} peticiones (se esperaba${mock.expectCalls === 1 ? '' : 'n'} ${mock.expectCalls})`,
+                );
+              }
+            });
           } finally {
             await context.close();
           }
@@ -550,6 +566,7 @@ const run = async (args) => {
             !row.jsErrors.length &&
             !row.consoleErrors.length &&
             !row.missingText.length &&
+            !row.callMismatches.length &&
             !row.overflow &&
             row.h1Count === 1 &&
             !row.contrast.failedCount &&
@@ -574,6 +591,7 @@ const run = async (args) => {
       js: r.jsErrors.length,
       consola: r.consoleErrors.length,
       texto: r.missingText.length,
+      peticiones: r.callMismatches.length,
       desborda: r.overflow ? 'sí' : 'no',
       h1: r.h1Count,
       contraste: r.contrast.failedCount,
@@ -592,6 +610,7 @@ const run = async (args) => {
     r.jsErrors.forEach((m) => console.log(`  error de JS: ${m}`));
     r.consoleErrors.forEach((m) => console.log(`  error de consola: ${m}`));
     r.missingText.forEach((t) => console.log(`  texto esperado que no aparece: «${t}»`));
+    r.callMismatches.forEach((m) => console.log(`  peticiones simuladas: ${m}`));
     if (r.overflow) console.log(`  desbordamiento horizontal: ${r.overflowElements.join(', ') || 'sin elemento identificado'}`);
     if (r.h1Count !== 1 && !r.error) console.log(`  h1 visibles: ${r.h1Count} (debe haber 1)`);
     r.focus.failures.forEach((m) => console.log(`  ${m}`));
