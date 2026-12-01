@@ -898,9 +898,216 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - **Comprobación "falla antes":** con el check de `visual-check.mjs` ya hecho y el hook sin cambiar, `--widths 1440` sale con código 1: `recompensa-caja` y `recompensa-premio` dan error al pulsar el `[role="dialog"]` (timeout de 10 s) y `recompensa-una-peticion` no encuentra «Toca para abrir»; las tres con 1 petición contada. Después del cambio: código 0, 3 de 3 `OK`; con `--themes all` (3 anchos × 8 temas × 3 rutas): 72 comprobaciones, 0 con fallos. Revisada la captura de `recompensa-premio` (modal abierto con multiplicador y récord). Un `expectCalls: 2` temporal hace fallar la fila con «peticiones simuladas: POST **/api/profile/daily-claim: 1 peticiones (se esperaban 2)». `pnpm build`, `check:classes` (586 clases) y `test:seo` (45 pasan) en verde; `git diff rediseno-fase-0 -- Frontend/src/main.jsx Frontend/src/hooks/users/useUserMutations.js` vacío.
 - **Desviaciones del plan:** ninguna.
 
+## F5-26 · Capturas fuera del repositorio (INFRA)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** `docs/redesign/capturas/` versiona 311 capturas WebP (unos 21 MB): las 113 de la auditoría (RA-01) en la raíz y las 198 finales de RD-01 en `final/`. El humano decide (2026-12-01) sacarlas del repositorio y guardarlas solo en local, para que no siga creciendo. Las de la maqueta (`docs/redesign/mockups/capturas/`, 72 archivos, 6,4 MB) **se quedan**, porque son la referencia de diseño que citan las fichas. La historia de git no se reescribe: lo que ya está en ella se queda.
+
+**Pasos:**
+1. `git rm -r --cached docs/redesign/capturas` (los archivos siguen en el disco) y `docs/redesign/capturas/` en `.gitignore`.
+2. Los enlaces a esas capturas (`docs/redesign/plan.md`, `docs/roadmap/fase-r-rediseno.md` y los que salgan con `grep`) pasan a texto sin enlace que diga que están en local, fuera del repositorio. Las fichas cerradas solo se tocan en esos enlaces.
+3. Si la guía, la skill `/ciclo-tareas`, los agentes o `Frontend/README.md` piden versionar capturas, se cambia: las capturas de una comprobación visual van a `.claude/ciclo/<ID>/capturas/` o a otra carpeta ignorada, nunca a un commit.
+
+**Hecho cuando:**
+- `git ls-files docs/redesign/capturas` sale vacío y las 311 capturas siguen en el disco.
+- Ningún enlace de Markdown apunta a `docs/redesign/capturas/` (`grep`).
+- `docs/redesign/mockups/capturas/` no cambia.
+
+## F5-27 · Legal: §7 aprobada y rotación de logs garantizada en el código (INFRA, LEGAL)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** el humano aprueba el 2026-12-01 la §7 de la política de privacidad (teselas de OpenStreetMap y fuente autoalojada, F5-08), que `docs/legal/cumplimiento.md` §4 da por pendiente. `/privacidad` promete que los registros del servidor se rotan (3 ficheros de 10 MB) y muestra un `<LegalPending>` para confirmarlo (`Frontend/src/pages/legal/PrivacyPage.jsx:70`), pero `Backend/compose.prod.yml` no tiene ningún bloque `logging`: hoy depende del `daemon.json` del VPS. El humano decide garantizarlo en el código. El correo de contacto legal lo elige el humano y va en la variable `LEGAL_CONTACT_EMAIL` del `.env.production` del VPS (paso 1 del runbook): **no se escribe en el repositorio**.
+
+**Pasos:**
+1. `Backend/compose.prod.yml`: `logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}` en todos los servicios que se quedan corriendo, con una extensión YAML (`x-logging: &default-logging`) para no repetirlo.
+2. `PrivacyPage.jsx`: fuera el `<LegalPending>` de la rotación; el texto que ya hay se queda.
+3. `docs/legal/cumplimiento.md` §4: la §7, aprobada el 2026-12-01; la rotación, garantizada en `compose.prod.yml`; solo queda el correo, que se pone en el paso 1 del runbook.
+4. `docs/infra/produccion.md`: anota la rotación y que se aplica al recrear los contenedores (`docker compose up -d`). No se toca el VPS.
+
+**Hecho cuando:**
+- `docker compose -f compose.prod.yml config` (en local, con un `.env` de prueba si hace falta) es válido y muestra el `logging` en cada servicio.
+- `grep -n LegalPending Frontend/src/pages/legal/PrivacyPage.jsx` no saca la rotación.
+- `pnpm build` y `test:seo` en verde; `visual-check` de `/privacidad` sin fallos.
+
+## F5-28 · Dependencias del backend con avisos de seguridad (BE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** `composer audit` (2026-11-28) da 15 avisos en 7 paquetes: `laravel/framework` (bajo), `symfony/http-foundation` (5), `http-kernel` (2), `mailer` (2), `mime` (medio), `routing` (3) y `yaml` (1). Varios tocan los *trusted proxies* y las cabeceras reenviadas, que importan detrás del nginx del VPS. Los 2 paquetes abandonados (`sebastian/code-unit*`) son de PHPUnit y no importan.
+
+**Pasos:**
+1. `sail composer update` de los paquetes afectados con `--with-dependencies`, a las versiones corregidas, sin saltos de versión mayor. Si alguno exige un salto mayor, se para y se pregunta.
+2. Repasa el *changelog* de lo que cambie de versión menor en `laravel/framework` y Symfony por si toca algo que el proyecto use (proxies, colas, correo).
+
+**Hecho cuando:**
+- `sail composer audit` no da avisos (salvo los abandonados de PHPUnit, anotados en las Notas).
+- `sail test`, Pint y el CI en verde.
+
+## F5-29 · Dependencias del frontend con avisos de seguridad (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** `pnpm audit --prod` (2026-11-28) da 31 avisos, 14 altos: `axios` (≥ 1.18.0, y arrastra `follow-redirects` y `form-data`), `react-router` vía `react-router-dom` (≥ 7.18.0; uno es una redirección abierta con `\` en `<Link>`/`useNavigate`) y `zod` (≥ 4.6.6). El humano pide actualizar **todas** las dependencias con avisos, también las de desarrollo.
+
+**Pasos:**
+1. Sube las dependencias con avisos a las versiones corregidas, con el mismo formato de versión que ya usa `package.json`, y regenera `pnpm-lock.yaml` dentro de Docker. Sin saltos de versión mayor: si alguno lo exige, se para y se pregunta.
+2. Repasa lo que cambie de `react-router` entre la versión actual y la nueva (rutas, `loader`, `useNavigate`).
+
+**Hecho cuando:**
+- `pnpm audit` (producción y desarrollo) no da avisos; si alguno no tiene arreglo sin salto mayor, queda justificado en las Notas.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+- `visual-check --themes all` sobre las rutas públicas y las de sesión sin fallos ni errores de consola.
+
+## F5-30 · Notas con coma decimal (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** las notas salen con punto («8.4»): `formatScore` usa `toFixed(1)` (`Frontend/src/lib/formatters.js:75`). La maqueta y el uso en español piden coma («8,4»). RA-04 lo dejó para RC-01 y RC-03, y ninguna de las dos lo hizo.
+
+**Pasos:**
+1. `formatScore` con `toLocaleString('es-ES', {minimumFractionDigits: 1, maximumFractionDigits: 1})` o un `Intl.NumberFormat` reutilizado.
+2. Busca cualquier otra nota o media que se pinte con punto (`grep` de `toFixed`, de `average` y de `score` en `src/` y en `Frontend/api/`) y pásala por el mismo formateador. Los valores que se envían a la API no cambian.
+
+**Hecho cuando:**
+- Ninguna nota visible sale con punto: `visual-check` de la portada, una categoría, su ranking, una ficha y el perfil, con `expectText` de una nota con coma.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-31 · Textos de producto que reflejen todo lo que ofrece Kudos (FE, BE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** el humano rechaza (2026-12-01) parte de la redacción de RC-15. Por ejemplo, «Inicia sesión para continuar votando» (`AuthPage.jsx:31`) reduce la cuenta a votar, cuando sirve para mucho más. Una cuenta de Kudos permite: puntuar pelis, series, videojuegos y destinos; la *wishlist*; las listas propias, públicas o privadas; proponer ítems que faltan; comentar y reportar; tener un perfil público; y sumar kudos (recompensa diaria y participación) para subir en el ranking de usuarios.
+
+**Alcance:**
+- el lema del login y el del registro (`AuthPage`);
+- el subtítulo de la portada (`HomePage`);
+- las cuatro descripciones de categoría (`CategorySeeder`);
+- la primera frase y el destacado de `README.md`;
+- **todos** los textos que invitan a iniciar sesión o a registrarse: `grep` de «Inicia sesión», «Regístrate», «para votar», «para continuar» y parecidos en `Frontend/src`, por ejemplo «Inicia sesión para añadir» en `CatalogImportPanel`, los avisos para invitados y los estados vacíos.
+
+**Textos de partida** (se usan salvo que el planificador vea algo que no sea cierto; las invitaciones sueltas se adaptan a su contexto con el mismo criterio):
+- Login: «Entra para puntuar, guardar en tus listas y seguir sumando kudos.»
+- Registro: «Crea tu cuenta para puntuar, hacer listas, proponer lo que falta y ganar kudos.»
+- Portada: «Puntúa lo que conoces, guarda lo que te falta y descubre qué opina la comunidad de pelis, series, juegos y destinos.»
+- Películas: «Estrenos, clásicos y joyas por descubrir: puntúa las que has visto, apunta las pendientes y mira qué opina la comunidad.»
+- Series: «De las que se ven de un tirón a las que duran temporadas: puntúa, apunta las siguientes y compara tu nota con la de la comunidad.»
+- Videojuegos: «Grandes sagas, indies y clásicos de todas las plataformas: puntúa los que has jugado, guarda los pendientes y mira el ranking.»
+- Destinos: «Ciudades y países de todo el mundo: puntúa los que conoces, guarda los que quieres visitar y descubre los favoritos de la comunidad.»
+- `README.md`: «Kudos es una comunidad para puntuar pelis, series, videojuegos y destinos: votas lo que conoces, guardas lo que te falta, creas listas, propones lo que aún no está y sumas kudos por participar.»
+
+**Reglas:** solo se nombran funciones que existen; «kudos» en minúscula cuando es la moneda (RC-15); el título «Descubre qué ver» no cambia. Las descripciones llegan a producción con el `migrate:fresh --seed` del runbook.
+
+**Hecho cuando:**
+- Los `grep` de los textos anteriores salen vacíos y `CategorySeederTest` comprueba las descripciones nuevas.
+- `visual-check` de `/login`, `/register`, `/` y las cuatro categorías, con `expectText`.
+- `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-32 · Ranking de categoría paginado (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-05 dejó el ranking de la categoría con un botón «Ver más» (`Frontend/src/components/ui/ranking/Ranking.jsx` y `useInfiniteCategoryRanking` en `useCategoryQueries.js`): en categorías con muchos ítems la página crece sin fin. El humano decide (2026-12-01) paginarlo como el ranking de usuarios (`RankingPage`, con `Pagination`), con anterior y siguiente, primera y última página e ir a una página concreta.
+
+**Pasos:**
+1. `Frontend/src/components/ui/Pagination.jsx`, que es común: añade «Primera» y «Última» y un campo para ir a una página (número de 1 a `last_page`, con Enter o un botón «Ir»; fuera de rango no navega y lo dice). Accesible (etiquetas, `aria-current` o equivalente) y sin desbordar a 360 px. Lo heredan el ranking de usuarios y las tablas del admin, que así quedan iguales.
+2. El ranking de la categoría pasa a una consulta paginada (`useQuery` con `keepPreviousData`) en lugar de `useInfiniteQuery`. Las posiciones siguen la numeración global (la página 2 empieza en el 13 si hay 12 por página). Al cambiar de página, la vista vuelve al principio del ranking, no al de la página.
+3. La página va en el estado local, como en `/ranking`; llevarla a la URL es de F5-18.
+
+**Hecho cuando:**
+- `visual-check` con `click` sobre la paginación de una categoría con más de una página (con `mocks` si la base local no tiene ítems suficientes) y de `/ranking`, a 360 y 1440 px, sin fallos.
+- Las tablas del admin siguen pasando el `visual-check`.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-33 · Collage de portadas en «Mis listas» (BE, FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-07 dejó `MyListCard` sin collage porque `GET /profile/lists` (`OwnListController@index`) no trae los ítems; `EditorialListCard` sí lo tiene. El humano decide (2026-12-01) ampliar el backend.
+
+**Pasos:**
+1. `GET /profile/lists` devuelve, por lista, hasta 4 ítems de vista previa (los primeros por posición) con lo que necesita el collage (id, título e imagen con sus variantes), en el mismo formato que use el collage de las listas editoriales si ya existe. Sin N+1: carga con límite por lista (Laravel admite `limit` en la carga ansiosa sobre PostgreSQL).
+2. Si las listas públicas del perfil público tienen el mismo hueco, se cubren con el mismo cambio y se anota.
+3. `MyListCard` pinta el collage con la misma pieza que `EditorialListCard` (sacándola a un componente común si hace falta) y un relleno para la lista vacía.
+
+**Hecho cuando:**
+- Un test de *feature* comprueba que el índice trae como mucho 4 vistas previas por lista, en orden de posición, y que el número de consultas no crece con el número de listas.
+- `visual-check` de la pestaña de listas de `/profile` con listas de 0, 1 y 4 o más ítems.
+- `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-34 · «Quedan N por votar» con el total real (BE, FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-04 quitó el contador de la pantalla de votar porque `meta.remaining` es `count($queue)` del lote cacheado (`Backend/app/Services/NextCategoryItemService.php:74`), no lo que de verdad le queda al usuario. El humano acepta (2026-12-01) mostrarlo con el total real.
+
+**Pasos:**
+1. El backend calcula cuántos ítems de la categoría le quedan por votar al usuario, con los mismos criterios que `generateNewBatch()` (activos, descubribles, sin borrar, sin voto ni *skip* suyo), con un `count` que use índices; si hace falta, con una caché corta por usuario y categoría que se invalide al votar o saltar.
+2. Ese total sale en la respuesta de `next-item` (el planificador decide si reutiliza `meta.remaining` o añade un campo nuevo, y lo anota).
+3. `VotePage` muestra «Quedan N por votar» (con separador de miles en español) y lo actualiza tras cada voto; con 0 se queda el panel «¡Hecho!» de RC-04.
+
+**Hecho cuando:**
+- Un test de *feature* comprueba que el total coincide con el real aunque supere el tamaño del lote, y que baja en 1 tras un voto y tras un *skip*.
+- `visual-check` de `/peliculas/vote` con `expectText` «por votar».
+- `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-35 · Revisión de los modales (FE)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** RC-14 unificó los 14 modales. El humano acepta (2026-12-01) sus decisiones (variantes, el icono `Gift` y el fondo) y pide aplicar las mejoras visuales o funcionales que se detecten.
+
+**Pasos:**
+1. Audita el modal base y sus 14 usos con esta lista:
+   - el foco entra al abrir, queda atrapado dentro y vuelve al botón que lo abrió al cerrar;
+   - Escape y el clic fuera cierran, salvo con una acción en curso;
+   - el fondo no se desplaza;
+   - `aria-labelledby` y `aria-describedby`;
+   - a 360 px y con poca altura (≤ 640 px), el contenido se desplaza dentro del modal y los botones siguen a la vista;
+   - el botón principal muestra que está cargando y no permite el doble envío;
+   - los botones dicen un verbo concreto;
+   - los errores del servidor se ven dentro del modal;
+   - la animación respeta `prefers-reduced-motion`.
+2. Aplica las mejoras y anota en las Notas cuáles se descartan y por qué. Las decisiones de RC-14 no cambian.
+
+**Hecho cuando:**
+- Un script de Playwright comprueba el foco, Escape y el bloqueo del fondo en al menos el modal base y uno de confirmación.
+- `visual-check` con `click` que abre cada modal, a 360 y 1440 px y con `--themes all`, sin fallos.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-36 · Cierre de las partes incompletas de la Fase R (FE, QA)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** el informe previo a la fusión (§5) deja dos cabos de la Fase R. `SliderSkeleton.jsx` conserva `rounded-3xl`, `shadow-xl` y `bg-surface`, que no coinciden con la tarjeta real. Y `MyProposalItemCard` y `/admin/lists/:id` solo se han visto vacíos o con datos simulados, porque la base local no tiene propuestas ni listas editoriales.
+
+**Pasos:**
+1. `SliderSkeleton` con los mismos tokens de forma, sombra y fondo que la tarjeta a la que sustituye.
+2. En `kudos_db` local, crea con la API o con `tinker` (nada versionado) propuestas propias en varios estados y una lista editorial con ítems. Pasa `visual-check` por la pestaña de propuestas de `/profile` y por `/admin/lists/:id` con `--themes all` y corrige lo que salga.
+
+**Hecho cuando:**
+- `visual-check` de esas rutas y de las que usan `SliderSkeleton` (con `mocks` que retrasen la respuesta) sin fallos, y las capturas revisadas.
+- `pnpm build`, `check:classes` y `test:seo` en verde.
+
+## F5-37 · Catálogo: el límite de `fetch-new` cuenta solo los ítems nuevos (INT)
+
+**Depende:** F5-15 · **Cierra:** —
+
+**Contexto:** `FetchNewCatalogItemsJob` encola un `ImportCatalogItemJob` por cada resultado de `fetchNew($limit)`, también los que ya existen. Así, el límite diario (`CATALOG_IMPORT_LIMIT`, 300 en producción) se gasta sobre todo en refrescar los populares de siempre, y el catálogo crece cada vez menos. El humano lo acepta como mejora antes de la fusión (2026-12-01).
+
+**Pasos:**
+1. `fetchNew` o el *job* descartan los `external_id` que ya existen en la categoría (una consulta por página, no una por ítem) y siguen paginando hasta reunir `limit` nuevos o llegar a `MAX_PAGES`. Vale para TMDB, IGDB y destinos.
+2. El refresco de los ítems ya importados queda en `catalog:refresh`: comprueba que el *scheduler* lo cubre y anótalo; si no, se para y se pregunta.
+3. Actualiza `docs/` donde se describa el límite (pipeline del catálogo y `docs/infra/produccion.md` §5).
+
+**Hecho cuando:**
+- Tests con respuestas simuladas (`Http::fake`, sin APIs reales) comprueban que, con la primera página ya importada, se importan `limit` ítems nuevos de las páginas siguientes y que se para en `MAX_PAGES`.
+- `sail test`, Pint y el CI en verde.
+
 ## F5-16 · Fusión en `main` y paso a producción (HUMANO)
 
-**Depende:** F5-15, F5-24, F5-25
+**Depende:** F5-15, F5-24, F5-25 y F5-26 a F5-37
 
 Sustituye a la F1-11 (D7). El humano:
 1. Revisa la rama y fusiona `rediseno-fase-0` en `main` (ningún agente lo hace, R11).
