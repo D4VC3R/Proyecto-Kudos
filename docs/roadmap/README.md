@@ -94,7 +94,7 @@ Resp.: `BE` backend · `FE` frontend · `INFRA` infraestructura · `INT` integra
 
 ## Fase 5: refactor y preparación para `main`. [Fichas](fase-5-refactor.md)
 
-F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-15 (Pint) va la última, antes de la fusión. F5-16 espera a la Fase R (RD-01).
+F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-15 (Pint) va la última, antes de la fusión. F5-16 espera a la Fase R (RD-01) y a F5-24 y F5-25, que el humano adelantó tras RD-01.
 
 | ID | Tarea | Resp. | Depende de | Estado | Issue |
 |---|---|---|---|---|---|
@@ -114,7 +114,9 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-13 | *Runbook* único del paso a Kudos 2.0 y salvaguardas de `main` | INFRA, DOCS | F5-00, F5-07, F5-08 | hecho | [#17](https://github.com/D4VC3R/Proyecto-Kudos/issues/17) |
 | F5-14 | Documentación lista para `main` | DOCS | F5-01…F5-13 | hecho | [#18](https://github.com/D4VC3R/Proyecto-Kudos/issues/18) |
 | F5-15 | Formato con Pint y controles de CI | INFRA | F5-14, F5-00 | hecho | [#19](https://github.com/D4VC3R/Proyecto-Kudos/issues/19) |
-| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
+| F5-24 | Categoría inexistente con la 404 común | FE | F5-15 | pendiente | [#111](https://github.com/D4VC3R/Proyecto-Kudos/issues/111) |
+| F5-25 | Recompensa diaria con StrictMode | FE | F5-15 | pendiente | [#112](https://github.com/D4VC3R/Proyecto-Kudos/issues/112) |
+| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | pendiente | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | pendiente | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
 | F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | pendiente | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |
@@ -122,8 +124,6 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-21 | Catálogo: helpers comunes y Wikidata sin peticiones duplicadas | INT | F5-16 | pendiente | [#25](https://github.com/D4VC3R/Proyecto-Kudos/issues/25) |
 | F5-22 | Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` | INT, BE, HUMANO | F5-16 | pendiente | [#26](https://github.com/D4VC3R/Proyecto-Kudos/issues/26) |
 | F5-23 | Limpieza de tests y del entorno de desarrollo | QA, INFRA, HUMANO | F5-16 | pendiente | [#27](https://github.com/D4VC3R/Proyecto-Kudos/issues/27) |
-| F5-24 | Categoría inexistente con la 404 común | FE | F5-16 | pendiente | [#111](https://github.com/D4VC3R/Proyecto-Kudos/issues/111) |
-| F5-25 | Recompensa diaria con StrictMode | FE | F5-16 | pendiente | [#112](https://github.com/D4VC3R/Proyecto-Kudos/issues/112) |
 
 ## Fase R: rediseño visual. [Fichas](fase-r-rediseno.md)
 
