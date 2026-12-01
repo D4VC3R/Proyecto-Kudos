@@ -66,11 +66,14 @@ export const formatVotes = (count) => {
   return n === 1 ? '1 voto' : `${n} votos`;
 };
 
-// Nota media con un decimal, o null si no hay votos. Manda el recuento porque el backend admite la nota 0
+// Un solo formateador para todas las notas: en español el decimal va con coma («8,4») y siempre con una cifra.
+const SCORE_FORMATTER = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Nota media con un decimal y coma decimal, o null si no hay votos. Manda el recuento porque el backend admite la nota 0
 // y una media de 0 no siempre significa "sin votos". Si la respuesta no trae el recuento, se usa la media.
 export const formatScore = (avg, count) => {
   const value = Number(avg);
   if (avg == null || Number.isNaN(value)) return null;
   const hasVotes = count == null ? value > 0 : Number(count) > 0;
-  return hasVotes ? value.toFixed(1) : null;
+  return hasVotes ? SCORE_FORMATTER.format(value) : null;
 };

@@ -6,6 +6,7 @@ import SectionHead from "../../components/ui/SectionHead.jsx";
 // Hooks
 import {useProfileStatistics} from '../../hooks/users/useUserQueries.js';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
+import {formatScore} from '../../lib/formatters.js';
 
 const MyStatsPage = () => {
   const {data: stats, isLoading, isError} = useProfileStatistics();
@@ -58,7 +59,7 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="Puntuación media"
-              value={stats.average_score !== null ? stats.average_score : '-'}
+              value={formatScore(stats.average_score, stats.total_votes) ?? '-'}
               icon={Star}
             />
             <ProfileStatCard
