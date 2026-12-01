@@ -1,4 +1,4 @@
-import {useQuery, useInfiniteQuery, keepPreviousData} from '@tanstack/react-query';
+import {useQuery, keepPreviousData} from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 /*
 * Hook personalizado para consumir los datos relativos a las categorías.
@@ -11,7 +11,6 @@ const CATEGORIES_KEYS = {
   all: ['categories'],
   detail: (slug) => ['categories', slug],
   ranking: (slug, page, limit) => ['categories', slug, 'ranking', page, limit],
-  infiniteRanking: (slug) => ['categories', slug, 'ranking', 'infinite'],
   nextItem: (slug) => ['categories', slug, 'next-item'],
 };
 
@@ -26,22 +25,16 @@ export const useCategories = () => {
   });
 };
 
-// Hook para recuperar los datos del ranking de 10 en 10, pasándo automáticamente a la siguiente página mientras queden registros.
-export const useInfiniteCategoryRanking = (categorySlug, perPage = 10) => {
-  return useInfiniteQuery({
-    queryKey: CATEGORIES_KEYS.infiniteRanking(categorySlug),
-    queryFn: ({pageParam}) =>
-      axiosClient.get(`/categories/${categorySlug}/ranking`, {params: {page: pageParam, per_page: perPage}}),
-    initialPageParam: 1, // Empezando por la 1, va recuperando las siguientes páginas automáticamente con getNextPageParam.
-    getNextPageParam: (lastPage) => {
-      if (!lastPage.meta) return undefined;
-      return lastPage.meta.current_page < lastPage.meta.last_page
-        ? lastPage.meta.current_page + 1
-        : undefined;
-    },
-    enabled: !!categorySlug, // Sirve para evitar que la consulta se ejecute si no tenemos un slug de categoría válido, previniendo errores.
-    placeholderData: keepPreviousData, // Útil para mantener los datos anteriores mientras se cargan los nuevos, evitando parpadeos en la UI.
-    staleTime: 1000 * 60 * 5, // 5 minutos de caché, ya que el ranking puede cambiar con cierta frecuencia pero no es necesario recargarlo constantemente.
+// Ranking de una categoría por páginas. Mientras llega la página nueva se ve la anterior, pero solo si
+// es de la misma categoría: así no aparece un momento el ranking de otra.
+export const useCategoryRanking = (categorySlug, page = 1, perPage = 10) => {
+  return useQuery({
+    queryKey: CATEGORIES_KEYS.ranking(categorySlug, page, perPage),
+    queryFn: () => axiosClient.get(`/categories/${categorySlug}/ranking`, {params: {page, per_page: perPage}}),
+    enabled: !!categorySlug,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === categorySlug ? keepPreviousData(previousData) : undefined,
+    staleTime: 1000 * 60 * 5,
   });
 };
 
