@@ -18,7 +18,7 @@ const CategoryPage = () => {
   if (state.isLoadingCategory) {
     return (
       <div className="flex w-full flex-col gap-12" aria-busy="true">
-        <HeaderSkeleton />
+        <HeaderSkeleton title="Cargando la categoría" />
         <SliderSkeleton />
         <RankingSkeleton />
       </div>
