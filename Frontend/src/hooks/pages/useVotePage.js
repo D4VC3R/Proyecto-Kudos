@@ -19,7 +19,7 @@ const isTypingTarget = (target) =>
  * Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
  *
  * @returns {object} Objeto con el estado y funciones necesarias para la página de votación.
- * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, y estados de carga.
+ * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, estados de carga e `isNotFound` (la categoría no existe).
  * - actions: Funciones para avanzar/volver entre pasos, votar (nota, wishlist o "no me interesa") y el toggle de comentarios.
  * */
 export const useVotePage = () => {
@@ -32,7 +32,7 @@ export const useVotePage = () => {
   const kudos = useSessionStore((s) => s.user?.total_kudos ?? 0);
 
   // Peticiones de red
-  const { data, isLoading, isFetching } = useNextCategoryItem(categorySlug);
+  const { data, isLoading, isFetching, error } = useNextCategoryItem(categorySlug);
   const { mutate: submitVote, isPending } = useCreateVote();
 
   const item = data?.data;
@@ -141,6 +141,7 @@ export const useVotePage = () => {
       step,
       showComments,
       isLoading,
+      isNotFound: error?.status === 404,
       isPending,
       isBusy,
       isBackgroundUpdating,

@@ -52,6 +52,8 @@ export const useNextCategoryItem = (categorySlug) => {
     queryFn: () => axiosClient.get(`/categories/${categorySlug}/next-item`),
     select: (response) => response ? {data: response.data, meta: response.meta} : null,
     enabled: !!categorySlug,
+    // Una categoría inexistente no aparece al reintentar; el resto conserva el reintento global.
+    retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
   });
 };
 
@@ -63,5 +65,7 @@ export const useCategoryDetail = (categorySlug) => {
     select: (response) => response.data,
     enabled: !!categorySlug,
     placeholderData: keepPreviousData,
+    // Una categoría inexistente no aparece al reintentar; el resto conserva el reintento global.
+    retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
   });
 };

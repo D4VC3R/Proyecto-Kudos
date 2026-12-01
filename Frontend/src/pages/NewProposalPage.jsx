@@ -6,13 +6,14 @@ import NewProposalHeader from '../components/proposals/NewProposalHeader.jsx';
 import NewProposalInfoBanner from '../components/proposals/NewProposalInfoBanner.jsx';
 import Card from "../components/ui/Card.jsx";
 import BackButton from "../components/ui/BackButton.jsx";
+import ErrorPage from "./ErrorPage.jsx";
 
 import {useCategoryDetail} from '../hooks/categories/useCategoryQueries.js';
 
 const NewProposalPage = ({isEdit = false}) => {
   const {categorySlug} = useParams();
   const location = useLocation();
-  const {data: category, isLoading, isError} = useCategoryDetail(categorySlug);
+  const {data: category, isLoading, isError, error} = useCategoryDetail(categorySlug);
 
   const proposalToEdit = location.state?.proposalToEdit;
 
@@ -27,6 +28,8 @@ const NewProposalPage = ({isEdit = false}) => {
       </div>
     );
   }
+
+  if (error?.status === 404) return <ErrorPage/>;
 
   if (isError || !category) {
     return <Navigate to="/" replace/>;
