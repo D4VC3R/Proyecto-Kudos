@@ -1128,6 +1128,15 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - `visual-check` de `/peliculas/vote` con `expectText` «por votar».
 - `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
 
+**Notas (F5-34):**
+- **Archivos tocados:** Backend: `app/Services/NextCategoryItemService.php` (`eligibleItemsQuery()` con los criterios, compartido por el lote y por el nuevo `countRemaining()`; `getNextItem()` devuelve `remaining_total`) y `app/Http/Controllers/Category/CategoryController.php` (`meta.remaining_total`). Frontend: `lib/formatters.js` (`formatCount`), `hooks/pages/useVotePage.js` (`remainingCount`) y `pages/VotePage.jsx` (cabecera). Documentación: `Backend/docs/api-contract.md`, `docs/backend/arquitectura.md` y `docs/frontend/arquitectura.md`.
+- **Tests nuevos:** en `Backend/tests/Feature/Votes/NextCategoryItemTest.php` (4): total real con 60 elegibles (más votado, inactivo, ficha pobre, borrado y de otra categoría) con `remaining` en 49; baja en 1 tras un `vote`; baja en 1 tras un `skip`; cuenta el ítem servido (1 con `remaining` 0 y, tras votarlo, 204). Además, una aserción nueva `remaining_total` = 5000 en el test del lote de 5000 ítems.
+- **Decisiones del plan (para validar):** campo nuevo `meta.remaining_total` (incluye el ítem servido) y `meta.remaining` no cambia; sin caché (un `count` por índices en cada `next-item`); formato es-ES estándar («1234» sin punto, «12.345» con punto) y singular «Queda 1 por votar»; el contador baja 1 durante el «¡Hecho!» y no se pinta con 0.
+- **Discrepancias:** ninguna.
+- **Comprobación "falla antes":** sin el cambio del servicio y del controlador fallaban los 5 tests que comprueban `remaining_total` (los 12 existentes pasaban); con él, los 17 pasan.
+- **Visual-check:** `rutas-votar.json` (`/peliculas/vote` con sesión y `mocks` de `next-item` con `remaining_total` 12345 y 1; `expectText` «Quedan 12.345 por votar» y «Queda 1 por votar») a 360 y 1440 px: 4 comprobaciones, 0 fallos. Archivos en `.claude/ciclo/F5-34/`, ignorado por git. Flujo real, sin mocks (verificador, Playwright con `visual@kudos.test` contra el backend local): 11 al cargar, 10 tras votar y 9 tras «No me interesa», lo mismo que devuelve la API y que un recuento en la base local.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-35 · Revisión de los modales (FE)
 
 **Depende:** F5-15 · **Cierra:** —
