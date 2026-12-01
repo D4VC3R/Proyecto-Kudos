@@ -13,7 +13,7 @@ export const DESCRIPTION_MAX_LENGTH = 160;
 export const DEFAULT_TITLE = 'Kudos';
 
 /** Descripción genérica para cuando no hay datos de la ficha. */
-export const DEFAULT_DESCRIPTION = 'Descubre, valora y guarda películas, series y mucho más en Kudos.';
+export const DEFAULT_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
 
 /** Tiempo máximo de espera de la API (ms). */
 export const API_TIMEOUT_MS = 3000;

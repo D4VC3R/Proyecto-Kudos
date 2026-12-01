@@ -23,9 +23,9 @@ const CatalogImportPanel = ({ catalog, term, actions }) => {
 
       {!catalog.isAuthenticated ? (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-small text-ink-muted">Busca el título en el catálogo externo y añádelo a Kudos.</p>
+          <p className="text-small text-ink-muted">Con una cuenta lo añades a Kudos desde {source} y luego puedes puntuarlo y guardarlo en tus listas.</p>
           <Button as={Link} to="/login" state={catalog.loginLinkState} variant="primary" className="whitespace-nowrap">
-            Inicia sesión para añadir
+            Entra para añadirlo
           </Button>
         </div>
       ) : !catalog.isVerified ? (

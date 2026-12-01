@@ -18,9 +18,9 @@ const AuthPage = () => {
       <div className="hidden flex-col justify-between gap-12 bg-band p-10 text-band-ink md:flex md:w-5/12 lg:p-12">
         <LogoMark size={48} />
         <div>
-          <p className="font-display text-h2">Únete a la comunidad</p>
+          <p className="font-display text-h2">Mucho más que puntuar</p>
           <p className="mt-4 text-body text-band-muted">
-            Lleva el diario de tus pelis, series, juegos y destinos, descubre joyas ocultas y suma kudos para subir en el ranking.
+            Puntúa pelis, series, videojuegos y destinos, guarda en tu wishlist lo que te falta, crea listas públicas o privadas, propón lo que no está, comenta y suma kudos para subir en el ranking.
           </p>
         </div>
       </div>
@@ -28,7 +28,9 @@ const AuthPage = () => {
       <div className="flex w-full flex-col justify-center p-6 sm:p-10 md:w-7/12 lg:p-14">
         <PageHeader
           title={isLogin ? 'Iniciar sesión' : 'Crear cuenta'}
-          subtitle={isLogin ? 'Inicia sesión para continuar votando.' : 'Únete a la comunidad Kudos.'}
+          subtitle={isLogin
+            ? 'Entra para puntuar, guardar en tus listas y seguir sumando kudos.'
+            : 'Crea tu cuenta para puntuar, hacer listas, proponer lo que falta y ganar kudos.'}
         />
 
         <Tabs
