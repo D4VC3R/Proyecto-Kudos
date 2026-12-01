@@ -10,7 +10,7 @@ Estado del frontend antes del rediseño visual, tomado sobre `rediseno-fase-0` t
 
 Las direcciones de diseño están en [direcciones.md](direcciones.md). El plan y las decisiones del humano están en [plan.md](plan.md).
 
-Las capturas están en [capturas/](capturas/) con el nombre `<ruta>-<ancho>.webp`, a página completa y a 375, 768 y 1440 px. Las interacciones siguen el patrón `interaccion-*.webp`.
+Las capturas no están en el repositorio: se guardan en local, en `docs/redesign/capturas/` (ignorada por git), con el nombre `<ruta>-<ancho>.webp`, a página completa y a 375, 768 y 1440 px. Las interacciones siguen el patrón `interaccion-*.webp`.
 
 ## Documentos de partida
 
@@ -133,22 +133,22 @@ Otros componentes compartidos:
 
 **Lo que funciona bien:**
 - No hay errores de JavaScript ni desbordamientos horizontales en ninguna ruta.
-- El buscador funciona como *combobox* accesible, con ↑ y ↓ y `aria-activedescendant` ([interaccion-buscador-1440](capturas/interaccion-buscador-1440.webp)).
-- El modal atrapa el foco, se cierra con Escape y devuelve el foco al botón que lo abrió ([interaccion-modal-anadir-lista-1440](capturas/interaccion-modal-anadir-lista-1440.webp)).
+- El buscador funciona como *combobox* accesible, con ↑ y ↓ y `aria-activedescendant` (`interaccion-buscador-1440.webp`).
+- El modal atrapa el foco, se cierra con Escape y devuelve el foco al botón que lo abrió (`interaccion-modal-anadir-lista-1440.webp`).
 
 ## 3. Fallos funcionales
 
 | # | Fallo | Cómo reproducirlo | Gravedad | Causa probable |
 |---|---|---|---|---|
-| F1 | En escritorio, la ficha tiene altura fija y *scroll* interno. La imagen principal queda cortada bajo el pliegue y el contenido parece truncado ([ficha-pelicula-1440](capturas/ficha-pelicula-1440.webp)) | `/peliculas/item/…` a 1440 | Alta | `h-page-content` (`calc(100dvh-9rem)`) y `h-[500px]` en `ItemDetailPage.jsx:61`, con `overflow` en las columnas |
-| F2 | La imagen de la ficha y de `/votar` se ve borrosa porque se amplía la variante `thumb` ([ficha-juego-1440](capturas/ficha-juego-1440.webp)) | Ficha de un juego a 1440 | Media | `ItemImage` elige `thumb` en vez de `banner` aunque exista |
-| F3 | En `/votar`, los botones se montan sobre el póster. La pregunta ("¿Lo conoces?" o "¿Qué te ha parecido?") se pinta encima de la imagen y no se lee. No hay título del ítem ni encabezado ([votar-1440](capturas/votar-1440.webp), [interaccion-votar-paso2-1440](capturas/interaccion-votar-paso2-1440.webp)) | `/peliculas/vote` a 1440, pulsar S | Alta | `VotePage.jsx` e `ItemImage` superpuestos; falta el `h1` |
-| F4 | El menú móvil no tiene `aria-expanded` y no se cierra con Escape ni con un clic fuera. Además, el panel se monta 8 px por encima del borde de la cabecera ([interaccion-menu-movil-375](capturas/interaccion-menu-movil-375.webp)) | 375 px, abrir ☰ y pulsar Esc | Media | `NavBar.jsx:60-71` y `NavBarMobile.jsx:14` (`top-[72px]` frente a `h-[80px]`); no usa `useDismiss` |
+| F1 | En escritorio, la ficha tiene altura fija y *scroll* interno. La imagen principal queda cortada bajo el pliegue y el contenido parece truncado (`ficha-pelicula-1440.webp`) | `/peliculas/item/…` a 1440 | Alta | `h-page-content` (`calc(100dvh-9rem)`) y `h-[500px]` en `ItemDetailPage.jsx:61`, con `overflow` en las columnas |
+| F2 | La imagen de la ficha y de `/votar` se ve borrosa porque se amplía la variante `thumb` (`ficha-juego-1440.webp`) | Ficha de un juego a 1440 | Media | `ItemImage` elige `thumb` en vez de `banner` aunque exista |
+| F3 | En `/votar`, los botones se montan sobre el póster. La pregunta ("¿Lo conoces?" o "¿Qué te ha parecido?") se pinta encima de la imagen y no se lee. No hay título del ítem ni encabezado (`votar-1440.webp`, `interaccion-votar-paso2-1440.webp`) | `/peliculas/vote` a 1440, pulsar S | Alta | `VotePage.jsx` e `ItemImage` superpuestos; falta el `h1` |
+| F4 | El menú móvil no tiene `aria-expanded` y no se cierra con Escape ni con un clic fuera. Además, el panel se monta 8 px por encima del borde de la cabecera (`interaccion-menu-movil-375.webp`) | 375 px, abrir ☰ y pulsar Esc | Media | `NavBar.jsx:60-71` y `NavBarMobile.jsx:14` (`top-[72px]` frente a `h-[80px]`); no usa `useDismiss` |
 | F5 | Una categoría inexistente pinta primero la página entera con "catálogo de undefined" y lanza un 422 inútil (`/api/items?category_slug=…`) antes de mostrar "Categoría no encontrada" | `/no-existe-xyz` | Baja | `useCategoryPage` lanza las consultas sin esperar a la categoría |
-| F6 | `SearchFilter` y `SelectFilter` no tienen borde (les falta la clase `border`) y muestran a la vez el *outline* del navegador y el *ring* ([explorar-1440](capturas/explorar-1440.webp)) | `/videojuegos/explore` | Media | `ui/SearchFilter.jsx:14` y `ui/SelectFilter.jsx:8` |
+| F6 | `SearchFilter` y `SelectFilter` no tienen borde (les falta la clase `border`) y muestran a la vez el *outline* del navegador y el *ring* (`explorar-1440.webp`) | `/videojuegos/explore` | Media | `ui/SearchFilter.jsx:14` y `ui/SelectFilter.jsx:8` |
 | F7 | Las etiquetas del panel "Búscalo en TMDB" son casi invisibles (contraste 1,23:1) | `/buscar?q=star` con sesión | Media | `text-text-subtitle` (slate-200) en `CatalogImportPanel.jsx:37,63,87` |
 | F8 | La pluralización y la nota vacía son incoherentes: "(1 votos)", y "0.0 (0 votos)" en la ficha frente a "-.-" en la tarjeta | Ficha sin votos | Baja | `ItemDetailColumn.jsx:34` |
-| F9 | No hay enlace "Saltar al contenido" ([interaccion-foco-tab2-1440](capturas/interaccion-foco-tab2-1440.webp)) | Tab desde el principio de la página | Media | `App.jsx` |
+| F9 | No hay enlace "Saltar al contenido" (`interaccion-foco-tab2-1440.webp`) | Tab desde el principio de la página | Media | `App.jsx` |
 | F10 | Con empates, la posición del usuario en la cabecera (#3 y luego #1) no coincide con `/ranking` (#3) | Comparar la cabecera y el ranking | Baja (por verificar) | `ranking_position` frente al orden del ranking |
 
 ## 4. Problemas de diseño
@@ -157,7 +157,7 @@ Otros componentes compartidos:
 
 - **Color:**
   - La única marca es el azul `#2563eb`, el de Tailwind por defecto.
-  - El amarillo `accent` se usa como color de texto: "Admin **Dashboard**" tiene un contraste de 1,46:1 sobre slate-50 y "Gestión de **Usuarios**" de 1,53:1 ([admin-usuarios-1440](capturas/admin-usuarios-1440.webp)).
+  - El amarillo `accent` se usa como color de texto: "Admin **Dashboard**" tiene un contraste de 1,46:1 sobre slate-50 y "Gestión de **Usuarios**" de 1,53:1 (`admin-usuarios-1440.webp`).
   - Rojo, verde y naranja saturados, sin un significado coherente. "Crear propuesta" va en rojo, que es el color de peligro, y "Cerrar sesión" es un botón rojo siempre visible.
   - Las notas del ranking van en blanco sobre naranja-500 (2,8:1).
   - Textos útiles en `text-slate-400` (2,56:1), como "Atajos…" o "¿Lo conoces?".
@@ -180,46 +180,46 @@ Otros componentes compartidos:
   - El foco real es incoherente:
     - En los accesos a categorías se ve el del navegador.
     - En `Button` es `ring-blue-200` (≈1,5:1) con `focus:`, así que también aparece al hacer clic.
-    - En `ReportMenu`, `GlobalSearch` y `NotificationBell` es casi invisible ([interaccion-foco-tab5-1440](capturas/interaccion-foco-tab5-1440.webp), [interaccion-foco-tab9-1440](capturas/interaccion-foco-tab9-1440.webp)).
+    - En `ReportMenu`, `GlobalSearch` y `NotificationBell` es casi invisible (`interaccion-foco-tab5-1440.webp`, `interaccion-foco-tab9-1440.webp`).
 - **Navegación:**
   - Con sesión, entre md y xl, la navegación de escritorio se queda en 5 iconos sin texto. Al admin le pasa siempre.
-  - En móvil, la cabecera con sesión no cabe bien y la píldora de usuario usa texto de 9 px ([home-con-sesion-375](capturas/home-con-sesion-375.webp)).
+  - En móvil, la cabecera con sesión no cabe bien y la píldora de usuario usa texto de 9 px (`home-con-sesion-375.webp`).
 - **Movimiento:**
-  - Casi todas las listas usan escalonados y *springs*, así que las tarjetas aparecen tarde ([explorar-375-tras-scroll](capturas/explorar-375-tras-scroll.webp)).
+  - Casi todas las listas usan escalonados y *springs*, así que las tarjetas aparecen tarde (`explorar-375-tras-scroll.webp`).
   - No se respeta `prefers-reduced-motion`.
 - **Tono:** se mezclan textos de Kudos 1.0 ("Bienvenido a Películas", "Valora candidatos", el icono de mando del login aunque hay cuatro categorías) y de 2.0.
 
 ### Por página
 
-- **Portada** ([home-1440](capturas/home-1440.webp), [home-con-sesion-375](capturas/home-con-sesion-375.webp)):
+- **Portada** (`home-1440.webp`, `home-con-sesion-375.webp`):
   - Las filas horizontales se cortan en el borde, sin flechas ni pista de desplazamiento.
   - Los títulos de las tarjetas ocupan 2–3 líneas y tapan el póster.
   - Los chips de géneros salen cortados ("Fant", "Dran").
   - Con sesión, el póster acumula tres capas: la tarjeta, el botón de lista arriba a la izquierda y la nota arriba a la derecha.
-- **Categoría** ([categoria-peliculas-1440](capturas/categoria-peliculas-1440.webp)):
+- **Categoría** (`categoria-peliculas-1440.webp`):
   - Tres bloques gigantes con degradados azul, rojo y verde, más llamativos que el contenido.
   - El podio usa degradados oro, plata y bronce, sombras de color y notas en colores de semáforo, y en móvil trunca los nombres ("Street…").
   - El *slider* infinito con fundido corta tarjetas por los dos lados.
-- **Ficha** ([ficha-pelicula-1440](capturas/ficha-pelicula-1440.webp), [ficha-destino-375](capturas/ficha-destino-375.webp)):
+- **Ficha** (`ficha-pelicula-1440.webp`, `ficha-destino-375.webp`):
   - Además de F1 y F2, el `h1` de 60 px empuja la imagen fuera de la vista.
   - La columna de comentarios ocupa toda la altura aunque esté vacía.
   - En móvil, "Acerca de" es un bloque gris con texto de 18 px y líneas cortas.
-- **Ranking** ([ranking-1440](capturas/ranking-1440.webp)): repite el podio de Categoría, y la paginación va en una tarjeta separada del listado.
-- **Login y registro** ([login-1440](capturas/login-1440.webp)):
+- **Ranking** (`ranking-1440.webp`): repite el podio de Categoría, y la paginación va en una tarjeta separada del listado.
+- **Login y registro** (`login-1440.webp`):
   - Panel azul con manchas difuminadas estáticas e icono de mando.
   - Dos estilos de pestaña distintos: "Ya tengo cuenta" y las pestañas del perfil.
-- **Explorar** ([explorar-1440](capturas/explorar-1440.webp)): además de F6, la rejilla entra con desplazamientos laterales alternos de ±50 px.
-- **Perfil** ([perfil-1440](capturas/perfil-1440.webp)):
+- **Explorar** (`explorar-1440.webp`): además de F6, la rejilla entra con desplazamientos laterales alternos de ±50 px.
+- **Perfil** (`perfil-1440.webp`):
   - Pestañas subrayadas.
   - Una tarjeta de identidad usa `bg-background` y la otra `bg-surface`.
   - La fecha sale en el formato del navegador.
 - **Votar:** además de F3, el paso 2 tiene dos botones "Volver" y el póster va a tamaño fijo con bandas blancas.
-- **Admin** ([admin-items-1440](capturas/admin-items-1440.webp)):
+- **Admin** (`admin-items-1440.webp`):
   - El amarillo como resalte no tiene contraste suficiente.
   - Los botones de acción son solo iconos en rojo y naranja.
   - Las etiquetas van en `text-[10px] uppercase`.
-- **Legal** ([privacidad-1440](capturas/privacidad-1440.webp)): está bien, pero tiene su propio ancho (`max-w-3xl`) y su propio `h1`.
-- **404 y Forbidden** ([404-1440](capturas/404-1440.webp)): solo un icono y un título, con poca jerarquía.
+- **Legal** (`privacidad-1440.webp`): está bien, pero tiene su propio ancho (`max-w-3xl`) y su propio `h1`.
+- **404 y Forbidden** (`404-1440.webp`): solo un icono y un título, con poca jerarquía.
 
 ## 5. Identidad y objetivo
 

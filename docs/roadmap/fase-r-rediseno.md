@@ -886,7 +886,7 @@ CPU 4×:
 3. Comprobación con `prefers-reduced-motion`.
 4. `grep` de colores de paleta de Tailwind (`slate-`, `blue-`…) y de valores arbitrarios `-[`: el objetivo es 0, salvo casos justificados en las **Notas**.
 5. Borra los alias de tokens antiguos de RB-01.
-6. Actualiza `docs/frontend/arquitectura.md` §3–4 y [../redesign/plan.md](../redesign/plan.md) con lo hecho. Las capturas finales se guardan en `docs/redesign/capturas/final/` en WebP.
+6. Actualiza `docs/frontend/arquitectura.md` §3–4 y [../redesign/plan.md](../redesign/plan.md) con lo hecho. Las capturas finales se guardan en `docs/redesign/capturas/final/` en WebP. Desde F5-26 están en local, fuera del repositorio.
 
 **Hecho cuando:**
 - El script pasa sin fallos en todas las rutas y combinaciones.

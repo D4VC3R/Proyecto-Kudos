@@ -37,7 +37,7 @@ Este documento recoge el plan por fases del rediseño visual del frontend y las 
 
 **Verificación de cada tarea:**
 - `pnpm build` y `pnpm check:classes`.
-- Capturas de Playwright a 360, 768 y 1440 px, en claro y en oscuro, comparadas con las de [capturas/](capturas/).
+- Capturas de Playwright a 360, 768 y 1440 px, en claro y en oscuro, comparadas con las de la auditoría (`docs/redesign/capturas/`, en local y fuera del repositorio).
 - El barrido de contraste y el recorrido con Tab de la auditoría. Se guardan como *script* reutilizable que no añade dependencias, porque usa el contenedor del MCP de Playwright.
 
 **Aviso de entorno:** después de tocar `tailwind.config.js`, reinicia el contenedor de Vite ([auditoria.md](auditoria.md), "Incidencia de entorno").
@@ -195,7 +195,7 @@ Ordenado por prioridad, según cuánto se usa cada página y cuánto daño visua
 - Con `prefers-reduced-motion`: ninguna animación CSS ni de `framer-motion` en curso en la portada, la ficha, `/votar`, el ranking y el login, y el cambio de tema no abre ninguna transición de vista. `SectionHead` pasa a `flex-wrap`: en `/admin/lists/:id` a 360 px los botones ya no parten su texto.
 - `grep` de colores de paleta y de `-[`: 0, salvo `text-white` del *placeholder* generativo, los hex de `ThemePicker` y `PlaceMap` y los valores de `tailwind.config.js`.
 - Fuera los alias de tokens, la API antigua de `Button` (`lib/buttonStyles.js`), `SectionHeader`, `ItemImage` y el código de estilo sin uso.
-- Capturas finales de Azulejo en claro y en oscuro, a 360, 768 y 1440 px, en WebP: [capturas/final/](capturas/final/) (198 archivos, 14,7 MB). Comparadas con las de la auditoría: se ven la tipografía serif, el póster 2:3, la banda del ranking con la cenefa, el selector de paleta y el modo oscuro, que la auditoría no tenía.
+- Capturas finales de Azulejo en claro y en oscuro, a 360, 768 y 1440 px, en WebP: `docs/redesign/capturas/final/` (198 archivos, 14,7 MB; en local y fuera del repositorio desde F5-26). Comparadas con las de la auditoría: se ven la tipografía serif, el póster 2:3, la banda del ranking con la cenefa, el selector de paleta y el modo oscuro, que la auditoría no tenía.
 - `docs/frontend/arquitectura.md` §1, §3, §4 y §5 al día. Quedan para tareas aparte las rutas desconocidas (`/ruta-que-no-existe` la captura `/:categorySlug`) y el StrictMode de la recompensa diaria en desarrollo.
 
 ## 4. Preguntas

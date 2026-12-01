@@ -914,6 +914,14 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - Ningún enlace de Markdown apunta a `docs/redesign/capturas/` (`grep`).
 - `docs/redesign/mockups/capturas/` no cambia.
 
+**Notas (F5-26):**
+- **Archivos tocados:** `.gitignore` (sección `# --- DOCUMENTACIÓN ---` con `/docs/redesign/capturas/` y un comentario con el porqué); `docs/redesign/auditoria.md` (la frase de la intro dice que las capturas están en local, fuera del repo, y los 26 enlaces pasan a su nombre de archivo en código: 23 líneas cambiadas); `docs/redesign/plan.md` (líneas 40 y 198, sin enlace); `docs/roadmap/fase-r-rediseno.md` (una frase al paso 6 de RD-01); `Frontend/README.md` (ejemplo de `--out`). Los 311 archivos de `docs/redesign/capturas/` se sacan del índice con `git rm -r --cached` (el borrado lo hace el integrador, ver Desviaciones). No hay código ni tests nuevos: las comprobaciones son las del plan (`git ls-files`, `find`, `git check-ignore`, `git grep`, `diff -r`).
+- **Copia de seguridad y restauración:** antes de tocar nada se copió la carpeta a `.claude/ciclo/F5-26/capturas-respaldo/` (311 archivos, `diff -r` vacío). Al traer el commit de borrado con `git pull`, git quita los archivos del disco; para recuperarlos: `cp -a .claude/ciclo/F5-26/capturas-respaldo/. docs/redesign/capturas/ && find docs/redesign/capturas -type f | wc -l` (tiene que dar 311).
+- **Decisiones del plan (para validar):** la copia de seguridad va a una carpeta ignorada y se restaura a mano; cualquier otro clon pierde los archivos del disco al traer este cambio (si los quiere, que los copie antes). En `Frontend/README.md` el ejemplo `--out ./capturas` pasa a `.claude/ciclo/<ID>/capturas`, porque `./capturas` en la raíz no estaba ignorada y sus capturas podían acabar en un commit.
+- **Discrepancias con la ficha (R1):** `docs/roadmap/fase-r-rediseno.md` no tenía enlaces a estas capturas, solo rutas en código; se añade una frase a la instrucción de RD-01 (línea 889) y las Notas cerradas (líneas 898 y 904) no se tocan. La guía, `SKILL.md` y los agentes no piden versionar capturas. Los enlaces de la ficha estaban en `auditoria.md` y `plan.md`, no en `fase-r-rediseno.md`.
+- **Comprobación "falla antes":** con la rama sin tocar, el `git grep` de enlaces a `capturas/` daba 25 líneas con enlace; ahora no da ninguna. `git check-ignore` solo da 0 con `--no-index` mientras los archivos sigan en el índice (git no informa de ignorados que están versionados).
+- **Desviaciones del plan:** el paso 2 (`git rm -r --cached`) no lo ha ejecutado el ejecutor, porque su regla le prohíbe tocar el índice. Debe ejecutarlo el integrador antes del commit de Infra.
+
 ## F5-27 · Legal: §7 aprobada y rotación de logs garantizada en el código (INFRA, LEGAL)
 
 **Depende:** F5-15 · **Cierra:** —
