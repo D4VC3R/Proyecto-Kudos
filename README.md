@@ -4,9 +4,9 @@
   <img src="./Frontend/public/logo.svg" alt="Logo Kudos" width="200" />
 </p>
 
-Kudos es tu diario de pelis, series y juegos en español, y de destinos que descubrir, con listas que lo conectan todo: puntúas lo que conoces, guardas lo que te falta y sumas kudos por participar.
+Kudos es una comunidad para puntuar pelis, series, videojuegos y destinos: votas lo que conoces, guardas lo que te falta, creas listas, propones lo que aún no está y sumas kudos por participar.
 
-> **Kudos 2.0.** Tu diario de pelis, series y juegos en español, y destinos que descubrir, con listas que lo conectan todo. La documentación está en [docs/](docs/README.md).
+> **Kudos 2.0.** Una comunidad para puntuar pelis, series, videojuegos y destinos, con listas públicas o privadas, propuestas y kudos por participar. La documentación está en [docs/](docs/README.md).
 
 ---
 

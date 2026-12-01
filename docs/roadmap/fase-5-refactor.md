@@ -1051,6 +1051,16 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - `visual-check` de `/login`, `/register`, `/` y las cuatro categorías, con `expectText`.
 - `sail test`, `pnpm build`, `check:classes` y `test:seo` en verde.
 
+**Notas (F5-31):**
+- **Archivos tocados:** `Backend/database/seeders/CategorySeeder.php` (las cuatro `description`, con los textos de la ficha), `Backend/tests/Feature/Seeders/CategorySeederTest.php` (test nuevo `test_las_descripciones_presentan_todo_lo_que_ofrece_kudos`, `assertSame` de los cuatro textos), `Frontend/src/pages/auth/AuthPage.jsx` (subtítulos de login y registro, y la banda lateral: «Mucho más que puntuar» y su párrafo con wishlist, listas públicas o privadas, propuestas y comentarios), `Frontend/src/pages/HomePage.jsx` (subtítulo), `Frontend/src/components/catalog/CatalogImportPanel.jsx` (párrafo y botón «Entra para añadirlo» de la rama sin sesión), `Frontend/src/hooks/auth/useVerifyEmail.js` (aviso de enlace inválido: «Entra en tu cuenta para pedir un enlace nuevo.»), `Frontend/api/_lib/seo.js` (`DEFAULT_DESCRIPTION`, unos 100 caracteres) y `README.md` (primera frase y destacado).
+- **Decisiones del plan (para validar):** los textos que no vienen de la ficha son la banda de acceso, el panel de importación, el aviso de verificación, `DEFAULT_DESCRIPTION` y el destacado del `README.md`. Se quedan fuera el botón «Regístrate» de `HeaderLogin.jsx`, `CategoryFactory` (datos de test), el lema de `docs/producto/vision.md` y `docs/README.md`, y el histórico de `fase-1-catalogo-vivo.md`.
+- **Discrepancias:** ninguna. Los tests de SEO importan la constante y no asertan el literal, así que no cambian; `Frontend/index.html` no tiene `meta description`.
+- **Comprobación "falla antes":** con el test nuevo escrito y el seeder sin tocar, `CategorySeederTest` da 1 fallo (la descripción de películas era la antigua). Después, 8 tests en verde.
+- **Visual-check:** `rutas.json` (`/login`, `/register`, `/`, las cuatro categorías y `/buscar?q=zzqxkudos`, con `expectText`; antes se sembró `CategorySeeder` en la base local) a 360 y 1440 px: 16 comprobaciones, 0 con fallos, código 0, y el panel de importación sale en `/buscar`. `rutas-banda.json` (la banda de `/login` y `/register`, a 1440 px): 2 comprobaciones, 0 fallos. Ambos archivos están en `.claude/ciclo/F5-31/`, ignorado por git.
+- **Greps:** el de los textos antiguos y el de «inicia sesi|para votar|para continuar» salen vacíos; «Regístrate» solo aparece en `HeaderLogin.jsx`.
+- **Verificación:** `sail test` 975 passed, `pint --dirty` limpio, `pnpm build`, `check:classes` y `test:seo` (45 pasan) en verde.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-32 · Ranking de categoría paginado (FE)
 
 **Depende:** F5-15 · **Cierra:** —
