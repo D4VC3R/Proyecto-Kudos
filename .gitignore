@@ -40,3 +40,8 @@ Thumbs.db
 # --- AGENTES (/ciclo-tareas) ---
 # Planes, informes y correcciones que se pasan los agentes entre sí
 /.claude/ciclo/
+
+# --- DOCUMENTACIÓN ---
+# Capturas de la auditoría y finales del rediseño: se guardan solo en local para no engordar el repositorio.
+# Las de la maqueta (docs/redesign/mockups/capturas/) sí se versionan: son la referencia de diseño.
+/docs/redesign/capturas/
