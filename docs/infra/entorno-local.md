@@ -74,6 +74,7 @@ cp .env.example .env                                   # VITE_API_URL=http://loc
 docker compose up --build                              # Vite en http://localhost:5174
 docker compose run --rm kudos-frontend pnpm build      # comprobación de la definición de hecho
 docker compose run --rm kudos-frontend pnpm add <paquete>@<versión-exacta>   # después, up --build (node_modules vive en un volumen)
+docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de las dependencias (añade --prod o --dev para filtrar)
 ```
 
 La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": "pnpm@12.15.0"`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
