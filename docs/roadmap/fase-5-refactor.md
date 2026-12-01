@@ -1013,6 +1013,14 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - Ninguna nota visible sale con punto: `visual-check` de la portada, una categoría, su ranking, una ficha y el perfil, con `expectText` de una nota con coma.
 - `pnpm build`, `check:classes` y `test:seo` en verde.
 
+**Notas (F5-30):**
+- **Archivos tocados:** `Frontend/src/lib/formatters.js` (`SCORE_FORMATTER`, un `Intl.NumberFormat('es-ES')` de una cifra a nivel de módulo; `formatScore` lo usa en lugar de `toFixed(1)`), `Frontend/src/pages/profile/MyStatsPage.jsx` (la tarjeta «Puntuación media» pasa por `formatScore(stats.average_score, stats.total_votes) ?? '-'`; antes pintaba el valor crudo, p. ej. `7.3`) y `docs/frontend/arquitectura.md` §1 (fila `lib/`). Las demás notas (`ItemCard`, `PodiumItem`, `ItemDetailColumn`, `AdminItemsTable`) ya pasaban por `formatScore` y no cambian. No hay tests de la SPA (arquitectura.md §5): la comprobación es Playwright con `rutas-notas.json` (en `.claude/ciclo/F5-30/`, ignorado por git).
+- **`expectText` usados** (notas reales de la API local, redondeadas a un decimal): portada `7,3` (7.29), ranking de `/peliculas`, `/peliculas/explore` y ficha de «Street Fighter» `8,4` (8.43), y perfil `7,3` con el mock de `/api/profile/statistics` (`average_score` 7.3, `total_votes` 4, `expectCalls: 1`, sin fallos).
+- **`seo.js` no cambia:** el `ratingValue` del JSON-LD es un número para los buscadores (schema.org lo pide numérico), no texto visible, y la descripción meta no lleva la nota. Las notas enteras del usuario (`VOTE_LEVELS` 2…10) no tienen decimales y no se tocan. Los valores enviados a la API no cambian.
+- **Decisión del plan (para validar):** la media del perfil sale siempre con un decimal («7,0» en lugar de «7»), igual que la de los ítems.
+- **Comprobación "falla antes":** con `rutas-notas.json` escrito y `src/` sin cambiar, `visual-check --widths 1440` sale con código 1 y `missingText` en las 5 filas (pintaba «7.3»/«8.4»). Después del cambio, `--widths 360,1440` y `--themes all` salen con código 0; `pnpm build`, `check:classes` y `test:seo` (45 pasan) en verde y `grep toFixed Frontend/src` sin resultados.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-31 · Textos de producto que reflejen todo lo que ofrece Kudos (FE, BE)
 
 **Depende:** F5-15 · **Cierra:** —
