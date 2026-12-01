@@ -12,6 +12,9 @@
  *              (p. ej. una pestaña o un modal); el Tab empieza ahí.
  *              `mocks`: array de `{ "url": "**\/api/x", "method": "POST", "status": 200, "expectCalls": 1, "json": {…} }`; responde la
  *              petición sin llegar al backend (`method` y `status` son opcionales; sin `method` vale cualquiera).
+ *              `delay` (opcional, entero ≥ 0, en ms): la respuesta simulada espera ese tiempo; sirve para fotografiar el
+ *              estado de carga (p. ej. `"delay": 30000`). Si una ruta tiene algún mock con `delay`, la carga espera a
+ *              `load` (no a `networkidle`, que esperaría a la respuesta) y después 1,5 s.
  *              `expectCalls` (opcional, entero ≥ 0) es el número exacto de peticiones que debe responder ese mock;
  *              si responde otro número, la fila falla y la diferencia va a `callMismatches` de `report.json`.
  *              `clock`: fecha ISO que fija `Date` (los temporizadores siguen corriendo).
@@ -118,6 +121,9 @@ const loadRoutes = async (value, authDefault) => {
     }
     if (mocks.some((mock) => mock.expectCalls !== undefined && !(Number.isInteger(mock.expectCalls) && mock.expectCalls >= 0))) {
       throw new ToolError(`«expectCalls» de un mock de ${path} debe ser un entero mayor o igual que 0`);
+    }
+    if (mocks.some((mock) => mock.delay !== undefined && !(Number.isInteger(mock.delay) && mock.delay >= 0))) {
+      throw new ToolError(`«delay» de un mock de ${path} debe ser un entero mayor o igual que 0`);
     }
     if (route.clock !== undefined && Number.isNaN(new Date(route.clock).getTime())) {
       throw new ToolError(`«clock» de ${path} no es una fecha válida: «${route.clock}»`);
@@ -502,6 +508,7 @@ const run = async (args) => {
             screenshot: null,
             ok: false,
           };
+          const timers = [];
           try {
             const page = await context.newPage();
             page.on('pageerror', (e) => row.jsErrors.push(e.message));
@@ -513,9 +520,10 @@ const run = async (args) => {
 
             const calls = route.mocks.map(() => 0);
             for (const [index, mock] of route.mocks.entries()) {
-              await page.route(mock.url, (request) => {
+              await page.route(mock.url, async (request) => {
                 if (mock.method && mock.method.toUpperCase() !== request.request().method()) return request.fallback();
                 calls[index] += 1;
+                if (mock.delay) await new Promise((resolve) => timers.push(setTimeout(resolve, mock.delay)));
                 // La API está en otro origen: sin estas cabeceras el navegador rechazaría la respuesta simulada.
                 return request.fulfill({
                   status: mock.status ?? 200,
@@ -524,13 +532,16 @@ const run = async (args) => {
                     'access-control-allow-origin': request.request().headers().origin || '*',
                     'access-control-allow-credentials': 'true',
                   },
-                });
+                }).catch(() => {}); // La página puede haberse cerrado mientras esperaba la respuesta.
               });
             }
             if (route.clock) await page.clock.setFixedTime(new Date(route.clock));
 
             try {
-              await page.goto(base + route.path, { waitUntil: 'networkidle', timeout: 30000 });
+              const delayed = route.mocks.some((mock) => mock.delay);
+              await page.goto(base + route.path, { waitUntil: delayed ? 'load' : 'networkidle', timeout: 30000 });
+              // Con respuestas retrasadas no hay `networkidle`: se deja un margen para que acabe el resto de peticiones.
+              if (delayed) await page.waitForTimeout(1500);
             } catch (e) {
               if (firstGoto && String(e.message).includes('ERR_CONNECTION_REFUSED')) throw notRunning();
               row.error = String(e.message).split('\n')[0];
@@ -641,6 +652,7 @@ const run = async (args) => {
               }
             });
           } finally {
+            timers.forEach(clearTimeout);
             await context.close();
           }
           row.ok =
