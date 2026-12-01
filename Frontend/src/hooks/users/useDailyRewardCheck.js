@@ -7,7 +7,7 @@ const useDailyRewardCheck = () => {
 
   // Extraemos solo lo necesario del store para evitar re-renderizados
   const user = useSessionStore((state) => state.user);
-  const { mutate } = useClaimDailyReward();
+  const { mutateAsync: claimDailyReward } = useClaimDailyReward();
 
   // Candado ligado al ID del usuario para evitar llamadas duplicadas en la misma sesión
   const checkedUserId = useRef(null);
@@ -24,8 +24,10 @@ const useDailyRewardCheck = () => {
     // Se bloquean las futuras ejecuciones para este ID
     checkedUserId.current = user.id;
 
-    mutate(undefined, {
-      onSuccess: ({ data, meta }) => {
+    // La respuesta se trata en la promesa de mutateAsync y no en los callbacks de mutate: esos solo se ejecutan si el
+    // observador de useMutation sigue suscrito, y el doble montaje de StrictMode lo da de baja antes de la respuesta.
+    claimDailyReward().then(
+      ({ data, meta }) => {
         if (data?.status === 'claimed') {
           setRewardData({
             kudos: meta.kudos_awarded,
@@ -37,12 +39,13 @@ const useDailyRewardCheck = () => {
           });
         }
       },
-      onError: () => {
+      () => {
+        // El toast de error ya lo muestra useBaseMutation; se suelta el candado para poder reintentar.
         checkedUserId.current = null;
       }
-    });
+    );
 
-  }, [user?.id, user?.last_login_streak_date, mutate]);
+  }, [user?.id, user?.last_login_streak_date, claimDailyReward]);
 
   const closeRewardModal = () => setRewardData(null);
 
