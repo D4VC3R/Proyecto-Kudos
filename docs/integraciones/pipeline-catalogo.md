@@ -41,12 +41,12 @@ Backend/app/Actions/ImportCatalogItemOnDemandAction.php   # F1-07: importación 
 Backend/app/Jobs/Catalog/
 ├── ImportCatalogItemJob.php           # cola "catalog": ImportCatalogItemJob(categorySlug, externalId); importa o refresca un ítem
 ├── DownloadItemImagesJob.php          # cola "catalog": DownloadItemImagesJob(itemId, images); descarga las imágenes de un ítem
-├── FetchNewCatalogItemsJob.php        # cola "catalog": FetchNewCatalogItemsJob(categorySlug, limit); fetchNew() y un ImportCatalogItemJob por ítem
+├── FetchNewCatalogItemsJob.php        # cola "catalog": FetchNewCatalogItemsJob(categorySlug, limit); fetchNew() y un ImportCatalogItemJob por ítem **nuevo**
 └── PurgeStaleCatalogItemsJob.php      # cola "catalog": PurgeStaleCatalogItemsJob(itemIds); desactiva y limpia los datos de TMDB caducados
 
 Backend/app/Console/Commands/Catalog/
 ├── FetchNewCommand.php                # catalog:fetch-new {--category=} {--all} {--limit=}
-├── RefreshCommand.php                 # catalog:refresh {--older-than=} {--category=} {--batch=200}   (por defecto, catalog.refresh_older_than_days = 150)
+├── RefreshCommand.php                 # catalog:refresh {--older-than=} {--category=} {--batch=}   (por defecto, catalog.refresh_older_than_days = 150 y catalog.refresh_batch = 1000)
 ├── PurgeStaleCommand.php              # catalog:purge-stale
 └── ImportOneCommand.php               # catalog:import {provider} {externalId}
 ```
@@ -135,8 +135,8 @@ final readonly class CatalogItemData
 
 ## 5. Refresco y cumplimiento de TMDB
 
-- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job pide `fetchNew()` y encola un `ImportCatalogItemJob` por cada `external_id`, incluidos los ítems que ya existen (se refrescan sin duplicar). `--limit` cuenta candidatos de `fetchNew()`, no ítems nuevos. Las categorías con `manual_fetch_new` (destinos, F4-02) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 120 s (`$timeout`).
-- **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote debe recorrer todo el catálogo de TMDB en menos de 150 días (con ~3.000 ítems, 200 al día bastan). Registra un aviso en el log si quedan pendientes tras el lote.
+- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job pide `fetchNew()` sin tope y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos, F4-02) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
+- **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch` (`CATALOG_REFRESH_BATCH`, 1000): `fetch-new` solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB, así que el pico llega a ~900 refrescos al día; a largo plazo (~26.000 ítems) bastan unos 170. Registra un aviso en el log si quedan pendientes tras el lote.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.
 - **`catalog:purge-stale`** (semanal, red de seguridad): encola `PurgeStaleCatalogItemsJob` por bloques. Los ítems de TMDB (con fuente `tmdb`) sin refrescar en más de 180 días, **incluidos los borrados**, pasan a inactivos, se vacían sus campos procedentes de TMDB (la sinopsis si su `description_source` es `tmdb`, `attributes` y `popularity`) y **se borran sus imágenes de TMDB** del disco y de `images`. Conserva el nombre, el título original, la fecha, el slug y las fuentes, y lo que no viene de TMDB (descripción de Wikipedia/Wikidata o manual, imágenes propias). Un ítem purgado vuelve a refrescarse con `catalog:refresh`, pero sigue `inactive` hasta que lo reactive un admin.
 - **Memoria:** los comandos programados solo encolan. El scheduler tiene 128M ([../infra/produccion.md](../infra/produccion.md) §2).
@@ -148,7 +148,7 @@ final readonly class CatalogItemData
 | `items:recalculate-stats` | Diaria, 03:00 | Medias y `bayes_score` (F0-03, F0-04) |
 | `items:recalculate-quality` | Semanal, lunes 03:30 | Por si cambian las reglas (F0-05) |
 | `catalog:fetch-new --all` | Diaria, 04:00 | `CATALOG_IMPORT_LIMIT` por categoría |
-| `catalog:refresh` | Diaria, 05:00 | |
+| `catalog:refresh` | Diaria, 05:00 | `CATALOG_REFRESH_BATCH` (1000) |
 | `catalog:purge-stale` | Semanal, domingo 05:30 | |
 | `wishlist:notify-releases` | Diaria, 06:00 | Aviso de estreno de la wishlist (F3-06); encola en default |
 | `sanctum:prune-expired --hours=24` | Diaria, 02:30 | Purga de tokens caducados; borra en el propio *scheduler*, sin encolar |
@@ -181,8 +181,9 @@ Las dos rutas están en el grupo `auth:sanctum` + `verified` + `not_banned`. Los
 ```php
 return [
     'user_agent' => env('CATALOG_USER_AGENT') ?: 'KudosBot/1.0 (+https://kudos.dcerdan.es)',
-    'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),
+    'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),        // ítems nuevos por categoría en cada fetch-new
     'refresh_older_than_days' => 150,
+    'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 1000),   // ítems que encola cada catalog:refresh
     'tmdb_max_age_days' => 180,
     'min_quality_for_discovery' => 40,          // F0-05: por debajo, fuera de la portada y la cola
     'template_description_patterns' => ['Item importado', 'importado desde'],   // F0-05

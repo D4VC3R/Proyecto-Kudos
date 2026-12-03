@@ -1212,6 +1212,15 @@ Decisiones menores, que se toman después de `main`: la popularidad de IGDB (F5-
 - Tests con respuestas simuladas (`Http::fake`, sin APIs reales) comprueban que, con la primera página ya importada, se importan `limit` ítems nuevos de las páginas siguientes y que se para en `MAX_PAGES`.
 - `sail test`, Pint y el CI en verde.
 
+**Notas (F5-37):**
+- **Archivos tocados:** `Backend/app/Jobs/Catalog/FetchNewCatalogItemsJob.php` (pide `fetchNew(PHP_INT_MAX)`, comprueba los candidatos contra `item_sources` en bloques de 50 limitado a la categoría y con borrados incluidos, y encola solo los nuevos hasta `limit`; `$timeout` 170), `Console/Commands/Catalog/FetchNewCommand.php` (descripción de `--limit`), `Console/Commands/Catalog/RefreshCommand.php` (`--batch` sin valor fijo: sale de `catalog.refresh_batch`), `config/catalog.php` (`refresh_batch`, 1000 por defecto), `routes/console.php` (comentario), `.env.example` y `.env.production.example` (`CATALOG_REFRESH_BATCH=` vacía). Documentación: `docs/integraciones/pipeline-catalogo.md` (§2, §5, §6 y §8) y `docs/infra/produccion.md` (§3 y §5, paso 8).
+- **Tests nuevos:** `tests/Feature/Catalog/FetchNewCatalogItemsJobTest.php` (6: primera página importada y 25 nuevos de las siguientes sin pedir `page=4`; para en `MAX_PAGES` con IGDB, 40 peticiones, 950 encolados y ningún `offset 1000`; un borrado cuenta como existente; una fuente de otra categoría no cuenta; 2 consultas a `item_sources` para 60 candidatos; sin nuevos no encola) y `RefreshCommandTest::test_sin_batch_usa_catalog_refresh_batch`. Todo con `Http::fake`.
+- **Decisiones del plan (para validar):** el filtro va en el job y no en los proveedores (el contrato `CatalogProvider` no cambia); decisión B del humano: `catalog:refresh` no cubre el pico de refrescos a los 150 días con 200 al día, así que el lote pasa a ser `refresh_batch` (1000 por defecto, `CATALOG_REFRESH_BATCH`), leído en `RefreshCommand` y no como argumento en `routes/console.php` (el efecto en la tarea programada es el mismo y vale al lanzarlo a mano); `$timeout` del job de 120 a 170 s (por debajo del `retry_after` de 180 s).
+- **Comprobación del scheduler:** `catalog:refresh` sigue programado a las 05:00 sin `--batch` y refresca por antigüedad; con el lote antiguo (200) no cubría el pico, de ahí `refresh_batch`.
+- **Discrepancias (R1):** con `--category=destinos` el listado ya no se detiene tras España si esos destinos ya existen: sigue por los países siguientes hasta reunir `limit` nuevos.
+- **Comprobación "falla antes":** con el job anterior, 5 de los 6 tests nuevos fallan (el sexto pasa porque el código antiguo también encolaba todo en ese caso); con el arreglo, los 6 pasan.
+- **Desviaciones del plan:** ninguna.
+
 ## F5-38 · Formularios con zod 4 (FE)
 
 **Depende:** F5-29 · **Cierra:** —

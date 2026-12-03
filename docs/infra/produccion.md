@@ -48,7 +48,8 @@ Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se 
 |---|---|---|
 | `CATALOG_USER_AGENT` | 1 | User-Agent identificativo (Wikimedia, OSM). Por ejemplo, `KudosBot/1.0 (+https://kudos.dcerdan.es; contacto@dominio)` |
 | `TMDB_API_TOKEN` | 1 | Token v4 (Bearer); lo da de alta el humano |
-| `CATALOG_IMPORT_LIMIT` | 1 | Máximo por categoría en `catalog:fetch-new` (50 en local, 300 en producción) |
+| `CATALOG_IMPORT_LIMIT` | 1 | Máximo de ítems **nuevos** por categoría en `catalog:fetch-new` (50 en local, 300 en producción); los que ya existen no cuentan |
+| `CATALOG_REFRESH_BATCH` | 5 | Ítems que encola cada `catalog:refresh` diario; vacía = 1000. `fetch-new` solo trae nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de ~30 días: el pico llega a ~900 refrescos al día. A largo plazo bastan ~170 |
 | `LEGAL_CONTACT_EMAIL` | 3 | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad` (F3-07), y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido (F3-04). **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | 4 | Twitch/IGDB (proveedor de videojuegos, F4-00). La Steam Store API no lleva clave |
 
@@ -120,6 +121,7 @@ dc run --rm app php artisan catalog:fetch-new --category=destinos --limit=3000
 dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 ```
 
+- El límite cuenta solo los ítems nuevos: relanzar un comando (por ejemplo, destinos tras un corte) solo importa lo que falta. Como todo lo importado cumple 150 días en la misma ventana, `catalog:refresh` tendrá un pico de hasta ~900 refrescos al día unos 150 días después (`CATALOG_REFRESH_BATCH`, 1000 por defecto, lo cubre).
 - Duración: el trabajo lo hace el worker y lo limita Wikimedia (150 peticiones por minuto). Steam va a 1 petición cada 2 s, así que 300 juegos tardan al menos 10 minutos. El listado de destinos (unas 200 consultas SPARQL, una por país, con una pausa entre ellas) tarda unos 25 minutos; encola unos 2.100 jobs, y el worker tarda más de 1 hora en procesarlos.
 - Si al final sale "no se pudieron listar las ciudades de algunos países de destinos", vuelve a lanzar el mismo comando: reimporta sin duplicar.
 - Los fallos se reintentan con `dc exec app php artisan queue:retry all`.
