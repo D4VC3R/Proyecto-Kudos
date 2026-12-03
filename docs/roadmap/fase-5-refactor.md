@@ -1254,6 +1254,84 @@ Sustituye a la F1-11 (D7). El humano:
 
 Fichas más breves. Se planifican cuando F5-16 esté hecha. Para entonces, la rama base es `main` (F5-14).
 
+## F5-39 · Imágenes del backend en GHCR con la etiqueta del commit (INFRA)
+
+**Depende:** F5-16 · **Cierra:** —
+
+**Contexto:** el humano decide (2026-12-03) automatizar los despliegues de `main` como se hace en el sector. Hoy `deploy.sh` hace `git pull` y `docker compose build` en el VPS. No hay forma rápida de volver a la versión anterior, y el servidor compila con su poca CPU y sus 40 GB de disco. El primer paso es que el CI construya la imagen una sola vez y el VPS solo la descargue, de modo que se despliegue exactamente lo que se probó.
+
+**Pasos:**
+1. Un *workflow* que, en cada push a `main` con el CI en verde, construye las imágenes del backend (`app`, y `nginx` si tiene imagen propia) para `linux/amd64` y las publica en `ghcr.io/<propietario>/kudos-api` con dos etiquetas: el SHA corto del commit y `main`. Las *actions* se fijan por SHA y el `GITHUB_TOKEN` lleva solo `packages: write` y `contents: read`.
+2. `Backend/compose.prod.yml` usa `image: ghcr.io/…:${KUDOS_TAG:-main}`. Se conserva un modo de construcción local para probar.
+3. `deploy.sh` acepta una etiqueta (`./deploy.sh <sha>`): hace `docker compose pull` de esa etiqueta en lugar de `build` y guarda en `~/apps/kudos/.deployed-tag` la etiqueta desplegada y la anterior. Sin etiqueta sigue funcionando como hoy, para el primer despliegue del *runbook*.
+4. Documenta en `docs/infra/produccion.md` cómo descargar las imágenes: si el paquete de GHCR es privado, el VPS necesita un token de solo lectura (`read:packages`), y eso lo hace el humano en F5-41.
+
+**Hecho cuando:**
+- `actionlint` pasa sobre el *workflow* nuevo.
+- En local, `KUDOS_TAG=<sha> docker compose -f compose.prod.yml config` es válido y apunta a la imagen de GHCR, y `SKIP_PULL=1 ./deploy.sh` con construcción local sigue funcionando.
+- Tras fusionar, el *workflow* publica la imagen con la etiqueta del commit, comprobado con `gh api` sobre los paquetes.
+
+## F5-40 · Pipeline de despliegue con aprobación, copia previa, salud y vuelta atrás (INFRA)
+
+**Depende:** F5-39 · **Cierra:** —
+
+**Contexto:** con las imágenes en GHCR (F5-39), el despliegue se automatiza con las medidas habituales:
+- Despliega cuando el humano lo decide, no en cada fusión: el ciclo fusiona varias tareas al día en `main`.
+- Copia la base de datos antes de migrar, porque volver a la imagen anterior no deshace una migración.
+- Comprueba la salud tras desplegar y vuelve sola a la versión anterior si falla.
+- Publica el frontend después del backend, para que no use campos de la API que aún no existen.
+
+Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
+
+**Pasos:**
+1. `.github/workflows/deploy.yml`:
+   - **Disparo:** al publicar una *release* de GitHub (`v*`) y con `workflow_dispatch` (etiqueta o SHA como entrada).
+   - **Ejecución:** `environment: production`, con la aprobación obligatoria del humano configurada en F5-41, y `concurrency: deploy-production` sin cancelar el que está en curso.
+   - **Comprobaciones previas:** que el commit está en `main`, que su CI está en verde y que la imagen existe en GHCR.
+   - **Seguridad:** las *actions* se fijan por SHA y los permisos son los mínimos.
+2. **Conexión:** por SSH con la clave de despliegue y `known_hosts` fijado, ambos en los *secrets* del entorno `production`. En el VPS, la clave solo puede ejecutar un *script* de entrada (`command=` en `authorized_keys`, F5-41), que recibe la etiqueta y valida su formato.
+3. **`deploy.sh`, en este orden:**
+   1. `deploy/backup-db.sh`; si falla, no se sigue.
+   2. `pull` de la etiqueta.
+   3. `migrate --force`.
+   4. `up -d`.
+   5. Comprobación de `/up` con reintentos.
+   6. Si la comprobación falla, vuelve a la etiqueta anterior de `.deployed-tag`, avisa de que las migraciones no se han deshecho y sale con error.
+4. **Vercel:**
+   - se desactiva el despliegue automático de producción desde `main` (`git.deploymentEnabled` en `Frontend/vercel.json`, sin tocar las vistas previas de los PR);
+   - el *workflow* lanza el *deploy hook* de producción, guardado en un *secret*, solo cuando el backend ya está sano.
+5. **Documentación:**
+   - `docs/infra/produccion.md`: cómo desplegar (crear una *release*), cómo volver atrás (`workflow_dispatch` con la etiqueta anterior) y qué hacer si una migración rompe (restaurar la copia).
+   - En la guía de agentes, la regla de migraciones compatibles hacia atrás (*expand/contract*: no se borra ni se renombra una columna en el mismo despliegue que deja de usarla).
+6. Después de F5-16, ningún agente lanza el *workflow* ni crea *releases*: eso es del humano (R10).
+
+**Hecho cuando:**
+- `actionlint` y `shellcheck` pasan.
+- Un test de `deploy.sh` en local, con Docker y una etiqueta inexistente o un `/up` simulado que falla, demuestra que no migra sin copia previa y que vuelve a la etiqueta anterior.
+- La prueba de punta a punta la hace el humano en F5-41.
+
+## F5-41 · Configuración del despliegue en el VPS, GitHub y Vercel (HUMANO)
+
+**Depende:** F5-40 · **Cierra:** —
+
+**Contexto:** las piezas de F5-39 y F5-40 necesitan credenciales y ajustes en producción que solo puede tocar el humano (R10). Los agentes le dejan en `docs/infra/produccion.md` las órdenes exactas.
+
+**Pasos (humano):**
+1. **VPS:**
+   - genera una clave SSH solo para desplegar y añádela a `authorized_keys` con `command="…/deploy-entry.sh",no-pty,no-port-forwarding,no-agent-forwarding,no-X11-forwarding`;
+   - si el paquete de GHCR es privado, `docker login ghcr.io` con un token de solo lectura.
+2. **GitHub:**
+   - crea el entorno `production`, con tu aprobación obligatoria y solo para `main` y las etiquetas `v*`;
+   - guarda en ese entorno los *secrets*: la clave privada, el host, el `known_hosts` y la URL del *deploy hook* de Vercel.
+3. **Vercel:**
+   - crea el *deploy hook* de producción;
+   - comprueba que un push a `main` ya no publica producción por su cuenta.
+4. **Prueba:**
+   - publica una *release* (`v2.0.1`), apruébala y comprueba en el registro que hizo la copia, migró, pasó `/up` y publicó el frontend;
+   - después, vuelve a la etiqueta anterior con `workflow_dispatch` para probar la vuelta atrás.
+
+**Hecho cuando:** el despliegue y la vuelta atrás funcionan de punta a punta y la fecha y el resultado quedan anotados aquí.
+
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
 **Depende:** F5-16 · **Cierra:** FE-R6, FE-R7
