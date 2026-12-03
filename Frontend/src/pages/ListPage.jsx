@@ -25,7 +25,7 @@ const ListPage = () => {
   if (state.isLoading) {
     return (
       <div className="flex w-full flex-col gap-8">
-        <HeaderSkeleton />
+        <HeaderSkeleton title="Cargando la lista" />
         <SliderSkeleton />
       </div>
     );

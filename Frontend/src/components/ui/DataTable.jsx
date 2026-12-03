@@ -9,12 +9,13 @@ const DataTable = ({ caption, columns, rows, getRowKey = (row) => row.id, classN
   const captionId = useId();
 
   return (
+    // `relative`: el texto solo para lectores de las celdas (`sr-only` va en posición absoluta) queda dentro de la región desplazable; sin él, la ensancha la página en móvil.
     <div
       role="region"
       aria-labelledby={captionId}
       tabIndex={0}
       className={twMerge(clsx(
-        'max-h-table overflow-auto rounded-md border border-line bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+        'relative max-h-table overflow-auto rounded-md border border-line bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
         className,
       ))}
     >

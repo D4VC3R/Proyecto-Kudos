@@ -126,7 +126,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-33 | Collage de portadas en «Mis listas» | BE, FE | F5-15 | hecho | [#124](https://github.com/D4VC3R/Proyecto-Kudos/issues/124) |
 | F5-34 | «Quedan N por votar» con el total real | BE, FE | F5-15 | hecho | [#125](https://github.com/D4VC3R/Proyecto-Kudos/issues/125) |
 | F5-35 | Revisión de los modales | FE | F5-15 | hecho | [#126](https://github.com/D4VC3R/Proyecto-Kudos/issues/126) |
-| F5-36 | Cierre de las partes incompletas de la Fase R | FE, QA | F5-15 | pendiente | [#127](https://github.com/D4VC3R/Proyecto-Kudos/issues/127) |
+| F5-36 | Cierre de las partes incompletas de la Fase R | FE, QA | F5-15 | hecho | [#127](https://github.com/D4VC3R/Proyecto-Kudos/issues/127) |
 | F5-37 | Catálogo: el límite de `fetch-new` cuenta solo los ítems nuevos | INT | F5-15 | pendiente | [#128](https://github.com/D4VC3R/Proyecto-Kudos/issues/128) |
 | F5-38 | Formularios con zod 4 | FE | F5-29 | pendiente | [#134](https://github.com/D4VC3R/Proyecto-Kudos/issues/134) |
 | F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-38 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |

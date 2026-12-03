@@ -21,7 +21,7 @@ const PublicProfilePage = () => {
   if (state.isLoading) {
     return (
       <div className="flex w-full flex-col gap-8">
-        <HeaderSkeleton />
+        <HeaderSkeleton title="Cargando el perfil" />
         <SliderSkeleton />
       </div>
     );
