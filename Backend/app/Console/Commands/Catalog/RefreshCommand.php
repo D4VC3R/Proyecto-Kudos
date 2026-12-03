@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
  * Encola el refresco de los ítems del catálogo sincronizados hace más de N días, los más antiguos primero.
  * Solo encola: el trabajo lo hace el worker en la cola 'catalog' (el scheduler tiene 128M, ver docs/infra/produccion.md §2).
  * Incluye los ítems inactivos (siguen inactivos: el importador no toca el status) y excluye los borrados.
+ * El lote por defecto sale de catalog.refresh_batch, y así lo usa la orden programada.
  * Con --category y --older-than=0 reimporta una categoría entera, por ejemplo para regenerar sus imágenes cuando cambia el tamaño que se pide al proveedor.
  */
 class RefreshCommand extends Command
@@ -21,7 +22,7 @@ class RefreshCommand extends Command
     protected $signature = 'catalog:refresh
         {--older-than= : Días desde la última sincronización (por defecto, catalog.refresh_older_than_days = 150, o el de la categoría: destinos, 90; 0 = todos)}
         {--category= : Solo esta categoría (slug con proveedor: peliculas, series, videojuegos o destinos)}
-        {--batch=200 : Máximo de ítems que se encolan en esta ejecución}';
+        {--batch= : Máximo de ítems que se encolan en esta ejecución (por defecto, catalog.refresh_batch = 1000)}';
 
     protected $description = 'Encola el refresco de los ítems del catálogo sincronizados hace más de N días en la cola catalog';
 
@@ -33,7 +34,11 @@ class RefreshCommand extends Command
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 0]]
         );
-        $batch = filter_var($this->option('batch'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $batch = filter_var(
+            $this->option('batch') ?? config('catalog.refresh_batch', 1000),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
 
         if ($olderThan === false || $batch === false) {
             $this->error('--older-than debe ser un entero mayor o igual que 0, y --batch, un entero positivo.');

@@ -32,11 +32,16 @@ return [
     // Sin él, Wikimedia baja a 10 peticiones por minuto. En producción, con un correo de contacto real.
     'user_agent' => env('CATALOG_USER_AGENT') ?: 'KudosBot/1.0 (+https://kudos.dcerdan.es)',
 
-    // Máximo de ítems por categoría en cada catalog:fetch-new (50 en local, 300 en producción).
+    // Máximo de ítems nuevos por categoría en cada catalog:fetch-new (50 en local, 300 en producción). Los que ya existen no cuentan.
     'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),
 
     // catalog:refresh vuelve a pedir los ítems sincronizados hace más de estos días.
     'refresh_older_than_days' => 150,
+
+    // Ítems que encola cada catalog:refresh. fetch-new solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día
+    // hasta agotar sus listados), y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB:
+    // el pico llega a ~900 refrescos al día. A largo plazo (~26.000 ítems) bastan unos 170.
+    'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 1000),
 
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
     'tmdb_max_age_days' => 180,

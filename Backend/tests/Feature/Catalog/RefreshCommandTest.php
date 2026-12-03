@@ -110,6 +110,21 @@ class RefreshCommandTest extends TestCase
             ->once();
     }
 
+    public function test_sin_batch_usa_catalog_refresh_batch(): void
+    {
+        Queue::fake();
+        Log::spy();
+        config(['catalog.refresh_batch' => 1]);
+        $this->syncedItem($this->peliculas, 'movie:1', 300);
+        $this->syncedItem($this->peliculas, 'movie:2', 250);
+
+        $this->artisan('catalog:refresh')
+            ->expectsOutputToContain('Quedan 1 ítems pendientes de refrescar.')
+            ->assertSuccessful();
+
+        $this->assertSame([['peliculas', 'movie:1']], $this->queuedPairs());
+    }
+
     public function test_sin_pendientes_no_avisa(): void
     {
         Queue::fake();

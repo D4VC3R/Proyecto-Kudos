@@ -70,7 +70,7 @@ Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOve
 Schedule::command('catalog:fetch-new --all')->dailyAt('04:00')->withoutOverlapping();
 
 /**
- * Refresco de los ítems sincronizados hace más de catalog.refresh_older_than_days días (200 al día).
+ * Refresco de los ítems sincronizados hace más de catalog.refresh_older_than_days días (catalog.refresh_batch al día, CATALOG_REFRESH_BATCH).
  */
 Schedule::command('catalog:refresh')->dailyAt('05:00')->withoutOverlapping();
 
