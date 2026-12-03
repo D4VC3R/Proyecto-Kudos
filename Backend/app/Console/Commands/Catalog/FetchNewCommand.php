@@ -18,7 +18,7 @@ class FetchNewCommand extends Command
     protected $signature = 'catalog:fetch-new
         {--category= : Slug de la categoría (peliculas, series…)}
         {--all : Todas las categorías activas con proveedor, salvo las de carga manual (destinos)}
-        {--limit= : Máximo de ítems por categoría (por defecto, CATALOG_IMPORT_LIMIT)}';
+        {--limit= : Máximo de ítems nuevos por categoría (por defecto, CATALOG_IMPORT_LIMIT)}';
 
     protected $description = 'Encola la importación de novedades y populares del catálogo en la cola catalog';
 
