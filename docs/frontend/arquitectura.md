@@ -2,7 +2,7 @@
 
 **Stack:**
 - React 18.3 + Vite 6, JSX sin TypeScript, React Router 7.
-- TanStack React Query 5 + axios; Zustand para la sesión; react-hook-form + zod.
+- TanStack React Query 5 + axios; Zustand para la sesión; react-hook-form + zod 4 (`@hookform/resolvers` 5).
 - Tailwind 3, clsx, tailwind-merge, framer-motion, lucide-react y react-hot-toast.
 - Leaflet 1.9.4 + react-leaflet 4.2.1 (mapa de destinos, en un chunk aparte con `React.lazy`).
 - pnpm 12.15.0 (fijado con `packageManager` en `package.json`) y Node 22.
