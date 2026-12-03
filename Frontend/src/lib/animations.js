@@ -3,7 +3,7 @@
  * smooth: Aceleración natural, frena suavemente al final (para entradas).
  * snappy: Rápido (para interacciones rápidas).
  */
-export const EASING = {
+const EASING = {
     smooth: [0.22, 1, 0.36, 1],
     snappy: [0.4, 0, 0.2, 1],
 };
@@ -34,72 +34,6 @@ export const staggerItemVariants = {
         opacity: 0,
         y: 15,
         transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
-export const alternateStaggerItemVariants = {
-    hidden: (index) => ({
-        opacity: 0,
-        x: index % 2 === 0 ? -50 : 50,
-    }),
-    visible: {
-        opacity: 1,
-        x: 0,
-        transition: { type: 'spring', damping: 20, stiffness: 100 }
-    },
-    exit: (index) => ({
-        opacity: 0,
-        x: index % 2 === 0 ? -50 : 50,
-        transition: { duration: 0.2, ease: "easeIn" }
-    })
-};
-
-/* -----------------------------------------------------------------
- * TARJETAS Y ELEMENTOS DE INTERFAZ
- * ----------------------------------------------------------------- */
-
-export const bouncyCardVariants = {
-    hidden: { opacity: 0, y: 50 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { type: 'spring', stiffness: 100, damping: 15 }
-    },
-    hover: {
-        y: -8,
-        scale: 1.02,
-        transition: { type: 'spring', stiffness: 400, damping: 10 }
-    },
-    tap: {
-        scale: 0.95,
-    },
-    exit: {
-        opacity: 0,
-        y: 50,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
-export const scaleFadeVariants = {
-    hidden: { opacity: 0, scale: 0.95 },
-    visible: {
-        opacity: 1,
-        scale: 1,
-        transition: { duration: 0.3, ease: EASING.smooth }
-    },
-    exit: {
-        opacity: 0,
-        scale: 0.95,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
-export const hoverFadeTextVariants = {
-    initial: { y: 10, opacity: 0.9 },
-    hover: {
-        y: 0,
-        opacity: 1,
-        transition: { duration: 0.2, ease: EASING.snappy }
     }
 };
 
@@ -147,23 +81,6 @@ export const popInVariants = {
     }
 };
 
-export const slideTransitionVariants = {
-    initial: (direction) => ({
-        opacity: 0,
-        x: direction === 'left' ? -20 : 20
-    }),
-    animate: {
-        opacity: 1,
-        x: 0,
-        transition: { duration: 0.4, ease: EASING.smooth }
-    },
-    exit: (direction) => ({
-        opacity: 0,
-        x: direction === 'left' ? 20 : -20,
-        transition: { duration: 0.2, ease: "easeIn" }
-    })
-};
-
 export const depthTransitionVariants = {
     initial: { opacity: 0, scale: 0.6 },
     animate: {
@@ -192,13 +109,6 @@ export const modalPanelVariants = {
         y: 10,
         transition: { duration: 0.2, ease: "easeIn" }
     }
-};
-
-export const infiniteSliderVariants = {
-    animate: (duration) => ({
-        x: ['0%', '-50%'],
-        transition: { ease: 'linear', duration: duration, repeat: Infinity }
-    })
 };
 
 /* -----------------------------------------------------------------

@@ -1,39 +1,70 @@
 import React from 'react';
-import { Star } from 'lucide-react';
-import  BouncyCard  from '../animations/BouncyCard';
-import StorageImage from "../ui/StorageImage.jsx";
+import { Link, useNavigate } from 'react-router-dom';
+import StorageImage from '../ui/StorageImage.jsx';
+import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
+import ScoreStamp from '../ui/ScoreStamp.jsx';
+import AttributeChips from './AttributeChips.jsx';
+import AddToListButton from '../lists/AddToListButton.jsx';
+import { FOCUS_RING } from '../layout/headerStyles.js';
+import { startPosterTransition } from '../../hooks/common/posterTransition.js';
+import { buildItemUrl } from '../../lib/search.js';
+import { formatScore } from '../../lib/formatters.js';
 
-const ItemCard = ({ item, onClick }) => {
-  const displayScore = item.vote_avg ? Number(item.vote_avg).toFixed(1) : '-.-';
+// A partir de la octava, las tarjetas suben a la vez para no hacer esperar.
+const MAX_CASCADE_STEP = 7;
+
+const ItemCard = ({ item, index = 0 }) => {
+  const navigate = useNavigate();
   const imagePath = item.images?.[0]?.variants?.thumb;
 
-  return (
-    <BouncyCard
-      onClick={onClick}
-      className="group relative w-full aspect-[3/4] cursor-pointer overflow-hidden rounded-3xl bg-surface shadow-lg ring-1 ring-slate-200 transition-shadow hover:shadow-xl"
-    >
-      <div className="absolute inset-0">
+  const body = (
+    <>
+      <span
+        data-card-poster
+        className="block aspect-poster overflow-hidden rounded-md border border-line bg-surface transition duration-250 ease-soft group-hover:-translate-y-1 group-hover:shadow-glow"
+      >
         <StorageImage
           src={imagePath}
-          alt={item.name}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+          alt=""
+          width={400}
+          height={600}
+          className="h-full w-full object-cover"
+          fallback={
+            <ItemPlaceholder
+              name={item.name}
+              categorySlug={item.category?.slug}
+              categoryIcon={item.category?.icon}
+              variant="card"
+              decorative
+              className="h-full w-full"
+            />
+          }
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent" />
-      </div>
+      </span>
+      <span className="mb-1 mt-2.5 line-clamp-2 text-small font-semibold leading-snug text-ink underline-offset-3 group-hover:underline">
+        {item.name}
+      </span>
+    </>
+  );
 
-      <div className="absolute right-3 top-3">
-        <div className="flex items-center gap-1 rounded-full bg-accent px-2 py-1 font-bold text-yellow-950 shadow-md ring-2 ring-yellow-300">
-          <Star size={14} className="fill-yellow-600 stroke-yellow-700" />
-          <span className="text-xs">{displayScore}</span>
-        </div>
-      </div>
+  // Es un enlace real para el teclado, la pestaña nueva y los buscadores; sin categoría no hay URL.
+  const url = buildItemUrl(item);
 
-      <div className="absolute inset-x-0 bottom-0 p-4">
-        <h3 className="line-clamp-2 text-lg font-black tracking-tight text-text-btn drop-shadow-md">
-          {item.name}
-        </h3>
+  return (
+    <article data-item-card className="relative min-w-0 animate-rise" style={{ '--i': Math.min(index, MAX_CASCADE_STEP) }}>
+      {url ? (
+        <Link to={url} onClick={(event) => startPosterTransition(event, navigate, url)} className={`group block rounded-md ${FOCUS_RING}`}>
+          {body}
+        </Link>
+      ) : (
+        <div>{body}</div>
+      )}
+      <AttributeChips variant="card" category={item.category} schema={item.category?.attribute_schema} attributes={item.attributes} />
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <ScoreStamp score={formatScore(item.vote_avg, item.vote_count)} />
+        <AddToListButton item={item} />
       </div>
-    </BouncyCard>
+    </article>
   );
 };
 

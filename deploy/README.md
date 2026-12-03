@@ -6,7 +6,7 @@ Guía para poner en marcha `api.kudos.dcerdan.es` y mantenerla. El frontend sigu
 Navegador ─► kudos.dcerdan.es ─────► Vercel (React)
           └► api.kudos.dcerdan.es ─► Nginx del host (80/443, TLS)
                                         └► 127.0.0.1:8001 ─► nginx (Docker) ─► app (PHP-FPM)
-                                                                 worker (cola) · postgres · redis
+                                                                 worker (cola) · scheduler · postgres · redis
 ```
 
 Solo el Nginx del host escucha en internet. Ningún contenedor publica puertos salvo el Nginx
@@ -16,12 +16,13 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | Fichero | Para qué sirve |
 |---|---|
 | `Backend/Dockerfile` | Imagen multietapa: `app` (PHP-FPM + código) y `web` (Nginx interno) |
-| `Backend/compose.prod.yml` | Stack de producción: nginx, app, worker, postgres, redis |
+| `Backend/compose.prod.yml` | Stack de producción: nginx, app, worker, scheduler, postgres, redis |
 | `Backend/.env.production.example` | Plantilla del `.env.production` (el real nunca se sube) |
 | `Backend/docker/prod/` | `php.ini`, pool de PHP-FPM, Nginx interno y entrypoint |
 | `deploy.sh` | Despliegue en una orden: pull, build, migraciones, arranque |
 | `deploy/nginx/api.kudos.dcerdan.es.conf` | Bloque del Nginx del host (se copia a `/etc/nginx`) |
 | `deploy/backup-db.sh` | Volcado diario de PostgreSQL con rotación |
+| `deploy/backup-storage.sh` | Copia diaria del volumen de imágenes con rotación |
 
 Todas las órdenes de Compose llevan `-f compose.prod.yml --env-file .env.production`. Para no
 escribirlo cada vez, añade este alias a `~/.bashrc` en el servidor (y `source ~/.bashrc`):
@@ -96,20 +97,20 @@ cd ~/apps/kudos
 ./deploy.sh
 ```
 
-La siembra crea unos 4.400 ítems y descarga sus imágenes, así que tarda bastante (ver
-"Duración de la siembra" al final). Se lanza con `nohup` para que siga aunque se corte la
-conexión SSH. Detrás de `nohup` va la orden completa, porque los alias de bash no se expanden
-ahí:
+Desde la F1-10 la siembra ya no crea ítems y es rápida: solo categorías, permisos, roles y el
+admin (los 50 usuarios de prueba y los votos solo se siembran en local). Después de `./deploy.sh`
+(sin `nohup`):
 
 ```bash
-cd ~/apps/kudos/Backend
-nohup docker compose -f compose.prod.yml --env-file .env.production run --rm -T app php artisan db:seed --force > ~/kudos-seed.log 2>&1 &
-tail -f ~/kudos-seed.log        # Ctrl+C solo deja de mirar; la siembra sigue
+kudos-dc run --rm app php artisan db:seed --force                # categorías, roles y el admin
+kudos-dc run --rm app php artisan catalog:fetch-new --all        # solo encola; el worker importa
+# --all omite destinos: su listado (unos 25 min) se hace en el propio proceso del comando
+kudos-dc run --rm app php artisan catalog:fetch-new --category=destinos --limit=3000
+kudos-dc logs -f worker                                          # Ctrl+C solo deja de mirar
 ```
 
-Los avisos "No se pudo descargar o procesar la imagen" son normales: algunas imágenes de las
-fuentes superan los 5 MB o ya no existen, y el seeder las salta. Si la siembra se interrumpe
-a mitad, se repite desde cero con `migrate:fresh --seed --force`. Los datos son desechables,
+Para el paso a Kudos 2.0, o para resetear una base con datos de prueba, sigue el *runbook* de
+[../docs/infra/produccion.md](../docs/infra/produccion.md) §5. Los datos son desechables,
 pero no lo hagas cuando ya haya usuarios reales.
 
 Comprobación local, antes de tocar Nginx:
@@ -149,22 +150,45 @@ encima.
 
 ### 8. Copias de seguridad
 
+Hay dos scripts y los dos dejan las copias en `~/backups/kudos`, con 7 días de rotación:
+
+- `backup-db.sh`: volcado de PostgreSQL (`kudos-AAAAMMDD-HHMMSS.dump`).
+- `backup-storage.sh`: `tar.gz` del volumen `kudos_storage-public`, es decir, los avatares y las
+  imágenes de ítems y propuestas (`kudos-storage-AAAAMMDD-HHMMSS.tar.gz`). Usa la imagen
+  `kudos-api:latest` que deja `deploy.sh`, monta el volumen en solo lectura y no necesita el
+  stack levantado.
+
 ```bash
 mkdir -p ~/backups/kudos
 ~/apps/kudos/deploy/backup-db.sh          # prueba manual: debe imprimir "OK ... .dump"
+~/apps/kudos/deploy/backup-storage.sh     # prueba manual: debe imprimir "OK ... .tar.gz"
 crontab -e
 ```
 
-Añade esta línea (cada día a las 03:30; se conservan 7 días):
+Añade estas líneas (cada día a las 03:30 y a las 03:45; se conservan 7 días):
 
 ```
 30 3 * * * $HOME/apps/kudos/deploy/backup-db.sh >> $HOME/backups/kudos/backup.log 2>&1
+45 3 * * * $HOME/apps/kudos/deploy/backup-storage.sh >> $HOME/backups/kudos/backup.log 2>&1
 ```
+
+Espacio: con unos 200 MB de imágenes (medido tras la siembra antigua, ver "Duración de la siembra";
+el tamaño tras la importación nueva se anotará en la F5-16) son
+unos 1,6 GB para unas 8 copias, porque gzip apenas reduce. Si el disco va justo, se baja la
+retención solo en esa línea: `45 3 * * * RETENTION_DAYS=3 $HOME/apps/kudos/deploy/backup-storage.sh >> …`.
 
 Restaurar un volcado (borra y recrea las tablas que contiene):
 
 ```bash
 kudos-dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --no-owner' < ~/backups/kudos/kudos-AAAAMMDD-HHMMSS.dump
+```
+
+Restaurar las imágenes. Sobrescribe y añade ficheros, pero no borra los que no estén en la copia,
+y el volumen tiene que existir ya (lo crea `deploy.sh`). tar corre como `www-data`, así que los
+ficheros quedan con el dueño correcto:
+
+```bash
+docker run --rm -i --pull never --network none -v kudos_storage-public:/data --entrypoint tar kudos-api:latest -xzf - -C /data < ~/backups/kudos/kudos-storage-AAAAMMDD-HHMMSS.tar.gz
 ```
 
 ### 9. Vercel
@@ -187,7 +211,7 @@ y ejecuta `kudos-dc up -d`. El primer valor es el que se usa en los enlaces de l
 ```bash
 sudo ss -tulpn                    # nada nuevo en 0.0.0.0 salvo 22, 80 y 443
 kudos-dc ps                       # todo arriba, nada reiniciándose
-docker stats --no-stream          # dentro del presupuesto (~2 GB de límites)
+docker stats --no-stream          # dentro del presupuesto (~2,3 GB de límites)
 free -h
 curl -I https://api.kudos.dcerdan.es/up
 curl -I https://api.kudos.dcerdan.es/.env       # 404
@@ -206,12 +230,14 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 | Tarea | Orden |
 |---|---|
 | Desplegar una versión nueva | `cd ~/apps/kudos && ./deploy.sh` |
-| Ver logs | `kudos-dc logs -f --tail=100 app worker nginx` |
+| Ver logs | `kudos-dc logs -f --tail=100 app worker scheduler nginx` |
 | Estado | `kudos-dc ps` |
 | Aplicar un cambio en `.env.production` | `kudos-dc up -d` (recrea los contenedores afectados) |
 | Comando de artisan | `kudos-dc exec app php artisan <comando>` |
 | Log de auditoría de moderación | `kudos-dc exec app sh -c 'tail -n 50 storage/logs/moderation/*.log'` |
 | Reintentar jobs fallidos | `kudos-dc exec app php artisan queue:retry all` |
+| Ver las tareas programadas | `kudos-dc exec app php artisan schedule:list` |
+| Logs del scheduler | `kudos-dc logs -f --tail=100 scheduler` |
 
 Nunca edites ficheros del repositorio en el servidor: el cambio se hace en local, se sube a
 `main` y se despliega con `./deploy.sh` (que usa `git pull --ff-only` y falla si encuentra
@@ -220,12 +246,54 @@ cambios locales).
 `POSTGRES_PASSWORD` solo se aplica la primera vez que se crea el volumen. Si cambias
 `DB_PASSWORD` más adelante, hay que cambiarla también dentro de PostgreSQL (`ALTER USER`).
 
+## Tareas programadas y colas
+
+El servicio `scheduler` ejecuta `php artisan schedule:work` (128M) y lanza las tareas de
+`Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo la purga de
+tokens, que es un `DELETE` directo. El `worker` (512M)
+escucha `--queue=default,catalog` y atiende siempre antes `default` (correos, avatares).
+
+Tareas actuales, en UTC:
+
+- `sanctum:prune-expired --hours=24`: cada día a las 02:30.
+- `items:recalculate-stats`: cada día a las 03:00.
+- `items:recalculate-quality`: los lunes a las 03:30.
+- `catalog:fetch-new --all`: cada día a las 04:00.
+- `catalog:refresh`: cada día a las 05:00.
+- `catalog:purge-stale`: los domingos a las 05:30.
+- `wishlist:notify-releases`: cada día a las 06:00.
+
+Cómo comprobarlo:
+
+```bash
+kudos-dc ps                                         # scheduler y worker "Up"
+kudos-dc exec app php artisan schedule:list         # las siete tareas con su próxima ejecución
+kudos-dc logs scheduler                             # una línea por tarea lanzada
+kudos-dc logs -f worker                             # los jobs de catalog procesándose
+```
+
+Recálculo manual. Tras desplegar la Fase 0 por primera vez, `bayes_score` y `quality_score`
+están a 0, y hasta el primer recálculo las colas de votación y los destacados quedan vacíos:
+
+```bash
+kudos-dc exec app php artisan items:recalculate-stats
+kudos-dc exec app php artisan items:recalculate-quality
+```
+
+Los dos comandos solo encolan; el worker hace el trabajo.
+
+Ojo con las horas: el `crontab` del host lanza `backup-db.sh` a las 03:30 y `backup-storage.sh` a las 03:45,
+en la hora del host, mientras que las tareas de Laravel van en UTC.
+
 ## Duración de la siembra
+
+Esta medición es de la siembra antigua (anterior a la F1-10); la duración de la importación nueva se anotará en la F5-16.
 
 Medido en local (2026-10-03) con el stack de producción: **unos 17 minutos**. Crea 51 usuarios,
 4.349 ítems, 54.558 votos y 30 propuestas, y deja unos 200 MB de imágenes en el volumen
 `kudos_storage-public`. Casi todo el tiempo se va en `ItemSeeder`: descarga cada imagen y genera
-sus variantes con GD. En el VPS (2 vCores) puede tardar algo más.
+sus variantes con GD (el `ItemSeeder` y las portadas sembradas se retiraron en la F5-08: la medición
+queda como histórica). En el VPS (2 vCores) puede tardar algo más.
 
 Consumo en reposo medido con `docker stats`: unos 170 MB en total (nginx 10, app 29, worker 33,
 postgres 90, redis 7). Los límites de `compose.prod.yml` son techos, no reservas.

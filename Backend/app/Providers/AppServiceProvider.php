@@ -6,17 +6,28 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\Proposal;
+use App\Models\Report;
+use App\Models\User;
+use App\Models\UserList;
 use App\Models\Vote;
 use App\Policies\CategoryPolicy;
-use App\Policies\ItemPolicy;
 use App\Policies\ItemCommentPolicy;
+use App\Policies\ItemPolicy;
 use App\Policies\ProposalPolicy;
+use App\Policies\ReportPolicy;
+use App\Policies\UserListPolicy;
+use App\Policies\UserPolicy;
 use App\Policies\VotePolicy;
+use Closure;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -44,9 +55,13 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Fuera de producción, una relación sin cargar en un listado lanza una excepción en lugar de
+        // hacer una consulta por fila: así los N+1 salen en los tests y en local.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // Interceptores de Correo Electrónico
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url') . "/password-reset/$token?email={$notifiable->getEmailForPasswordReset()}";
+            return config('app.frontend_url')."/password-reset/$token?".http_build_query(['email' => $notifiable->getEmailForPasswordReset()]);
         });
 
         VerifyEmail::createUrlUsing(function (object $notifiable) {
@@ -59,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
                 ]
             );
 
-            return config('app.frontend_url') . '/verify-email?verify_url=' . urlencode($verifyUrl);
+            return config('app.frontend_url').'/verify-email?verify_url='.urlencode($verifyUrl);
         });
 
         // Registro de Políticas de Autorización
@@ -68,6 +83,45 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Category::class, CategoryPolicy::class);
         Gate::policy(Proposal::class, ProposalPolicy::class);
         Gate::policy(Vote::class, VotePolicy::class);
+        Gate::policy(UserList::class, UserListPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Report::class, ReportPolicy::class);
+
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Límites con nombre: importación bajo demanda (F1-07, por minuto) y reportes (F3-04, por hora), por usuario.
+     * Registro y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
+     */
+    private function configureRateLimiting(): void
+    {
+        RateLimiter::for('catalog-search', fn (Request $request) => Limit::perMinute((int) config('catalog.on_demand.search_per_minute', 10))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->response($this->tooManyRequests('Has hecho demasiadas búsquedas en el catálogo externo. Espera un minuto y vuelve a intentarlo.')));
+
+        RateLimiter::for('catalog-import', fn (Request $request) => Limit::perMinute((int) config('catalog.on_demand.import_per_minute', 5))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->response($this->tooManyRequests('Has añadido demasiados títulos seguidos. Espera un minuto y vuelve a intentarlo.')));
+
+        RateLimiter::for('reports', fn (Request $request) => Limit::perHour((int) config('kudos.reports.per_hour', 10))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->response($this->tooManyRequests('Has enviado demasiados reportes. Espera un rato y vuelve a intentarlo.')));
+
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute((int) config('kudos.account.per_minute', 5))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->response($this->tooManyRequests('Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')));
+
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute((int) config('kudos.auth.per_minute', 6))
+            ->by((string) $request->ip())
+            ->response($this->tooManyRequests('Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')));
+    }
+
+    private function tooManyRequests(string $message): Closure
+    {
+        return fn (Request $request, array $headers) => response()->json([
+            'error' => ['code' => 'too_many_requests', 'message' => $message],
+        ], 429, $headers);
     }
 
     /**
@@ -83,7 +137,7 @@ class AppServiceProvider extends ServiceProvider
         ];
 
         foreach ($directories as $directory) {
-            if (!is_dir($directory)) {
+            if (! is_dir($directory)) {
                 mkdir($directory, 0755, true);
             }
         }
@@ -101,11 +155,11 @@ class AppServiceProvider extends ServiceProvider
         $target = storage_path('app/public');
         $link = public_path('storage');
 
-        if (is_link($link) && !file_exists($link)) {
+        if (is_link($link) && ! file_exists($link)) {
             unlink($link);
         }
 
-        if (!file_exists($link)) {
+        if (! file_exists($link)) {
             if (file_exists($target)) {
                 @symlink($target, $link);
             }

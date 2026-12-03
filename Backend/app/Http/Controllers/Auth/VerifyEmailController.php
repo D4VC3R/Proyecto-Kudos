@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\Models\User;
 
 /**
  * Controlador API para procesar la verificación criptográfica del correo electrónico.
@@ -23,7 +23,7 @@ class VerifyEmailController extends Controller
 
         // Doble validación de seguridad: Asegura de que el hash pertenece realmente al email del usuario.
         if (! hash_equals((string) $hash, sha1($user->getEmailForVerification()))) {
-            return $this->respondError('invalid-hash', 'El enlace de verificación está corrupto o es inválido.', [], 403);
+            return $this->respondError('invalid_hash', 'El enlace de verificación está corrupto o es inválido.', [], 403);
         }
 
         if ($user->hasVerifiedEmail()) {

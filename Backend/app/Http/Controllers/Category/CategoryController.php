@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Category;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Category\DeleteCategoryRequest;
+use App\Http\Requests\Category\ListCategoryRankingRequest;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Requests\Votes\GetNextCategoryItemRequest;
@@ -13,8 +14,8 @@ use App\Http\Resources\CategoryWithItemsResource;
 use App\Http\Resources\ItemDetailResource;
 use App\Models\Category;
 use App\Services\NextCategoryItemService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,43 +25,55 @@ use Illuminate\Http\Response;
  */
 class CategoryController extends Controller
 {
-
     public function __construct(
         protected NextCategoryItemService $nextCategoryItemService,
     ) {}
 
     public function index(): JsonResponse
     {
-    // Usamos withItemCount() a nivel de BD para evitar el problema N+1 al iterar sobre las categorías.
-        $categories = Category::withItemCount()->orderBy('name')->get();
+        // Usamos withItemCount() a nivel de BD para evitar el problema N+1 al iterar sobre las categorías.
+        // Solo las categorías activas, por sort_order y después por nombre (F1-06).
+        $categories = Category::withItemCount()
+            ->active()
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
         return $this->respondData(CategoryResource::collection($categories));
     }
 
     public function store(StoreCategoryRequest $request): JsonResponse
     {
         $category = Category::create($request->validated());
-        return $this->respondMutation('Categoría creada con éxito.', new CategoryResource($category), status: 201);
+
+        return $this->respondMutation('Categoría creada con éxito.', new CategoryResource($category->fresh()->loadItemCount()), status: 201);
     }
 
     public function show(Category $category): JsonResponse
     {
+        $this->ensureActive($category);
 
         $category->loadCount('items');
+
         return $this->respondData(new CategoryWithItemsResource($category));
     }
 
     public function update(UpdateCategoryRequest $request, Category $category): JsonResponse
     {
         $category->update($request->validated());
-        return $this->respondMutation('Categoría actualizada correctamente.', new CategoryResource($category->fresh()));
+
+        return $this->respondMutation('Categoría actualizada correctamente.', new CategoryResource($category->fresh()->loadItemCount()));
     }
 
     public function destroy(DeleteCategoryRequest $request, Category $category): JsonResponse
     {
-        if ($category->items()->exists()) {
+        // Cuenta todos los ítems, también los inactivos: cualquiera de ellos impide borrar la categoría.
+        $itemsCount = $category->items()->count();
+
+        if ($itemsCount > 0) {
             return $this->respondError(
-                code: 'CONFLICT_CATEGORY_HAS_ITEMS',
-                message: "No se puede eliminar la categoría porque tiene {$category->itemsCount} ítems asociados.",
+                code: 'conflict',
+                message: "No se puede eliminar la categoría porque tiene {$itemsCount} ítems asociados.",
                 status: 409
             );
         }
@@ -71,14 +84,16 @@ class CategoryController extends Controller
         return $this->respondMutation("Categoría '{$categoryName}' eliminada correctamente.");
     }
 
-		// El ranking se obtiene a través de una consulta optimizada en el modelo Category, que calcula el puntaje total de cada ítem y los ordena.
-    public function ranking(Request $request, Category $category): JsonResponse
+    // El ranking se obtiene a través de una consulta optimizada en el modelo Category, que calcula el puntaje total de cada ítem y los ordena.
+    public function ranking(ListCategoryRankingRequest $request, Category $category): JsonResponse
     {
-        $perPage = (int) $request->query('per_page', 10);
+        $this->ensureActive($category);
+
+        $perPage = (int) ($request->validated('per_page') ?? 10);
         $items = $category->getRankingPaginator($perPage);
 
         return $this->respondData(new CategoryRankingResource([
-            'category' => $category,
+            'category' => $category->loadItemCount(),
             'ranking' => $items,
         ]), meta: [
             'total' => $items->total(),
@@ -88,9 +103,11 @@ class CategoryController extends Controller
         ]);
     }
 
-		// El siguiente ítem se obtiene a través de un servicio que selecciona el ítem más adecuado para el usuario, teniendo en cuenta su historial de votos y el estado de los ítems en la categoría.
+    // El siguiente ítem se obtiene a través de un servicio que selecciona el ítem más adecuado para el usuario, teniendo en cuenta su historial de votos y el estado de los ítems en la categoría.
     public function nextItem(GetNextCategoryItemRequest $request, Category $category): JsonResponse|Response
     {
+        $this->ensureActive($category);
+
         $result = $this->nextCategoryItemService->getNextItem($request->user(), $category);
 
         if ($result === null) {
@@ -99,7 +116,18 @@ class CategoryController extends Controller
 
         return $this->respondData(
             data: new ItemDetailResource($result['item']),
-            meta: ['remaining' => $result['remaining']],
+            meta: ['remaining' => $result['remaining'], 'remaining_total' => $result['remaining_total']],
         );
+    }
+
+    /**
+     * Una categoría inactiva no existe para las rutas públicas (F1-06): 404 con el mismo formato que un slug inexistente.
+     * Las rutas de administración (update, destroy) no la llaman: el admin sigue pudiendo editarla o borrarla.
+     */
+    private function ensureActive(Category $category): void
+    {
+        if (! $category->is_active) {
+            throw (new ModelNotFoundException)->setModel(Category::class, [$category->getKey()]);
+        }
     }
 }

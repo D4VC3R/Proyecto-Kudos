@@ -2,24 +2,40 @@
 
 namespace App\Models;
 
-use Database\Factories\VoteFactory;
+use App\Support\Like;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
- * Representa un voto o una omisión de voto (skip) de un usuario sobre un ítem.
- * Cada voto tiene un tipo (vote o skip) y una puntuación asociada (en caso de ser un voto).
- * Proporciona relaciones con el usuario que realizó el voto, el ítem votado y las transacciones de kudos asociadas.
+ * Representa la interacción de un usuario con un ítem. Tipos:
+ * - vote: lo conozco y lo valoro (lleva puntuación).
+ * - want: me interesa (wishlist), sin puntuación.
+ * - not_interested: no me interesa, sin puntuación.
+ * - skip: valor heredado; la API lo normaliza a not_interested.
+ * Proporciona relaciones con el usuario que realizó el voto y el ítem votado.
  */
 class Vote extends Model
 {
     use HasFactory, HasUuids;
 
     public const TYPE_VOTE = 'vote';
+
     public const TYPE_SKIP = 'skip';
+
+    public const TYPE_WANT = 'want';
+
+    public const TYPE_NOT_INTERESTED = 'not_interested';
+
+    // Tipos que llevan nota y cuentan para las medias y los kudos (F2-01)
+    public const RATED_TYPES = [self::TYPE_VOTE];
+
+    /** Niveles de nota de la votación (los botones de VOTE_LEVELS en el frontend): cada nota se agrupa en el más cercano. Van de 2 en 2: el reparto lo calcula con ROUND(score / 2). */
+    public const SCORE_LEVELS = [2, 4, 6, 8, 10];
+
+    // not_interested y su valor heredado skip (la API ya no guarda skip, pero el CHECK lo admite)
+    public const NOT_INTERESTED_TYPES = [self::TYPE_NOT_INTERESTED, self::TYPE_SKIP];
 
     protected $fillable = [
         'user_id',
@@ -37,21 +53,25 @@ class Vote extends Model
         'updated_at',
     ];
 
-	public function scopeApplyFilters($query, array $filters)
-	{
-		return $query
-			->when(!empty($filters['type']), fn($q) => $q->where('type', $filters['type']))
-			->when(!empty($filters['category_slug']), function ($q) use ($filters) {
-				$q->whereHas('item.category', fn($catQuery) => $catQuery->where('slug', $filters['category_slug']));
-			})
-			->when(!empty($filters['search']), function ($q) use ($filters) {
-				$q->whereHas('item', fn($itemQuery) => $itemQuery->where('name', 'ilike', "%{$filters['search']}%"));
-			});
-	}
-
-    public function kudosTransactions(): MorphMany
+    public function scopeApplyFilters($query, array $filters)
     {
-        return $this->morphMany(KudosTransaction::class, 'reference');
+        return $query
+            ->when(! empty($filters['type']), function ($q) use ($filters) {
+                // skip es el valor heredado de not_interested: filtrar por cualquiera de los dos devuelve ambos (F2-01)
+                if (in_array($filters['type'], self::NOT_INTERESTED_TYPES, true)) {
+                    $q->whereIn('type', self::NOT_INTERESTED_TYPES);
+                } else {
+                    $q->where('type', $filters['type']);
+                }
+            })
+            ->when(! empty($filters['category_slug']), function ($q) use ($filters) {
+                $q->whereHas('item.category', fn ($catQuery) => $catQuery->where('slug', $filters['category_slug']));
+            })
+            ->when(! empty($filters['search']), function ($q) use ($filters) {
+                $pattern = Like::contains($filters['search']);
+                $q->whereHas('item', fn ($itemQuery) => $itemQuery->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
+                    ->orWhere('original_title', 'ilike', $pattern)));
+            });
     }
 
     public function user(): BelongsTo

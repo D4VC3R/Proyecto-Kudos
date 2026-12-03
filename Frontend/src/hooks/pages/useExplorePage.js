@@ -1,20 +1,28 @@
 import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useFilters } from '../common/useFilters.js';
+import { useCategories } from '../categories/useCategoryQueries.js';
 import { useInfiniteItems } from '../items/useItemQueries.js';
 import { useInfiniteScroll } from '../common/useInfiniteScroll.js';
+import { MIN_SEARCH_LENGTH } from '../../lib/search.js';
 
 /**
  * Hook personalizado para manejar la lógica de la página de exploración.
  *
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página de exploración.
- * - `state`: Contiene el estado actual de la página, incluyendo el slug de la categoría, input de búsqueda, ordenamiento, estado de carga y error, items a mostrar, nombre de la categoría para mostrar y si se están cargando más items.
- * - `actions`: Funciones para manejar cambios en el input de búsqueda, ordenamiento y clics en los items.
+ * - `state`: Contiene el estado actual de la página, incluyendo el slug de la categoría, input de búsqueda, ordenamiento, estado de carga y error, items a mostrar, nombre de la categoría para mostrar, si se están cargando más items y `showNotFound` (la categoría no existe).
+ * - `actions`: Funciones para manejar cambios en el input de búsqueda y ordenamiento.
  * - `refs`: Referencias necesarias para implementar el scroll infinito.
  * */
 export const useExplorePage = () => {
   const { categorySlug } = useParams();
-  const navigate = useNavigate();
+
+  // La existencia sale de la lista cacheada para no pedir ítems de un slug que no existe.
+  const { data: categories, isLoading: isLoadingCategory } = useCategories();
+  const category = useMemo(
+    () => categories?.find((c) => c.slug === categorySlug) ?? null,
+    [categories, categorySlug]
+  );
 
   const {
     searchInput,
@@ -24,7 +32,7 @@ export const useExplorePage = () => {
     handleSortChange,
     sortBy,
     sortOrder,
-  } = useFilters({ initialSort: 'vote_avg|desc' });
+  } = useFilters({ initialSort: 'vote_avg|desc', minSearchLength: MIN_SEARCH_LENGTH });
 
   const {
     data,
@@ -41,7 +49,7 @@ export const useExplorePage = () => {
       sort_order: sortOrder,
       per_page: 20
     },
-    { enabled: !!categorySlug }
+    { enabled: !!category }
   );
 
   const observerRef = useInfiniteScroll({ isFetchingNextPage, hasNextPage, fetchNextPage });
@@ -57,25 +65,21 @@ export const useExplorePage = () => {
     return categorySlug ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1).replace(/-/g, ' ') : '';
   }, [flattenedItems, categorySlug]);
 
-  const handleItemClick = (item) => {
-    navigate(`/${categorySlug}/item/${item.id}`);
-  };
-
   return {
     state: {
       categorySlug,
       searchInput,
       sortValue,
-      isLoading: isLoading && !data,
+      isLoading: isLoadingCategory || (isLoading && !data),
       isError,
       flattenedItems,
       displayCategoryName,
       isFetchingNextPage,
+      showNotFound: !isLoadingCategory && !category,
     },
     actions: {
       handleSearchChange,
       handleSortChange,
-      handleItemClick,
     },
     refs: {
       observerRef,

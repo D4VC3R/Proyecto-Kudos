@@ -5,81 +5,62 @@ namespace App\Actions;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
+use App\Services\ItemStatsService;
 use App\Services\KudosService;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Acción para emitir un voto, manejar 'race conditions' y otorgar kudos por votos.
+ * Acción para emitir un voto y otorgar kudos por votos. El bloqueo del ítem serializa los votos simultáneos.
  */
 class EmitVoteAction
 {
-	public function __construct(protected KudosService $kudosService) {}
+    public function __construct(protected KudosService $kudosService, protected ItemStatsService $itemStatsService) {}
 
-	/**
-	 * Emite un voto para un ítem, manejando condiciones de carrera y otorgando kudos si es el primer voto del usuario para ese ítem.
-	 *
-	 * @param User $user El usuario que emite el voto
-	 * @param array $voteData Los datos del voto (debe incluir 'item_id' y opcionalmente 'score' y 'type')
-	 * @return Vote La instancia del voto emitido o existente
-	 * @throws \Throwable
-	 */
-	public function execute(User $user, array $voteData): Vote
-	{
-		$existingVote = Vote::where('user_id', $user->id)->where('item_id', $voteData['item_id'])->first();
-		if ($existingVote) {
-			$existingVote->setAttribute('was_existing', true);
-			$existingVote->setAttribute('kudos_awarded', 0);
-			return $existingVote;
-		}
+    /**
+     * Emite un voto para un ítem y otorga kudos si es el primer voto del usuario para ese ítem.
+     * Bloquea el ítem al principio de la transacción para evitar el deadlock entre votos simultáneos (F0-16).
+     *
+     * @param  User  $user  El usuario que emite el voto
+     * @param  array  $voteData  Los datos del voto (debe incluir 'item_id' y opcionalmente 'score' y 'type')
+     * @return Vote La instancia del voto emitido o existente
+     *
+     * @throws \Throwable
+     */
+    public function execute(User $user, array $voteData): Vote
+    {
+        return DB::transaction(function () use ($user, $voteData) {
+            // Bloquea el ítem antes de leer o insertar el voto (F0-16). El INSERT en votes toma un KEY SHARE
+            // sobre el ítem por la FK y recalculate() pide después FOR UPDATE: si dos votos al mismo ítem
+            // llegaban a la vez, cada uno esperaba al otro (deadlock y 500). Con el bloqueo al principio se
+            // serializan, y el lockForUpdate() de recalculate() es inocuo dentro de la misma transacción.
+            // withTrashed(): solo bloquea la fila; no cambia qué ítems se pueden votar.
+            Item::withTrashed()->lockForUpdate()->findOrFail($voteData['item_id']);
 
-		return DB::transaction(function () use ($user, $voteData) {
-			$voteData['user_id'] = $user->id;
-			$voteData['type'] = $voteData['type'] ?? Vote::TYPE_VOTE;
+            $existingVote = Vote::where('user_id', $user->id)->where('item_id', $voteData['item_id'])->first();
+            if ($existingVote) {
+                $existingVote->setAttribute('was_existing', true);
+                $existingVote->setAttribute('kudos_awarded', 0);
 
-			try {
-				$vote = Vote::create($voteData);
-			} catch (QueryException $e) {
-				// Manejo de condición de carrera
-				$raceVote = Vote::where('user_id', $user->id)->where('item_id', $voteData['item_id'])->first();
-				if ($raceVote) {
-					$raceVote->setAttribute('was_existing', true);
-					$raceVote->setAttribute('kudos_awarded', 0);
-					return $raceVote;
-				}
-				throw $e;
-			}
+                return $existingVote;
+            }
 
-			$kudosAwarded = 0;
+            $voteData['user_id'] = $user->id;
+            $voteData['type'] = $voteData['type'] ?? Vote::TYPE_VOTE;
 
-			if ($voteData['type'] === Vote::TYPE_VOTE) {
-				$kudosAwarded = $this->kudosService->processFirstTimeVote($user, $voteData['item_id']);
+            $vote = Vote::create($voteData);
 
-				$this->updateItemAverages($voteData['item_id'], (int) $voteData['score']);
-			}
+            $kudosAwarded = 0;
 
-			$vote->setAttribute('was_existing', false);
-			$vote->setAttribute('kudos_awarded', $kudosAwarded);
+            if ($voteData['type'] === Vote::TYPE_VOTE) {
+                $kudosAwarded = $this->kudosService->processFirstTimeVote($user, $voteData['item_id']);
 
-			return $vote;
-		});
-	}
-	/**
-	 * Actualiza el conteo de votos y la puntuación media.
-	 *
-	 * @param string $itemId El ID del ítem a actualizar
-	 * @param int $newScore La nueva puntuación a incluir en el cálculo del promedio
-	 */
+                $this->itemStatsService->recalculate($voteData['item_id']);
+            }
 
-	private function updateItemAverages(string $itemId, int $newScore): void
-	{
-		$item = Item::lockForUpdate()->findOrFail($itemId);
-		$newCount = $item->vote_count + 1;
-		$newAvg = (($item->vote_avg * $item->vote_count) + $newScore) / $newCount;
+            $vote->setAttribute('was_existing', false);
+            $vote->setAttribute('kudos_awarded', $kudosAwarded);
 
-		$item->update([
-			'vote_count' => $newCount,
-			'vote_avg' => round($newAvg, 2),
-		]);
-	}
+            return $vote;
+        });
+    }
 }

@@ -9,6 +9,7 @@
 /Backend/.env.production
 /Backend/storage/*.key
 /Backend/.phpunit.result.cache
+/Backend/phpunit.guard.xml
 /Backend/auth.json
 /Backend/storage/framework/cache/data/*
 /Backend/storage/framework/sessions/*
@@ -35,3 +36,12 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# --- AGENTES (/ciclo-tareas) ---
+# Planes, informes y correcciones que se pasan los agentes entre sí
+/.claude/ciclo/
+
+# --- DOCUMENTACIÓN ---
+# Capturas de la auditoría y finales del rediseño: se guardan solo en local para no engordar el repositorio.
+# Las de la maqueta (docs/redesign/mockups/capturas/) sí se versionan: son la referencia de diseño.
+/docs/redesign/capturas/

@@ -1,6 +1,6 @@
 import React from 'react';
-import FeedbackState from "../components/ui/FeedbackState.jsx";
-import logo from "./../../public/logo.svg"
+import ErrorState from "../components/ui/ErrorState.jsx";
+import Button from "../components/ui/Button.jsx";
 
 /**
  * Pantalla de error, evita mostrar la página en blanco
@@ -16,27 +16,32 @@ export class AppErrorBoundary extends React.Component {
     return { hasError: true };
   }
 
-  componentDidCatch(error) {
-    console.error('Error chungo: ', error);
+  componentDidCatch(error, info) {
+    console.error('Error no controlado en la interfaz:', error, info?.componentStack);
   }
+
+  // Propiedad flecha para que `this` no se pierda al pasarlo como manejador.
+  handleReload = () => {
+    window.location.reload();
+  };
 
   render() {
     if (this.state.hasError) {
+      // Este límite está fuera de App: no hay cabecera ni <main>, así que pone el suyo. «Volver al inicio» es un <a>
+      // normal porque, al navegar dentro de la SPA, el límite seguiría mostrando el error.
       return (
-          <div className="flex min-h-[50vh] w-full items-center justify-center p-4">
-            <FeedbackState
-                icon={logo}
-                iconColorClass="bg-red-100 text-red-600"
-                title="Esto no pinta bien..."
-                description="Estamos trabajando para volver lo más rápido posible."
-                actionText="Recargar página"
-                onAction={this.handleReload}
-            />
-          </div>
+        <main id="contenido" className="mx-auto flex min-h-screen w-full max-w-content items-center justify-center px-4 py-8 md:px-6">
+          <ErrorState
+            title="Algo ha fallado"
+            description="Se ha producido un error inesperado. Recarga la página para seguir navegando."
+          >
+            <Button size="lg" onClick={this.handleReload}>Recargar página</Button>
+            <Button as="a" href="/" size="lg" variant="secondary">Volver al inicio</Button>
+          </ErrorState>
+        </main>
       );
     }
 
     return this.props.children;
   }
 }
-

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useModal } from '../common/useModal';
 import {
   useCreateCategory, useUpdateCategory, useDeleteCategory,
+  useAdminCreateList, useAdminUpdateList, useAdminDeleteList,
   useAdminModerateItem, useAdminDeleteItem,
-  useReviewProposal,
+  useReviewProposal, useResolveReport,
   useBanUser, useUnbanUser, useRevokeUserSessions
 } from './useAdminMutations';
 
@@ -15,7 +16,7 @@ import {
 
 
 export const useAdminCategoryActions = () => {
-  const { isOpen, modalType, modalData: selectedCat, openModal, closeModal } = useModal();
+  const { isOpen, modalType, modalData: selectedCat, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [formData, setFormData] = useState({ name: '', description: '' });
 
   const { mutate: createCat, isPending: isCreating } = useCreateCategory();
@@ -34,12 +35,13 @@ export const useAdminCategoryActions = () => {
   };
 
   const executeAction = () => {
+    setModalError(null);
     if (modalType === 'create') {
-      createCat(formData, { onSuccess: handleCloseModal });
+      createCat(formData, { onSuccess: handleCloseModal, onError: handleModalError });
     } else if (modalType === 'edit') {
-      updateCat({ slug: selectedCat.slug, data: formData }, { onSuccess: handleCloseModal });
+      updateCat({ slug: selectedCat.slug, data: formData }, { onSuccess: handleCloseModal, onError: handleModalError });
     } else if (modalType === 'delete') {
-      deleteCat(selectedCat.slug, { onSuccess: handleCloseModal });
+      deleteCat(selectedCat.slug, { onSuccess: handleCloseModal, onError: handleModalError });
     }
   };
 
@@ -47,13 +49,59 @@ export const useAdminCategoryActions = () => {
     isOpen, modalType, selectedCat, handleCloseModal,
     handleOpenAction, executeAction,
     isPending: isCreating || isUpdating || isDeleting,
+    modalError,
+    formData, setFormData,
+  };
+};
+
+
+// --- LISTAS EDITORIALES (F2-09) ---
+const EMPTY_LIST_FORM = { title: '', description: '', is_ranked: false };
+
+export const useAdminListActions = () => {
+  const { isOpen, modalType, modalData: selectedList, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
+  const [formData, setFormData] = useState(EMPTY_LIST_FORM);
+
+  const { mutate: createList, isPending: isCreating } = useAdminCreateList();
+  const { mutate: updateList, isPending: isUpdating } = useAdminUpdateList();
+  const { mutate: deleteList, isPending: isDeleting } = useAdminDeleteList();
+
+  const handleOpenAction = (list, type) => {
+    openModal(type, list);
+    if (type === 'edit') {
+      setFormData({ title: list.title, description: list.description ?? '', is_ranked: Boolean(list.is_ranked) });
+    }
+    if (type === 'create') setFormData(EMPTY_LIST_FORM);
+  };
+
+  const handleCloseModal = () => {
+    closeModal();
+    setFormData(EMPTY_LIST_FORM);
+  };
+
+  const executeAction = () => {
+    setModalError(null);
+    if (modalType === 'create') {
+      createList(formData, { onSuccess: handleCloseModal, onError: handleModalError });
+    } else if (modalType === 'edit') {
+      updateList({ id: selectedList.id, data: formData }, { onSuccess: handleCloseModal, onError: handleModalError });
+    } else if (modalType === 'delete') {
+      deleteList(selectedList.id, { onSuccess: handleCloseModal, onError: handleModalError });
+    }
+  };
+
+  return {
+    isOpen, modalType, selectedList, handleCloseModal,
+    handleOpenAction, executeAction,
+    isPending: isCreating || isUpdating || isDeleting,
+    modalError,
     formData, setFormData,
   };
 };
 
 
 export const useAdminItemActions = () => {
-  const { isOpen, modalType: actionType, modalData: selectedItem, openModal, closeModal } = useModal();
+  const { isOpen, modalType: actionType, modalData: selectedItem, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [modStatus, setModStatus] = useState('active');
   const [modReason, setModReason] = useState('');
 
@@ -69,14 +117,15 @@ export const useAdminItemActions = () => {
   };
 
   const executeAction = () => {
+    setModalError(null);
     if (!selectedItem) return;
     if (actionType === 'moderate') {
       moderateItem(
         { id: selectedItem.id, status: modStatus, reason: modReason },
-        { onSuccess: closeModal }
+        { onSuccess: closeModal, onError: handleModalError }
       );
     } else if (actionType === 'delete') {
-      deleteItem(selectedItem.id, { onSuccess: closeModal });
+      deleteItem(selectedItem.id, { onSuccess: closeModal, onError: handleModalError });
     }
   };
 
@@ -84,13 +133,14 @@ export const useAdminItemActions = () => {
     isOpen, actionType, selectedItem, closeModal,
     handleOpenAction, executeAction,
     isPending: isModerating || isDeleting,
+    modalError,
     modStatus, setModStatus, modReason, setModReason,
   };
 };
 
 // --- PROPOSAL ACTIONS ---
 export const useAdminProposalActions = () => {
-  const { isOpen, modalType: actionType, modalData: selectedProposal, openModal, closeModal } = useModal();
+  const { isOpen, modalType: actionType, modalData: selectedProposal, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [adminNotes, setAdminNotes] = useState('');
   const { mutate: reviewProposal, isPending } = useReviewProposal();
 
@@ -100,24 +150,52 @@ export const useAdminProposalActions = () => {
   };
 
   const executeAction = () => {
+    setModalError(null);
     if (!selectedProposal) return;
     reviewProposal({
       id: selectedProposal.id,
       status: actionType,
       admin_notes: adminNotes
-    }, { onSuccess: closeModal });
+    }, { onSuccess: closeModal, onError: handleModalError });
   };
 
   return {
     isOpen, actionType, selectedProposal, closeModal,
-    handleOpenAction, executeAction, isPending,
+    handleOpenAction, executeAction, isPending, modalError,
     adminNotes, setAdminNotes,
+  };
+};
+
+// --- REPORT ACTIONS (F3-04) ---
+export const useAdminReportActions = () => {
+  const { isOpen, modalType: actionType, modalData: selectedReport, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
+  const [note, setNote] = useState('');
+  const { mutate: resolveReport, isPending } = useResolveReport();
+
+  const handleOpenAction = (report, type) => {
+    openModal(type, report);
+    setNote('');
+  };
+
+  const executeAction = () => {
+    setModalError(null);
+    if (!selectedReport) return;
+    resolveReport(
+      { id: selectedReport.id, action: actionType, note: note.trim() || null },
+      { onSuccess: closeModal, onError: handleModalError }
+    );
+  };
+
+  return {
+    isOpen, actionType, selectedReport, closeModal,
+    handleOpenAction, executeAction, isPending, modalError,
+    note, setNote,
   };
 };
 
 // --- USER ACTIONS ---
 export const useAdminUserActions = () => {
-  const { isOpen, modalType, modalData: selectedUser, openModal, closeModal } = useModal();
+  const { isOpen, modalType, modalData: selectedUser, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [banParams, setBanParams] = useState({ reason: '', days: 0, is_permanent: false });
 
   const { mutate: banUser, isPending: isBanning } = useBanUser();
@@ -140,6 +218,7 @@ export const useAdminUserActions = () => {
   };
 
   const executeAction = () => {
+    setModalError(null);
     if (!selectedUser) return;
     if (modalType === 'ban') {
       banUser({
@@ -147,9 +226,9 @@ export const useAdminUserActions = () => {
         reason: banParams.reason,
         days: banParams.is_permanent ? null : banParams.days,
         is_permanent: banParams.is_permanent
-      }, { onSuccess: closeModal });
+      }, { onSuccess: closeModal, onError: handleModalError });
     } else if (modalType === 'revoke') {
-      revokeTokens(selectedUser.id, { onSuccess: closeModal });
+      revokeTokens(selectedUser.id, { onSuccess: closeModal, onError: handleModalError });
     }
   };
 
@@ -157,6 +236,7 @@ export const useAdminUserActions = () => {
     isOpen, modalType, selectedUser, closeModal,
     handleOpenAction, handleToggleBan, executeAction,
     isPending: isBanning || isRevoking,
+    modalError,
     isBanning, isUnbanning, isRevoking,
     banParams, setBanParams,
   };

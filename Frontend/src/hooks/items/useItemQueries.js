@@ -10,7 +10,7 @@ export const ITEM_KEYS = {
   infiniteList: (filters) => [...ITEM_KEYS.infiniteLists(), { filters }],
   details: () => [...ITEM_KEYS.all, 'detail'],
   detail: (id) => [...ITEM_KEYS.details(), id],
-  myItems: () => [...ITEM_KEYS.all, 'my-items'],
+  similar: (id) => [...ITEM_KEYS.detail(id), 'similar'],
 };
 
 export const useItems = (filters = {}, options = {}) => {
@@ -46,6 +46,8 @@ export const useItem = (id) => {
     queryFn: () => axiosClient.get(`/items/${id}`),
     enabled: !!id, // No ejecuta la petición si no hay ID
     select: (response) => response.data,
+    // Un ítem inexistente no aparece al reintentar; el resto conserva el reintento global.
+    retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
   });
 };
 
@@ -58,9 +60,13 @@ export const useItemComments = (id) => {
   });
 };
 
-export const useMyItems = () => {
+// Similares de la ficha (F2-08). El backend los cachea 24 h; aquí basta con 10 minutos.
+export const useSimilarItems = (id) => {
   return useQuery({
-    queryKey: ITEM_KEYS.myItems(),
-    queryFn: () => axiosClient.get('/items/my-items'),
+    queryKey: ITEM_KEYS.similar(id),
+    queryFn: () => axiosClient.get(`/items/${id}/similar`),
+    enabled: !!id,
+    select: (response) => response.data ?? [],
+    staleTime: 1000 * 60 * 10,
   });
 };

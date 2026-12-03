@@ -1,10 +1,21 @@
+import { useLocation } from 'react-router-dom';
 import AppRoutes from './routes/routes.jsx';
 import MainHeader from "./components/layout/MainHeader.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
+import AddToListModal from "./components/lists/AddToListModal.jsx";
+
+// Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
+// mejor con líneas cortas (lectura) y el resto va al ancho de la maqueta (contenido).
+const pageWidthFor = (pathname) => {
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'max-w-panel';
+  if (pathname === '/privacidad' || pathname === '/aviso-legal') return 'max-w-reading';
+  return 'max-w-content';
+};
+
 /**
- * Bienvenido a Proyecto Kudos, aquí tienes la estructura del proyecto por si necesitas modificar algo:
+ * Estructura del proyecto, por si necesitas modificar algo:
  * - app: Contiene los proveedores de la aplicación.
  * - components: Componentes reutilizables, contienen poca o ninguna lógica.
  * - core: Configuración de Axios, React-Query y componente fallback para errores fatales.
@@ -14,12 +25,22 @@ import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
  * - store: Zustand para manejar el estado global de la sesión del usuario.
  * */
 const App = () => {
+  const { pathname } = useLocation();
+
   return (
-    <div className="bg-background text-text-highlight flex flex-col font-sans min-h-[100dvh]">
+    <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">
+      {/* Primer elemento enfocable: con teclado, salta la cabecera y lleva al contenido de la página. */}
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-bold focus:text-on-accent focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-accent"
+      >
+        Saltar al contenido
+      </a>
       <MainHeader />
       <DailyRewardChecker />
+      <AddToListModal />
 
-      <main className="mx-auto w-full max-w-7xl flex-grow px-4 py-8 sm:px-6 lg:px-8">
+      <main id="contenido" tabIndex={-1} className={`mx-auto w-full flex-grow scroll-mt-16 px-4 py-8 outline-none md:px-6 ${pageWidthFor(pathname)}`}>
         <AppRoutes />
       </main>
 

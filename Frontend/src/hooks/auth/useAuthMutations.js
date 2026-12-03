@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../common/useBaseMutation';
+import { needsOnboarding } from '../../lib/onboarding.js';
 /** Hooks personalizados para manejar las mutaciones relacionadas con la autenticación.
  *
  * Cada hook utiliza `useBaseMutation` para manejar la lógica común de las mutaciones, como mostrar mensajes de éxito y manejar errores.
@@ -21,6 +22,8 @@ export const useLogin = () => {
     successMessage: 'Sesión iniciada correctamente',
     onSuccessExtra: (response) => {
       const { access_token, user } = response.data;
+      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el token (F2-07).
+      useSessionStore.getState().setOnboardingPending(needsOnboarding(user));
       setSession({ token: access_token, user });
       queryClient.clear();
     }
@@ -53,12 +56,14 @@ export const requiresEmailVerification = (response) => response?.data?.requires_
 
 /** useRegister: Maneja el proceso de registro de nuevos usuarios.
  * Al finalizar, limpia el caché de consultas para reflejar cualquier cambio relacionado con la autenticación.
+ * Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
  */
-export const useRegister = () => {
+export const useRegister = ({ setError } = {}) => {
   const queryClient = useQueryClient();
 
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/register', data),
+    setError,
     successMessage: (response) => requiresEmailVerification(response)
       ? 'Cuenta creada. Revisa tu email para confirmar y empezar a jugar.'
       : 'Cuenta creada. Ya puedes iniciar sesión.',

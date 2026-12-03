@@ -10,15 +10,20 @@ import {useState, useCallback} from 'react';
  * - `modalData`: Datos asociados al modal (pueden ser usados para mostrar información específica).
  * - `openModal(type, data)`: Función para abrir el modal, opcionalmente con un tipo y datos.
  * - `closeModal()`: Función para cerrar el modal y limpiar su estado después de una animación de salida.
+ * - `modalError`: Mensaje de error de la acción del modal (`null` si no hay), para mostrarlo dentro del diálogo.
+ * - `setModalError(message)`: Fija o limpia ese mensaje.
+ * - `handleModalError(error)`: `onError` listo para las mutaciones del modal; guarda el mensaje del error.
  * */
 export const useModal = (initialState = false) => {
   const [isOpen, setIsOpen] = useState(initialState);
   const [modalType, setModalType] = useState(null);
   const [modalData, setModalData] = useState(null);
+  const [modalError, setModalError] = useState(null);
 
   const openModal = useCallback((type = null, data = null) => {
     setModalType(type);
     setModalData(data);
+    setModalError(null);
     setIsOpen(true);
   }, []);
 
@@ -27,15 +32,26 @@ export const useModal = (initialState = false) => {
     setTimeout(() => { // Para que no se rompan las animaciones de salida.
       setModalType(null);
       setModalData(null);
+      setModalError(null);
     }, 200);
   }, []);
+
+  // Con `aria-modal`, el toast queda fuera del diálogo y un lector de pantalla puede no anunciarlo:
+  // el error se repite dentro.
+  const handleModalError = useCallback(
+    (error) => setModalError(error?.message || 'No se ha podido completar la acción.'),
+    [],
+  );
 
   return {
     isOpen,
     modalType,
     modalData,
     openModal,
-    closeModal
+    closeModal,
+    modalError,
+    setModalError,
+    handleModalError
   };
 };
 

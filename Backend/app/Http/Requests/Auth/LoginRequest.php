@@ -65,7 +65,7 @@ class LoginRequest extends FormRequest
         event(new Lockout($this));
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
-        abort(429, "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en {$seconds} segundos.");
+        abort(429, "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en {$seconds} segundos.", ['Retry-After' => $seconds]);
     }
 
     /**
@@ -75,7 +75,8 @@ class LoginRequest extends FormRequest
     {
         return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
     }
-/**
+
+    /**
      * Mensajes de validación personalizados para las reglas.
      */
     public function messages(): array

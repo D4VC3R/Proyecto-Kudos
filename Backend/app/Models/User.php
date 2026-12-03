@@ -2,29 +2,29 @@
 
 namespace App\Models;
 
-/**
- * Modelo User:
- * Los usuarios tienen dos roles, 'user' o 'admin', roles que se manejan con Spatie.
- * Un user puede ganar puntos Kudos votando elementos (ítems) de distintas categorías
- * y creando nuevos ítems si un usuario administrador los acepta.
- *
- *  */
-
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Notifications\Auth\QueuedResetPassword;
 use App\Notifications\Auth\QueuedVerifyEmail;
+use App\Support\Like;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * Modelo User:
+ * Los usuarios tienen dos roles, 'user' o 'admin', roles que se manejan con Spatie.
+ * Un user puede ganar puntos Kudos votando elementos (ítems) de distintas categorías
+ * y creando nuevos ítems si un usuario administrador los acepta.
+ */
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable, HasApiTokens, HasUuids, HasRoles;
+    use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
 
     protected $fillable = [
         'name',
@@ -58,6 +58,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'is_banned' => 'boolean',
             'banned_at' => 'datetime',
             'banned_until' => 'datetime',
+            'privacy_accepted_at' => 'datetime',
         ];
     }
 
@@ -82,11 +83,19 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isCurrentlyBanned(): bool
     {
-        if (!$this->is_banned) {
+        if (! $this->is_banned) {
             return false;
         }
 
         return $this->banned_until === null || $this->banned_until->isFuture();
+    }
+
+    /**
+     * Indica si el perfil público (/u/{username}, F3-03) se puede abrir: tiene nombre de usuario y el perfil es público.
+     */
+    public function hasPublicProfile(): bool
+    {
+        return $this->username !== null && (bool) ($this->profile?->is_public ?? false);
     }
 
     /**
@@ -126,11 +135,12 @@ class User extends Authenticatable implements MustVerifyEmail
         $now = now();
 
         return $query
-            ->when(!empty($filters['search']), function ($q) use ($filters) {
-                $q->where(fn($sub) => $sub->where('name', 'ilike', "%{$filters['search']}%")
-                    ->orWhere('email', 'ilike', "%{$filters['search']}%"));
+            ->when(! empty($filters['search']), function ($q) use ($filters) {
+                $pattern = Like::contains($filters['search']);
+                $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
+                    ->orWhere('email', 'ilike', $pattern));
             })
-            ->when(isset($filters['is_banned']), fn($q) => $q->where('is_banned', filter_var($filters['is_banned'], FILTER_VALIDATE_BOOLEAN)))
+            ->when(isset($filters['is_banned']), fn ($q) => $q->where('is_banned', filter_var($filters['is_banned'], FILTER_VALIDATE_BOOLEAN)))
             ->when(isset($filters['is_verified']), function ($q) use ($filters) {
                 if (filter_var($filters['is_verified'], FILTER_VALIDATE_BOOLEAN)) {
                     $q->whereNotNull('email_verified_at');
@@ -138,17 +148,17 @@ class User extends Authenticatable implements MustVerifyEmail
                     $q->whereNull('email_verified_at');
                 }
             })
-            ->when(!empty($filters['ban_state']), function ($q) use ($filters, $now) {
+            ->when(! empty($filters['ban_state']), function ($q) use ($filters, $now) {
                 match ($filters['ban_state']) {
                     'temporary' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now),
                     'permanent' => $q->where('is_banned', true)->whereNull('banned_until'),
                     'expired' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now),
-                    'active' => $q->where(fn($inner) => $inner->where('is_banned', false)
-                        ->orWhere(fn($expired) => $expired->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now))),
+                    'active' => $q->where(fn ($inner) => $inner->where('is_banned', false)
+                        ->orWhere(fn ($expired) => $expired->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now))),
                     default => null,
                 };
             })
-            ->when(!empty($filters['role']), fn($q) => $q->role($filters['role']));
+            ->when(! empty($filters['role']), fn ($q) => $q->role($filters['role']));
     }
 
     /**
@@ -178,7 +188,9 @@ class User extends Authenticatable implements MustVerifyEmail
             default => $query->orderBy('name', $sortDirection),
         };
 
-        if ($sortBy !== 'created_at') $query->orderByDesc('created_at');
+        if ($sortBy !== 'created_at') {
+            $query->orderByDesc('created_at');
+        }
 
         return $query->orderBy('id');
     }
@@ -189,6 +201,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public static function getAdminSummary(): array
     {
         $now = now();
+
         return [
             'total_users' => self::count(),
             'banned_temporary' => self::where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now)->count(),
@@ -202,10 +215,11 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function getProfileStatistics(): array
     {
-        // Estadísticas de votos
-        $totalVotes = $this->votes()->where('type', 'vote')->count();
-        $totalSkips = $this->votes()->where('type', 'skip')->count();
-        $averageScore = $this->votes()->where('type', 'vote')->avg('score');
+        // Estadísticas de votos (F2-01: want y not_interested; skip cuenta como not_interested)
+        $totalVotes = $this->votes()->where('type', Vote::TYPE_VOTE)->count();
+        $totalWant = $this->votes()->where('type', Vote::TYPE_WANT)->count();
+        $totalNotInterested = $this->votes()->whereIn('type', Vote::NOT_INTERESTED_TYPES)->count();
+        $averageScore = $this->votes()->where('type', Vote::TYPE_VOTE)->avg('score');
 
         $favoriteCategoryId = $this->votes()
             ->where('type', 'vote')
@@ -220,8 +234,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return [
             'total_votes' => $totalVotes,
-            'total_skips' => $totalSkips,
-            'average_score' => $averageScore ? round((float)$averageScore, 1) : null,
+            'total_skips' => $totalNotInterested, // alias heredado de total_not_interested (R7)
+            'total_want' => $totalWant,
+            'total_not_interested' => $totalNotInterested,
+            'average_score' => $averageScore ? round((float) $averageScore, 1) : null,
             'favorite_category' => $favoriteCategoryName,
             'accepted_proposals' => $this->proposals()->accepted()->count(),
             'total_comments' => $this->comments()->count(),
@@ -308,5 +324,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function comments(): HasMany
     {
         return $this->hasMany(ItemComment::class);
+    }
+
+    public function lists(): HasMany
+    {
+        return $this->hasMany(UserList::class);
+    }
+
+    /**
+     * Listas a las que el usuario ha dado "me gusta" (F3-01; la usa la exportación de datos, F3-08).
+     */
+    public function likedLists(): BelongsToMany
+    {
+        return $this->belongsToMany(UserList::class, 'list_likes', 'user_id', 'list_id')->withPivot('created_at');
     }
 }

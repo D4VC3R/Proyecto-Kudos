@@ -1,10 +1,11 @@
 import React from 'react';
-import {useNavigate} from 'react-router-dom';
+import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Mail, Lock, User} from 'lucide-react';
 import {registerSchema} from '../../lib/schemas';
 
-import InputField from '../ui/InputField.jsx';
+import Input from '../ui/Input.jsx';
+import Checkbox from '../ui/Checkbox.jsx';
 import Button from '../ui/Button.jsx';
 
 import {useForm} from 'react-hook-form';
@@ -12,11 +13,14 @@ import {requiresEmailVerification, useRegister} from '../../hooks/auth/useAuthMu
 
 const RegisterForm = () => {
   const navigate = useNavigate();
-  const {mutate: registerUser, isPending} = useRegister();
+  const location = useLocation();
 
-  const {register, handleSubmit, formState: {errors}} = useForm({
-    resolver: zodResolver(registerSchema)
+  const {register, handleSubmit, setError, formState: {errors}} = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {accept_privacy: false, age_confirmation: false}
   });
+
+  const {mutate: registerUser, isPending} = useRegister({setError});
 
   const onSubmit = (data) => {
     registerUser(data, {
@@ -24,7 +28,7 @@ const RegisterForm = () => {
         if (requiresEmailVerification(response)) {
           navigate('/verify-email', {replace: true, state: {registered: true}});
         } else {
-          navigate('/login', {replace: true});
+          navigate('/login', {replace: true, state: location.state});
         }
       }
     });
@@ -32,8 +36,8 @@ const RegisterForm = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-      <InputField
-        label="Nombre de Usuario"
+      <Input
+        label="Nombre de usuario"
         type="text"
         icon={User}
         placeholder=""
@@ -42,7 +46,7 @@ const RegisterForm = () => {
         disabled={isPending}
       />
 
-      <InputField
+      <Input
         label="Email"
         type="email"
         icon={Mail}
@@ -52,7 +56,7 @@ const RegisterForm = () => {
         disabled={isPending}
       />
 
-      <InputField
+      <Input
         label="Contraseña"
         type="password"
         icon={Lock}
@@ -62,8 +66,8 @@ const RegisterForm = () => {
         disabled={isPending}
       />
 
-      <InputField
-        label="Confirmar Contraseña"
+      <Input
+        label="Confirmar contraseña"
         type="password"
         icon={Lock}
         placeholder="••••••••"
@@ -72,12 +76,36 @@ const RegisterForm = () => {
         disabled={isPending}
       />
 
+      <Checkbox
+        registration={register('accept_privacy')}
+        error={errors.accept_privacy}
+        disabled={isPending}
+        label={
+          <>
+            He leído y acepto la{' '}
+            <Link
+              to="/privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            >
+              política de privacidad
+            </Link>
+          </>
+        }
+      />
+
+      <Checkbox
+        registration={register('age_confirmation')}
+        error={errors.age_confirmation}
+        disabled={isPending}
+        label="Tengo 14 años o más"
+      />
+
       <Button
         type="submit"
         isLoading={isPending}
         isFullWidth
-        variant="solid"
-        color="primary"
       >
         Registrarse
       </Button>

@@ -1,71 +1,59 @@
-import React, { useRef, useEffect } from 'react';
-import { Trophy} from 'lucide-react';
+import React, { useRef } from 'react';
+import clsx from 'clsx';
 import PodiumItem from './PodiumItem.jsx';
-import StaggerGrid from '../../animations/StaggerGrid.jsx';
+import Pagination from '../Pagination.jsx';
+import { buildItemUrl } from '../../../lib/search.js';
 
-const Ranking = ({
-  title,
-  items = [],
-  page = 1,
-  itemsPerPage = 10,
-  type = "item",
-  fetchNextPage,
-  hasNextPage,
-  isFetchingNextPage,
-  disableScroll = false,
-  onItemClick
-}) => {
-  const observerTarget = useRef(null);
+// Ranking de una categoría como banda (la de la portada). No es una caja con scroll interno, para no
+// anidar desplazamientos: se pagina como el ranking de usuarios.
+const Ranking = ({ title, items = [], categorySlug, meta, onPageChange, isChangingPage = false }) => {
+  const sectionRef = useRef(null);
 
-  useEffect(() => {
-    if (!fetchNextPage) return;
+  // La paginación queda debajo de la lista: al cambiar de página se vuelve al principio de la banda.
+  const handlePageChange = (page) => {
+    onPageChange(page);
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    sectionRef.current?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
 
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (observerTarget.current) {
-      observer.observe(observerTarget.current);
-    }
-
-    return () => {
-      if (observerTarget.current) {
-        observer.unobserve(observerTarget.current);
-      }
-    };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-
-  const containerHeightClass = disableScroll ? 'h-auto min-h-[760px]' : 'h-[800px]';
-  const overflowClass = disableScroll ? 'overflow-visible' : 'overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200';
+  // Los ítems del ranking no traen su posición: sale de la página y del tamaño de página.
+  const offset = meta ? (meta.current_page - 1) * meta.per_page : 0;
 
   return (
-    <div className={`flex ${containerHeightClass} w-full flex-col rounded-3xl bg-surface p-6 md:p-8 shadow-2xl ring-2 ring-slate-200 overflow-hidden`}>
-      <div className="mb-6 flex items-center justify-between shrink-0 border-b border-slate-100 pb-4">
-        <h2 className="text-2xl font-black text-text-highlight">Top <span className="text-primary">{title}</span></h2>
-        <Trophy className="text-accent" size={32} />
+    <section
+      ref={sectionRef}
+      aria-labelledby="category-ranking"
+      data-ranking-band
+      data-title-top
+      className="home-ranking relative grid scroll-mt-20 grid-cols-1 gap-6 overflow-hidden rounded-md bg-band px-5 pb-7 pt-8 text-ink md:grid-cols-band md:items-start md:gap-10 md:px-10 md:pb-8 md:pt-10"
+    >
+      <div>
+        <p className="text-caption font-semibold uppercase tracking-widest text-kicker">Ranking</p>
+        <h2 id="category-ranking" className="font-display text-h2">Top {title}</h2>
+        <p className="mt-2 max-w-md text-ink-muted">Ordenado por la nota media de quienes votan.</p>
       </div>
-
-      <StaggerGrid
-        className={`flex flex-col gap-1.5 pr-2 pb-2 ${overflowClass}`}
+      <div
+        aria-busy={isChangingPage || undefined}
+        className={clsx('transition-opacity duration-300', isChangingPage && 'pointer-events-none opacity-60')}
       >
-        {items.map((item, index) => {
-          const rank = disableScroll ? ((page - 1) * itemsPerPage) + index + 1 : index + 1;
-          return (
-            <PodiumItem key={`${item.id}-${index}`} data={item} rank={rank} type={type} onClick={() => onItemClick && onItemClick(item)} />
-          );
-        })}
-
-        {fetchNextPage && (
-          <div ref={observerTarget} className="flex h-12 items-center justify-center py-4">
-          </div>
+        {items.length === 0 ? (
+          <p className="text-ink-muted">Todavía no hay ítems en el ranking.</p>
+        ) : (
+          <ol>
+            {items.map((item, index) => (
+              <PodiumItem
+                key={item.id}
+                item={item}
+                rank={offset + index + 1}
+                // Los ítems del ranking no traen `category`, así que el slug llega aparte.
+                to={buildItemUrl({ id: item.id, category: { slug: categorySlug } })}
+              />
+            ))}
+          </ol>
         )}
-      </StaggerGrid>
-    </div>
+        <Pagination meta={meta} onPageChange={handlePageChange} />
+      </div>
+    </section>
   );
 };
 

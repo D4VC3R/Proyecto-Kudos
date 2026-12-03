@@ -2,8 +2,8 @@
 
 namespace App\Actions;
 
-use App\Models\Item;
 use App\Models\Vote;
+use App\Services\ItemStatsService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -11,38 +11,28 @@ use Illuminate\Support\Facades\DB;
  */
 class DeleteVoteAction
 {
-	/**
-	 * Elimina un voto y actualiza la puntuación media del ítem asociado.
-	 *
-	 * @param Vote $vote El voto a eliminar
-	 * @return bool Resultado de la transacción
-	 */
-	public function execute(Vote $vote): bool
-	{
-		return DB::transaction(function () use ($vote) {
-			if ($vote->type === Vote::TYPE_SKIP) {
-				return (bool) $vote->delete();
-			}
+    public function __construct(protected ItemStatsService $itemStatsService) {}
 
-			$score = $vote->score;
-			$item = Item::lockForUpdate()->findOrFail($vote->item_id);
+    /**
+     * Elimina un voto y recalcula la media del ítem asociado con AVG sobre los votos reales.
+     *
+     * @param  Vote  $vote  El voto a eliminar
+     * @return bool Resultado de la transacción
+     */
+    public function execute(Vote $vote): bool
+    {
+        return DB::transaction(function () use ($vote) {
+            // want, not_interested y skip no cuentan para las medias: no hace falta recalcular (F2-01)
+            if (! in_array($vote->type, Vote::RATED_TYPES, true)) {
+                return (bool) $vote->delete();
+            }
 
-			if ($item->vote_count > 1) {
-				$newCount = $item->vote_count - 1;
-				$newAvg = (($item->vote_avg * $item->vote_count) - $score) / $newCount;
+            $deleted = (bool) $vote->delete();
 
-				$item->update([
-					'vote_count' => $newCount,
-					'vote_avg' => round($newAvg, 2),
-				]);
-			} else {
-				$item->update([
-					'vote_count' => 0,
-					'vote_avg' => 0,
-				]);
-			}
+            // Se recalcula después de borrar: AVG ya no incluye el voto eliminado.
+            $this->itemStatsService->recalculate($vote->item_id);
 
-			return (bool) $vote->delete();
-		});
-	}
+            return $deleted;
+        });
+    }
 }

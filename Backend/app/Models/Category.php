@@ -24,7 +24,17 @@ class Category extends Model
         'name',
         'description',
         'slug',
-        'image'
+        'image',
+        'attribute_schema',
+        'is_active',
+        'sort_order',
+        'icon',
+    ];
+
+    protected $casts = [
+        'attribute_schema' => 'array',
+        'is_active' => 'boolean',
+        'sort_order' => 'integer',
     ];
 
     /**
@@ -52,13 +62,14 @@ class Category extends Model
         return $this->hasMany(Proposal::class);
     }
 
+    /**
+     * Solo devuelve el recuento si la consulta lo trae (withItemCount() o loadItemCount()).
+     * Calcularlo aquí lanzaría una consulta por cada categoría anidada en los listados de ítems.
+     */
     protected function itemsCount(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->attributes['items_count']
-                ?? ($this->relationLoaded('items')
-                    ? $this->items->where('status', Item::STATUS_ACTIVE)->count()
-                    : $this->activeItems()->count())
+            get: fn () => $this->attributes['items_count'] ?? null
         );
     }
 
@@ -68,38 +79,45 @@ class Category extends Model
             $query->where('status', Item::STATUS_ACTIVE);
         }]);
     }
-    public function loadAcceptedItemsWithDetails(): static
+
+    /**
+     * Solo las categorías activas: una inactiva no existe para la parte pública de la API.
+     */
+    public function scopeActive($query)
     {
-        return $this->load([
-            'fieldDefinitions',
-            'items' => function ($query) {
-                $query->where('status', Item::STATUS_ACTIVE)
-                    ->with(['creator:id,name'])
-                    ->inRandomOrder()
-                    ->take(30);
-            }
-        ]);
+        return $query->where('is_active', true);
     }
 
     /**
-     * Obtiene el ranking paginado de los ítems de esta categoría.
+     * Carga en una categoría ya obtenida el mismo recuento de ítems activos que withItemCount().
      */
-	public function getRankingPaginator(int $perPage = 10): LengthAwarePaginator
-	{
-		return $this->items()
-			->select([
-				'id',
-				'category_id',
-				'name',
-				'vote_avg',
-				'vote_count'
-			])
-			->where('status', Item::STATUS_ACTIVE)
-			->orderByDesc('vote_avg')
-			->orderByDesc('vote_count')
-			->orderBy('name')
-			->paginate($perPage);
-	}
+    public function loadItemCount(): static
+    {
+        return $this->loadCount(['items as items_count' => function ($query) {
+            $query->where('status', Item::STATUS_ACTIVE);
+        }]);
+    }
+
+    /**
+     * Obtiene el ranking paginado de los ítems de esta categoría, ordenado por bayes_score, vote_count y nombre.
+     */
+    public function getRankingPaginator(int $perPage = 10): LengthAwarePaginator
+    {
+        return $this->items()
+            ->select([
+                'id',
+                'category_id',
+                'name',
+                'vote_avg',
+                'vote_count',
+            ])
+            ->where('status', Item::STATUS_ACTIVE)
+            ->orderByDesc('bayes_score')
+            ->orderByDesc('vote_count')
+            ->orderBy('name')
+            ->paginate($perPage);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

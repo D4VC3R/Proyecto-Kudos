@@ -1,12 +1,8 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+use Illuminate\Support\Facades\Schedule;
 
 /**
  * Comando de Artisan para auditar la consistencia entre el campo users.total_kudos y el total calculado a partir de kudos_transactions.
@@ -22,11 +18,12 @@ Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos
 
     $mismatches = $rows->filter(fn ($row) => (int) $row->total_kudos !== (int) $row->ledger_total)->values();
 
-    $this->info('Usuarios auditados: ' . $rows->count());
-    $this->line('Desajustes detectados: ' . $mismatches->count());
+    $this->info('Usuarios auditados: '.$rows->count());
+    $this->line('Desajustes detectados: '.$mismatches->count());
 
     if ($mismatches->isEmpty()) {
         $this->info('¡Todo en orden! No se detectaron inconsistencias.');
+
         return;
     }
 
@@ -39,8 +36,9 @@ Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos
 
     $this->table(['email', 'cached_total', 'ledger_total', 'delta'], $tableRows);
 
-    if (!$this->option('fix')) {
+    if (! $this->option('fix')) {
         $this->warn('Ejecuta el comando con --fix para ajustar los Kudos del usuario.');
+
         return;
     }
 
@@ -55,3 +53,41 @@ Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos
     $this->info('Kudos restaurados correctamente.');
 })->purpose('Audita y reconcilia users.total_kudos con kudos_transactions');
 
+/**
+ * Recálculo diario de las medias de los ítems. El comando solo encola jobs en la cola 'catalog'.
+ */
+Schedule::command('items:recalculate-stats')->dailyAt('03:00')->withoutOverlapping();
+
+/**
+ * Recálculo semanal de quality_score (por si cambian las reglas o los patrones de config/catalog.php). Solo encola en 'catalog'.
+ */
+Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOverlapping();
+
+/**
+ * Catálogo (F1-05, pipeline-catalogo §6). Los tres comandos solo encolan jobs en 'catalog': el scheduler tiene 128M.
+ * Novedades de todas las categorías con proveedor (CATALOG_IMPORT_LIMIT por categoría).
+ */
+Schedule::command('catalog:fetch-new --all')->dailyAt('04:00')->withoutOverlapping();
+
+/**
+ * Refresco de los ítems sincronizados hace más de catalog.refresh_older_than_days días (catalog.refresh_batch al día, CATALOG_REFRESH_BATCH).
+ */
+Schedule::command('catalog:refresh')->dailyAt('05:00')->withoutOverlapping();
+
+/**
+ * Red de seguridad semanal de los términos de TMDB (domingo): desactiva y limpia lo que lleva más de 180 días sin refrescar.
+ */
+Schedule::command('catalog:purge-stale')->weeklyOn(0, '05:30')->withoutOverlapping();
+
+/**
+ * Aviso de estreno de la wishlist (F3-06): después del refresco del catálogo, que puede fijar o mover released_at.
+ * Solo encola en 'default'; el job no repite avisos.
+ */
+Schedule::command('wishlist:notify-releases')->dailyAt('06:00')->withoutOverlapping();
+
+/**
+ * Purga diaria de los tokens de Sanctum caducados hace más de 24 h (caducan al día, config/sanctum.php):
+ * sin ella, personal_access_tokens solo crece. Es un DELETE directo y ligero. A las 02:30 UTC, antes de
+ * las tareas del catálogo (03:00–06:00) y de las copias del host (03:30 y 03:45).
+ */
+Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:30')->withoutOverlapping();

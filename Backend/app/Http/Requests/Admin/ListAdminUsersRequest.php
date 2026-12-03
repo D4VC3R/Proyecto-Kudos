@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,14 +13,12 @@ class ListAdminUsersRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->hasRole('admin') ?? false;
+        return $this->user()?->can('viewAny', User::class) ?? false;
     }
 
     /**
      * Define las reglas de validación para los parámetros de consulta utilizados en el listado de usuarios.
      * Permite filtrar por búsqueda, estado de baneo, rol, paginación y ordenamiento.
-     *
-     * @return array
      */
     public function rules(): array
     {
@@ -34,7 +33,8 @@ class ListAdminUsersRequest extends FormRequest
             'sort_direction' => ['sometimes', Rule::in(['asc', 'desc'])],
         ];
     }
-/**
+
+    /**
      * Mensajes de validación personalizados para las reglas.
      */
     public function messages(): array

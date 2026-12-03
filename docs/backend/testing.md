@@ -1,0 +1,137 @@
+# Backend: tests
+
+## 1. Configuración
+
+- PostgreSQL, base de datos `testing`, en el mismo servicio `pgsql` de Sail. **Nunca SQLite**: las migraciones usan `CREATE EXTENSION`, `jsonb` y GIN.
+- `phpunit.xml` (lo deja así la F0-01):
+  ```xml
+  <env name="DB_CONNECTION" value="pgsql" force="true"/>
+  <env name="DB_DATABASE" value="testing" force="true"/>
+  <env name="CACHE_STORE" value="array"/>
+  <env name="QUEUE_CONNECTION" value="sync"/>
+  <env name="MAIL_MAILER" value="array"/>
+  <env name="SESSION_DRIVER" value="array"/>
+  ```
+  `DB_HOST`, `DB_USERNAME` y `DB_PASSWORD` se heredan de `.env` (el servicio `pgsql` y las credenciales con las que se creó el volumen).
+- Cómo crear la base de datos y ejecutar los tests: [../infra/entorno-local.md](../infra/entorno-local.md) §4.
+
+## 2. Estructura
+
+```
+Backend/tests/
+├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
+├── Concerns/        # helpers: seedRolesAndPermissions, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
+├── Feature/         # Votes/, Ranking/, Items/, Kudos/, Catalog/…
+├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
+└── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB de la F1-03, escritas a mano con la forma de la API)
+```
+
+## 3. `tests/TestCase.php` (obligatorio, R3)
+
+La protección tiene que comprobarse **antes** de que `RefreshDatabase` (o `DatabaseMigrations`, o `DatabaseTruncation`) borre la base de datos, y en un punto que ningún trait pueda tapar:
+
+- En `setUp()` llegaría tarde: `RefreshDatabase` se ejecuta dentro de `parent::setUp()`.
+- En `beforeRefreshingDatabase()` **no funciona**: en PHP, el método de un trait tiene prioridad sobre el heredado, así que el `beforeRefreshingDatabase()` vacío de `RefreshDatabase`, que usa cada test, taparía el de `TestCase` (o daría un error fatal de firma si se declara con `: void`).
+- Por eso va en `setUpTraits()`, que se ejecuta con la configuración ya cargada y justo antes de los traits de base de datos.
+
+```php
+abstract class TestCase extends BaseTestCase
+{
+    use InteractsWithUsers;
+
+    protected function setUpTraits()
+    {
+        $this->ensureTestingDatabase();
+
+        return parent::setUpTraits();
+    }
+
+    protected function ensureTestingDatabase(): void
+    {
+        $database = config('database.connections.' . config('database.default') . '.database');
+        if ($database !== 'testing') {
+            throw new \RuntimeException("Los tests deben ejecutarse contra la base de datos 'testing', no '{$database}'.");
+        }
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::preventStrayRequests();
+    }
+}
+```
+
+El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), así que no cambia el orden de la protección de la base de datos; `verify-test-db-guard.sh` lo comprueba.
+
+`tests/Feature/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
+
+**Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
+- `seedRolesAndPermissions()`: ejecuta `PermissionSeeder` y `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
+- `actingAsUser(array $attrs = [])`: crea un usuario verificado y sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
+- `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
+
+**Helpers de catálogo** (`tests/Concerns/CreatesItems.php`, **no** está en `TestCase`: cada clase lo usa con `use CreatesItems;`):
+- `createCategory(string $slug = 'peliculas', string $name = 'Películas')`: crea una categoría con `name` y `slug` explícitos.
+- `createItem(Category $category, array $attrs = [])`: crea un ítem activo y sin votos en la categoría (y un usuario si no hay ninguno, porque `ItemFactory` lo necesita). Los `$attrs` pisan los valores por defecto.
+
+## 4. Convenciones
+
+- **Feature:** contra endpoints reales (`$this->postJson('/api/votes', …)`) con `RefreshDatabase`. Comprueba el estado HTTP, el JSON (`assertJsonPath`, `assertJsonStructure`) y la base de datos (`assertDatabaseHas`).
+- **Unit:** solo lógica pura.
+- **Nombres:** `test_<comportamiento_en_snake_case>` o `#[Test]`. Por ejemplo, `test_cambiar_un_voto_mantiene_los_medios_puntos`.
+- **Factories:** existen `Category`, `Item`, `ItemComment`, `ListItem`, `Profile`, `Proposal`, `Report`, `User`, `UserList` y `Vote`. `UserFactory` crea usuarios verificados por defecto. `VoteFactory` ya tiene `->rated(float)` (nota decimal, tipo `vote`; `->withScore(int)` trunca los medios puntos). Añade *states* (`->want()`, …) en lugar de repetir arrays.
+- **Trampa de las factories:** `ItemFactory::definition()` elige categoría (`Category::inRandomOrder()`) y creador (`User::inRandomOrder()`), y `VoteFactory::definition()` elige usuario e ítem activo, **siempre**, aunque pases *overrides*. Antes de crear un ítem o un voto tiene que existir en la base de datos al menos un usuario (y una categoría, o un ítem activo). `CategoryFactory` elige el nombre de una lista corta que se reinicia, así que pasa siempre `name` y `slug` explícitos o dos categorías del mismo test pueden chocar. Usa `CreatesItems`.
+- **Tiempo:** `$this->travelTo(...)` o `Carbon::setTestNow`.
+- **Caché:** `Cache::flush()` al probar `NextCategoryItemService`. El azar de la cola usa `mt_rand()`: para un orden reproducible, `mt_srand(semilla)` **después** de crear los datos (Faker también consume `mt_rand`) y `mt_srand()` al terminar para no dejar la semilla fijada.
+
+## 5. APIs externas: siempre falseadas (R4)
+
+```php
+// Http::preventStrayRequests() ya lo activa tests/TestCase.php.
+Http::fake([
+    'api.themoviedb.org/3/movie/603*' => Http::response($this->fixture('catalog/tmdb/movie-603-es.json')),
+    'www.wikidata.org/*'              => Http::response($this->fixture('catalog/wikidata/Q83495.json')),
+    'es.wikipedia.org/*'              => Http::response($this->fixture('catalog/wikipedia/matrix-summary.json')),
+    'image.tmdb.org/*'                => fn () => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']),
+]);
+```
+
+`fakePng()` es de `Tests\Concerns\FakesRemoteImages`. Si el job descarga varias imágenes, la respuesta va en un *closure*: el cuerpo en streaming de una respuesta reutilizada ya estaría consumido en la segunda descarga.
+
+- **Protección global:** `tests/TestCase.php::setUp()` activa `Http::preventStrayRequests()` para toda clase que extienda `Tests\TestCase`; cada test solo declara sus `Http::fake()`. La llamada en el `setUp()` de cada clase es redundante pero inocua. Los tests `Unit` que extienden `PHPUnit\Framework\TestCase` no arrancan la app ni pueden usar `Http` (si lo necesitan, que extiendan `Tests\TestCase`). `tests/Feature/StrayRequestsTest.php` comprueba la protección.
+- **Fixtures:** capturadas una vez a mano con `curl` y recortadas. **Sin tokens**, ni en las URLs ni en el contenido. `Tests\Concerns\LoadsFixtures::fixture('catalog/tmdb/…')` devuelve el JSON decodificado.
+- **Casos de error en cada proveedor:** 404, 429, campo vacío (por ejemplo, sinopsis es-ES vacía) y *timeout*.
+- **Reintentos y límites:** los clientes de `app/Catalog/Clients` reintentan con esperas y limitan con `RateLimiter`; en sus tests usa `Sleep::fake()` (o `Sleep::fake(syncWithCarbon: true)` con `freezeTime()` para probar el límite) y `Http::sequence()` para encadenar 429/5xx.
+- **Imágenes:** `Storage::fake('public')` y `Storage::fake('local')`. `RemoteImageDownloader` hace primero un `HEAD` y luego un `GET`; el *fake* responde a ambos.
+- **DNS:** `RemoteImageDownloader` resuelve el host con `App\Contracts\Media\HostResolverInterface` (por defecto `DnsHostResolver`, con `gethostbyname()`); en los tests, `FakesRemoteImages::fakeHostResolver()`. Si no, los tests dependen de la red.
+
+## 6. Cobertura mínima por fase
+
+| Fase | Cubierto |
+|---|---|
+| 0 | Emitir, cambiar y borrar voto con medias exactas con medios puntos; duplicado; `skip`; kudos del primer voto e idempotencia; tope diario; ranking bayesiano; cola sin baja calidad; búsqueda global; `kudos:audit-consistency` limpio |
+| 1 | Importar de TMDB (ficha es-ES, `item_sources`, reimportar sin duplicar); cadena de la descripción; `quality_score`; refresco (`last_synced_at`; un 404 desactiva); búsqueda e importación bajo demanda (autorización y *throttle*) |
+| 2 | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
+| 3 | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
+| 4 | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
+| 5 | Caracterización de la API heredada (F5-01): login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking (F5-02); visibilidad de ítems de categorías inactivas, sesión opcional con token real, `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel (F5-05) |
+
+## 7. CI (GitHub Actions)
+
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1); antes cada commit de un PR lo ejecutaba dos veces. Tiene dos jobs:
+
+- **`backend`:**
+  - Servicio `postgres:18-alpine` con la base de datos `testing` (usuario `sail` y contraseña `password`, solo del CI).
+  - PHP 8.5 con `shivammathur/setup-php`.
+  - `DB_HOST=127.0.0.1`, `DB_USERNAME` y `DB_PASSWORD` van en el `env` del job y pisan los de `.env` (en local salen de `.env`, ver §1).
+  - Sin Redis: `phpunit.xml` pone caché y sesión en array.
+  - No crea `storage/framework/*`: aunque no está versionado, `AppServiceProvider::ensureFrameworkDirectoriesExist()` lo crea al arrancar la app (ya lo hace el `package:discover` de `composer install`).
+  - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
+  - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
+  - Ejecuta `php artisan test`.
+  - `composer install` ya no avisa de que `composer.lock` esté desfasado (F0-19).
+- **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile && pnpm build`; el job termina con `pnpm test:seo` (`tests.yml:115`).
+
+Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.

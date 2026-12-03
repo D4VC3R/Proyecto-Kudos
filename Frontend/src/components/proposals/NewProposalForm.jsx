@@ -3,8 +3,8 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {Type, AlignLeft, Image as ImageIcon} from 'lucide-react';
 import {proposalSchema} from '../../lib/schemas';
 // Componentes
-import InputField from '../ui/InputField.jsx';
-import TextAreaField from '../ui/TextAreaField.jsx';
+import Input from '../ui/Input.jsx';
+import Textarea from '../ui/Textarea.jsx';
 import Button from '../ui/Button.jsx';
 // Hooks
 import {useCreateProposal, useUpdateProposal} from '../../hooks/proposals/useProposalMutations';
@@ -14,21 +14,21 @@ import {useForm} from 'react-hook-form';
 const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
   const navigate = useNavigate();
 
-  const {mutate: createProposal, isPending: isCreating} = useCreateProposal();
-  const {mutate: updateProposal, isPending: isUpdating} = useUpdateProposal();
-
-  const isSubmitting = isCreating || isUpdating;
-
   const defaultValues = isEdit && initialData ? {
     name: initialData.name || '',
     description: initialData.description || '',
     image_path: initialData.images?.[0]?.path || initialData.image_path || '',
   } : {};
 
-  const {register, handleSubmit, formState: {errors}} = useForm({
+  const {register, handleSubmit, setError, formState: {errors}} = useForm({
     resolver: zodResolver(proposalSchema),
     defaultValues,
   });
+
+  const {mutate: createProposal, isPending: isCreating} = useCreateProposal({setError});
+  const {mutate: updateProposal, isPending: isUpdating} = useUpdateProposal({setError});
+
+  const isSubmitting = isCreating || isUpdating;
 
   const onSubmit = (data) => {
     const payload = {
@@ -50,7 +50,7 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      <InputField
+      <Input
         label="Título / Nombre"
         icon={Type}
         placeholder="Ej: The Legend of Zelda: Ocarina of Time"
@@ -59,7 +59,7 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
         disabled={isSubmitting}
       />
 
-      <TextAreaField
+      <Textarea
         label="Descripción detallada"
         icon={AlignLeft}
         rows={6}
@@ -69,8 +69,8 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
         disabled={isSubmitting}
       />
 
-      <InputField
-        label="URL de Imagen (Opcional)"
+      <Input
+        label="URL de la imagen (opcional)"
         icon={ImageIcon}
         type="url"
         placeholder="Ej: https://ejemplo.com/zelda-cover.jpg"
@@ -83,10 +83,9 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
         type="submit"
         isLoading={isSubmitting}
         isFullWidth
-        variant="solid"
-        color="primary"
+        variant="primary"
       >
-        {isEdit ? 'Guardar Cambios' : 'Enviar a Revisión'}
+        {isEdit ? 'Guardar cambios' : 'Enviar a revisión'}
       </Button>
     </form>
   );

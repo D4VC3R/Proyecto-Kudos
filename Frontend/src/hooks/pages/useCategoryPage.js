@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useInfiniteCategoryRanking } from '../categories/useCategoryQueries.js';
+import { useMemo, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useCategories, useCategoryRanking } from '../categories/useCategoryQueries.js';
 import { useInfiniteItems } from '../items/useItemQueries.js';
 
 /**
@@ -8,23 +8,34 @@ import { useInfiniteItems } from '../items/useItemQueries.js';
  *
  * @returns {Object} Un objeto con el estado y las acciones para la página de categoría.
  * - `state`: Contiene toda la información relevante para renderizar la página, como el slug de la categoría, los datos del ranking, los ítems destacados, estados de carga y errores.
- * - `actions`: Funciones para manejar interacciones del usuario, como cargar más datos o navegar a detalles de ítems.
+ * - `actions`: Funciones para manejar interacciones del usuario, como cambiar de página del ranking.
  * */
 export const useCategoryPage = () => {
   const { categorySlug } = useParams();
-  const navigate = useNavigate();
   const itemsPerPage = 12;
+
+  // La existencia se decide con la lista de categorías activas (cacheada y compartida),
+  // para no pedir ranking ni destacados de un slug que no existe.
+  const { data: categories, isLoading: isLoadingCategory } = useCategories();
+  const category = useMemo(
+    () => categories?.find((c) => c.slug === categorySlug) ?? null,
+    [categories, categorySlug]
+  );
+
+  // La ruta reutiliza el componente al cambiar de categoría, así que la página va ligada al slug:
+  // otra categoría empieza en la 1. Llevarla a la URL es cosa de otra tarea.
+  const [rankingPageState, setRankingPageState] = useState({ slug: categorySlug, page: 1 });
+  const rankingPage = rankingPageState.slug === categorySlug ? rankingPageState.page : 1;
+  const setRankingPage = (page) => setRankingPageState({ slug: categorySlug, page });
 
   const {
     data: rankingData,
     isLoading: isLoadingRanking,
     isFetching: isFetchingRanking,
-    isFetchingNextPage: isFetchingNextRanking,
-    hasNextPage: hasNextRanking,
-    fetchNextPage: fetchNextRanking,
+    isPlaceholderData: isPlaceholderDataRanking,
     isError: isErrorRanking,
     error: rankingError
-  } = useInfiniteCategoryRanking(categorySlug, itemsPerPage);
+  } = useCategoryRanking(category?.slug, rankingPage, itemsPerPage);
 
   const {
     data: detailedItemsData,
@@ -35,19 +46,15 @@ export const useCategoryPage = () => {
       category_slug: categorySlug,
       sort_by: 'vote_avg',
       sort_order: 'desc',
-      per_page: 20
+      per_page: 20,
+      // Destacados: solo fichas con calidad suficiente (F0-05)
+      discoverable: 1
     },
-    { enabled: !!categorySlug }
+    { enabled: !!category }
   );
 
-  const category = useMemo(() => {
-    return rankingData?.pages?.[0]?.data?.category || null;
-  }, [rankingData]);
-
-  const rankingItems = useMemo(() => {
-    if (!rankingData) return [];
-    return rankingData.pages.flatMap(page => page.data.ranking);
-  }, [rankingData]);
+  const rankingItems = useMemo(() => rankingData?.data?.ranking ?? [], [rankingData]);
+  const rankingMeta = rankingData?.meta ?? null;
 
   const sliderItems = useMemo(() => {
     if (!detailedItemsData) return [];
@@ -55,26 +62,23 @@ export const useCategoryPage = () => {
   }, [detailedItemsData]);
 
   const hasRankingData = rankingItems.length > 0;
-  const showNotFound = !isLoadingRanking && !category;
-  const isBackgroundUpdating = isFetchingRanking && !isFetchingNextRanking && !isLoadingRanking;
-
-  const handleItemClick = (item) => {
-    navigate(`/${categorySlug}/item/${item.id}`);
-  };
-
-  const handleGoHome = () => navigate('/');
+  const showNotFound = !isLoadingCategory && !category;
+  const isChangingRankingPage = isPlaceholderDataRanking;
+  const isBackgroundUpdating = isFetchingRanking && !isLoadingRanking && !isPlaceholderDataRanking;
 
   return {
     state: {
       categorySlug,
       category,
+      isLoadingCategory,
       rankingItems,
       sliderItems,
       hasRankingData,
       isLoadingRanking,
       isFetchingRanking,
-      isFetchingNextRanking,
-      hasNextRanking,
+      rankingMeta,
+      rankingPage,
+      isChangingRankingPage,
       isErrorRanking,
       rankingError,
       isLoadingDetailed,
@@ -84,9 +88,7 @@ export const useCategoryPage = () => {
       isBackgroundUpdating,
     },
     actions: {
-      fetchNextRanking,
-      handleItemClick,
-      handleGoHome,
+      setRankingPage,
     }
   };
 };

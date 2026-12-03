@@ -1,69 +1,29 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Grid, Trophy, Menu, X, ShieldPlus } from 'lucide-react';
-import { twMerge } from 'tailwind-merge';
-import clsx from 'clsx';
-import Button from '../ui/Button.jsx';
-import { VARIANTS } from "../../lib/buttonStyles.js";
-import NavBarMobile from "./NavBarMobile.jsx";
-import { selectIsAdmin, useSessionStore } from "../../store/useSessionStore.js";
+import { twMerge } from '../../lib/twMerge.js';
+import { useNavItems } from '../../hooks/common/useNavItems.js';
+import { FOCUS_RING, NAV_ACTIVE } from './headerStyles.js';
 
+// Navegación de escritorio. «Administración» no está aquí: va en el menú de usuario para que los enlaces quepan con texto.
 const NavBar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const isAdmin = useSessionStore(selectIsAdmin);
-
-  const navItems = [
-    { name: 'Categorías', path: '/', icon: Grid },
-    { name: 'Ranking', path: '/ranking', icon: Trophy },
-    { name: 'Administración', path: '/admin', icon: ShieldPlus, requiresAdmin: true }
-  ];
-
-  const visibleNavItems = navItems.filter((item) => !item.requiresAdmin || isAdmin);
-  const desktopBaseStyles = "flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all";
-
+  const items = useNavItems().filter((item) => !item.requiresAdmin);
 
   return (
-    <>
-      <nav className="hidden md:flex flex-1 items-center justify-center gap-2 lg:gap-6 mx-4">
-        {visibleNavItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) => twMerge(
-                clsx(
-                  desktopBaseStyles,
-                  isActive ? VARIANTS.ring.navActive : VARIANTS.ring.navInactive
-                )
-              )}
-            >
-              <Icon size={18} />
-              <span>{item.name}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-
-      <div className="flex md:hidden items-center">
-        <Button
-          onClick={() => setIsOpen(!isOpen)}
-          variant="outline"
-          color="neutral"
-          size="iconSm"
-          radius="lg"
-          className="bg-surface"
-          aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
-          icon={isOpen ? X : Menu}
-        />
-      </div>
-
-      <NavBarMobile
-        isOpen={isOpen}
-        setIsOpen={setIsOpen}
-        navItems={visibleNavItems}
-      />
-    </>
+    <nav aria-label="Principal" className="ml-5 hidden items-center gap-0.5 lg:flex">
+      {items.map((item) => (
+        <NavLink
+          key={item.path}
+          to={item.path}
+          className={({ isActive }) => twMerge(
+            'rounded-sm px-2.5 py-2 text-small font-medium whitespace-nowrap',
+            isActive ? NAV_ACTIVE : 'text-ink-muted hover:text-ink',
+            FOCUS_RING,
+          )}
+        >
+          {item.name}
+        </NavLink>
+      ))}
+    </nav>
   );
 };
 

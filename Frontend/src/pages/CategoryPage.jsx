@@ -1,97 +1,61 @@
 import React from 'react';
-import { Telescope } from 'lucide-react';
 // Componentes
 import Ranking from '../components/ui/ranking/Ranking.jsx';
-import InfiniteItemSlider from '../components/items/InfiniteItemSlider.jsx';
 import SliderSkeleton from "../components/ui/skeletons/SliderSkeleton.jsx";
 import HeaderSkeleton from "../components/ui/skeletons/HeaderSkeleton.jsx";
 import RankingSkeleton from "../components/ui/skeletons/RankingSkeleton.jsx";
-import SectionHeader from "../components/ui/SectionHeader.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+import Card from "../components/ui/Card.jsx";
 import ActionMenu from "../components/ui/ActionMenu.jsx";
-import FeedbackState from "../components/ui/FeedbackState.jsx";
+import HomeRowSection from "../components/home/HomeRowSection.jsx";
+import ErrorPage from "./ErrorPage.jsx";
 // Hooks
 import { useCategoryPage } from '../hooks/pages/useCategoryPage.js';
 
 const CategoryPage = () => {
   const { state, actions } = useCategoryPage();
 
-  if (state.showNotFound) {
+  if (state.isLoadingCategory) {
     return (
-      <div className="flex min-h-[60vh] w-full items-center justify-center px-4">
-        <FeedbackState
-          icon={Telescope}
-          iconColorClass="bg-slate-100 text-text-normal"
-          title="Categoría no encontrada"
-          description="Parece que la categoría que buscas no existe o ha sido eliminada."
-          actionText="Volver al inicio"
-          onAction={actions.handleGoHome}
-        />
+      <div className="flex w-full flex-col gap-12" aria-busy="true">
+        <HeaderSkeleton title="Cargando la categoría" />
+        <SliderSkeleton />
+        <RankingSkeleton />
       </div>
     );
   }
 
+  if (state.showNotFound) return <ErrorPage />;
+
   return (
-    <div className={`flex w-full flex-col transition-opacity duration-500 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
-
-      <div className="mb-8 shrink-0">
-        {state.isLoadingRanking ? (
-          <HeaderSkeleton />
-        ) : (
-          <SectionHeader
-            size="large"
-            title="Bienvenido a"
-            highlight={state.category?.name}
-            subtitle={state.category?.description}
-          />
-        )}
+    <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
+      <div className="flex flex-col gap-7 pt-2">
+        <PageHeader kicker="Categoría" title={state.category?.name} subtitle={state.category?.description} />
+        <ActionMenu categorySlug={state.categorySlug} name={state.category?.name} />
       </div>
-
 
       {state.isLoadingDetailed ? (
         <SliderSkeleton />
       ) : state.isErrorDetailed ? (
-        <div className="mb-8 flex min-h-[350px] w-full items-center justify-center rounded-3xl bg-surface shadow-xl ring-1 ring-border">
-          <p className="text-text-normal text-sm">No se pudieron cargar los ítems destacados.</p>
-        </div>
+        <Card><p className="text-small text-ink-muted">No se pudieron cargar los ítems destacados.</p></Card>
       ) : state.sliderItems.length > 0 && (
-        <div className="mb-8 flex w-full flex-col justify-center rounded-3xl bg-surface shadow-xl ring-1 ring-border animate-in fade-in duration-500">
-          <div className="mt-6 px-8 border-b border-border pb-4">
-            <h3 className=" text-2xl md:text-3xl font-black text-text-highlight">Destacados de <span className="text-primary">esta semana</span></h3>
-          </div>
-          <InfiniteItemSlider items={state.sliderItems} onItemClick={actions.handleItemClick} />
-        </div>
+        <HomeRowSection id="category-featured" title="Destacados" items={state.sliderItems} />
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
-        <ActionMenu
-          className="lg:col-span-5 w-full shadow-2xl ring-2 ring-slate-200 rounded-3xl"
+      {state.isLoadingRanking || (state.isFetchingRanking && !state.hasRankingData) ? (
+        <RankingSkeleton />
+      ) : state.isErrorRanking && !state.hasRankingData ? (
+        <Card><p className="text-small text-ink-muted">Error al cargar el ranking: {state.rankingError?.message}</p></Card>
+      ) : (
+        <Ranking
+          title={state.category?.name}
+          items={state.rankingItems}
           categorySlug={state.categorySlug}
-          name={state.category?.name}
+          meta={state.rankingMeta}
+          onPageChange={actions.setRankingPage}
+          isChangingPage={state.isChangingRankingPage}
         />
-
-        <div className="lg:col-span-7 flex flex-col w-full">
-          {state.isLoadingRanking || (state.isFetchingRanking && !state.hasRankingData) ? (
-            <RankingSkeleton />
-          ) : state.isErrorRanking && !state.hasRankingData ? (
-            <div className="flex h-[800px] w-full items-center justify-center rounded-3xl bg-surface p-6 text-center shadow-xl ring-1 ring-border">
-              <p className="text-text-normal">Error al cargar el ranking: {state.rankingError?.message}</p>
-            </div>
-          ) : (
-            <div className="animate-in fade-in duration-500">
-              <Ranking
-                title={state.category?.name}
-                items={state.rankingItems}
-                itemsPerPage={state.itemsPerPage}
-                fetchNextPage={actions.fetchNextRanking}
-                hasNextPage={state.hasNextRanking}
-                isFetchingNextPage={state.isFetchingNextRanking}
-                onItemClick={actions.handleItemClick}
-              />
-            </div>
-          )}
-        </div>
-      </div>
-
+      )}
     </div>
   );
 };
