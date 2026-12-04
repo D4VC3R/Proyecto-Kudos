@@ -14,7 +14,7 @@
 | R8 | No borres tests. Si uno deja de tener sentido, explícalo en el resumen. No desactives validaciones, *policies* ni middlewares para que algo pase. |
 | R9 | Sin secretos en el repo. Cada variable nueva va vacía en `Backend/.env.example` y `Backend/.env.production.example`, y se documenta en [infra/produccion.md](infra/produccion.md) §3. |
 | R10 | **Prohibido sin permiso explícito del humano:** conectarse al VPS, ejecutar `deploy.sh` o cualquier comando contra producción; usar APIs de pago o pruebas que caduquen; incumplir los términos de una API ([integraciones/fuentes-externas.md](integraciones/fuentes-externas.md) §1); enviar correos reales, publicar o crear cuentas en servicios externos; implementar funciones **aplazadas** ([producto/vision.md](producto/vision.md) §3). |
-| R11 | Git: en `rediseno-fase-0` y en `main` **nunca se hace un commit directo**; todo entra por PR, también la documentación y los bloqueos (§4.1). El único `push` permitido es el de una rama de tarea (`fase-N/…` o `rediseno/…`) para abrir su PR. Nunca `push` a `rediseno-fase-0` ni a `main`, nunca `--force` ni `--no-verify`, y en `main` solo fusiona el humano. |
+| R11 | Git: en `main` **nunca se hace un commit directo**; todo entra por PR, también la documentación y los bloqueos (§4.1). El único `push` permitido es el de una rama de tarea (`fase-N/…`) para abrir su PR. Nunca `push` a `main` ni a `rediseno-fase-0` (histórico de la F5-16), nunca `--force` ni `--no-verify`. El integrador fusiona en `main` los PR aprobados con el CI en verde; desplegar es del humano (R10). |
 | R12 | Si la tarea es inviable o mucho mayor de lo descrito, o una verificación no se puede hacer en tu entorno: **para y pregunta**. Nunca des por hecha una tarea sin verificar. |
 | R13 | Los comentarios del código explican el **porqué** y no citan IDs del roadmap (`F5-02`) ni de la auditoría (`BE-B1`): la trazabilidad la dan el commit, el PR y su issue (`git blame`). Los que ya existen se quedan (Fase 5, "No hacer"), pero el código nuevo no añade más. En `docs/` sí se citan. |
 
@@ -29,7 +29,7 @@
 | Inicio | `kudos-planificador` (Opus, esfuerzo alto, solo lectura salvo su plan) | 2: lee la ficha y el código y escribe un plan preciso (18 KB como máximo) |
 | Ejecución | `kudos-ejecutor` (Sonnet, esfuerzo alto) | 5–7: implementa el plan, verifica y documenta, sin commits |
 | Revisión | `kudos-verificador` (Opus, esfuerzo alto) | 6–7: verifica de forma independiente; si todo está bien, marca `hecho` y escribe la descripción del PR y su revisión; si no, devuelve correcciones al ejecutor (máximo 3 rondas) |
-| Integración | `kudos-integrador` (Sonnet, esfuerzo medio) | 8: hace los commits del plan, abre el PR contra `rediseno-fase-0`, espera al CI y, en verde, publica la revisión, lo fusiona y cierra la issue (§4.1); en rojo, devuelve el log al verificador |
+| Integración | `kudos-integrador` (Sonnet, esfuerzo medio) | 8: hace los commits del plan, abre el PR contra `main`, espera al CI y, en verde, publica la revisión, lo fusiona y cierra la issue (§4.1); en rojo, devuelve el log al verificador |
 
 El orquestador (la sesión principal) elige la tarea, crea la rama y marca `en curso` (pasos 1, 3 y 4), y para y pregunta al humano ante cualquier punto de §6, R10, R11 o R12. Cada agente arranca con contexto limpio: entre tareas solo pasa un resumen. El plan, el informe del ejecutor, las correcciones y la descripción del PR se pasan como archivos en `.claude/ciclo/FX-YY/` (ignorada por git), y los agentes solo devuelven al orquestador resúmenes cortos, para que su contexto no crezca con cada tarea.
 
@@ -40,7 +40,7 @@ Los pasos, hagas la tarea a mano o con los agentes:
 1. En [roadmap/README.md](roadmap/README.md), elige la primera tarea `pendiente` con todas sus dependencias en `hecho`. No saltes de fase salvo que el humano lo pida. La Fase R (rediseño visual) va antes de F5-16, que depende de RD-01.
 2. Lee su ficha, las secciones que cite en **Lee** y el código actual de los **Archivos**.
 3. Marca la tarea `en curso` en el tablero y asígnate su issue (§4.2).
-4. Rama base: hasta F5-16, `rediseno-fase-0`; después, `main`. `git switch rediseno-fase-0 && git pull --ff-only origin rediseno-fase-0`, y crea `fase-N/FN-XX-descripcion-corta` (ej. `fase-0/F0-03-recalculo-medias`); en la Fase R, `rediseno/RX-YY-descripcion-corta`. Cuando la tarea esté hecha, entra en `rediseno-fase-0` mediante un PR (§4.1). A `main` solo se fusiona por fases, con aprobación y lo hace el humano.
+4. Rama base: `main` (hasta la F5-16 fue `rediseno-fase-0`). `git switch main && git pull --ff-only origin main`, y crea `fase-N/FN-XX-descripcion-corta` (ej. `fase-5/F5-17-sesion-frontend`). Cuando la tarea esté hecha, entra en `main` mediante un PR (§4.1). Fusionar en `main` no despliega: el despliegue lo lanza el humano (F5-40).
 5. Implementa.
 6. Verifica la definición de hecho (§3).
 7. Actualiza la documentación: estado `hecho` en el tablero, una sección **Notas** en la ficha con las decisiones y desviaciones, y los documentos de referencia que hayan quedado desfasados.
@@ -66,21 +66,21 @@ Si la tarea no puede avanzar, márcala `bloqueada` y explica el motivo en su fic
 
 ### 4.1. Pull requests
 
-Rama base: hasta F5-16, `rediseno-fase-0`; después, `main`. Desde la F5-02, todo cambio entra en `rediseno-fase-0` mediante un PR en GitHub, para que la revisión y el CI queden a la vista. Las tareas anteriores se fusionaron en local y sus ramas no se suben.
+Rama base: `main` desde la F5-16 (antes, `rediseno-fase-0`). Desde la F5-02, todo cambio entra en la rama base mediante un PR en GitHub, para que la revisión y el CI queden a la vista. Las tareas anteriores se fusionaron en local y sus ramas no se suben.
 
 - **Título:** como un commit, `Área: FX-YY, descripción`.
 - **Descripción:** la plantilla [`.github/pull_request_template.md`](../.github/pull_request_template.md): `## Qué cambia`, `## Cómo se ha verificado` (la salida real de los tests y del build), `## Notas` (desviaciones y decisiones para validar) y la línea `Tarea: FX-YY · Refs #<issue> · Ficha: …`. Lleva las mismas etiquetas que su issue.
 - **Revisión:** antes de fusionar se publica en el PR, como comentario, la revisión que ha escrito el verificador: `## Revisión independiente (kudos-verificador)` con cada criterio comprobado y su evidencia, y el resultado del CI. Lo publica el integrador. GitHub no permite aprobar un PR propio; el comentario deja constancia de la revisión.
 - **Fusión:** solo con el workflow `Tests` en verde, como merge commit y con el asunto por defecto de GitHub (`gh pr merge --merge`, sin `--subject`), igual que cuando fusiona el humano. Nunca *squash*, *rebase* ni `--admin`. GitHub borra la rama remota al fusionar.
 - **CI en rojo:** se corrige con commits nuevos en la misma rama, sin reescribir el historial ni abrir otro PR.
-- El PR final `rediseno-fase-0 → main` (F5-16) lo fusiona el humano.
+- El PR final `rediseno-fase-0 → main` (F5-16) lo fusionó el humano el 03-12-2026. Desde entonces, la protección de `main` exige el CI en verde pero no una aprobación, porque GitHub no deja aprobar un PR propio y el integrador no podría fusionar.
 
 ### 4.2. Issues
 
 Cada tarea pendiente desde la Fase 5 tiene su issue en GitHub, enlazada en la columna **Issue** del tablero. El **tablero sigue siendo la fuente de verdad** para los agentes; la issue es su reflejo público.
 
 - **Contenido:** la ficha de la tarea, las dependencias enlazadas a sus issues, la etiqueta de fase (`fase-5`; en la Fase R, `rediseno`) y las de área (`backend`, `frontend`, `infra`, `integraciones`, `tests`, `legal`, `documentation` y `humano`).
-- **Ciclo:** al empezar, el orquestador se la asigna y comenta la rama. El PR la cita con `Refs #N`, no con `Closes #N`: GitHub solo cierra issues al fusionar en la rama por defecto (`main`). Al fusionar, el integrador la cierra con `gh issue close N --comment "Hecha en #<PR>."`. Si se bloquea, recibe un comentario con el motivo y la etiqueta `humano`.
+- **Ciclo:** al empezar, el orquestador se la asigna y comenta la rama. El PR la cita con `Refs #N`, no con `Closes #N`, aunque ahora la base sea `main`: así la issue la cierra el integrador con un comentario que enlaza el PR, y una tarea bloqueada no cierra su issue al fusionar el registro del bloqueo. Al fusionar, el integrador la cierra con `gh issue close N --comment "Hecha en #<PR>."`. Si se bloquea, recibe un comentario con el motivo y la etiqueta `humano`.
 - **Tareas nuevas:** el PR que añade una tarea al roadmap crea también su issue y la enlaza en el tablero.
 
 ## 5. Convenciones
