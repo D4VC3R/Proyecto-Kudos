@@ -1,6 +1,6 @@
 # Tablero de tareas
 
-> **Plan cerrado: histórico de Kudos 2.0.** Las fichas de las fases 0–5 cuentan cómo se hizo el rediseño y se quedan donde están, porque el código las cita. Hasta la fusión en `main` (F5-16), que espera al rediseño visual (Fase R), el tablero sigue en uso; las tareas de "Después de `main`" se gestionan con sus issues.
+> **Plan cerrado: histórico de Kudos 2.0.** Las fichas de las fases 0–5 cuentan cómo se hizo el rediseño y se quedan donde están, porque el código las cita. La fusión en `main` (F5-16) se hizo el 03-12-2026. El tablero sigue en uso para las tareas de "Después de `main`", cada una con su issue, y la rama base es ahora `main`.
 
 Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con el motivo en la ficha). Coge la primera `pendiente` con todas sus dependencias en `hecho` ([../guia-agentes.md](../guia-agentes.md) §2). Desde la Fase 5, cada tarea pendiente tiene su issue en GitHub (columna **Issue**); este tablero sigue siendo la fuente de verdad (guía §4.2).
 
@@ -50,7 +50,7 @@ Resp.: `BE` backend · `FE` frontend · `INFRA` infraestructura · `INT` integra
 | F1-08 | Atribución en la interfaz (TMDB y Wikipedia) | FE, LEGAL | F1-06 | hecho |
 | F1-09 | Chips de atributos genéricos a partir de `attribute_schema` | FE | F1-06 | hecho |
 | F1-10 | Sembrado nuevo y *runbook* del reset de producción | BE, INFRA | F1-05 | hecho |
-| F1-11 | Ejecutar el reset en producción | HUMANO | F1-10 | bloqueada |
+| F1-11 | Ejecutar el reset en producción (hecho en la F5-16) | HUMANO | F1-10 | hecho |
 
 ## Fase 2: descubrimiento. [Fichas](fase-2-descubrimiento.md)
 
@@ -129,10 +129,11 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-36 | Cierre de las partes incompletas de la Fase R | FE, QA | F5-15 | hecho | [#127](https://github.com/D4VC3R/Proyecto-Kudos/issues/127) |
 | F5-37 | Catálogo: el límite de `fetch-new` cuenta solo los ítems nuevos | INT | F5-15 | hecho | [#128](https://github.com/D4VC3R/Proyecto-Kudos/issues/128) |
 | F5-38 | Formularios con zod 4 | FE | F5-29 | hecho | [#134](https://github.com/D4VC3R/Proyecto-Kudos/issues/134) |
-| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-38 | pendiente | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
+| F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-38 | hecho | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
 | F5-39 | Imágenes del backend en GHCR con la etiqueta del commit | INFRA | F5-16 | pendiente | [#144](https://github.com/D4VC3R/Proyecto-Kudos/issues/144) |
 | F5-40 | Pipeline de despliegue con aprobación, copia previa, salud y vuelta atrás | INFRA | F5-39 | pendiente | [#145](https://github.com/D4VC3R/Proyecto-Kudos/issues/145) |
 | F5-41 | Configuración del despliegue en el VPS, GitHub y Vercel | HUMANO | F5-40 | pendiente | [#146](https://github.com/D4VC3R/Proyecto-Kudos/issues/146) |
+| F5-42 | Destinos: lugares que no son destinos, duplicados y fotos sin reintento | INT | F5-16 | pendiente | [#150](https://github.com/D4VC3R/Proyecto-Kudos/issues/150) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | pendiente | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | pendiente | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
 | F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | pendiente | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |

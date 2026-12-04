@@ -71,7 +71,7 @@ diff <(grep -o '^[A-Z_]*=' .env.production.example | sort) <(grep -o '^[A-Z_]*='
 
 En Vercel, `VITE_API_URL` y `VITE_STORAGE_URL` en *Production* y *Preview* (§1 y `deploy/README.md` §9).
 
-**2. Pausar el despliegue de Vercel.** En el proyecto: Settings → Environments → Production, desactiva "Auto-assign Custom Production Domains". Así el *push* a `main` construye el despliegue, pero no lo asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el "Ignored Build Step" del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, antes del *push* anota el *bundle* servido:
+**2. Pausar el despliegue de Vercel (solo si hay usuarios).** Sirve para que nadie vea el frontend nuevo contra la API antigua durante la ventana; sin usuarios activos se puede omitir (en la F5-16 se omitió). El ajuste "Auto-assign Custom Production Domains" no está en Settings → Environments → Production, donde lo buscó el humano en la F5-16: búscalo en Settings → Git o en el menú ⋯ del despliegue. Al desactivarlo, el *push* a `main` construye el despliegue, pero no lo asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el "Ignored Build Step" del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, antes del *push* anota el *bundle* servido:
 
 ```bash
 curl -s https://kudos.dcerdan.es/ | grep -o 'assets/index-[^"]*\.js'
@@ -125,6 +125,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 - Duración: el trabajo lo hace el worker y lo limita Wikimedia (150 peticiones por minuto). Steam va a 1 petición cada 2 s, así que 300 juegos tardan al menos 10 minutos. El listado de destinos (unas 200 consultas SPARQL, una por país, con una pausa entre ellas) tarda unos 25 minutos; encola unos 2.100 jobs, y el worker tarda más de 1 hora en procesarlos.
 - Si al final sale "no se pudieron listar las ciudades de algunos países de destinos", vuelve a lanzar el mismo comando: reimporta sin duplicar.
 - Los fallos se reintentan con `dc exec app php artisan queue:retry all`.
+- Las fotos llegan con retraso: cada importación encola su `DownloadItemImagesJob` al final de la misma cola `catalog`, y el worker la procesa en orden. En la F5-16, los videojuegos salieron sin portada durante horas, hasta que el worker llegó a sus descargas.
 
 **9. Comprobaciones** (los resultados se anotan en la ficha de la F5-16):
 - `curl -s https://api.kudos.dcerdan.es/api/categories` devuelve 4 categorías, en este orden: `peliculas`, `series`, `videojuegos` y `destinos`. Todas con `image: null` y `attribute_schema`, y `destinos` con `has_catalog_provider: false`. Para verlo de un vistazo (`Controller::respondData` envuelve la lista en `data`): `| python3 -c 'import json,sys; [print(c["slug"], c["image"]) for c in json.load(sys.stdin)["data"]]'`.
