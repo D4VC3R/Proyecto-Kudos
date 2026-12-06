@@ -53,6 +53,7 @@ Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se 
 | `LEGAL_CONTACT_EMAIL` | 3 | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad` (F3-07), y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido (F3-04). **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | 4 | Twitch/IGDB (proveedor de videojuegos, F4-00). La Steam Store API no lleva clave |
 | `KUDOS_TAG` | 5 | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
+| `SKIP_BACKUP`, `HEALTH_URL`, `HEALTH_RETRIES`, `HEALTH_DELAY` | 5 | Variables opcionales de `deploy.sh` (por defecto: sin definir, `http://127.0.0.1:8001/up`, 24 y 5 s). `SKIP_BACKUP=1` omite la copia previa y es solo para el primer despliegue; las otras tres ajustan la comprobación de `/up`. Son del script: **no van en los `.env`** ni en sus plantillas (§6) |
 
 ## 4. Copia de seguridad de imágenes (F0-11, hecha)
 
@@ -159,10 +160,46 @@ El VPS ya no compila: descarga las imágenes que el CI construyó y probó.
   gh api /users/D4VC3R/packages/container/kudos-api/versions --jq '.[] | {created_at, tags: .metadata.container.tags}'
   ```
 
-- **Despliegue** (`deploy.sh`, desde `~/apps/kudos`; lo ejecuta el humano, R10):
-  - `./deploy.sh <etiqueta>`: `git pull`, `docker compose pull app nginx` con esa etiqueta, migraciones y arranque. Acepta el SHA corto, el SHA completo (lo acorta a 7) o `main`.
-  - `./deploy.sh` sin etiqueta: construye las imágenes en el servidor, como antes (primer despliegue del *runbook* §5), y las etiqueta `main`.
-  - Guarda en `~/apps/kudos/.deployed-tag` la etiqueta desplegada (`current=`) y la anterior (`previous=`), solo después de arrancar bien. Para volver atrás: `./deploy.sh <anterior>`. La función `kudos-dc` (`deploy/README.md`) lee ese fichero para usar siempre la versión en marcha.
-  - Antes de migrar comprueba que están las dos imágenes, y deja `kudos-api:latest` apuntando a la desplegada (lo usa `backup-storage.sh`, §4). Al terminar borra las etiquetas descargadas que no sean la desplegada, la anterior ni `main`.
+- **Despliegue** (`deploy.sh`, desde `~/apps/kudos`; lo ejecuta el humano o, desde la F5-40, el *workflow* de despliegue, §7; R10):
+  - `./deploy.sh <etiqueta>`: `git pull`, copia de la base de datos (`deploy/backup-db.sh`; si falla, no se sigue), `docker compose pull app nginx` con esa etiqueta, migraciones, arranque y comprobación de `/up`. Acepta el SHA corto, el SHA completo (lo acorta a 7) o `main`.
+  - `./deploy.sh` sin etiqueta: construye las imágenes en el servidor, como antes (primer despliegue del *runbook* §5), y las etiqueta `main`. En ese primer despliegue aún no hay base de datos que copiar: `SKIP_BACKUP=1 ./deploy.sh`.
+  - Tras arrancar, comprueba `http://127.0.0.1:8001/up` con reintentos (24 de 5 s por defecto, porque el *entrypoint* genera las cachés al arrancar). Si no responde, o si `docker compose up -d` falla (con etiqueta), vuelve a la etiqueta que estaba en `.deployed-tag`, avisa de que **las migraciones no se han deshecho** y sale con error. Si no hay una versión anterior distinta, solo avisa y sale con error.
+  - Guarda en `~/apps/kudos/.deployed-tag` la etiqueta desplegada (`current=`) y la anterior (`previous=`), solo después de que `/up` responda. Para volver atrás a mano: `./deploy.sh <anterior>`. La función `kudos-dc` (`deploy/README.md`) lee ese fichero para usar siempre la versión en marcha.
+  - Antes de migrar comprueba que están las dos imágenes; tras migrar con éxito, deja `kudos-api:latest` apuntando a la desplegada (lo usa `backup-storage.sh`, §4): si las migraciones fallan, sigue apuntando a la versión en marcha. Al terminar borra las etiquetas descargadas que no sean la desplegada, la anterior ni `main`.
 - **Paquete privado.** Si los paquetes de GHCR son privados, el VPS necesita `docker login ghcr.io` con un token personal de solo lectura (`read:packages`). Lo hace el humano en la F5-41; si son públicos, no hace falta nada.
-- **Scripts en el CI.** El job «Scripts (shellcheck y deploy.sh)» de `tests.yml` pasa `shellcheck` sobre `deploy.sh`, `deploy/*.sh` y `deploy/tests/*.bash`, y ejecuta `deploy/tests/run-deploy-script-test.bash`, que prueba `deploy.sh` con `docker` y `git` falsos (con y sin etiqueta, SHA completo, etiqueta inválida, `.deployed-tag` y el orden del `git pull`). Como `images.yml` espera a `Tests`, un fallo ahí también bloquea la publicación.
+- **Scripts en el CI.** El job «Scripts (shellcheck y deploy.sh)» de `tests.yml` pasa `shellcheck` sobre `deploy.sh`, `deploy/*.sh` y `deploy/tests/*.bash`, y ejecuta `deploy/tests/run-deploy-script-test.bash`, que prueba `deploy.sh` con `docker`, `git`, `curl` y la copia de la base de datos falsos (con y sin etiqueta, SHA completo, etiqueta inválida, `.deployed-tag`, el orden del `git pull`, la copia antes de migrar, que no se migra si la copia falla o la etiqueta no existe, los reintentos de `/up`, la vuelta atrás y `SKIP_BACKUP`), y `deploy/tests/run-deploy-entry-test.bash`, que prueba el script de entrada SSH (§7). Como `images.yml` espera a `Tests`, un fallo ahí también bloquea la publicación.
+
+## 7. Despliegue automatizado (F5-40)
+
+Desplegar es decisión del humano: no hay despliegue en cada fusión a `main`, y los agentes no lanzan el *workflow* ni crean *releases* (R10).
+
+**Flujo** (`.github/workflows/deploy.yml`, workflow `Despliegue`):
+
+1. Se dispara al publicar una *release* `v*` o con `workflow_dispatch` (entrada `ref`: etiqueta de git o SHA).
+2. El job `check` resuelve la referencia a un commit, comprueba que está en `main`, que el workflow `Tests` terminó en verde para ese commit con un push a `main` y que existen en GHCR las dos imágenes con su SHA corto (solo se publican las de los commits que llegan a `main` con un push, §6).
+3. El job `deploy` espera la aprobación del entorno `production`. Después se conecta por SSH y envía solo el SHA corto, que `deploy/deploy-entry.sh` valida y pasa a `deploy.sh` (copia, migración, `/up` y vuelta atrás, §6).
+4. Con la API sana (`https://api.kudos.dcerdan.es/up`), lanza el *deploy hook* de Vercel para publicar el frontend, así que nunca usa campos de la API que aún no existen. El *hook* construye la punta de `main`: si el commit desplegado no lo es, no se publica el frontend y el *workflow* avisa.
+
+**Desplegar:**
+
+```bash
+gh release create vX.Y.Z --target main --generate-notes
+```
+
+**Volver atrás:**
+
+```bash
+gh workflow run deploy.yml -f ref=<etiqueta o SHA anterior>
+```
+
+Despliega esa versión del backend (con copia previa y comprobación de `/up`, como cualquier otro). El frontend se vuelve atrás aparte, con *Instant Rollback* en Vercel (Deployments → el despliegue anterior → ⋯).
+
+**Si una migración rompe.** Volver a la imagen anterior no deshace las migraciones. Si el esquema queda a medias o la versión anterior falla con el esquema nuevo, restaura la copia que `deploy.sh` hizo justo antes de migrar (la última de `~/backups/kudos`; orden en `deploy/README.md` §8). Por eso las migraciones han de ser compatibles hacia atrás (*expand/contract*, `docs/guia-agentes.md` R5).
+
+**Qué debe hacer el humano para activarlo (F5-41):**
+
+- En `~/.ssh/authorized_keys` del VPS, la clave de despliegue solo puede lanzar el script de entrada: `command="/home/<usuario>/apps/kudos/deploy/deploy-entry.sh",restrict ssh-ed25519 AAAA… kudos-deploy`.
+- En GitHub, el entorno `production` con aprobación obligatoria y limitado a la rama `main` y a las etiquetas `v*`, y en él los *secrets* `DEPLOY_SSH_KEY` (clave privada), `DEPLOY_HOST` (`usuario@servidor`), `DEPLOY_KNOWN_HOSTS` (la línea del servidor para `known_hosts`) y `VERCEL_DEPLOY_HOOK_URL`.
+- En Vercel, un *deploy hook* para la rama `main`, cuya URL va en el *secret* anterior.
+
+**Cambios en `Frontend/vercel.json`.** `git.deploymentEnabled.main: false` impide que cada push a `main` publique producción (solo afecta a los despliegues por commit; las vistas previas de los PR siguen igual). El *deploy hook* sí construye, pero el `ignoreCommand` se ejecuta también en sus builds y lo cancelaría si el último commit no toca `Frontend/`: por eso ahora solo salta el build fuera de producción (`[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .`). Tras fusionar la F5-40, y hasta que el humano haga la F5-41, nada publica el frontend.
