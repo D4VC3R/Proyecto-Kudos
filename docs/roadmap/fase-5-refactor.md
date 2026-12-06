@@ -1272,9 +1272,9 @@ Sustituye a la F1-11 (D7). El humano:
 - **Fotos de los videojuegos.** Tardaron horas en aparecer, porque sus `DownloadItemImagesJob` comparten la cola `catalog` con las importaciones y se procesan en orden (FIFO). No es un fallo.
 - **Fichas sin imagen.** 51 se quedaron sin imagen: 46 destinos cuya descarga falló sin reintento y 5 fichas de TMDB sin póster.
 - **Destinos que no lo son.** Entraron condados de EE. UU., provincias, municipios y áreas metropolitanas, y algunos lugares están duplicados.
-- **Pendiente.** Faltan `schedule:list` y `queue:failed` del paso 9, que no se pudieron ejecutar el 04-12 por no haber acceso al VPS.
+- **Paso 9, terminado el 06-12.** `schedule:list` muestra las 7 tareas y `queue:failed` está vacío.
 
-Las tres últimas pasan a la [F5-42](#f5-42--destinos-lugares-que-no-son-destinos-duplicados-y-fotos-sin-reintento-int).
+La segunda y la tercera pasan a la [F5-42](#f5-42--destinos-lugares-que-no-son-destinos-duplicados-y-fotos-sin-reintento-int).
 
 ---
 
@@ -1375,24 +1375,16 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
    La causa está en `citiesQuery()` de `WikidataPlaceProvider`. Pide `wdt:P31/wdt:P279*` sobre ciudad (Q515) y municipio (Q15284), y en Wikidata los condados, las provincias y las áreas metropolitanas descienden de municipio por la jerarquía de subclases.
 2. **El mismo lugar, dos veces.** Copenhague, Malmö y Bremen aparecen dos veces cada uno, porque la ciudad y su municipio o *land* son ítems distintos de Wikidata y los dos tienen foto, población y eswiki.
 3. **Homónimos imposibles de distinguir.** Fuzhou, Suzhou, Taizhou y Yulin son dos ciudades chinas cada una, y San José, Santo Domingo, Córdoba o Valencia están en varios países. Son lugares distintos y deben quedarse, pero la tarjeta solo muestra el país y, entre ciudades del mismo país, no hay forma de saber cuál es cuál.
-4. **46 destinos sin foto**, entre ellos India, Yakarta, La Paz, Bangalore y Bielorrusia. Todos entraron con P18 (la consulta lo exige), así que lo que falló fue la descarga.
-   - `DownloadItemImagesJob` captura el error, deja un aviso en el registro y guarda la lista vacía; no se reintenta.
-   - La causa está por confirmar. La sospecha es que `upload.wikimedia.org` limitó las peticiones (429).
+4. **46 destinos sin foto**, entre ellos India, Yakarta, La Paz, Bangalore y Bielorrusia. Todos tienen P18 (la consulta lo exige). El diagnóstico del 06-12-2026 encontró tres causas:
+   - **Casi todos tienen el autor vacío.** El campo `Artist` de su archivo en Commons está vacío, y `WikidataPlaceProvider::images()` descarta la foto sin intentar descargarla ("la foto de Commons no tiene licencia o autor; no se guarda"). Comprobado en Commons:
+     - Yakarta (`Jakarta.jpg`, "Copyrighted free use") y Bielorrusia (`Satellite image of Belarus in December 2002.jpg`, dominio público) no tienen autor, pero tampoco lo exigen (`AttributionRequired: false`).
+     - La Paz (`La Paz-center.jpg`, CC BY-SA 3.0) sí exige atribución (`AttributionRequired: true`) y no tiene autor. Su archivo da el usuario que lo subió ("Paul Richter").
+   - **Algunos países tienen un mapa como P18:** India (`India-locator-map-blank.svg`), Vanuatu (`Vanuatu Provinces.JPG`) y Papúa Nueva Guinea (`Papua New Guinea map.png`). Aunque se guardara, no es una foto del destino.
+   - **Solo 4 descargas fallaron**, según el registro del worker: 2 por *timeout* en la petición `HEAD` (10 s, `RemoteImageDownloader`) y 2 porque Commons devolvió un formato no permitido (seguramente GIF). `DownloadItemImagesJob` captura el error, deja un aviso en el registro y guarda la lista vacía, sin reintentar. `queue:failed` está vacío.
 
    Las 5 fichas de TMDB sin imagen ("Die Johannes B. Kerner Show", "Alpha Forum", "ZIBB", "Love?" y "Sesión Continua") no tienen póster en TMDB: quedan fuera de esta tarea.
 
-**Antes de planificar (humano, en el VPS):** pega en la issue la salida de estas órdenes. Las dos últimas cierran el paso 9 de la F5-16.
-
-```bash
-cd ~/apps/kudos/Backend
-dc() { docker compose -f compose.prod.yml --env-file .env.production "$@"; }
-dc logs worker 2>&1 | grep -c "no se pudo descargar una imagen"
-dc logs worker 2>&1 | grep "no se pudo descargar una imagen" | grep -o '"error":"[^"]\{0,120\}' | sort | uniq -c | sort -rn | head
-dc exec app php artisan queue:failed | tail -15
-dc exec app php artisan schedule:list
-```
-
-Si el registro ya ha rotado (`json-file`, 3 × 10 MB), basta con reintentar a mano la descarga de un destino afectado y copiar el error.
+**Diagnóstico (06-12-2026, humano en el VPS):** hecho; el resultado está en el punto 4. `schedule:list` y `queue:failed` cierran el paso 9 de la F5-16.
 
 **Pasos:**
 1. **Alcance de la consulta.**
@@ -1406,10 +1398,14 @@ Si el registro ya ha rotado (`json-file`, 3 × 10 MB), basta con reintentar a ma
 3. **Región.**
    - Atributo nuevo `region`: la división de primer nivel del país, sacada de P131 subiendo hasta la que cuelga directamente del país. Se muestra en la tarjeta y en la ficha junto al país ("ciudad · Fujian, República Popular China").
    - El JSON solo se amplía (R7), y el `attribute_schema` de destinos lo declara.
-4. **Reintento de fotos.**
-   - Si `DownloadItemImagesJob` no consigue ninguna imagen de un ítem que no tenía ninguna, lanza la excepción para que la cola lo reintente con su *backoff*.
-   - Si el error es un 429, lo libera con el `Retry-After` de la respuesta.
-   - Si el diagnóstico muestra otra causa, el plan la trata en su lugar.
+4. **Fotos.**
+   1. **Autor vacío.** `CommonsClient::imageInfo()` pide también `AttributionRequired` (en `iiextmetadatafilter`) y el usuario que subió el archivo (`iiprop=user`).
+      - Sin `Artist` y con `AttributionRequired: false` (dominio público, uso libre), la foto se guarda sin autor, y la atribución muestra la licencia y el enlace a Commons.
+      - Sin `Artist` y con atribución obligatoria, el autor es el usuario que subió el archivo.
+      - Sin licencia, la foto se sigue descartando.
+      - Revisa que el frontend muestre bien una atribución sin autor.
+   2. **Mapas.** Si el P18 de un país es un SVG o su nombre contiene `map` o `locator`, se usa el P18 de su capital (P36). Si no hay, el país entra sin foto.
+   3. **Reintento.** Si `DownloadItemImagesJob` no consigue ninguna imagen de un ítem que no tenía ninguna, lanza la excepción para que la cola lo reintente con su *backoff*. Si el error es un 429, lo libera con el `Retry-After`.
 5. **Comando para el humano** que limpia lo que ya está en producción (`--dry-run` lista sin tocar nada):
    - vuelve a encolar la descarga de fotos de los ítems sin imagen;
    - retira los destinos que ya no cumplen el alcance o que son duplicados, igual que retira `catalog:purge-stale`;
@@ -1421,6 +1417,7 @@ Si el registro ya ha rotado (`json-file`, 3 × 10 MB), basta con reintentar a ma
   - la consulta excluye las clases nuevas;
   - la deduplicación conserva un solo Copenhague y los dos Fuzhou;
   - `region` se rellena;
+  - una foto sin `Artist` se guarda según `AttributionRequired`, y un país con mapa toma la foto de su capital;
   - el *job* lanza la excepción o libera el trabajo cuando todo falla;
   - el comando, con y sin `--dry-run`.
 - El humano ejecuta el comando en producción y anota aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
