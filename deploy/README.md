@@ -19,16 +19,22 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | `Backend/compose.prod.yml` | Stack de producción: nginx, app, worker, scheduler, postgres, redis |
 | `Backend/.env.production.example` | Plantilla del `.env.production` (el real nunca se sube) |
 | `Backend/docker/prod/` | `php.ini`, pool de PHP-FPM, Nginx interno y entrypoint |
-| `deploy.sh` | Despliegue en una orden: pull, build, migraciones, arranque |
+| `deploy.sh` | Despliegue en una orden: pull, descarga de las imágenes de GHCR (o build), migraciones, arranque |
+| `deploy/tests/` | Prueba del script de despliegue con `docker` y `git` falsos (la ejecuta el CI) |
 | `deploy/nginx/api.kudos.dcerdan.es.conf` | Bloque del Nginx del host (se copia a `/etc/nginx`) |
 | `deploy/backup-db.sh` | Volcado diario de PostgreSQL con rotación |
 | `deploy/backup-storage.sh` | Copia diaria del volumen de imágenes con rotación |
 
 Todas las órdenes de Compose llevan `-f compose.prod.yml --env-file .env.production`. Para no
-escribirlo cada vez, añade este alias a `~/.bashrc` en el servidor (y `source ~/.bashrc`):
+escribirlo cada vez, añade esta función a `~/.bashrc` en el servidor (y `source ~/.bashrc`). Lee
+de `.deployed-tag` la etiqueta de las imágenes en marcha: sin ella, `kudos-dc up -d` usaría `main`
+y podría cambiar la versión desplegada (en el primer despliegue el fichero aún no existe y se usa `main`):
 
 ```bash
-alias kudos-dc='docker compose -f ~/apps/kudos/Backend/compose.prod.yml --env-file ~/apps/kudos/Backend/.env.production'
+kudos-dc() {
+    KUDOS_TAG="$(sed -n 's/^current=//p' ~/apps/kudos/.deployed-tag 2>/dev/null)" \
+        docker compose -f ~/apps/kudos/Backend/compose.prod.yml --env-file ~/apps/kudos/Backend/.env.production "$@"
+}
 ```
 
 ---
@@ -229,7 +235,10 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 
 | Tarea | Orden |
 |---|---|
-| Desplegar una versión nueva | `cd ~/apps/kudos && ./deploy.sh` |
+| Desplegar una versión (la imagen la publica el CI) | `cd ~/apps/kudos && ./deploy.sh <sha-corto>` (o `main`) |
+| Volver a la versión anterior | `cd ~/apps/kudos && ./deploy.sh <anterior>` (la etiqueta `previous=` de `.deployed-tag`) |
+| Ver qué versión está desplegada | `cat ~/apps/kudos/.deployed-tag` |
+| Construir las imágenes en el servidor (primer despliegue) | `cd ~/apps/kudos && ./deploy.sh` (sin etiqueta) |
 | Ver logs | `kudos-dc logs -f --tail=100 app worker scheduler nginx` |
 | Estado | `kudos-dc ps` |
 | Aplicar un cambio en `.env.production` | `kudos-dc up -d` (recrea los contenedores afectados) |
@@ -240,8 +249,9 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 | Logs del scheduler | `kudos-dc logs -f --tail=100 scheduler` |
 
 Nunca edites ficheros del repositorio en el servidor: el cambio se hace en local, se sube a
-`main` y se despliega con `./deploy.sh` (que usa `git pull --ff-only` y falla si encuentra
-cambios locales).
+`main`, el CI publica sus imágenes en GHCR y se despliega con `./deploy.sh <sha-corto>` (que usa
+`git pull --ff-only` y falla si encuentra cambios locales). Si los paquetes de GHCR son privados,
+antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 
 `POSTGRES_PASSWORD` solo se aplica la primera vez que se crea el volumen. Si cambias
 `DB_PASSWORD` más adelante, hay que cambiarla también dentro de PostgreSQL (`ALTER USER`).
