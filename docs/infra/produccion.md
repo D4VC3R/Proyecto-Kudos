@@ -52,6 +52,7 @@ Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se 
 | `CATALOG_REFRESH_BATCH` | 5 | Ítems que encola cada `catalog:refresh` diario; vacía = 1000. `fetch-new` solo trae nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de ~30 días: el pico llega a ~900 refrescos al día. A largo plazo bastan ~170 |
 | `LEGAL_CONTACT_EMAIL` | 3 | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad` (F3-07), y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido (F3-04). **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | 4 | Twitch/IGDB (proveedor de videojuegos, F4-00). La Steam Store API no lleva clave |
+| `KUDOS_TAG` | 5 | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
 
 ## 4. Copia de seguridad de imágenes (F0-11, hecha)
 
@@ -146,3 +147,22 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 **Si algo sale mal:** restaurar el volcado y las imágenes como en `deploy/README.md` §8 (restaurar las imágenes no borra los archivos nuevos). Mientras no se promueva el despliegue, el dominio sigue sirviendo el frontend anterior.
 
 `VoteSeeder` se niega a ejecutarse fuera de local (falla con "VoteSeeder solo se ejecuta en local…"), y `UserSeeder` solo crea los 50 usuarios de prueba en local: en producción la base queda con el admin como único usuario.
+
+## 6. Imágenes en GHCR (F5-39)
+
+El VPS ya no compila: descarga las imágenes que el CI construyó y probó.
+
+- **Publicación.** `.github/workflows/images.yml` se lanza cuando el workflow `Tests` termina en verde tras un push a `main` (espera a todos sus jobs, incluido el de scripts). Construye para `linux/amd64` y publica `ghcr.io/d4vc3r/kudos-api` (etapa `app`, la usan app, worker y scheduler) y `ghcr.io/d4vc3r/kudos-web` (etapa `web`, el nginx interno), cada una con el SHA corto (7 caracteres) del commit y con `main`. Las *actions* van por SHA y el `GITHUB_TOKEN` solo lleva `contents: read` y `packages: write`.
+- **Etiquetas disponibles**, con `gh` (el paquete se llama `kudos-api` o `kudos-web`; en una cuenta de organización, `/orgs/<org>/…`):
+
+  ```bash
+  gh api /users/D4VC3R/packages/container/kudos-api/versions --jq '.[] | {created_at, tags: .metadata.container.tags}'
+  ```
+
+- **Despliegue** (`deploy.sh`, desde `~/apps/kudos`; lo ejecuta el humano, R10):
+  - `./deploy.sh <etiqueta>`: `git pull`, `docker compose pull app nginx` con esa etiqueta, migraciones y arranque. Acepta el SHA corto, el SHA completo (lo acorta a 7) o `main`.
+  - `./deploy.sh` sin etiqueta: construye las imágenes en el servidor, como antes (primer despliegue del *runbook* §5), y las etiqueta `main`.
+  - Guarda en `~/apps/kudos/.deployed-tag` la etiqueta desplegada (`current=`) y la anterior (`previous=`), solo después de arrancar bien. Para volver atrás: `./deploy.sh <anterior>`. La función `kudos-dc` (`deploy/README.md`) lee ese fichero para usar siempre la versión en marcha.
+  - Antes de migrar comprueba que están las dos imágenes, y deja `kudos-api:latest` apuntando a la desplegada (lo usa `backup-storage.sh`, §4). Al terminar borra las etiquetas descargadas que no sean la desplegada, la anterior ni `main`.
+- **Paquete privado.** Si los paquetes de GHCR son privados, el VPS necesita `docker login ghcr.io` con un token personal de solo lectura (`read:packages`). Lo hace el humano en la F5-41; si son públicos, no hace falta nada.
+- **Scripts en el CI.** El job «Scripts (shellcheck y deploy.sh)» de `tests.yml` pasa `shellcheck` sobre `deploy.sh`, `deploy/*.sh` y `deploy/tests/*.bash`, y ejecuta `deploy/tests/run-deploy-script-test.bash`, que prueba `deploy.sh` con `docker` y `git` falsos (con y sin etiqueta, SHA completo, etiqueta inválida, `.deployed-tag` y el orden del `git pull`). Como `images.yml` espera a `Tests`, un fallo ahí también bloquea la publicación.

@@ -1,4 +1,4 @@
-# CI de tests (F0-13): formato, migraciones y tests del backend contra PostgreSQL, y compilación del frontend.
+# CI de tests (F0-13): formato, migraciones y tests del backend contra PostgreSQL, compilación del frontend y los scripts de despliegue.
 # Las credenciales de la base de datos son de usar y tirar: solo existen dentro del job (no son secretos).
 name: Tests
 
@@ -113,3 +113,21 @@ jobs:
 
       - name: Tests de la función SEO (F2-10)
         run: pnpm test:seo
+
+  # Va en este workflow y no en otro para que la publicación de imágenes, que espera a que Tests
+  # termine en verde, dependa también de este job.
+  scripts:
+    name: Scripts (shellcheck y deploy.sh)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Comprobar los scripts con shellcheck
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 deploy.sh deploy/*.sh deploy/tests/*.bash
+
+      - name: Probar el script de despliegue con docker y git falsos
+        run: bash deploy/tests/run-deploy-script-test.bash

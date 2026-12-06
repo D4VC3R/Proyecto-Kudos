@@ -36,6 +36,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+# Versión desplegada en el servidor (la escribe deploy.sh)
+/.deployed-tag
 
 # --- AGENTES (/ciclo-tareas) ---
 # Planes, informes y correcciones que se pasan los agentes entre sí
