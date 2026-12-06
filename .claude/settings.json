@@ -15,8 +15,7 @@
       "Bash(gh pr checks *)", "Bash(gh pr merge *)", "Bash(gh run view *)"
     ],
     "deny": [
-      "Bash(*deploy.sh*)", "Bash(ssh *)",
-      "Bash(git switch main*)", "Bash(git checkout main*)", "Bash(git merge * main*)",
+      "Bash(*deploy.sh*)", "Bash(git merge * main*)",
       "Bash(git push)", "Bash(git push * HEAD*)",
       "Bash(git push * main)", "Bash(git push * main:*)", "Bash(git push * *:main)",
       "Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)", "Bash(git push * -f*)",
