@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { compileSource, resolveRewrite } from '../../scripts/vercel-local.mjs';
 
 const ITEM_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
@@ -18,8 +21,34 @@ const CRAWLER_AGENTS = [
 ];
 
 test('vercel_json_keeps_ignore_command_and_spa_fallback', () => {
-  assert.equal(config.ignoreCommand, 'git diff --quiet HEAD^ HEAD -- .');
+  // En producción (el deploy hook) siempre construye; en las vistas previas salta el build si el commit no toca el frontend.
+  assert.equal(config.ignoreCommand, '[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .');
+  // Un push a main no publica producción: la publica el workflow de despliegue con el deploy hook.
+  assert.deepEqual(config.git, { deploymentEnabled: { main: false } });
   assert.deepEqual(config.rewrites.at(-1), { source: '/(.*)', destination: '/index.html' });
+});
+
+test('vercel_ignore_command_always_builds_in_production_and_diffs_in_previews', () => {
+  // git falso: sale con FAKE_GIT_EXIT y deja constancia de que se ha llamado.
+  const dir = mkdtempSync(join(tmpdir(), 'vercel-ignore-'));
+  const marker = join(dir, 'called');
+  writeFileSync(join(dir, 'git'), `#!/bin/sh\n: > "${marker}"\nexit "$FAKE_GIT_EXIT"\n`, { mode: 0o755 });
+  const run = (vercelEnv, gitExit) => {
+    rmSync(marker, { force: true });
+    const { status } = spawnSync('sh', ['-c', config.ignoreCommand], {
+      env: { PATH: `${dir}:${process.env.PATH}`, VERCEL_ENV: vercelEnv, FAKE_GIT_EXIT: String(gitExit) },
+    });
+    return { status, gitCalled: existsSync(marker) };
+  };
+  try {
+    // Producción: construye (salida distinta de 0) aunque el frontend no haya cambiado, y sin mirar git.
+    assert.deepEqual(run('production', 0), { status: 1, gitCalled: false });
+    // Vista previa sin cambios en el frontend: se salta el build (0). Con cambios, construye (1).
+    assert.deepEqual(run('preview', 0), { status: 0, gitCalled: true });
+    assert.deepEqual(run('preview', 1), { status: 1, gitCalled: true });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('crawler_user_agents_are_rewritten_to_meta_function', () => {
