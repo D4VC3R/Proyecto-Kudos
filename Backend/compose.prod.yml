@@ -6,6 +6,7 @@
 #
 # Uso (desde Backend/):  docker compose -f compose.prod.yml --env-file .env.production <comando>
 # Despliegue completo:   ./deploy.sh (en la raíz del repositorio)
+# Versión desplegada: KUDOS_TAG (la fija deploy.sh; vacía = main).
 #
 # Presupuesto de memoria (VPS de 4 GB compartido; Kudos dispone de 2-2,5 GB):
 #   postgres 512M + app 1G + worker 512M + scheduler 128M + redis 128M + nginx 64M = ~2,3 GB
@@ -26,7 +27,9 @@ x-logging: &default-logging
 
 # Configuración común de app, worker y scheduler: misma imagen, mismas variables y mismos volúmenes.
 x-laravel: &laravel
-  image: kudos-api:latest
+  # La publica el CI en GHCR con el SHA corto del commit y con "main"; el script de despliegue fija
+  # KUDOS_TAG. "build:" se conserva para construirla aquí (primer despliegue o pruebas).
+  image: ghcr.io/d4vc3r/kudos-api:${KUDOS_TAG:-main}
   build:
     context: .
     target: app
@@ -82,7 +85,7 @@ services:
   # Nginx interno. ÚNICO puerto publicado, y solo en 127.0.0.1: Docker escribe sus propias reglas
   # de iptables y se salta ufw, así que "8001:80" quedaría abierto a internet.
   nginx:
-    image: kudos-web:latest
+    image: ghcr.io/d4vc3r/kudos-web:${KUDOS_TAG:-main}
     logging: *default-logging
     build:
       context: .
