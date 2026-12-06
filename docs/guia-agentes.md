@@ -8,7 +8,7 @@
 | R2 | Todo PHP y Artisan se ejecuta **dentro de Sail**: `sail artisan …`, `sail test` (en la shell de un agente no hay alias: `./vendor/bin/sail …` desde `Backend/`). Nunca `php` en el host. Entorno: [infra/entorno-local.md](infra/entorno-local.md). |
 | R3 | Los tests van contra PostgreSQL `testing`. Nunca SQLite. No quites la protección de `tests/TestCase.php`. |
 | R4 | Ningún test hace peticiones reales: `Http::preventStrayRequests()` + `Http::fake()` con fixtures ([backend/testing.md](backend/testing.md) §5). |
-| R5 | Migraciones siempre **nuevas** y con un `down()` que funcione. No edites las existentes. |
+| R5 | Migraciones siempre **nuevas** y con un `down()` que funcione. No edites las existentes. Además, compatibles hacia atrás (*expand/contract*): no se borra ni se renombra una columna en el mismo despliegue que deja de usarla, porque volver a la imagen anterior no deshace una migración. |
 | R6 | Cambio mínimo: no refactorices código ajeno a la tarea. Desde F5-15, `Backend/` está formateado con Pint (configuración por defecto, sin `pint.json`) y el CI lo exige con `pint --test`: antes de entregar, pasa `./vendor/bin/sail pint --dirty` (solo los archivos que has tocado) y ya no imites tabuladores ni otros estilos. No ejecutes Pint sobre el resto de `Backend/`. |
 | R7 | No rompas el contrato JSON del frontend: los campos se **añaden**, nunca se renombran ni se quitan. |
 | R8 | No borres tests. Si uno deja de tener sentido, explícalo en el resumen. No desactives validaciones, *policies* ni middlewares para que algo pase. |

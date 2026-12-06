@@ -1,0 +1,158 @@
+# Despliegue en producción. Lo lanza el humano al publicar una release "v*" o a mano con una
+# etiqueta o un SHA (también para volver atrás a una versión anterior); nunca en cada fusión.
+# Comprueba el commit, espera la aprobación del entorno "production", despliega la API por SSH y,
+# solo cuando /up responde, publica el frontend en Vercel.
+name: Despliegue
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Etiqueta de git (v2.0.1) o SHA de un commit de main
+        type: string
+        required: true
+
+permissions: {}
+
+# Un despliegue a la vez y ninguno se cancela: cortar a mitad de una migración deja el esquema a medias.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Comprobaciones previas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      short_sha: ${{ steps.resolve.outputs.short_sha }}
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Historial y etiquetas completos: hacen falta para resolver la referencia y para
+          # comprobar que el commit está en origin/main.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolver el commit a desplegar
+        id: resolve
+        env:
+          # Por env y nunca interpolado en el script: la referencia la escribe una persona.
+          REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$ ]]; then
+            echo "::error::La referencia no es válida."
+            exit 1
+          fi
+          if ! sha="$(git rev-parse --verify --quiet "$REF^{commit}")"; then
+            echo "::error::No existe la referencia $REF en el repositorio."
+            exit 1
+          fi
+          # Solo se despliega lo que ha pasado por main: así tiene CI y tiene imágenes.
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$sha no está en main."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${sha::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar que el CI está en verde
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tests.yml --commit "$SHA" \
+            --event push --branch main --status success --json databaseId --jq length)"
+          if [[ "$passed" == "0" ]]; then
+            echo "::error::El workflow Tests no ha terminado en verde para $SHA en main."
+            exit 1
+          fi
+
+      - name: Iniciar sesión en GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comprobar que existen las imágenes
+        env:
+          OWNER: ${{ github.repository_owner }}
+          SHORT_SHA: ${{ steps.resolve.outputs.short_sha }}
+        run: |
+          for image in kudos-api kudos-web; do
+            if ! docker manifest inspect "ghcr.io/${OWNER,,}/$image:$SHORT_SHA" > /dev/null; then
+              echo "::error::No existe la imagen $image:$SHORT_SHA en GHCR. Solo se publican las imágenes de los commits que llegan a main con un push."
+              exit 1
+            fi
+          done
+
+  deploy:
+    name: Desplegar en producción
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # La aprobación y los secrets (clave SSH, servidor y deploy hook) viven en este entorno.
+    environment:
+      name: production
+      url: https://kudos.dcerdan.es
+    permissions:
+      contents: read
+    steps:
+      - name: Preparar la clave SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Desplegar la API en el servidor
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          SHORT_SHA: ${{ needs.check.outputs.short_sha }}
+        # Lo que se envía por SSH es la etiqueta, no una orden: el servidor fija la clave a su
+        # script de entrada, que la valida y lanza el despliegue (copia, migración, /up y vuelta atrás).
+        run: >
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes
+          -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+          -o ServerAliveInterval=30 "$DEPLOY_HOST" "$SHORT_SHA"
+
+      - name: Comprobar la API desde fuera
+        run: curl -fsS -o /dev/null --max-time 10 --retry 5 --retry-delay 5 --retry-all-errors https://api.kudos.dcerdan.es/up
+
+      - name: Comprobar si el commit es la punta de main
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.check.outputs.sha }}
+        # El deploy hook construye la punta de main y no un commit concreto.
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [[ "$tip" == "$SHA" ]]; then
+            echo "is_tip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_tip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar el frontend en Vercel
+        if: steps.tip.outputs.is_tip == 'true'
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: curl -fsS -o /dev/null -X POST "$VERCEL_DEPLOY_HOOK_URL"
+
+      - name: Avisar de que el frontend no se ha publicado
+        if: steps.tip.outputs.is_tip != 'true'
+        run: |
+          echo "::warning::El commit desplegado no es la punta de main: no se publica el frontend, porque el deploy hook publicaría uno más nuevo que la API. Publícalo o vuélvelo atrás a mano en Vercel (docs/infra/produccion.md §7)."

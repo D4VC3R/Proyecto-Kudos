@@ -19,8 +19,9 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | `Backend/compose.prod.yml` | Stack de producción: nginx, app, worker, scheduler, postgres, redis |
 | `Backend/.env.production.example` | Plantilla del `.env.production` (el real nunca se sube) |
 | `Backend/docker/prod/` | `php.ini`, pool de PHP-FPM, Nginx interno y entrypoint |
-| `deploy.sh` | Despliegue en una orden: pull, descarga de las imágenes de GHCR (o build), migraciones, arranque |
-| `deploy/tests/` | Prueba del script de despliegue con `docker` y `git` falsos (la ejecuta el CI) |
+| `deploy.sh` | Despliegue en una orden: pull, copia de la base de datos, descarga de las imágenes de GHCR (o build), migraciones, arranque, comprobación de `/up` y vuelta atrás si falla |
+| `deploy/deploy-entry.sh` | Script de entrada de la clave SSH del CI (`command=` en `authorized_keys`): valida el SHA corto y lanza `deploy.sh` |
+| `deploy/tests/` | Pruebas de `deploy.sh` y de `deploy-entry.sh` con `docker`, `git`, `curl` y la copia falsos (las ejecuta el CI) |
 | `deploy/nginx/api.kudos.dcerdan.es.conf` | Bloque del Nginx del host (se copia a `/etc/nginx`) |
 | `deploy/backup-db.sh` | Volcado diario de PostgreSQL con rotación |
 | `deploy/backup-storage.sh` | Copia diaria del volumen de imágenes con rotación |
@@ -100,8 +101,11 @@ Copia la salida (`base64:...`) en `APP_KEY=` dentro de `.env.production`.
 
 ```bash
 cd ~/apps/kudos
-./deploy.sh
+SKIP_BACKUP=1 ./deploy.sh
 ```
+
+`SKIP_BACKUP=1` omite la copia previa de la base de datos y es solo para este primer despliegue,
+cuando PostgreSQL aún no está en marcha y no hay nada que copiar. Los siguientes la hacen siempre.
 
 Desde la F1-10 la siembra ya no crea ítems y es rápida: solo categorías, permisos, roles y el
 admin (los 50 usuarios de prueba y los votos solo se siembran en local). Después de `./deploy.sh`
@@ -200,7 +204,9 @@ docker run --rm -i --pull never --network none -v kudos_storage-public:/data --e
 ### 9. Vercel
 
 1. **Settings → General → Root Directory**: `Frontend`. `Frontend/vercel.json` incluye un
-   `ignoreCommand` que salta el build cuando un commit no toca `Frontend/`.
+   `ignoreCommand` que, en las vistas previas, salta el build cuando un commit no toca `Frontend/`.
+   Un push a `main` ya no publica producción: lo hace el workflow de despliegue con el *deploy hook*
+   (`docs/infra/produccion.md` §7).
 2. **Settings → Environment Variables** (Production):
    - `VITE_API_URL` = `https://api.kudos.dcerdan.es/api`
    - `VITE_STORAGE_URL` = `https://api.kudos.dcerdan.es/storage/`
@@ -235,10 +241,11 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 
 | Tarea | Orden |
 |---|---|
-| Desplegar una versión (la imagen la publica el CI) | `cd ~/apps/kudos && ./deploy.sh <sha-corto>` (o `main`) |
-| Volver a la versión anterior | `cd ~/apps/kudos && ./deploy.sh <anterior>` (la etiqueta `previous=` de `.deployed-tag`) |
+| Desplegar una versión (la imagen la publica el CI) | Desde tu equipo: `gh release create vX.Y.Z --target main --generate-notes` (el workflow de despliegue pide aprobación, copia la base de datos, despliega y publica el frontend; `docs/infra/produccion.md` §7) |
+| Desplegar a mano (sin el workflow) | `cd ~/apps/kudos && ./deploy.sh <sha-corto>` (o `main`) |
+| Volver a la versión anterior | Desde tu equipo: `gh workflow run deploy.yml -f ref=<anterior>`. A mano: `cd ~/apps/kudos && ./deploy.sh <anterior>` (la etiqueta `previous=` de `.deployed-tag`) |
 | Ver qué versión está desplegada | `cat ~/apps/kudos/.deployed-tag` |
-| Construir las imágenes en el servidor (primer despliegue) | `cd ~/apps/kudos && ./deploy.sh` (sin etiqueta) |
+| Construir las imágenes en el servidor (primer despliegue) | `cd ~/apps/kudos && SKIP_BACKUP=1 ./deploy.sh` (sin etiqueta) |
 | Ver logs | `kudos-dc logs -f --tail=100 app worker scheduler nginx` |
 | Estado | `kudos-dc ps` |
 | Aplicar un cambio en `.env.production` | `kudos-dc up -d` (recrea los contenedores afectados) |
@@ -249,7 +256,7 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 | Logs del scheduler | `kudos-dc logs -f --tail=100 scheduler` |
 
 Nunca edites ficheros del repositorio en el servidor: el cambio se hace en local, se sube a
-`main`, el CI publica sus imágenes en GHCR y se despliega con `./deploy.sh <sha-corto>` (que usa
+`main`, el CI publica sus imágenes en GHCR y se despliega con una release (o a mano con `./deploy.sh <sha-corto>`, que usa
 `git pull --ff-only` y falla si encuentra cambios locales). Si los paquetes de GHCR son privados,
 antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 
