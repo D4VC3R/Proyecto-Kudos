@@ -17,7 +17,7 @@ Argumento: un ID (`F0-02`) hace solo esa tarea; un número (`3`) hace como máxi
 ## 0. Preparación (una vez por sesión)
 
 Desde la raíz del repo:
-1. `git switch rediseno-fase-0`, `git status --short` vacío y `git pull --ff-only origin rediseno-fase-0`. Si hay cambios sin commitear, para y pregunta.
+1. `git switch main`, `git status --short` vacío y `git pull --ff-only origin main`. Si hay cambios sin commitear, para y pregunta.
 2. `gh auth status` muestra la cuenta conectada. Si `gh` no está o no hay sesión, para y pide al humano que ejecute `gh auth login`.
 3. Desde `Backend/`: `./vendor/bin/sail up -d` y comprueba que existe la base de datos `testing` (si no, entorno-local §4).
 
@@ -27,11 +27,11 @@ En `docs/roadmap/README.md`, la primera `pendiente` con todas sus dependencias e
 
 ## 2. Planificar
 
-Calcula el rango de la ficha con `grep -nE '^## [FR][0-9A-D]-' docs/roadmap/<archivo de la fase>.md`: va desde su encabezado hasta la línea anterior al siguiente. Lanza `kudos-planificador` con el ID de la tarea, la issue, la ruta de la ficha y ese rango de líneas. Las dependencias ya las has comprobado tú, en el paso 1. Escribe el plan en `.claude/ciclo/FX-YY/plan.md` y te devuelve la ruta, la rama, un resumen corto y las decisiones para validar. Si devuelve `## BLOQUEO`, pregunta al humano con `AskUserQuestion`, pásale la respuesta en un planificador nuevo, y si sigue bloqueada, regístralo **con un PR**, como cualquier cambio (guía §4.1): desde `rediseno-fase-0`, `git switch -c fase-N/FX-YY-bloqueada` (Fase R: `rediseno/RX-YY-bloqueada`); márcala `bloqueada` en el tablero con el motivo en la ficha; un commit `Docs: FX-YY bloqueada, <motivo corto>`; `git push -u origin <rama>`; `gh pr create --base rediseno-fase-0` con el motivo y `Refs #<issue>`; con el CI en verde, `gh pr merge --merge`; `gh issue comment <issue>` con el motivo y la pregunta para el humano, y `gh issue edit <issue> --add-label humano`; vuelve a `rediseno-fase-0` con `git pull --ff-only origin rediseno-fase-0` y pasa a la siguiente.
+Calcula el rango de la ficha con `grep -nE '^## [FR][0-9A-D]-' docs/roadmap/<archivo de la fase>.md`: va desde su encabezado hasta la línea anterior al siguiente. Lanza `kudos-planificador` con el ID de la tarea, la issue, la ruta de la ficha y ese rango de líneas. Las dependencias ya las has comprobado tú, en el paso 1. Escribe el plan en `.claude/ciclo/FX-YY/plan.md` y te devuelve la ruta, la rama, un resumen corto y las decisiones para validar. Si devuelve `## BLOQUEO`, pregunta al humano con `AskUserQuestion`, pásale la respuesta en un planificador nuevo, y si sigue bloqueada, regístralo **con un PR**, como cualquier cambio (guía §4.1): desde `main`, `git switch -c fase-N/FX-YY-bloqueada` (Fase R: `rediseno/RX-YY-bloqueada`); márcala `bloqueada` en el tablero con el motivo en la ficha; un commit `Docs: FX-YY bloqueada, <motivo corto>`; `git push -u origin <rama>`; `gh pr create --base main` con el motivo y `Refs #<issue>`; con el CI en verde, `gh pr merge --merge`; `gh issue comment <issue>` con el motivo y la pregunta para el humano, y `gh issue edit <issue> --add-label humano`; vuelve a `main` con `git pull --ff-only origin main` y pasa a la siguiente.
 
 ## 3. Preparar la rama
 
-Desde `rediseno-fase-0`: `git switch -c <rama del plan>` y cambia la tarea a `en curso` en el tablero (sin commit: entrará en el último commit del integrador). En GitHub: `gh issue edit <issue> --repo D4VC3R/Proyecto-Kudos --add-assignee @me` y `gh issue comment <issue> --repo D4VC3R/Proyecto-Kudos --body "En curso en la rama <rama>."`.
+Desde `main`: `git switch -c <rama del plan>` y cambia la tarea a `en curso` en el tablero (sin commit: entrará en el último commit del integrador). En GitHub: `gh issue edit <issue> --repo D4VC3R/Proyecto-Kudos --add-assignee @me` y `gh issue comment <issue> --repo D4VC3R/Proyecto-Kudos --body "En curso en la rama <rama>."`.
 
 ## 4. Ejecutar
 
@@ -53,7 +53,7 @@ Lanza `kudos-integrador` con `name: "integrador-FX-YY"`, el ID de la tarea, la r
   - `gh pr view <n.º> --repo D4VC3R/Proyecto-Kudos --json state,mergeCommit` da `MERGED`;
   - `gh issue view <issue> --repo D4VC3R/Proyecto-Kudos --json state` da `CLOSED`;
   - `git log --oneline -5` muestra el merge;
-  - `git branch --show-current` es `rediseno-fase-0`.
+  - `git branch --show-current` es `main`.
 - `INTEGRACIÓN: CI ROJO` → el CI ha fallado:
   1. Pásale al verificador la ruta de `ci-N.log` con `SendMessage`. Te devolverá `correcciones-N.md`, con su sección `## Commit`.
   2. El ejecutor las aplica y el verificador lo comprueba, como en el paso 5.
@@ -76,4 +76,4 @@ Lanza `kudos-integrador` con `name: "integrador-FX-YY"`, el ID de la tarea, la r
 
 **Límite de uso:** si un agente se corta por el límite de uso (*rate limit*), no lances otro: cuando se restablezca el límite, retómalo con `SendMessage` y conservará lo que ya había leído. La excepción es que hayan cambiado sus instrucciones mientras tanto; entonces lanza uno nuevo.
 
-En `rediseno-fase-0` nunca se hace un commit directo: todo entra por PR (guía R11). Tú solo haces `push` y abres un PR para registrar una tarea bloqueada (§2); el de las tareas aprobadas lo hace el integrador. Nadie hace nada contra `main`, producción o el VPS.
+En `main` nunca se hace un commit directo: todo entra por PR (guía R11). Tú solo haces `push` y abres un PR para registrar una tarea bloqueada (§2); el de las tareas aprobadas lo hace el integrador. Nadie hace `push` a `main` ni despliega: producción y el VPS son del humano (R10).

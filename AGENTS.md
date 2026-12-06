@@ -7,7 +7,7 @@ Repositorio de Kudos 2.0. Antes de tocar nada:
 3. Para avanzar en el roadmap de forma automática, usa la skill `/ciclo-tareas`: planificador (Opus), ejecutor (Sonnet), verificador (Opus) e integrador (Sonnet). Ver la guía §2.
 
 Las reglas esenciales (el detalle está en la guía):
-- Rama base: hasta la fusión en `main` (F5-16), `rediseno-fase-0`; después, `main`. Sin commits directos: todo entra con un PR que el integrador abre y fusiona cuando el verificador ha aprobado y el CI está en verde, y cada tarea tiene su issue (guía §4.1 y §4.2). Nunca hagas push ni merge a `main`.
+- Rama base: `main` (hasta la fusión de la F5-16 fue `rediseno-fase-0`). Sin commits directos: todo entra con un PR que el integrador abre y fusiona cuando el verificador ha aprobado y el CI está en verde, y cada tarea tiene su issue (guía §4.1 y §4.2). Nunca hagas `push` a `main`: solo entra por `gh pr merge` desde un PR aprobado.
 - El backend se ejecuta siempre con Sail (`sail test`, `sail artisan …`), nunca con el PHP del host.
 - Los tests van sobre PostgreSQL (`testing`), nunca sobre SQLite, y ninguno llama a una API externa real.
 - Prohibido sin permiso: tocar producción o el VPS, ejecutar `deploy.sh` o usar APIs de pago.

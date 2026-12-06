@@ -336,3 +336,5 @@ Prográmalos según pipeline §6. Los comandos programados solo encolan jobs.
 El humano fusiona en `main`, ejecuta el *runbook* y anota aquí la fecha y el resultado (ítems importados e incidencias).
 
 **Bloqueada (02-11-2026):** la sustituye la [F5-16](fase-5-refactor.md#f5-16--fusión-en-main-y-paso-a-producción-humano). Por la decisión D7 de la [F5-00](fase-5-refactor.md#f5-00--decisiones-previas-a-la-fase-humano), las fases 0–4 se fusionan en `main` de una vez, con un *runbook* único (F5-13) que absorbe este reset. Cuando la F5-16 esté hecha, esta tarea se marca `hecho` con una remisión a ella.
+
+**Hecho (03-12-2026)** con la [F5-16](fase-5-refactor.md#f5-16--fusión-en-main-y-paso-a-producción-humano): la fecha, los ítems importados y las incidencias están en su ficha.

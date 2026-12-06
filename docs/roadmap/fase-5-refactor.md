@@ -1258,6 +1258,24 @@ Sustituye a la F1-11 (D7). El humano:
 
 **Hecho cuando:** producción sirve Kudos 2.0 con las 4 categorías, la web de Vercel apunta a la API nueva y las comprobaciones del *runbook* se cumplen.
 
+**Hecho (03-12-2026).** El humano fusionó el PR #149 desde la web, porque la protección de `main` no deja hacerlo con `gh pr merge`. Después siguió el *runbook* desde el VPS, con el orquestador guiándolo orden a orden. Horas del VPS (UTC+1):
+- **Paso 1:** faltaban 6 variables (`TMDB_API_TOKEN`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `CATALOG_USER_AGENT`, `CATALOG_IMPORT_LIMIT` y `LEGAL_CONTACT_EMAIL`); el humano las rellenó.
+- **Paso 2 (pausa de Vercel):** se omitió, porque aún no había usuarios y el ajuste no estaba donde decía el *runbook* (corregido en §5).
+- **Paso 3:** copia de la base de datos a las 17:08. `backup-storage.sh` no existía en el `main` antiguo, así que se ejecutó después del *pull*, antes del reset.
+- **Pasos 5 a 7:** `deploy.sh` terminó a las 17:20 con los 6 servicios en marcha, y el reset salió bien a las 17:22.
+- **Paso 8:** importación lanzada a las 17:24. Las 300 películas, 300 series y 300 videojuegos se importaron en la primera hora. Los destinos (unos 25 minutos de listado y después la cola) ya habían terminado el 04-12. El 04-12, la tarea de las 04:00 (`catalog:fetch-new --all`) añadió otros 300 por categoría.
+- **Resultado (04-12, API pública):** 600 películas, 600 series, 600 videojuegos y 2.145 destinos.
+- **Paso 9:** `/api/categories` devuelve las 4 categorías en orden.
+- **Paso 10:** `kudos.dcerdan.es` sirve el *bundle* nuevo. Muestra las 4 categorías sin imágenes rotas, y la ficha de un destino lleva la atribución de Commons. Las llamadas a `api.kudos.dcerdan.es` responden 200, sin errores de CORS ni avisos en la consola.
+
+**Incidencias:**
+- **Fotos de los videojuegos.** Tardaron horas en aparecer, porque sus `DownloadItemImagesJob` comparten la cola `catalog` con las importaciones y se procesan en orden (FIFO). No es un fallo.
+- **Fichas sin imagen.** 51 se quedaron sin imagen: 46 destinos cuya descarga falló sin reintento y 5 fichas de TMDB sin póster.
+- **Destinos que no lo son.** Entraron condados de EE. UU., provincias, municipios y áreas metropolitanas, y algunos lugares están duplicados.
+- **Paso 9, terminado el 06-12.** `schedule:list` muestra las 7 tareas y `queue:failed` está vacío.
+
+La segunda y la tercera pasan a la [F5-42](#f5-42--destinos-lugares-que-no-son-destinos-duplicados-y-fotos-sin-reintento-int).
+
 ---
 
 ## Después de `main`
@@ -1341,6 +1359,68 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
    - después, vuelve a la etiqueta anterior con `workflow_dispatch` para probar la vuelta atrás.
 
 **Hecho cuando:** el despliegue y la vuelta atrás funcionan de punta a punta y la fecha y el resultado quedan anotados aquí.
+
+## F5-42 · Destinos: lugares que no son destinos, duplicados y fotos sin reintento (INT)
+
+**Depende:** F5-16 · **Cierra:** —
+
+**Contexto:** tras el paso a producción (F5-16), un repaso de los 2.145 destinos por la API pública (04-12-2026) encontró cuatro problemas.
+
+1. **Lugares que no son destinos, todos con `kind: ciudad`.** Ejemplos:
+   - condados de EE. UU.: "condado de Hamilton" sale 3 veces, sin el estado;
+   - "Provincia de Konya";
+   - "Municipio de Monterrey", "Municipio de Puebla" y "Municipio de Tonalá";
+   - "Zona Metropolitana de Juárez y El Paso".
+
+   La causa está en `citiesQuery()` de `WikidataPlaceProvider`. Pide `wdt:P31/wdt:P279*` sobre ciudad (Q515) y municipio (Q15284), y en Wikidata los condados, las provincias y las áreas metropolitanas descienden de municipio por la jerarquía de subclases.
+2. **El mismo lugar, dos veces.** Copenhague, Malmö y Bremen aparecen dos veces cada uno, porque la ciudad y su municipio o *land* son ítems distintos de Wikidata y los dos tienen foto, población y eswiki.
+3. **Homónimos imposibles de distinguir.** Fuzhou, Suzhou, Taizhou y Yulin son dos ciudades chinas cada una, y San José, Santo Domingo, Córdoba o Valencia están en varios países. Son lugares distintos y deben quedarse, pero la tarjeta solo muestra el país y, entre ciudades del mismo país, no hay forma de saber cuál es cuál.
+4. **46 destinos sin foto**, entre ellos India, Yakarta, La Paz, Bangalore y Bielorrusia. Todos tienen P18 (la consulta lo exige). El diagnóstico del 06-12-2026 encontró tres causas:
+   - **Casi todos tienen el autor vacío.** El campo `Artist` de su archivo en Commons está vacío, y `WikidataPlaceProvider::images()` descarta la foto sin intentar descargarla ("la foto de Commons no tiene licencia o autor; no se guarda"). Comprobado en Commons:
+     - Yakarta (`Jakarta.jpg`, "Copyrighted free use") y Bielorrusia (`Satellite image of Belarus in December 2002.jpg`, dominio público) no tienen autor, pero tampoco lo exigen (`AttributionRequired: false`).
+     - La Paz (`La Paz-center.jpg`, CC BY-SA 3.0) sí exige atribución (`AttributionRequired: true`) y no tiene autor. Su archivo da el usuario que lo subió ("Paul Richter").
+   - **Algunos países tienen un mapa como P18:** India (`India-locator-map-blank.svg`), Vanuatu (`Vanuatu Provinces.JPG`) y Papúa Nueva Guinea (`Papua New Guinea map.png`). Aunque se guardara, no es una foto del destino.
+   - **Solo 4 descargas fallaron**, según el registro del worker: 2 por *timeout* en la petición `HEAD` (10 s, `RemoteImageDownloader`) y 2 porque Commons devolvió un formato no permitido (seguramente GIF). `DownloadItemImagesJob` captura el error, deja un aviso en el registro y guarda la lista vacía, sin reintentar. `queue:failed` está vacío.
+
+   Las 5 fichas de TMDB sin imagen ("Die Johannes B. Kerner Show", "Alpha Forum", "ZIBB", "Love?" y "Sesión Continua") no tienen póster en TMDB: quedan fuera de esta tarea.
+
+**Diagnóstico (06-12-2026, humano en el VPS):** hecho; el resultado está en el punto 4. `schedule:list` y `queue:failed` cierran el paso 9 de la F5-16.
+
+**Pasos:**
+1. **Alcance de la consulta.**
+   - Excluye de `citiesQuery()` los ítems cuyo P31 desciende de condado, provincia, área metropolitana u otra división administrativa que no sea una ciudad. El planificador confirma los QID en WDQS antes de escribir el plan (por ejemplo, Q47168 condado de EE. UU., Q28575 condado, Q34876 provincia y Q1907114 área metropolitana).
+   - Comprueba que Madrid, Copenhague y las capitales de provincia españolas siguen entrando.
+2. **Duplicados.** En `rows()`, cuando dos candidatos del mismo país tienen el mismo nombre y sus coordenadas (P625) están a menos de 25 km, se queda uno solo:
+   - el que es instancia directa de ciudad;
+   - si los dos lo son, el de mayor población.
+
+   Los homónimos lejanos (Fuzhou, Córdoba…) se conservan.
+3. **Región.**
+   - Atributo nuevo `region`: la división de primer nivel del país, sacada de P131 subiendo hasta la que cuelga directamente del país. Se muestra en la tarjeta y en la ficha junto al país ("ciudad · Fujian, República Popular China").
+   - El JSON solo se amplía (R7), y el `attribute_schema` de destinos lo declara.
+4. **Fotos.**
+   1. **Autor vacío.** `CommonsClient::imageInfo()` pide también `AttributionRequired` (en `iiextmetadatafilter`) y el usuario que subió el archivo (`iiprop=user`).
+      - Sin `Artist` y con `AttributionRequired: false` (dominio público, uso libre), la foto se guarda sin autor, y la atribución muestra la licencia y el enlace a Commons.
+      - Sin `Artist` y con atribución obligatoria, el autor es el usuario que subió el archivo.
+      - Sin licencia, la foto se sigue descartando.
+      - Revisa que el frontend muestre bien una atribución sin autor.
+   2. **Mapas.** Si el P18 de un país es un SVG o su nombre contiene `map` o `locator`, se usa el P18 de su capital (P36). Si no hay, el país entra sin foto.
+   3. **Reintento.** Si `DownloadItemImagesJob` no consigue ninguna imagen de un ítem que no tenía ninguna, lanza la excepción para que la cola lo reintente con su *backoff*. Si el error es un 429, lo libera con el `Retry-After`.
+5. **Comando para el humano** que limpia lo que ya está en producción (`--dry-run` lista sin tocar nada):
+   - vuelve a encolar la descarga de fotos de los ítems sin imagen;
+   - retira los destinos que ya no cumplen el alcance o que son duplicados, igual que retira `catalog:purge-stale`;
+   - rellena `region` en los destinos existentes.
+6. Documenta el comando en `docs/infra/produccion.md`. Lo ejecuta el humano tras el siguiente despliegue (R10), primero con `--dry-run`.
+
+**Hecho cuando:**
+- Hay tests con `Http::fake()` (R4) para cada pieza:
+  - la consulta excluye las clases nuevas;
+  - la deduplicación conserva un solo Copenhague y los dos Fuzhou;
+  - `region` se rellena;
+  - una foto sin `Artist` se guarda según `AttributionRequired`, y un país con mapa toma la foto de su capital;
+  - el *job* lanza la excepción o libera el trabajo cuando todo falla;
+  - el comando, con y sin `--dry-run`.
+- El humano ejecuta el comando en producción y anota aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
 
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
