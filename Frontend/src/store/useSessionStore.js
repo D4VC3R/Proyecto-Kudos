@@ -11,7 +11,6 @@ export const selectHasRoleAdmin = (state) => {
 // Selectores de estado del usuario para aplicar los filtros de rutas en routes > guards.
 export const selectIsAuthenticated = (state) => Boolean(state.token);
 export const selectIsVerified = (state) => Boolean(state.user?.email_verified_at || state.user?.is_verified);
-export const selectIsBanned = (state) => Boolean(state.user?.is_banned);
 export const selectIsAdmin = (state) => selectHasRoleAdmin(state);
 
 // Hook personalizado para almacenar y gestionar la sesión del usuario, incluyendo el token de autenticación y los datos del usuario.
@@ -29,6 +28,8 @@ export const useSessionStore = create(
       setSession: ({ token, user }) => { // Iniciar sesión.
         set({ token: token ?? null, user: user ?? null });
       },
+      // Fusiona campos sueltos en el usuario de la sesión sin tocar el token; sin sesión no hace nada.
+      patchUser: (partial) => set((state) => (state.user ? { user: { ...state.user, ...partial } } : {})),
       clearSession: () => { // Cerrar sesión.
         set({ token: null, user: null, onboardingPending: false });
       },

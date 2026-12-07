@@ -114,6 +114,9 @@ jobs:
       - name: Tests de la función SEO (F2-10)
         run: pnpm test:seo
 
+      - name: Tests de lib/ del frontend
+        run: pnpm test:lib
+
   # Va en este workflow y no en otro para que la publicación de imágenes, que espera a que Tests
   # termine en verde, dependa también de este job.
   scripts:

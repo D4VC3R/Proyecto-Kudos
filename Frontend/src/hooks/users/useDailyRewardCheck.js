@@ -1,19 +1,21 @@
 import { useEffect, useState, useRef } from 'react';
 import { useClaimDailyReward } from './useUserMutations.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
 
 const useDailyRewardCheck = () => {
   const [rewardData, setRewardData] = useState(null);
 
   // Extraemos solo lo necesario del store para evitar re-renderizados
   const user = useSessionStore((state) => state.user);
+  const isVerified = useSessionStore(selectIsVerified);
   const { mutateAsync: claimDailyReward } = useClaimDailyReward();
 
   // Candado ligado al ID del usuario para evitar llamadas duplicadas en la misma sesión
   const checkedUserId = useRef(null);
 
   useEffect(() => {
-    if (!user?.id) return;  // Solo si hay usuario
+    // Solo si hay usuario y está verificado: el backend rechaza la recompensa sin verificar. Al verificar, el efecto se vuelve a lanzar.
+    if (!user?.id || !isVerified) return;
 
     const isAlreadyCheckedInSession = checkedUserId.current === user.id;
     const todayClientDate = new Date().toLocaleDateString('en-CA');
@@ -45,7 +47,7 @@ const useDailyRewardCheck = () => {
       }
     );
 
-  }, [user?.id, user?.last_login_streak_date, claimDailyReward]);
+  }, [user?.id, isVerified, user?.last_login_streak_date, claimDailyReward]);
 
   const closeRewardModal = () => setRewardData(null);
 

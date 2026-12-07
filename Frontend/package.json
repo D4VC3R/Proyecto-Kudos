@@ -10,6 +10,7 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4174",
     "test:seo": "node --test \"tests/seo/*.test.js\"",
+    "test:lib": "node --test \"tests/lib/*.test.js\"",
     "check:classes": "node scripts/check-tailwind-classes.mjs"
   },
   "dependencies": {

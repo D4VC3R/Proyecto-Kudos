@@ -30,8 +30,6 @@ const CatalogImportPanel = ({ catalog, term, actions }) => {
         </div>
       ) : !catalog.isVerified ? (
         <p className="text-small text-ink-muted">Verifica tu correo para añadir títulos a Kudos.</p>
-      ) : catalog.isBanned ? (
-        <p className="text-small text-ink-muted">Tu cuenta no puede añadir títulos.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">
