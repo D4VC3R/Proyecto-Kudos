@@ -1,8 +1,6 @@
-import React, {useState} from 'react';
+import React from 'react';
 import {Link} from 'react-router-dom';
-import {zodResolver} from '@hookform/resolvers/zod';
 import {Mail, ArrowLeft, KeyRound, CheckCircle} from 'lucide-react';
-import {forgotPasswordSchema} from '../../lib/schemas.js'
 // Componentes
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -10,35 +8,23 @@ import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/animations/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 // Hooks
-import {useForgotPassword} from '../../hooks/auth/useAuthMutations.js';
-import {useForm} from 'react-hook-form';
+import {useForgotPasswordPage} from '../../hooks/pages/useForgotPasswordPage.js';
 
 const ForgotPasswordPage = () => {
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const {mutate: sendResetLink, isPending} = useForgotPassword();
-
-  const {register, handleSubmit, formState: {errors}} = useForm({
-    resolver: zodResolver(forgotPasswordSchema)
-  });
-
-  const onSubmit = (data) => {
-    sendResetLink(data, {
-      onSuccess: () => setIsSubmitted(true)
-    });
-  };
+  const {state, actions} = useForgotPasswordPage();
 
   return (
     <div className="flex min-h-box flex-col items-center justify-center p-4">
       <FadeUp className="w-full max-w-md">
         <Card className="p-8 sm:p-10">
-        {isSubmitted ? (
+        {state.isSubmitted ? (
           <FeedbackState
             icon={CheckCircle}
             iconColorClass="bg-success/10 text-success"
             title="Revisa tu correo"
             description="Si el email está registrado, recibirás un enlace para restablecer tu contraseña en unos minutos."
             actionText="Volver al inicio de sesión"
-            onAction={() => window.location.href = '/login'}
+            onAction={actions.goToLogin}
           />
         ) : (
           <>
@@ -52,20 +38,20 @@ const ForgotPasswordPage = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+            <form onSubmit={actions.submit} className="flex flex-col gap-5">
               <Input
                 label="Correo electrónico"
                 type="email"
                 icon={Mail}
                 placeholder="tu@email.com"
-                registration={register('email')}
-                error={errors.email}
-                disabled={isPending}
+                registration={actions.register('email')}
+                error={state.errors.email}
+                disabled={state.isPending}
               />
 
               <Button
                 type="submit"
-                isLoading={isPending}
+                isLoading={state.isPending}
                 isFullWidth
               >
                 Enviar enlace
