@@ -1,22 +1,24 @@
-import React, {useState} from 'react';
+import React from 'react';
+import {Navigate} from 'react-router-dom';
 import {User as UserIcon} from 'lucide-react';
-import {profileTabs} from "../../lib/constants.js";
 // Componentes
-import ProfileOverview from './ProfileOverview.jsx';
-import MyProposalsPage from './MyProposalsPage.jsx';
-import MyVotesPage from './MyVotesPage.jsx';
-import MyStatsPage from './MyStatsPage.jsx';
-import ProfilePrivacyPage from './ProfilePrivacyPage.jsx';
+import ProfileOverview from '../../components/profile/tabs/ProfileOverview.jsx';
+import MyProposalsPage from '../../components/profile/tabs/MyProposalsPage.jsx';
+import MyVotesPage from '../../components/profile/tabs/MyVotesPage.jsx';
+import MyStatsPage from '../../components/profile/tabs/MyStatsPage.jsx';
+import ProfilePrivacyPage from '../../components/profile/tabs/ProfilePrivacyPage.jsx';
 import ProfileInfoFormSkeleton from '../../components/ui/skeletons/ProfileInfoFormSkeleton.jsx';
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import ProfileTabs from "../../components/profile/ProfileTabs.jsx";
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 // Hooks
-import {useProfile} from '../../hooks/users/useUserQueries.js';
+import {useProfilePage} from '../../hooks/pages/useProfilePage.js';
 
-export const ProfilePage = ({tab = 'info'}) => {
-  const [activeTab, setActiveTab] = useState(tab);
-  const {data: profile, isLoading, isError} = useProfile();
+export const ProfilePage = () => {
+  const {state, actions} = useProfilePage();
+  const {activeTab, profile, isLoading, isError} = state;
+
+  if (state.redirectTo) return <Navigate to={state.redirectTo} replace/>;
 
   return (
     <div className="flex w-full flex-col">
@@ -28,9 +30,9 @@ export const ProfilePage = ({tab = 'info'}) => {
         />
       </div>
       <ProfileTabs
-        tabs={profileTabs}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        tabs={state.tabs}
+        activeTab={state.activeTab}
+        setActiveTab={actions.changeTab}
       />
       <div
         role="tabpanel"

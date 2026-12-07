@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { UserCircle, EyeOff, Eye, Trash2, Edit2, Check, X, Star, Reply } from 'lucide-react';
 import { formatDate } from '../../lib/formatters';
 // Componentes
@@ -8,37 +8,12 @@ import Chip from '../ui/Chip.jsx';
 import Textarea from '../ui/Textarea.jsx';
 import ReportMenu from '../reports/ReportMenu.jsx';
 // Hooks
-import { useSessionStore, selectIsVerified } from '../../store/useSessionStore';
-import { useAdminUnhideComment } from '../../hooks/admin/useAdminMutations';
-import { useUpdateComment } from '../../hooks/items/useItemMutations';
+import { useComment } from '../../hooks/items/useComment.js';
 
 const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isReply = false }) => {
-  const { user } = useSessionStore();
-  const isAdmin = user?.role === 'admin';
-  const isOwner = user?.id === comment.user?.id;
-  const isVerified = useSessionStore(selectIsVerified);
-  const isEdited = comment.updated_at && comment.updated_at !== comment.created_at;
-
-  const { mutate: unhideComment, isPending: isUnhiding } = useAdminUnhideComment();
-  const { mutate: updateComment, isPending: isUpdating } = useUpdateComment();
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [editContent, setEditContent] = useState(comment.content);
-
+  const { state, actions } = useComment({ comment, itemId });
+  const { isAdmin, isOwner, isVerified, isEdited, isDeletedUser } = state;
   const author = comment.user;
-  // F3-08: el autor borró su cuenta y el comentario se conserva anonimizado (user.id nulo).
-  const isDeletedUser = !author?.id;
-
-  const handleUpdate = () => {
-    if (editContent.trim() && editContent !== comment.content) {
-      updateComment(
-        { id: comment.id, itemId: itemId, content: editContent },
-        { onSuccess: () => setIsEditing(false) }
-      );
-    } else {
-      setIsEditing(false);
-    }
-  };
 
   const ICON_BUTTON = 'min-h-9 w-9 px-0';
 
@@ -68,13 +43,13 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
 
           <div className="flex items-center gap-1 shrink-0">
             {isOwner && !comment.is_hidden && (
-              <Button onClick={() => { setIsEditing(true); setEditContent(comment.content); }} variant="ghost" className={ICON_BUTTON} title="Editar" aria-label="Editar" icon={Edit2} />
+              <Button onClick={actions.startEditing} variant="ghost" className={ICON_BUTTON} title="Editar" aria-label="Editar" icon={Edit2} />
             )}
             {isAdmin && !comment.is_hidden && (
               <Button onClick={onRequestHide} variant="ghost" className={`${ICON_BUTTON} text-warning`} title="Ocultar (Moderación)" aria-label="Ocultar (Moderación)" icon={EyeOff} />
             )}
             {isAdmin && comment.is_hidden && (
-              <Button onClick={() => unhideComment(comment.id)} disabled={isUnhiding} variant="ghost" className={`${ICON_BUTTON} text-success`} title="Restaurar" aria-label="Restaurar" icon={Eye} />
+              <Button onClick={actions.unhide} disabled={state.isUnhiding} variant="ghost" className={`${ICON_BUTTON} text-success`} title="Restaurar" aria-label="Restaurar" icon={Eye} />
             )}
             {isAdmin && (
               <Button onClick={onRequestDelete} variant="ghost" className={`${ICON_BUTTON} text-danger`} title="Eliminar" aria-label="Eliminar" icon={Trash2} />
@@ -92,19 +67,19 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
           <div className="mt-1 text-small italic text-warning">
             [Comentario oculto por moderación: {comment.hidden_reason || 'Sin motivo especificado'}]
           </div>
-        ) : isEditing ? (
+        ) : state.isEditing ? (
           <div className="mt-2 flex flex-col gap-2">
             <Textarea
               hideLabel
               label="Editar comentario"
-              value={editContent}
-              onChange={(e) => setEditContent(e.target.value)}
+              value={state.editContent}
+              onChange={(e) => actions.setEditContent(e.target.value)}
               rows={3}
-              disabled={isUpdating}
+              disabled={state.isUpdating}
             />
             <div className="flex gap-2 justify-end">
-              <Button onClick={() => setIsEditing(false)} disabled={isUpdating} variant="ghost" className={ICON_BUTTON} icon={X} aria-label="Cancelar edición" />
-              <Button onClick={handleUpdate} disabled={isUpdating || !editContent.trim()} variant="ghost" className={ICON_BUTTON} icon={Check} aria-label="Guardar cambios" />
+              <Button onClick={actions.cancelEditing} disabled={state.isUpdating} variant="ghost" className={ICON_BUTTON} icon={X} aria-label="Cancelar edición" />
+              <Button onClick={actions.saveEdit} disabled={state.isUpdating || !state.editContent.trim()} variant="ghost" className={ICON_BUTTON} icon={Check} aria-label="Guardar cambios" />
             </div>
           </div>
         ) : (

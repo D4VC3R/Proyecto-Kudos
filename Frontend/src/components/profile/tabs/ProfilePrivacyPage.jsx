@@ -1,14 +1,14 @@
 import React from 'react';
 import { Download, Trash2 } from 'lucide-react';
 // Componentes
-import FadeUp from '../../components/animations/FadeUp.jsx';
-import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
-import Input from '../../components/ui/Input.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import FadeUp from '../../animations/FadeUp.jsx';
+import Button from '../../ui/Button.jsx';
+import Card from '../../ui/Card.jsx';
+import Input from '../../ui/Input.jsx';
+import Modal from '../../ui/Modal.jsx';
+import ModalButtons from '../../ui/ModalButtons.jsx';
 // Hooks
-import { useProfilePrivacyPage } from '../../hooks/pages/useProfilePrivacyPage.js';
+import { useProfilePrivacyPage } from '../../../hooks/pages/useProfilePrivacyPage.js';
 
 // Pestaña "Privacidad" del perfil (F3-08): descarga de datos y borrado de la cuenta (RGPD).
 const ProfilePrivacyPage = () => {

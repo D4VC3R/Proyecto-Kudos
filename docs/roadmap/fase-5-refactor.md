@@ -1654,6 +1654,27 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 
 **Hecho cuando:** `pnpm build` sin errores; los flujos de comentar, responder, ocultar y borrar funcionan; y recargar en `/profile/votes` y en la edición de una propuesta conserva el estado.
 
+**Notas (F5-18):**
+- **Archivos tocados (todos en `Frontend/`):**
+  - `src/lib/profileTabs.js` (nuevo) y `src/routes/routes.jsx` (`/profile/:tab?`; `/my-proposals` pasa a alias).
+  - Hooks nuevos en `src/hooks/pages/`: `useProfilePage`, `useNewProposalPage`, `useForgotPasswordPage` y `useResetPasswordPage`; en `src/hooks/items/`: `useCommentThread` y `useComment`.
+  - Páginas y componentes que ahora solo pintan: `pages/profile/ProfilePage.jsx`, `pages/NewProposalPage.jsx`, `pages/auth/{Forgot,Reset}PasswordPage.jsx`, `components/comments/{CommentBox,Comment}.jsx`.
+  - Las cinco pestañas pasan de `pages/profile/` a `components/profile/tabs/` (sin renombrar, con los imports corregidos).
+  - `hooks/proposals/useProposalQueries.js` (`retry` sin reintento en 403 y 404), `hooks/pages/useMyProposalsPage.js` (la edición ya no envía `state`) y `components/proposals/NewProposalForm.jsx` (vuelve a `/profile/proposals`).
+  - Documentación: `frontend/arquitectura.md` (§1, §2 y §5).
+- **Tests nuevos:** 5. `Frontend/tests/lib/profileTabs.test.js`: sin segmento abre `info`, acepta una pestaña conocida, rechaza una desconocida (`null`), `info` vive en `/profile` y el resto de pestañas llevan su segmento.
+- **Decisiones del plan (para validar):**
+  - cambiar de pestaña es un `push` (el botón «atrás» vuelve a la anterior) y una pestaña desconocida redirige a `/profile` en lugar de mostrar la 404;
+  - las pestañas se mueven sin renombrar (`MyVotesPage`… dentro de `components/`) para que el cambio sea mínimo;
+  - una sola ruta `/profile/:tab?`, para que cambiar de pestaña no vuelva a montar la página ni pierda el foco del `tablist`;
+  - la edición espera a `useProposal` antes de montar el formulario (que lee `defaultValues` al montar); si el slug de la URL no es el de la propuesta redirige a la URL correcta, porque el formulario envía el `category_id` de la URL y movería la propuesta de categoría;
+  - `Comment` usa `selectIsAdmin` (`role === 'admin'` o `is_admin`), el de las guardas, en lugar de comparar solo `role`.
+- **Discrepancias (R1):** el router está en `routes/routes.jsx`, no en `src/routes.jsx`. `docs/frontend/arquitectura.md` §5 decía que las pestañas de `/profile` «no tienen URL propia» y §1/§2 citaban `pages/profile/` y `/my-proposals` como ruta: corregido. La ficha cita `CommentBox.jsx:33` y `Comment.jsx:15` para el `useSessionStore()` sin selector; estaban en las líneas 37 y 16.
+- **Desviaciones del plan:** ninguna.
+- **Comprobación "falla antes":** no aplica a la SPA (no hay tests de componentes); `profileTabs.js` es un módulo nuevo y no tiene "antes".
+- **Verificación:** `pnpm build`, `pnpm test:lib` (11 pasan) y `pnpm check:classes` en verde; el `grep` de `proposalToEdit`, `my-proposals'` y las rutas antiguas de las pestañas solo devuelve la clave `'my-proposals'` de `PROPOSAL_KEYS` y la URL de la API; `CommentBox` y `Comment` ya no tienen `useSessionStore()` sin selector.
+- **Prueba con `visual-check`** (con sesión, 360 y 1280 px, contra el entorno local; los comentarios, simulados con `mocks`): `/profile/votes`, `/profile/proposals`, `/my-proposals` y `/profile/nope` (acaba en «Información») pasan; la ficha con «Responder», «Ocultar (Moderación)» y «Eliminar» (los dos últimos con `dialog: true`) pasa sin fallos de JS ni de consola. La edición `/<slug>/proposals/<id>/edit` carga el formulario con el nombre y la descripción de la propuesta tras una carga directa (captura revisada); el `expectText` falla porque el nombre está en el `value` de un `input`, que `innerText` no ve.
+
 ## F5-19 · *Code splitting*, ESLint y tests de `lib/` (FE, QA)
 
 **Depende:** F5-16 · **Cierra:** FE-R2, FE-R12, FE-C5

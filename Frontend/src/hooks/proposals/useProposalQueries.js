@@ -20,5 +20,7 @@ export const useProposal = (id) => {
     queryFn: () => axiosClient.get(`/proposals/${id}`),
     enabled: !!id,
     select: (response) => response.data,
+    // Una propuesta ajena o inexistente no cambia al reintentar; el resto conserva el reintento global.
+    retry: (failureCount, error) => ![403, 404].includes(error?.status) && failureCount < 1,
   });
 };

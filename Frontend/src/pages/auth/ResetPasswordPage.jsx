@@ -1,7 +1,5 @@
-import React, {useState} from 'react';
-import {zodResolver} from '@hookform/resolvers/zod';
+import React from 'react';
 import {Lock, ShieldCheck} from 'lucide-react';
-import {resetPasswordSchema} from '../../lib/schemas.js';
 // Componentes
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -9,32 +7,12 @@ import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/animations/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 // Hooks
-import {useParams, useSearchParams, useNavigate} from 'react-router-dom';
-import {useResetPassword} from '../../hooks/auth/useAuthMutations.js';
-import {useForm} from 'react-hook-form';
+import {useResetPasswordPage} from '../../hooks/pages/useResetPasswordPage.js';
 
 const ResetPasswordPage = () => {
-  const {token} = useParams();
-  const [searchParams] = useSearchParams();
-  const email = searchParams.get('email');
+  const {state, actions} = useResetPasswordPage();
 
-  const navigate = useNavigate();
-  const [isSuccess, setIsSuccess] = useState(false);
-  const {mutate: resetPassword, isPending} = useResetPassword();
-
-  const {register, handleSubmit, formState: {errors}} = useForm({
-    resolver: zodResolver(resetPasswordSchema)
-  });
-
-  const onSubmit = (data) => {
-    const payload = {...data, token, email};
-
-    resetPassword(payload, {
-      onSuccess: () => setIsSuccess(true)
-    });
-  };
-
-  if (!token || !email) {
+  if (!state.hasValidLink) {
     return (
       <div className="flex min-h-box flex-col items-center justify-center p-4">
         <FadeUp className="w-full max-w-md">
@@ -45,7 +23,7 @@ const ResetPasswordPage = () => {
               title="Enlace inválido"
               description="Faltan parámetros de seguridad en la URL. Por favor, vuelve a solicitar el restablecimiento."
               actionText="Solicitar nuevo enlace"
-              onAction={() => navigate('/forgot-password')}
+              onAction={actions.goToForgotPassword}
             />
           </Card>
         </FadeUp>
@@ -57,14 +35,14 @@ const ResetPasswordPage = () => {
     <div className="flex min-h-box flex-col items-center justify-center p-4">
       <FadeUp className="w-full max-w-md">
         <Card className="p-8 sm:p-10">
-        {isSuccess ? (
+        {state.isSuccess ? (
           <FeedbackState
             icon={ShieldCheck}
             iconColorClass="bg-success/10 text-success"
             title="¡Contraseña actualizada!"
             description="Tu contraseña se ha cambiado correctamente. Todas tus sesiones anteriores han sido cerradas por seguridad."
             actionText="Iniciar sesión"
-            onAction={() => navigate('/login')}
+            onAction={actions.goToLogin}
           />
         ) : (
           <>
@@ -74,19 +52,19 @@ const ResetPasswordPage = () => {
               </div>
               <h1 className="font-display text-h2 text-ink">Nueva contraseña</h1>
               <p className="mt-2 text-small text-ink-muted">
-                Elige una contraseña segura para la cuenta asociada a <span className="font-semibold text-ink">{email}</span>.
+                Elige una contraseña segura para la cuenta asociada a <span className="font-semibold text-ink">{state.email}</span>.
               </p>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+            <form onSubmit={actions.submit} className="flex flex-col gap-5">
               <Input
                 label="Nueva contraseña"
                 type="password"
                 icon={Lock}
                 placeholder="••••••••"
-                registration={register('password')}
-                error={errors.password}
-                disabled={isPending}
+                registration={actions.register('password')}
+                error={state.errors.password}
+                disabled={state.isPending}
               />
 
               <Input
@@ -94,14 +72,14 @@ const ResetPasswordPage = () => {
                 type="password"
                 icon={Lock}
                 placeholder="••••••••"
-                registration={register('password_confirmation')}
-                error={errors.password_confirmation}
-                disabled={isPending}
+                registration={actions.register('password_confirmation')}
+                error={state.errors.password_confirmation}
+                disabled={state.isPending}
               />
 
               <Button
                 type="submit"
-                isLoading={isPending}
+                isLoading={state.isPending}
                 isFullWidth
               >
                 Actualizar contraseña

@@ -1,9 +1,9 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
-import {useSessionStore} from '../../store/useSessionStore.js';
-import Button from '../../components/ui/Button.jsx';
-import ProfileIdentityCard from '../../components/profile/ProfileIdentityCard.jsx';
-import ProfileEditForm from '../../components/profile/ProfileEditForm.jsx';
+import {useSessionStore} from '../../../store/useSessionStore.js';
+import Button from '../../ui/Button.jsx';
+import ProfileIdentityCard from '../../profile/ProfileIdentityCard.jsx';
+import ProfileEditForm from '../../profile/ProfileEditForm.jsx';
 
 const ProfileOverview = ({profile}) => {
   const user = useSessionStore((state) => state.user);

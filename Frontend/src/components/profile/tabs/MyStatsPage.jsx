@@ -1,12 +1,12 @@
 import React from 'react';
 import {Loader2, AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
 // Componentes
-import ProfileStatCard from '../../components/profile/ProfileStatCard.jsx';
-import SectionHead from "../../components/ui/SectionHead.jsx";
+import ProfileStatCard from '../../profile/ProfileStatCard.jsx';
+import SectionHead from "../../ui/SectionHead.jsx";
 // Hooks
-import {useProfileStatistics} from '../../hooks/users/useUserQueries.js';
-import FeedbackState from "../../components/ui/FeedbackState.jsx";
-import {formatScore} from '../../lib/formatters.js';
+import {useProfileStatistics} from '../../../hooks/users/useUserQueries.js';
+import FeedbackState from "../../ui/FeedbackState.jsx";
+import {formatScore} from '../../../lib/formatters.js';
 
 const MyStatsPage = () => {
   const {data: stats, isLoading, isError} = useProfileStatistics();
