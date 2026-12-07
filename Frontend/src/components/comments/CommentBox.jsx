@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes
 import Modal  from '../ui/Modal.jsx';
@@ -12,73 +12,13 @@ import Textarea from '../ui/Textarea.jsx';
 import SectionHead from '../ui/SectionHead.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 // Hooks
-import { useForm } from 'react-hook-form';
-import { useItemComments } from '../../hooks/items/useItemQueries';
-import { useCreateComment, useDeleteComment } from '../../hooks/items/useItemMutations';
-import { useAdminHideComment } from '../../hooks/admin/useAdminMutations';
-import { useModal } from '../../hooks/common/useModal.js';
-import { useSessionStore, selectIsVerified } from '../../store/useSessionStore';
+import { useCommentThread } from '../../hooks/items/useCommentThread.js';
 
 const CommentBox = ({ itemId, userVote, className = "" }) => {
-  const { data: comments, isLoading } = useItemComments(itemId);
-  const createCommentMutation = useCreateComment();
-  const { mutate: hideComment, isPending: isHiding } = useAdminHideComment();
-  const { mutate: deleteComment, isPending: isDeleting } = useDeleteComment();
+  const { state, actions } = useCommentThread({ itemId, userVote });
+  const { comments, modal } = state;
 
-  const { register, handleSubmit, reset } = useForm();
-
-  const { isOpen, modalType, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
-  const [activeCommentId, setActiveCommentId] = useState(null);
-  const [hideReason, setHideReason] = useState('');
-  const [isReview, setIsReview] = useState(false);
-  const [replyingTo, setReplyingTo] = useState(null);
-  const [replyContent, setReplyContent] = useState('');
-
-  const { user } = useSessionStore();
-  const isVerified = useSessionStore(selectIsVerified);
-  // Reseña (F3-02): solo con una nota (voto "vote") y si el usuario aún no tiene una reseña en la lista.
-  const hasOwnReview = comments?.some((c) => c.is_review && c.user?.id === user?.id);
-  const canReview = isVerified && userVote?.type === 'vote' && !hasOwnReview;
-
-  const onSubmit = (data) => {
-    if (!data.content.trim()) return;
-    createCommentMutation.mutate(
-      { itemId, content: data.content, isReview: canReview && isReview },
-      { onSuccess: () => { reset(); setIsReview(false); } }
-    );
-  };
-
-  const submitReply = (parentId) => {
-    if (!replyContent.trim()) return;
-    createCommentMutation.mutate(
-      { itemId, content: replyContent, parentId },
-      { onSuccess: () => { setReplyContent(''); setReplyingTo(null); } }
-    );
-  };
-
-  const requestHide = (commentId) => {
-    setActiveCommentId(commentId);
-    setHideReason('');
-    openModal('hide');
-  };
-
-  const requestDelete = (commentId) => {
-    setActiveCommentId(commentId);
-    openModal('delete');
-  };
-
-  const executeAction = () => {
-    if (!activeCommentId) return;
-    setModalError(null);
-
-    if (modalType === 'hide') {
-      hideComment({ id: activeCommentId, reason: hideReason }, { onSuccess: closeModal, onError: handleModalError });
-    } else if (modalType === 'delete') {
-      deleteComment({ id: activeCommentId, itemId }, { onSuccess: closeModal, onError: handleModalError });
-    }
-  };
-
-  if (isLoading) {
+  if (state.isLoading) {
     return <div className="flex justify-center p-4"><Loader2 className="animate-spin text-accent" /></div>;
   }
 
@@ -89,25 +29,25 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         title={<>Comentarios <span className="tabular-nums">({comments?.length || 0})</span></>}
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mb-2 mt-4 grid gap-2">
+      <form onSubmit={actions.submitComment} className="mb-2 mt-4 grid gap-2">
         <Textarea
           label="Escribe un comentario"
-          registration={register('content')}
+          registration={actions.register('content')}
           placeholder="Escribe un comentario..."
           rows={3}
           autoComplete="off"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {canReview ? (
+          {state.canReview ? (
             <Checkbox
               label={`Publicar como reseña (tu nota: ${userVote.score})`}
-              checked={isReview}
-              onChange={(e) => setIsReview(e.target.checked)}
+              checked={state.isReview}
+              onChange={(e) => actions.setIsReview(e.target.checked)}
             />
           ) : (
             <span />
           )}
-          <Button type="submit" isLoading={createCommentMutation.isPending} icon={Send}>Publicar</Button>
+          <Button type="submit" isLoading={state.isPosting} icon={Send}>Publicar</Button>
         </div>
       </form>
 
@@ -117,28 +57,28 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
             <Comment
               itemId={itemId}
               comment={comment}
-              onRequestHide={() => requestHide(comment.id)}
-              onRequestDelete={() => requestDelete(comment.id)}
-              onReply={() => { setReplyingTo(replyingTo === comment.id ? null : comment.id); setReplyContent(''); }}
+              onRequestHide={() => actions.requestHide(comment.id)}
+              onRequestDelete={() => actions.requestDelete(comment.id)}
+              onReply={() => actions.toggleReply(comment.id)}
             />
-            {replyingTo === comment.id && (
+            {state.replyingTo === comment.id && (
               <form
-                onSubmit={(e) => { e.preventDefault(); submitReply(comment.id); }}
+                onSubmit={(e) => { e.preventDefault(); actions.submitReply(comment.id); }}
                 className="ml-6 mt-3 flex gap-2 sm:ml-10"
               >
                 <Input
                   hideLabel
                   label="Escribe una respuesta"
-                  value={replyContent}
-                  onChange={(e) => setReplyContent(e.target.value)}
+                  value={state.replyContent}
+                  onChange={(e) => actions.setReplyContent(e.target.value)}
                   placeholder="Escribe una respuesta..."
                   maxLength={2000}
                   autoFocus
                   className="min-w-0 flex-1"
                   autoComplete="off"
                 />
-                <Button type="submit" isLoading={createCommentMutation.isPending} icon={Send} className="w-11 px-0" aria-label="Enviar respuesta" />
-                <Button type="button" onClick={() => setReplyingTo(null)} variant="ghost" icon={X} className="w-11 px-0" title="Cancelar" aria-label="Cancelar respuesta" />
+                <Button type="submit" isLoading={state.isPosting} icon={Send} className="w-11 px-0" aria-label="Enviar respuesta" />
+                <Button type="button" onClick={actions.cancelReply} variant="ghost" icon={X} className="w-11 px-0" title="Cancelar" aria-label="Cancelar respuesta" />
               </form>
             )}
             {comment.replies?.length > 0 && (
@@ -149,8 +89,8 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
                     itemId={itemId}
                     comment={reply}
                     isReply
-                    onRequestHide={() => requestHide(reply.id)}
-                    onRequestDelete={() => requestDelete(reply.id)}
+                    onRequestHide={() => actions.requestHide(reply.id)}
+                    onRequestDelete={() => actions.requestDelete(reply.id)}
                   />
                 ))}
               </div>
@@ -163,26 +103,26 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
       )}
 
       <Modal
-        isOpen={isOpen}
-        onClose={closeModal}
-        title={modalType === 'hide' ? 'Ocultar comentario' : 'Eliminar comentario'}
-        isBusy={isDeleting || isHiding}
-        error={modalError}
-        describeContent={modalType === 'delete'}
+        isOpen={modal.isOpen}
+        onClose={actions.closeModal}
+        title={modal.modalType === 'hide' ? 'Ocultar comentario' : 'Eliminar comentario'}
+        isBusy={modal.isBusy}
+        error={modal.modalError}
+        describeContent={modal.modalType === 'delete'}
         footer={
           <ModalButtons
-            onClose={closeModal}
-            onConfirm={executeAction}
-            isPending={isDeleting || isHiding}
-            confirmText={modalType === 'delete' ? 'Eliminar' : 'Ocultar'}
-            actionStyle={modalType === 'delete' ? 'danger' : 'warning'}
+            onClose={actions.closeModal}
+            onConfirm={actions.confirmModal}
+            isPending={modal.isBusy}
+            confirmText={modal.modalType === 'delete' ? 'Eliminar' : 'Ocultar'}
+            actionStyle={modal.modalType === 'delete' ? 'danger' : 'warning'}
           />
         }
       >
-        {modalType === 'delete' ? (
+        {modal.modalType === 'delete' ? (
           <CommentDeleteBody />
-        ) : modalType === 'hide' ? (
-          <CommentHideBody hideReason={hideReason} setHideReason={setHideReason} />
+        ) : modal.modalType === 'hide' ? (
+          <CommentHideBody hideReason={state.hideReason} setHideReason={actions.setHideReason} />
         ) : null}
       </Modal>
     </section>
