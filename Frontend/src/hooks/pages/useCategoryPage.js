@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCategories, useCategoryRanking } from '../categories/useCategoryQueries.js';
 import { useInfiniteItems } from '../items/useItemQueries.js';
+import { useDocumentMeta } from '../common/useDocumentMeta.js';
 
 /**
  * Hook para la página de categoría, que maneja tanto el ranking como los ítems destacados.
@@ -24,6 +25,13 @@ export const useCategoryPage = () => {
 
   // La ruta reutiliza el componente al cambiar de categoría, así que la página va ligada al slug:
   // otra categoría empieza en la 1. Llevarla a la URL es cosa de otra tarea.
+  // Sin categoría (cargando o inexistente) no se toca el `<head>`: el título de la 404 lo fija ErrorPage.
+  useDocumentMeta(category ? {
+    title: `${category.name} · Kudos`,
+    description: category.description
+      || `Las mejores ${category.name.toLowerCase()} según la comunidad de Kudos: ranking, fichas y valoraciones.`,
+  } : null);
+
   const [rankingPageState, setRankingPageState] = useState({ slug: categorySlug, page: 1 });
   const rankingPage = rankingPageState.slug === categorySlug ? rankingPageState.page : 1;
   const setRankingPage = (page) => setRankingPageState({ slug: categorySlug, page });
