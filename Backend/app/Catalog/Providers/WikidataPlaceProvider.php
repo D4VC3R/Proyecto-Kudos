@@ -21,7 +21,7 @@ use UnexpectedValueException;
  * Proveedor de destinos (Wikidata y Commons, F4-02). Alcance: estados soberanos, ciudades de más de
  * catalog.places.min_city_population habitantes y capitales de provincia españolas, todos con sitelink eswiki
  * y foto (P18). Wikidata es el proveedor principal (external_id = QID, su fuente es la única y principal).
- * La foto es la de Commons y solo se guarda si tiene licencia y autor. La descripción la pone el
+ * La foto es la de Commons y solo se guarda si tiene licencia (y autor, si Commons exige atribución). La descripción la pone el
  * DescriptionResolver (Wikipedia ES por eswiki o, si no, Wikidata). Es una lista cerrada: sin búsqueda bajo demanda.
  * Se recorren todos los estados soberanos vigentes: un país sin foto o sin eswiki no entra, pero sus ciudades sí (y las de
  * Países Bajos y Dinamarca, que usan otro P17).
@@ -53,9 +53,26 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
      */
     public const CITY_COUNTRY_ALIASES = ['Q29999' => ['Q55'], 'Q756617' => ['Q35']];
 
+    /**
+     * Clases que sacan a un ítem del alcance (cualquier subclase, vía P31/P279*): condado (incluye los de EE. UU.),
+     * provincia, área metropolitana y municipio de México. Wikidata los mezcla con las ciudades y son divisiones
+     * administrativas, no destinos a los que viajar.
+     */
+    public const EXCLUDED_CITY_CLASSES = ['Q28575', 'Q34876', 'Q1907114', 'Q1952852'];
+
+    /**
+     * Clases cuyas instancias directas no se excluyen nunca: una ciudad que además es provincia o área metropolitana
+     * (Berlín, Tokio, Pekín) cuelga de una clase excluida por herencia y, sin esta lista, se perdería.
+     */
+    public const CITY_CLASSES = ['Q515', 'Q1549591', 'Q200250', 'Q5119'];
+
+    /** Candidatos por consulta de classify(): el VALUES de WDQS se mantiene corto. */
+    private const CLASSIFY_CHUNK = 100;
+
     /** attribute_schema de `destinos` (lo siembran CategorySeeder y la migración de activación, F4-02). */
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
+        ['key' => 'region', 'label' => 'Región', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
         ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'population', 'label' => 'Población', 'type' => 'integer', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'coordinates', 'label' => 'Coordenadas', 'type' => 'coordinates', 'filterable' => false, 'show_in_card' => false],
@@ -118,8 +135,21 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
 
         $population = $this->population($entity);
 
+        // La región solo se pide a las ciudades (a un país no le corresponde) y deja propagar los errores de WDQS.
+        $region = $kind === self::KIND_CITY && $countryId !== null && $countryId !== $externalId
+            ? $this->region($externalId, $countryId)
+            : null;
+
+        $fileName = $this->stringValue($entity, 'P18');
+
+        // El P18 de algunos países es un mapa de situación: se sustituye por la foto de su capital.
+        if ($kind === self::KIND_COUNTRY && $fileName !== null && self::looksLikeMap($fileName)) {
+            $fileName = $this->capitalPhoto($entity, $externalId);
+        }
+
         $attributes = array_filter([
             'kind' => $kind,
+            'region' => $region,
             'country' => $country,
             'population' => $population,
             'coordinates' => $this->coordinates($entity),
@@ -139,7 +169,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
             popularity: (float) ($population ?? 0),
             wikidataId: $externalId,
             sourceUrl: self::SITE_URL.$externalId,
-            images: $this->images($externalId, $this->stringValue($entity, 'P18')),
+            images: $this->images($externalId, $fileName),
         );
     }
 
@@ -180,7 +210,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
      * Se recorren todos los estados soberanos vigentes: un país sin foto o sin eswiki no entra, pero sus ciudades sí
      * (y las de Países Bajos y Dinamarca, que usan otro P17).
      *
-     * @return \Generator<int, array{qid: string, name: ?string, population: ?int, in_scope: bool}>
+     * @return \Generator<int, array{qid: string, name: ?string, population: ?int, in_scope: bool, is_city: bool, lat: ?float, lng: ?float, country: string}>
      */
     private function listing(): \Generator
     {
@@ -249,7 +279,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
      * cliente 60 s de proceso por minuto y el listado encadena unas 200 consultas; sin la pausa llegan los 429.
      * También se espera si la consulta falla (los errores cuentan en la cuota).
      *
-     * @return list<array{qid: string, name: ?string, population: ?int, in_scope: bool}>
+     * @return list<array{qid: string, name: ?string, population: ?int, in_scope: bool, is_city: bool, lat: ?float, lng: ?float, country: string}>
      */
     private function pacedRows(string $query): array
     {
@@ -258,12 +288,36 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         try {
             return $this->rows($query);
         } finally {
-            Sleep::for((int) ceil((hrtime(true) - $start) / 1_000_000))->milliseconds();
+            $this->pause($start);
         }
     }
 
     /**
-     * @return list<array{qid: string, name: ?string, population: ?int, in_scope: bool}>
+     * Resultado de una consulta SPARQL con la misma pausa que pacedRows().
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pacedSparql(string $query): array
+    {
+        $start = hrtime(true);
+
+        try {
+            return $this->wikidata->sparql($query);
+        } finally {
+            $this->pause($start);
+        }
+    }
+
+    /** Pausa igual a lo que ha tardado la consulta que empezó en $start (hrtime en nanosegundos). */
+    private function pause(int $start): void
+    {
+        Sleep::for((int) ceil((hrtime(true) - $start) / 1_000_000))->milliseconds();
+    }
+
+    /**
+     * Filas de una consulta, sin los duplicados (la ciudad y su municipio, que Wikidata lista como dos ítems).
+     *
+     * @return list<array{qid: string, name: ?string, population: ?int, in_scope: bool, is_city: bool, lat: ?float, lng: ?float, country: string}>
      */
     private function rows(string $query): array
     {
@@ -280,21 +334,201 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
             $label = $binding['itemLabel']['value'] ?? null;
             $name = is_string($label) && trim($label) !== '' && trim($label) !== $qid ? trim($label) : null;
             $value = $binding['maxPopulation']['value'] ?? null;
+            $point = $binding['coords']['value'] ?? null;
+            $hasPoint = is_string($point)
+                && preg_match('/^Point\(([-\d.eE+]+) ([-\d.eE+]+)\)$/', trim($point), $coords) === 1;
 
             $rows[] = [
                 'qid' => $qid,
                 'name' => $name,
                 'population' => is_numeric($value) ? (int) round((float) $value) : null,
-                // Países (F4-02): se recorren todos para listar sus ciudades, pero solo entran con foto y eswiki.
+                // Países: se recorren todos para listar sus ciudades, pero solo entran con foto y eswiki.
                 'in_scope' => ($binding['hasImage']['value'] ?? 'true') !== 'false'
                     && ($binding['hasEswiki']['value'] ?? 'true') !== 'false',
+                'is_city' => ($binding['isCity']['value'] ?? 'false') === 'true',
+                // WKT: Point(longitud latitud).
+                'lat' => $hasPoint ? (float) $coords[2] : null,
+                'lng' => $hasPoint ? (float) $coords[1] : null,
+                // Cada consulta es de un solo país: los duplicados se buscan dentro de ella.
+                'country' => '',
             ];
+        }
+
+        $duplicates = self::duplicates($rows);
+
+        if ($duplicates !== []) {
+            Log::info('Catálogo: se descartan destinos duplicados (ciudad y su municipio).', ['qids' => $duplicates]);
+
+            $rows = array_values(array_filter($rows, fn (array $row) => ! in_array($row['qid'], $duplicates, true)));
         }
 
         return $rows;
     }
 
-    /** @param  array{qid: string, name: ?string, population: ?int, in_scope: bool}  $row */
+    /**
+     * QID que hay que descartar por ser el mismo lugar que otro candidato: mismo país, mismo nombre y a menos de
+     * catalog.places.duplicate_radius_km. Se conserva la ciudad (instancia directa de «ciudad») y, entre iguales, la más
+     * poblada y, a igualdad, el QID más bajo. Sin coordenadas no se puede comparar y el candidato se conserva.
+     *
+     * @param  list<array{qid: string, name: ?string, country: ?string, lat: ?float, lng: ?float, is_city: bool, population: ?int}>  $candidates
+     * @return list<string>
+     */
+    public static function duplicates(array $candidates): array
+    {
+        $radius = (float) config('catalog.places.duplicate_radius_km', 25);
+        $groups = [];
+
+        foreach ($candidates as $candidate) {
+            $name = $candidate['name'] ?? null;
+
+            if ($name === null || trim($name) === '') {
+                continue;
+            }
+
+            $groups[mb_strtolower(trim($name)).'|'.($candidate['country'] ?? '')][] = $candidate;
+        }
+
+        $discard = [];
+
+        foreach ($groups as $group) {
+            if (count($group) < 2) {
+                continue;
+            }
+
+            usort($group, fn (array $a, array $b) => [$b['is_city'], $b['population'] ?? 0, (int) substr($a['qid'], 1)]
+                <=> [$a['is_city'], $a['population'] ?? 0, (int) substr($b['qid'], 1)]);
+
+            $kept = [];
+
+            foreach ($group as $candidate) {
+                if ($candidate['lat'] === null || $candidate['lng'] === null) {
+                    $kept[] = $candidate;
+
+                    continue;
+                }
+
+                $isDuplicate = false;
+
+                foreach ($kept as $other) {
+                    if ($other['lat'] !== null && $other['lng'] !== null
+                        && self::distanceKm($candidate['lat'], $candidate['lng'], $other['lat'], $other['lng']) < $radius) {
+                        $isDuplicate = true;
+
+                        break;
+                    }
+                }
+
+                if ($isDuplicate) {
+                    $discard[] = $candidate['qid'];
+                } else {
+                    $kept[] = $candidate;
+                }
+            }
+        }
+
+        return $discard;
+    }
+
+    /** Distancia en km entre dos puntos (haversine). */
+    private static function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+
+        return 2 * 6371 * asin(min(1.0, sqrt($a)));
+    }
+
+    /**
+     * Para cada QID válido, si está dentro del alcance de destinos (no es un condado, provincia, área metropolitana
+     * o municipio de México, salvo instancia directa de una clase de ciudad) y si es instancia directa de «ciudad».
+     * Los QID que Wikidata no devuelve no aparecen en el resultado. Las excepciones de WDQS se propagan.
+     *
+     * @param  list<string>  $qids
+     * @return array<string, array{in_scope: bool, is_city: bool}>
+     */
+    public function classify(array $qids): array
+    {
+        $valid = array_values(array_unique(array_filter($qids, fn ($qid) => is_string($qid) && $this->recognizes($qid))));
+        $result = [];
+
+        foreach (array_chunk($valid, self::CLASSIFY_CHUNK) as $chunk) {
+            $values = implode(' ', array_map(fn (string $qid) => "wd:{$qid}", $chunk));
+            $query = "SELECT ?item ?inScope ?isCity WHERE { VALUES ?item { {$values} } BIND(({$this->scopeCondition()}) AS ?inScope) BIND(EXISTS { ?item wdt:P31 wd:Q515 } AS ?isCity) }";
+
+            foreach ($this->pacedSparql($query) as $binding) {
+                $uri = $binding['item']['value'] ?? null;
+
+                if (! is_string($uri) || preg_match('~/entity/(Q[1-9]\d*)$~', $uri, $match) !== 1) {
+                    continue;
+                }
+
+                $result[$match[1]] = [
+                    'in_scope' => ($binding['inScope']['value'] ?? 'true') !== 'false',
+                    'is_city' => ($binding['isCity']['value'] ?? 'false') === 'true',
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Región (la división administrativa de primer nivel bajo el país, vía P131) de una ciudad, o null si no hay o
+     * Wikidata solo da el QID sin etiqueta. Las excepciones de WDQS se propagan.
+     */
+    private function region(string $qid, string $countryQid): ?string
+    {
+        $query = "SELECT ?region ?regionLabel WHERE { wd:{$qid} wdt:P131+ ?region . ?region wdt:P131 wd:{$countryQid} . SERVICE wikibase:label { bd:serviceParam wikibase:language \"es,mul,en\". } } LIMIT 1";
+
+        foreach ($this->wikidata->sparql($query) as $binding) {
+            $label = $binding['regionLabel']['value'] ?? null;
+
+            if (is_string($label) && trim($label) !== '' && preg_match('/^Q[1-9]\d*$/', trim($label)) !== 1) {
+                return trim($label);
+            }
+        }
+
+        return null;
+    }
+
+    /** true si el nombre del archivo parece un mapa de situación (SVG, «map» o «locator»). */
+    private static function looksLikeMap(string $fileName): bool
+    {
+        $name = strtolower($fileName);
+
+        return str_ends_with($name, '.svg') || str_contains($name, 'map') || str_contains($name, 'locator');
+    }
+
+    /**
+     * Foto de la capital (primer P36) de un país cuyo P18 es un mapa; null si no hay capital, no tiene P18 o también
+     * parece un mapa. Las excepciones de Wikidata se propagan.
+     *
+     * @param  array<string, mixed>  $entity
+     */
+    private function capitalPhoto(array $entity, string $qid): ?string
+    {
+        $capitalId = $this->entityIds($entity, 'P36')[0] ?? null;
+
+        if ($capitalId === null) {
+            return null;
+        }
+
+        $capital = $this->wikidata->getEntity($capitalId);
+        $fileName = $capital !== null ? $this->stringValue($capital, 'P18') : null;
+
+        if ($fileName === null || self::looksLikeMap($fileName)) {
+            return null;
+        }
+
+        Log::info('Catálogo: el P18 del país es un mapa; se usa la foto de su capital.', [
+            'qid' => $qid, 'capital' => $capitalId, 'file' => $fileName,
+        ]);
+
+        return $fileName;
+    }
+
+    /** @param  array{qid: string, name: ?string, population: ?int, in_scope: bool, is_city: bool, lat: ?float, lng: ?float, country: string}  $row */
     private function partial(array $row): CatalogItemData
     {
         return new CatalogItemData(
@@ -339,16 +573,20 @@ SPARQL;
      * y después el país. Empezar por wdt:P17 agota los 60 s de WDQS en EE. UU. o Alemania (millones de ítems).
      * El umbral va como decimal (300000.0): P1082 es xsd:decimal y, con un entero, Blazegraph no resuelve el rango con
      * el índice (Andorra, sin ciudades, tardaba 25 s; con el decimal, 1,4 s).
+     * La exclusión de condados, provincias y áreas metropolitanas (scopeCondition) va la última, después de la
+     * población y del país: así solo se evalúa sobre los pocos candidatos que quedan y no sobre todo Wikidata.
+     * Las coordenadas y si el ítem es instancia directa de «ciudad» salen para detectar duplicados (rows()).
      * Las etiquetas se piden fuera de la agregación.
      */
     private function citiesQuery(string $countryQid): string
     {
         $min = (int) config('catalog.places.min_city_population', 300000);
+        $scope = $this->scopeCondition();
 
         return <<<SPARQL
-SELECT ?item ?itemLabel ?maxPopulation WHERE {
+SELECT ?item ?itemLabel ?maxPopulation ?coords ?isCity WHERE {
   {
-    SELECT ?item (MAX(?population) AS ?maxPopulation) WHERE {
+    SELECT ?item (MAX(?population) AS ?maxPopulation) (SAMPLE(?coord) AS ?coords) (SAMPLE(?direct) AS ?isCity) WHERE {
       hint:Query hint:optimizer "None" .
       ?item wdt:P1082 ?population .
       hint:Prior hint:rangeSafe true .
@@ -359,6 +597,9 @@ SELECT ?item ?itemLabel ?maxPopulation WHERE {
       ?article schema:about ?item ; schema:isPartOf <https://es.wikipedia.org/> .
       ?item wdt:P31/wdt:P279* ?class .
       VALUES ?class { wd:Q515 wd:Q15284 }
+      FILTER({$scope})
+      OPTIONAL { ?item wdt:P625 ?coord }
+      BIND(EXISTS { ?item wdt:P31 wd:Q515 } AS ?direct)
     }
     GROUP BY ?item
   }
@@ -366,6 +607,18 @@ SELECT ?item ?itemLabel ?maxPopulation WHERE {
 }
 ORDER BY DESC(?maxPopulation)
 SPARQL;
+    }
+
+    /**
+     * Condición SPARQL del alcance: instancia directa de una clase de ciudad (CITY_CLASSES) o que no sea, por herencia,
+     * de ninguna clase excluida (EXCLUDED_CITY_CLASSES).
+     */
+    private function scopeCondition(): string
+    {
+        $kept = implode(' ', array_map(fn (string $qid) => "wd:{$qid}", self::CITY_CLASSES));
+        $excluded = implode(' ', array_map(fn (string $qid) => "wd:{$qid}", self::EXCLUDED_CITY_CLASSES));
+
+        return "EXISTS { ?item wdt:P31 ?keptClass . VALUES ?keptClass { {$kept} } } || NOT EXISTS { ?item wdt:P31/wdt:P279* ?excludedClass . VALUES ?excludedClass { {$excluded} } }";
     }
 
     private function spanishCapitalsQuery(): string
@@ -533,9 +786,11 @@ SPARQL;
     }
 
     /**
-     * La foto de Commons solo se guarda con licencia y autor. Las excepciones de Commons se propagan.
+     * La foto de Commons solo se guarda con licencia. Sin autor se guarda igualmente si Commons no exige atribución
+     * (dominio público); si la exige, el autor es el usuario que la subió y, sin él, no se guarda. Las excepciones de
+     * Commons se propagan.
      *
-     * @return list<array{url: string, role: string, license: string, author: string, source_url: string}>
+     * @return list<array{url: string, role: string, license: string, author: ?string, source_url: string}>
      */
     private function images(string $qid, ?string $fileName): array
     {
@@ -551,7 +806,15 @@ SPARQL;
             return [];
         }
 
-        if ($info['license'] === null || $info['author'] === null) {
+        if ($info['license'] === null) {
+            Log::warning('Catálogo: la foto de Commons no tiene licencia o autor; no se guarda.', ['qid' => $qid, 'file' => $fileName]);
+
+            return [];
+        }
+
+        $author = $info['author'] ?? ($info['attribution_required'] ? $info['uploader'] : null);
+
+        if ($author === null && $info['attribution_required']) {
             Log::warning('Catálogo: la foto de Commons no tiene licencia o autor; no se guarda.', ['qid' => $qid, 'file' => $fileName]);
 
             return [];
@@ -561,7 +824,7 @@ SPARQL;
             'url' => CommonsClient::filePathUrl($fileName, (int) config('catalog.places.image_width', 1280)),
             'role' => self::IMAGE_ROLE,
             'license' => $info['license'],
-            'author' => $info['author'],
+            'author' => $author,
             'source_url' => $info['source_url'],
         ]];
     }

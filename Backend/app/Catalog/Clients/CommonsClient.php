@@ -26,10 +26,11 @@ final class CommonsClient
     public const AUTHOR_MAX_LENGTH = 250;
 
     /**
-     * Licencia (LicenseShortName), autor (Artist en texto plano) y página del archivo, o null si el archivo no existe.
-     * license o author valen null si Commons no los da.
+     * Licencia (LicenseShortName), autor (Artist en texto plano), si la licencia exige atribución (AttributionRequired),
+     * usuario que subió el archivo y página del archivo, o null si el archivo no existe. license o author valen null
+     * si Commons no los da; si no da AttributionRequired se supone que la atribución es obligatoria.
      *
-     * @return array{license: ?string, author: ?string, source_url: string}|null
+     * @return array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string}|null
      *
      * @throws RequestException ante un 429/5xx persistente
      * @throws RuntimeException si la API devuelve un error
@@ -45,8 +46,8 @@ final class CommonsClient
         $response = $this->request()->get(self::API_URL, [
             'action' => 'query',
             'prop' => 'imageinfo',
-            'iiprop' => 'extmetadata|url',
-            'iiextmetadatafilter' => 'LicenseShortName|Artist',
+            'iiprop' => 'extmetadata|url|user',
+            'iiextmetadatafilter' => 'LicenseShortName|Artist|AttributionRequired',
             'titles' => 'File:'.$fileName,
             'format' => 'json',
             'formatversion' => 2,
@@ -75,11 +76,14 @@ final class CommonsClient
         }
 
         $author = self::plainText($info['extmetadata']['Artist']['value'] ?? null);
+        $uploader = self::plainText($info['user'] ?? null);
         $url = $info['descriptionurl'] ?? null;
 
         return [
             'license' => self::plainText($info['extmetadata']['LicenseShortName']['value'] ?? null),
             'author' => $author !== null ? Str::limit($author, self::AUTHOR_MAX_LENGTH) : null,
+            'attribution_required' => strtolower((string) self::plainText($info['extmetadata']['AttributionRequired']['value'] ?? null)) !== 'false',
+            'uploader' => $uploader !== null ? Str::limit($uploader, self::AUTHOR_MAX_LENGTH) : null,
             'source_url' => is_string($url) && $url !== '' ? $url : self::filePageUrl($fileName),
         ];
     }

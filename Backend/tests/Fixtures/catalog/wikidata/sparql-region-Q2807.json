@@ -1,0 +1,23 @@
+{
+  "head": {
+    "vars": [
+      "region",
+      "regionLabel"
+    ]
+  },
+  "results": {
+    "bindings": [
+      {
+        "region": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5756"
+        },
+        "regionLabel": {
+          "xml:lang": "es",
+          "type": "literal",
+          "value": "Comunidad de Madrid"
+        }
+      }
+    ]
+  }
+}
