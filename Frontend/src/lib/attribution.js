@@ -15,13 +15,14 @@ const isCommonsUrl = (url) => {
   }
 };
 
-// Crédito de una foto de Wikimedia Commons con autor y licencia (images[] de ItemDetailResource, F4-04), o null.
-// Las portadas de TMDB e IGDB no llevan autor ni enlazan a Commons, así que no tienen pie.
+// Crédito de una foto de Wikimedia Commons con licencia (images[] de ItemDetailResource), o null.
+// El autor puede faltar (fotos de dominio público, que no exigen atribución). Las portadas de TMDB e IGDB no
+// llevan licencia ni enlazan a Commons, así que no tienen pie.
 export const getCommonsImageCredit = (image) => {
-  if (!hasText(image?.author) || !hasText(image?.license) || !isCommonsUrl(image?.source_url)) return null;
+  if (!hasText(image?.license) || !isCommonsUrl(image?.source_url)) return null;
 
   return {
-    author: image.author.trim(),
+    author: hasText(image.author) ? image.author.trim() : null,
     license: image.license.trim(),
     licenseUrl: hasText(image.license_url) ? image.license_url : null,
     sourceUrl: image.source_url,
