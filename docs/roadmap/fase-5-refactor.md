@@ -1517,6 +1517,24 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 4. Haz lo mismo en Bing Webmaster Tools, si quieres.
 5. Enlaza Kudos desde dcerdan.es y desde el README del repositorio.
 
+**Notas (F5-43):**
+- **Archivos tocados:**
+  - Backend: `config/seo.php`, `app/Services/SitemapService.php`, `app/Http/Controllers/Seo/SitemapController.php` y `routes/api.php` (`GET /api/sitemap.xml`, fuera del grupo `auth.optional`).
+  - Frontend: `api/_lib/seo.js` (`buildHomeMeta`, `buildCategoryMeta`, `injectMeta` con `bodyHtml` y sin `description` duplicada, `parseRoute`, `resolveHomePage` y `resolveCategoryPage`) y `api/meta.js`; `public/robots.txt`, `vercel.json`, `vite.config.js` (plugin `spa-as-app-html`) y `scripts/vercel-local.mjs`; `index.html`, `src/lib/constants.js`, `hooks/common/useDocumentMeta.js` (nuevo), `useHomePage.js`, `useCategoryPage.js` y `pages/ErrorPage.jsx`.
+  - Documentación: `produccion.md` §9, `entorno-local.md` §5, `frontend/arquitectura.md` y `backend/arquitectura.md`.
+- **Tests nuevos:**
+  - `SitemapTest`: 7 (XML con lo público, inactivas y categorías inactivas, listas, perfiles, sin consultas por URL, caché e índice por páginas).
+  - `home-categories.test.js`: 10 (portada, JSON-LD, API caída, categoría, reserva de la descripción, 404 de la API, slug no válido sin llamar a la API, escape, una sola `description` y `parseRoute`).
+  - `vercel-config.test.js` (los existentes se adaptan sin borrar ninguno: `/index.html` pasa a `/app.html`): 7 nuevos (portada y categorías para rastreadores y navegadores, categoría desconocida, `/sitemap.xml`, `compileSource` con patrón, `localizeDestination` y `robots.txt`).
+- **Decisiones del plan (para validar):**
+  - la SPA se publica como `dist/app.html`: Vercel sirve los archivos antes que las reescrituras y con un `index.html` la regla de `/` nunca se aplicaría (la alternativa, un *Routing Middleware*, añade una dependencia);
+  - la regla de las categorías tiene fijados los 4 slugs, y la URL de la API va fija en `vercel.json`;
+  - `robots.txt` bloquea `/buscar` y las rutas privadas.
+- **Discrepancias (R1):** la ficha decía que las fichas ya fijan el título en la SPA, pero ninguna página lo hacía (no había ningún `document.title`): `useDocumentMeta` es nuevo y solo lo usan la portada, las categorías y la 404.
+- **Desviaciones del plan:** el plugin de Vite no lleva `apply: 'build'`, porque así no se ejecutaría `configurePreviewServer` (`vite preview` carga los plugins en modo `serve`); el renombrado se protege con `config.command === 'build'`.
+- **Comprobación "falla antes":** `home-categories.test.js` ejecutado contra el `seo.js` anterior ni siquiera carga (no existe `HOME_TITLE`) y `vercel-config.test.js` contra el `vercel.json` anterior falla en 10 de sus 17 pruebas; con el código nuevo pasan los 63 de `pnpm test:seo`. Backend (verificador): con el `routes/api.php` de `main`, los 7 tests de `SitemapTest` fallan; y si las listas se filtran solo por `visibility != private`, falla `excluye_listas_privadas_no_listadas_y_ocultadas`.
+- **Verificación:** `sail test` (1018 pasan), `pint`, `pnpm test:seo`, `pnpm build` (existe `dist/app.html` y no `dist/index.html`) y `pnpm check:classes` en verde. Con el emulador y la API de Sail: Googlebot recibe en `/` y en `/peliculas` el título, la `description`, el JSON-LD (`@graph` e `ItemList`) y los enlaces en `#root`; `/robots.txt` sale como `text/plain`, `/sitemap.xml` como `application/xml` y un navegador recibe `dist/app.html`. Títulos de la SPA en Vite comprobados por el verificador con Chrome sin interfaz (`zenika/alpine-chrome:124 --dump-dom`): `/` → el título de la portada; `/series` → `Series · Kudos` con la descripción de la categoría; `/esto-no-existe` → `Página no encontrada · Kudos` con `<meta name="robots" content="noindex">`. `vite preview` sirve `app.html` en `/`, `/peliculas` y en las rutas profundas.
+
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
 **Depende:** F5-16 · **Cierra:** FE-R6, FE-R7

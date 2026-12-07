@@ -81,7 +81,7 @@ La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": 
 
 CORS: `FRONTEND_URL` en `Backend/.env` ya incluye `http://localhost:5174`.
 
-**SEO de las fichas, listas y perfiles (F2-10, F3-09), sin la CLI de Vercel** (que exige cuenta). Desde `Frontend/`, con la API local levantada y `pnpm build` hecho:
+**SEO de la portada, las categorías, las fichas, las listas y los perfiles (F2-10, F3-09, F5-43), sin la CLI de Vercel** (que exige cuenta). Desde `Frontend/`, con la API local levantada y `pnpm build` hecho:
 
 ```bash
 pnpm test:seo                                          # tests de Node de la función (también en el CI)
@@ -91,7 +91,11 @@ docker run --rm -d --name kudos-seo-local --network host -v "$PWD":/app -w /app 
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/<slug>/item/<id> | grep -E '<title>|og:|twitter:|ld\+json'   # rastreador: meta tags
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/listas/<slug> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # lista (las no listadas llevan noindex)
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/u/<username> | grep -E '<title>|og:|twitter:|ld\+json'   # perfil público
-diff <(curl -s -A "Mozilla/5.0 Chrome/130.0 Safari/537.36" http://localhost:4175/<slug>/item/<id>) dist/index.html && echo SPA_OK   # navegador: la SPA
+curl -s -A "Googlebot" http://localhost:4175/ | grep -E '<title>|description|ld\+json|<h1>|/item/'   # portada: meta, JSON-LD WebSite y enlaces a fichas en #root
+curl -s -A "Googlebot" http://localhost:4175/peliculas | grep -E '<title>|description|ld\+json|<h1>|/item/'   # categoría: meta, ItemList y enlaces
+curl -sI http://localhost:4175/robots.txt | grep -i content-type    # text/plain (archivo de public/)
+curl -sI http://localhost:4175/sitemap.xml | grep -i content-type   # application/xml (lo pide a la API de VITE_API_URL)
+diff <(curl -s -A "Mozilla/5.0 Chrome/130.0 Safari/537.36" http://localhost:4175/) dist/app.html && echo SPA_OK   # navegador: la SPA (el build la publica como app.html)
 docker stop kudos-seo-local
 ```
 
