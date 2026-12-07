@@ -1,14 +1,14 @@
 import React from 'react';
 import {Loader2} from 'lucide-react';
 // Componentes
-import MyVotesHeader from '../../components/votes/MyVotesHeader.jsx';
-import MyVotesEmpty from '../../components/votes/MyVotesEmpty.jsx';
-import MyVoteItemCard from '../../components/votes/MyVoteItemCard.jsx';
-import MyVoteItemCardSkeleton from '../../components/ui/skeletons/MyVoteItemCardSkeleton.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import MyVotesHeader from '../../votes/MyVotesHeader.jsx';
+import MyVotesEmpty from '../../votes/MyVotesEmpty.jsx';
+import MyVoteItemCard from '../../votes/MyVoteItemCard.jsx';
+import MyVoteItemCardSkeleton from '../../ui/skeletons/MyVoteItemCardSkeleton.jsx';
+import Modal from '../../ui/Modal.jsx';
+import ModalButtons from '../../ui/ModalButtons.jsx';
 // Hooks
-import {useMyVotesPage} from '../../hooks/pages/useMyVotesPage.js';
+import {useMyVotesPage} from '../../../hooks/pages/useMyVotesPage.js';
 
 const MyVotesPage = () => {
   const {state, actions, refs} = useMyVotesPage();

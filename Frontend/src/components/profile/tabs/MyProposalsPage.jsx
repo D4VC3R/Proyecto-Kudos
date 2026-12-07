@@ -1,15 +1,15 @@
 import React from 'react';
 import {SearchX} from 'lucide-react';
 // Componentes
-import MyProposalsHeader from '../../components/proposals/MyProposalsHeader.jsx';
-import MyProposalsEmpty from '../../components/proposals/MyProposalsEmpty.jsx';
-import FeedbackState from "../../components/ui/FeedbackState.jsx";
-import MyProposalItemCard from '../../components/proposals/MyProposalItemCard.jsx';
-import MyProposalItemCardSkeleton from '../../components/ui/skeletons/MyProposalItemCardSkeleton.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from "../../components/ui/ModalButtons.jsx";
+import MyProposalsHeader from '../../proposals/MyProposalsHeader.jsx';
+import MyProposalsEmpty from '../../proposals/MyProposalsEmpty.jsx';
+import FeedbackState from "../../ui/FeedbackState.jsx";
+import MyProposalItemCard from '../../proposals/MyProposalItemCard.jsx';
+import MyProposalItemCardSkeleton from '../../ui/skeletons/MyProposalItemCardSkeleton.jsx';
+import Modal from '../../ui/Modal.jsx';
+import ModalButtons from "../../ui/ModalButtons.jsx";
 // Hooks
-import {useMyProposalsPage} from '../../hooks/pages/useMyProposalsPage.js';
+import {useMyProposalsPage} from '../../../hooks/pages/useMyProposalsPage.js';
 
 const MyProposalsPage = () => {
   const {state, actions} = useMyProposalsPage();

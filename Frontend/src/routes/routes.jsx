@@ -66,12 +66,12 @@ const AppRoutes = () => {
 
       <Route element={<RequireAuth/>}>
         <Route element={<RequireVerified/>}>
-          <Route path="/profile" element={<ProfilePage/>}/>
+          <Route path="/profile/:tab?" element={<ProfilePage/>}/>
           <Route path="/wishlist" element={<WishlistPage/>}/>
           <Route path="/mis-listas" element={<MyListsPage/>}/>
           <Route path="/mis-listas/:listId" element={<MyListEditPage/>}/>
           <Route path="/onboarding" element={<OnboardingPage/>}/>
-          <Route path="/my-proposals" element={<ProfilePage tab={'proposals'}/>}/>
+          <Route path="/my-proposals" element={<Navigate to="/profile/proposals" replace/>}/>
           <Route path="/:categorySlug/proposals/new" element={<NewProposalPage/>}/>
           <Route path="/:categorySlug/proposals/:proposalId/edit" element={<NewProposalPage isEdit={true}/>}/>
           <Route path="/:categorySlug/vote" element={<VotePage/>}/>
