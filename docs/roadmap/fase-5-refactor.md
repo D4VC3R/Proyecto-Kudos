@@ -1621,6 +1621,26 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - Un `verify_url` de otro origen se rechaza.
 - `pnpm build` sin errores.
 
+**Notas (F5-17):**
+- **Archivos tocados:**
+  - Backend: `Http/Resources/MinimalProfileResource.php` (añade `email_verified_at`, `role` e `is_admin`).
+  - Frontend: `store/useSessionStore.js` (`patchUser`, sin `selectIsBanned`), `hooks/users/{useUserMutations,useUserQueries,useDailyRewardCheck}.js`, `hooks/users/useSessionSync.js` (nuevo), `hooks/votes/useVoteMutations.js`, `hooks/auth/{useAuthQueries,useVerifyEmail}.js`, `hooks/pages/useSearchPage.js`, `components/catalog/CatalogImportPanel.jsx`, `routes/guards/RequireVerified.jsx`, `routes/routes.jsx`, `lib/verifyEmail.js` (nuevo), `App.jsx`, `package.json` (`test:lib`) y `.github/workflows/tests.yml` (paso de `pnpm test:lib`).
+  - Documentación: `frontend/arquitectura.md` (§1 y §2) y `backend/arquitectura.md`.
+- **Tests nuevos:** 9.
+  - `Backend/tests/Feature/Users/MinimalProfileSessionTest.php` (3): verificación y rol del usuario, administrador, y 403 `forbidden` para cuentas sin verificar.
+  - `Frontend/tests/lib/verify-email.test.js` (6): enlace de la API aceptado; rechaza otro origen, otro protocolo o puerto, otra ruta de la API y valores no válidos; resuelve un `VITE_API_URL` relativo.
+- **Decisiones del plan (para validar):**
+  - se amplía `MinimalProfileResource` (R7, solo se añade): sin eso la sincronización no refresca ni el rol ni la verificación;
+  - se quita `selectIsBanned` y no se añade `is_banned` al contrato: el login rechaza a los baneados y banear revoca sus tokens (401 → `clearSession`);
+  - al verificar con sesión no se parchea `email_verified_at` a mano: se invalida `minimalProfile` y la sincronización trae el real (el enlace puede ser de otra cuenta);
+  - `RequireVerified` ya no mira el ban y lleva a `/verify-email` con `state.from`;
+  - script `test:lib` y paso propio del CI; F5-19 lo agrupará en `pnpm test`.
+- **Discrepancias (R1):** la ficha habla de seis parches a mano, pero `useAuthMutations.js:27` es el `setSession` del login (sustitución completa, no parche) y se queda: `patchUser` sustituye a cinco. Además `/profile/minimal` está tras `verified`, así que con una cuenta sin verificar responde 403 y la sesión se conserva tal cual.
+- **Desviaciones del plan:** ninguna.
+- **Comprobación "falla antes":** con el `MinimalProfileResource` anterior, `test_el_perfil_minimo_incluye_la_verificacion_y_el_rol` y `test_el_perfil_minimo_marca_al_administrador` fallan; con el nuevo pasan. El test de `verifyEmail.js` no tiene "antes": el módulo es nuevo.
+- **Verificación:** `sail test` (1024 pasan), `pint --test`, `pnpm test:lib` (6), `pnpm test:seo` (63) y `pnpm build` en verde; `grep` de `selectIsBanned` sin resultados y `setSession` solo en el store y en `useLogin`.
+- **Flujo manual (R12):** en este entorno no hay navegador, así que se hizo con `curl` y `AUTH_EMAIL_VERIFICATION=true` y `MAIL_MAILER=log` temporales (`Backend/.env` restaurado después). Registro (`requires_email_verification: true`) → login con `email_verified_at: null` → `/profile/minimal` y `/profile/daily-claim` dan 403 → `POST /email/verification-notification` 200 y enlace en `laravel.log` → `GET` del enlace con el Bearer: `verified` → `/profile/minimal` devuelve `email_verified_at` no nulo, `role` e `is_admin` y `daily-claim` pasa a 200. **Por probar en el navegador:** la pantalla "Verifica tu correo" en `/wishlist`, el botón "Reenviar", el paso por `/verify-email` con sesión hasta "¡Cuenta verificada!", la ausencia del *toast* de la recompensa y que `?verify_url=` de otro origen no genere ninguna petición (cubierto por los tests de `isTrustedVerifyUrl`, no por la pestaña Red). Con `APP_URL` del `.env` local en `192.168.0.15`, el enlace firmado toma el host de la petición (`localhost` en el `curl`): para que el origen coincida con `VITE_API_URL` hay que abrir el registro desde el mismo host que la API.
+
 ## F5-18 · Convención de página y estado en la URL (FE)
 
 **Depende:** F5-16 · **Cierra:** FE-R4, FE-R5, FE-C4
