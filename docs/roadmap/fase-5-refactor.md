@@ -1535,6 +1535,50 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - **Comprobación "falla antes":** `home-categories.test.js` ejecutado contra el `seo.js` anterior ni siquiera carga (no existe `HOME_TITLE`) y `vercel-config.test.js` contra el `vercel.json` anterior falla en 10 de sus 17 pruebas; con el código nuevo pasan los 63 de `pnpm test:seo`. Backend (verificador): con el `routes/api.php` de `main`, los 7 tests de `SitemapTest` fallan; y si las listas se filtran solo por `visibility != private`, falla `excluye_listas_privadas_no_listadas_y_ocultadas`.
 - **Verificación:** `sail test` (1018 pasan), `pint`, `pnpm test:seo`, `pnpm build` (existe `dist/app.html` y no `dist/index.html`) y `pnpm check:classes` en verde. Con el emulador y la API de Sail: Googlebot recibe en `/` y en `/peliculas` el título, la `description`, el JSON-LD (`@graph` e `ItemList`) y los enlaces en `#root`; `/robots.txt` sale como `text/plain`, `/sitemap.xml` como `application/xml` y un navegador recibe `dist/app.html`. Títulos de la SPA en Vite comprobados por el verificador con Chrome sin interfaz (`zenika/alpine-chrome:124 --dump-dom`): `/` → el título de la portada; `/series` → `Series · Kudos` con la descripción de la categoría; `/esto-no-existe` → `Página no encontrada · Kudos` con `<meta name="robots" content="noindex">`. `vite preview` sirve `app.html` en `/`, `/peliculas` y en las rutas profundas.
 
+## F5-44 · Destinos: el filtro de alcance retira ciudades (INT)
+
+**Depende:** F5-42 · **Cierra:** —
+
+**Contexto:** el 07-12-2026, con la F5-42 desplegada (`v2.0.1`), `catalog:repair-places --dry-run` en producción retiraría 283 destinos: 280 por estar fuera del alcance y 3 por estar duplicados. El orquestador revisó la lista con consultas de solo lectura:
+- **Bien retirados:**
+  - condados de EE. UU.;
+  - provincias de Vietnam y Turquía;
+  - los «Municipio de…» de México, cuya ciudad sigue activa por separado (Guadalajara, Monterrey, Tijuana, Mérida…; México conserva 79 destinos);
+  - áreas metropolitanas cuya ciudad también sigue (Gran Manila, Johannesburgo, Tshwane, Gran Vancouver);
+  - los duplicados de Copenhague, Malmö y Bremen.
+- **Falsos positivos:**
+
+  | Destino | P31 en Wikidata |
+  |---|---|
+  | Filadelfia (Q1345) | *city of Pennsylvania* (Q21010817), *consolidated city-county* (Q3301053) |
+  | Esmirna (Q35997) | *metropolitan municipality in Turkey* (Q2716259), *port city* (Q2264924) |
+  | Halifax (Q2141) | *regional municipality in Canada* (Q1388464), *metropolitan area* (Q1907114) |
+
+**Causa:**
+- `WikidataPlaceProvider::CITY_CLASSES` (Q515, Q1549591, Q200250, Q5119) solo salva las instancias **directas** de esas clases.
+- *City of Pennsylvania* y *port city* descienden de ciudad, pero no están en la lista, así que *consolidated city-county* y *metropolitan municipality* las excluyen.
+- El filtro es el mismo en `citiesQuery()`: `fetch-new` tampoco las importaría.
+
+**Pasos:**
+1. **Regla de excepción.** Un candidato se salva si alguna de sus clases P31 directas es Q515 o desciende de ella (`?class wdt:P279* wd:Q515`). Antes de escribir el plan, el planificador comprueba en WDQS dos cosas:
+   - Que la regla no vuelve a dejar entrar condados, provincias ni áreas metropolitanas. Si *consolidated city-county* desciende de ciudad, Manhattan y los condados consolidados volverían a entrar, y hay que tratarlo.
+   - El coste de la consulta: México tardó 26,6 s en la F5-42.
+2. **Halifax** no tiene ninguna clase de ciudad, así que la regla no la salva. El planificador elige entre:
+   - una lista corta y documentada de QID que siempre entran;
+   - aceptar que quede fuera.
+
+   Lo anota como decisión para validar.
+3. **Distritos de Nueva York** (Manhattan, Queens, el Bronx y Staten Island): se retiran, porque Nueva York (Q60) sigue.
+4. **Tests** con `Http::fake()` (R4):
+   - Filadelfia y Esmirna se quedan, y Halifax según la decisión del paso 2;
+   - un condado y Waukesha (Q370654, *county of Wisconsin*) se van;
+   - `repair-places` deja de retirar las que se quedan.
+5. **Documentación.** En `docs/infra/produccion.md` §8, el humano repite el `--dry-run` y revisa que no salgan las ciudades del contexto antes de ejecutarlo de verdad.
+
+**Hecho cuando:**
+- Los tests pasan.
+- El humano ejecuta `catalog:repair-places` en producción y anota aquí y en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron.
+
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
 **Depende:** F5-16 · **Cierra:** FE-R6, FE-R7
