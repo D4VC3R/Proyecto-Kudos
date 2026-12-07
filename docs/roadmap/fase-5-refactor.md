@@ -1577,7 +1577,23 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 
 **Hecho cuando:**
 - Los tests pasan.
-- El humano ejecuta `catalog:repair-places` en producción y anota aquí y en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron.
+- Pendiente del humano: ejecuta `catalog:repair-places` en producción y anota aquí y en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron.
+
+**Notas (F5-44):**
+- **Archivos tocados:**
+  - Backend: `app/Catalog/Providers/WikidataPlaceProvider.php` (constante `ALWAYS_IN_SCOPE` y `scopeCondition()` reescrita; la usan `citiesQuery()` y `classify()`).
+  - Tests: `WikidataPlaceProviderTest` y `RepairPlacesCommandTest` (el cierre `$city` del `setUp` pasa a un método privado `city()`).
+  - Documentación: `fuentes-externas.md` (Alcance de las ciudades) y `produccion.md` §8.
+- **Tests nuevos:** 3.
+  - `WikidataPlaceProviderTest`: `test_el_alcance_salva_ciudades_que_tambien_son_division_y_la_lista_fija`, `test_always_in_scope_contiene_filadelfia_y_halifax`; y 2 aserciones más en `test_classify_marca_el_alcance_y_si_es_ciudad`.
+  - `RepairPlacesCommandTest`: `test_conserva_las_ciudades_que_salva_el_alcance_y_retira_condados_y_distritos` (Filadelfia, Esmirna y Halifax siguen activas; Manhattan, Waukesha y el condado de ejemplo se retiran).
+- **Decisiones del plan (para validar):**
+  - Halifax (Q2141) y Filadelfia (Q1345) entran por la lista fija `ALWAYS_IN_SCOPE`, porque ninguna regla por clases los salva sin devolver los distritos de Nueva York o las áreas metropolitanas;
+  - la regla de la ficha se sustituye por la variante comprobada en WDQS (la actual más dos alternativas: la lista fija y «ninguna clase directa excluida sin ser de ciudad y alguna de ciudad sin ser excluida»); se usa `MINUS` porque WDQS evalúa mal un `FILTER NOT EXISTS` anidado dentro de `EXISTS`.
+- **Discrepancias (R1):** la regla de la ficha («alguna P31 directa desciende de Q515») no sirve. Devolvía al alcance las áreas metropolitanas *megacity* (Nueva York, Gran Manila), las provincias de Vietnam y Turquía y los municipios metropolitanos de Sudáfrica. Y *city of Pennsylvania* no desciende de Q515, así que no salvaba a Filadelfia; tomar Q1093829 como clase de ciudad devolvería también Manhattan y los demás distritos. Entre 19 países, la regla elegida solo cambia Esmirna.
+- **Desviaciones del plan:** ninguna.
+- **Comprobación "falla antes":** con el `WikidataPlaceProvider` anterior (`git stash`), `test_conserva_las_ciudades_que_salva_el_alcance` falla (Filadelfia, Esmirna y Halifax acaban `inactive`); con el nuevo pasa.
+- **Verificación:** `sail test` (1021 pasan) y `pint --test` en verde. El punto de producción (repetir el `--dry-run` y ejecutar `repair-places`) queda pendiente del humano (R10).
 
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 

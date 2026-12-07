@@ -135,7 +135,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-41 | Configuración del despliegue en el VPS, GitHub y Vercel | HUMANO | F5-40 | hecho | [#146](https://github.com/D4VC3R/Proyecto-Kudos/issues/146) |
 | F5-42 | Destinos: lugares que no son destinos, duplicados y fotos sin reintento | INT | F5-16 | hecho | [#150](https://github.com/D4VC3R/Proyecto-Kudos/issues/150) |
 | F5-43 | SEO: robots, sitemap y portada y categorías indexables | BE, FE, INFRA | F5-16 | hecho | [#158](https://github.com/D4VC3R/Proyecto-Kudos/issues/158) |
-| F5-44 | Destinos: el filtro de alcance retira ciudades | INT | F5-42 | pendiente | [#162](https://github.com/D4VC3R/Proyecto-Kudos/issues/162) |
+| F5-44 | Destinos: el filtro de alcance retira ciudades | INT | F5-42 | hecho | [#162](https://github.com/D4VC3R/Proyecto-Kudos/issues/162) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | pendiente | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | pendiente | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
 | F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | pendiente | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |
