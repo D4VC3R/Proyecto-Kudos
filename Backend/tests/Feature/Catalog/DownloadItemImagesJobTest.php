@@ -10,6 +10,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
@@ -233,6 +234,31 @@ class DownloadItemImagesJobTest extends TestCase
             ->once();
     }
 
+    public function test_si_fallan_todas_y_no_tenia_imagenes_lanza_para_reintentar(): void
+    {
+        $this->fakeImages(['image.tmdb.org/t/p/w780/*', 'image.tmdb.org/t/p/w1280/*']); // todo da 404
+        $item = $this->newItem();
+
+        $this->assertThrows(
+            fn () => DownloadItemImagesJob::dispatchSync($item->id, $this->both()),
+            RuntimeException::class,
+        );
+
+        $this->assertSame([], $item->fresh()->images);
+    }
+
+    public function test_un_429_libera_el_job_con_retry_after(): void
+    {
+        Http::fake(['image.tmdb.org/*' => fn () => Http::response('', 429, ['Retry-After' => '45'])]);
+        $item = $this->newItem();
+
+        $job = (new DownloadItemImagesJob($item->id, $this->both()))->withFakeQueueInteractions();
+        app()->call([$job, 'handle']);
+
+        $job->assertReleased(delay: 45);
+        $this->assertSame([], $item->fresh()->images);
+    }
+
     public function test_no_hace_nada_si_el_item_no_existe(): void
     {
         Http::fake();
@@ -252,7 +278,11 @@ class DownloadItemImagesJobTest extends TestCase
         $this->fakeHostResolver('10.0.0.1');
         $item = $this->newItem();
 
-        DownloadItemImagesJob::dispatchSync($item->id, $this->both());
+        // Sin imágenes previas, fallar todas hace que el job lance para que la cola lo reintente.
+        $this->assertThrows(
+            fn () => DownloadItemImagesJob::dispatchSync($item->id, $this->both()),
+            RuntimeException::class,
+        );
 
         $this->assertSame([], $item->fresh()->images);
         Http::assertNothingSent();

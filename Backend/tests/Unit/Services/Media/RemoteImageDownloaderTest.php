@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Media;
 use App\Contracts\Media\HostResolverInterface;
 use App\Services\Media\DnsHostResolver;
 use App\Services\Media\RemoteImageDownloader;
+use App\Services\Media\RemoteImageRateLimitedException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -113,5 +114,32 @@ class RemoteImageDownloaderTest extends TestCase
         $path = app(RemoteImageDownloader::class)->downloadToTemp('https://upload.wikimedia.org/wikipedia/commons/a/ab/Madrid.png');
 
         Storage::disk('local')->assertExists($path);
+    }
+
+    public function test_un_429_lanza_la_excepcion_con_retry_after(): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['upload.wikimedia.org/*' => Http::response('', 429, ['Retry-After' => '45'])]);
+
+        try {
+            app(RemoteImageDownloader::class)->downloadToTemp('https://upload.wikimedia.org/wikipedia/commons/a/ab/Madrid.png');
+            $this->fail('Debía lanzar RemoteImageRateLimitedException.');
+        } catch (RemoteImageRateLimitedException $e) {
+            $this->assertSame(45, $e->retryAfter);
+            $this->assertInstanceOf(RuntimeException::class, $e);
+        }
+    }
+
+    public function test_un_429_sin_retry_after_numerico_lo_deja_en_null(): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['upload.wikimedia.org/*' => Http::response('', 429, ['Retry-After' => 'Wed, 21 Oct 2026 07:28:00 GMT'])]);
+
+        try {
+            app(RemoteImageDownloader::class)->downloadToTemp('https://upload.wikimedia.org/wikipedia/commons/a/ab/Madrid.png');
+            $this->fail('Debía lanzar RemoteImageRateLimitedException.');
+        } catch (RemoteImageRateLimitedException $e) {
+            $this->assertNull($e->retryAfter);
+        }
     }
 }
