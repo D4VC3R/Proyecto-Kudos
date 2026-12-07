@@ -462,6 +462,28 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertGreaterThan(strpos($cities, 'wdt:P17 wd:'), strpos($cities, '?excludedClass'));
     }
 
+    public function test_el_alcance_salva_ciudades_que_tambien_son_division_y_la_lista_fija(): void
+    {
+        Http::fake([self::SPARQL => $this->sparqlFake()]);
+
+        iterator_to_array($this->provider()->fetchNew(50), false);
+
+        $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
+
+        $this->assertNotNull($cities);
+        $this->assertStringContainsString('?item IN (wd:Q1345, wd:Q2141)', $cities);
+        $this->assertStringContainsString('MINUS { ?adminClass wdt:P279* wd:Q515 }', $cities);
+        $this->assertStringContainsString('?cityClass wdt:P279* wd:Q515', $cities);
+        // WDQS evalúa mal un FILTER NOT EXISTS anidado dentro de EXISTS.
+        $this->assertStringNotContainsString('FILTER NOT EXISTS { ?adminClass', $cities);
+        $this->assertGreaterThan(strpos($cities, 'wdt:P17 wd:'), strpos($cities, '?adminClass'));
+    }
+
+    public function test_always_in_scope_contiene_filadelfia_y_halifax(): void
+    {
+        $this->assertSame(['Q1345', 'Q2141'], WikidataPlaceProvider::ALWAYS_IN_SCOPE);
+    }
+
     public function test_deduplica_la_ciudad_y_su_municipio_y_conserva_homonimos_lejanos(): void
     {
         Log::spy();
@@ -616,6 +638,8 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertStringContainsString('wd:Q1234', $query);
         $this->assertStringNotContainsString('no-es-un-qid', $query);
         $this->assertStringContainsString('?excludedClass', $query);
+        $this->assertStringContainsString('?item IN (wd:Q1345, wd:Q2141)', $query);
+        $this->assertStringContainsString('MINUS { ?adminClass', $query);
     }
 
     public function test_el_esquema_de_atributos(): void
