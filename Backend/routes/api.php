@@ -18,6 +18,7 @@ use App\Http\Controllers\Onboarding\OnboardingController;
 use App\Http\Controllers\Proposal\ProposalController;
 use App\Http\Controllers\Recommendation\RecommendationController;
 use App\Http\Controllers\Report\ReportController;
+use App\Http\Controllers\Seo\SitemapController;
 use App\Http\Controllers\User\DailyRewardController;
 use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\User\PublicProfileController;
@@ -30,6 +31,9 @@ use Illuminate\Support\Facades\Route;
  * RUTAS PÚBLICAS
  * ----------------
  */
+// Sitemap para los buscadores: no necesita sesión y se cachea en el servicio.
+Route::get('/sitemap.xml', SitemapController::class);
+
 // Sesión opcional: con token, los Resources y las policies conocen al usuario; sin él, es un invitado.
 Route::middleware('auth.optional')->group(function () {
     Route::prefix('categories')->group(function () {

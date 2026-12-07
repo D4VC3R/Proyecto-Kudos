@@ -106,3 +106,8 @@ export const VOTE_TYPE_BADGES = {
   not_interested: { label: 'No te interesa', icon: EyeOff },
   skip: { label: 'No te interesa', icon: EyeOff },
 };
+
+// Título y descripción de la portada. Deben coincidir con `HOME_TITLE` y `DEFAULT_DESCRIPTION` de `api/_lib/seo.js`
+// y con el `<title>` y la `description` de `index.html`: esa función no puede importar nada de `src/`.
+export const SITE_TITLE = 'Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos';
+export const SITE_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';

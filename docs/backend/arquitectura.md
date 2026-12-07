@@ -85,6 +85,12 @@ Stack: Laravel 12, PHP 8.5 (mínimo 8.5 en `composer.json`), PostgreSQL 18, Redi
 - `OnboardingItemsService::popularItems(?User, …)` admite `null` (portada sin sesión: no excluye votados).
 - Claves de `config/catalog.php`: `home.{cache_minutes, section_limit, new_releases_past_days, new_releases_future_days, editorial_lists, items_per_list, top_rated_min_votes}`.
 
+**SEO: sitemap** (F5-43)
+- `app/Http/Controllers/Seo/SitemapController.php` (invocable) y `app/Services/SitemapService.php`: `GET /api/sitemap.xml`, público y sin sesión (fuera del grupo `auth.optional`), con `application/xml` y `Cache-Control` de 1 h. Vercel lo sirve como `/sitemap.xml` (reescritura de `vercel.json`).
+- Lista la portada, las categorías activas, las fichas visibles (`Item::visible()`), las listas públicas no ocultadas por moderación y los perfiles con `username` y `is_public` (el criterio de `User::hasPublicProfile()`). Las URL son del frontend (`config('app.frontend_url')`: el primer valor de `FRONTEND_URL`), con `lastmod` = `updated_at` (la portada, sin él).
+- Fichas, listas y perfiles se leen con `lazyById(1000)` y el `slug` de la categoría sale de un mapa en memoria: las consultas no crecen con el número de URL. Decidir si hace falta un índice cuesta 4 `count()` por petición, también con el XML en caché.
+- Con más de `seo.sitemap.max_urls` URL (`config/seo.php`, 50.000), `/sitemap.xml` devuelve un `sitemapindex` que apunta a `/sitemap.xml?page=N`; una página inexistente o no numérica da 404. El XML se cachea `seo.sitemap.cache_minutes` (360) por página.
+
 **Métricas** (F2-11)
 - `kudos:metrics {--days=7}` (`app/Console/Commands/UsageMetricsCommand.php`; `--days` entero de 1 a 365, si no error y código de salida 1): muestra dos tablas, las métricas y los votos por día. Solo lee; no está programado en `routes/console.php`.
 - `app/Services/UsageMetricsService.php`: `summary($days)` reúne `activeUsers` (usuarios distintos con voto por `updated_at` o comentario por `created_at`, incluidos los comentarios borrados u ocultos), `votesPerDay` (una fila por día natural, con días a 0, por `created_at` y tipo actual; `skip` suma en `not_interested`), `ratingCoverage` (ítems visibles —activos, sin borrar y de categoría activa— con al menos N votos `vote`, contados desde `votes`) y `listCounts` (listas de usuario y editoriales creadas en el periodo, borradas incluidas, y listas con `likes_count > 0`, mantenido por los me gusta de la F3-01). El periodo son N días naturales que terminan ahora (00:00 de hace N-1 días hasta ahora, en UTC).

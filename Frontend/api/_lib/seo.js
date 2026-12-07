@@ -1,5 +1,5 @@
 /**
- * Meta tags, Open Graph y JSON-LD de las fichas, las listas y los perfiles públicos para los rastreadores (F2-10, F3-09).
+ * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las listas y los perfiles públicos para los rastreadores.
  * La usa `api/meta.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
 
@@ -9,11 +9,20 @@ export const SITE_NAME = 'Kudos';
 /** Longitud máxima de la descripción (meta description y og:description). */
 export const DESCRIPTION_MAX_LENGTH = 160;
 
-/** Título por defecto: el mismo `<title>` que `index.html`. */
+/** Título por defecto de las páginas sin datos propios (404, errores de la API). La portada usa `HOME_TITLE`. */
 export const DEFAULT_TITLE = 'Kudos';
+
+/** Título de la portada: el mismo `<title>` que `index.html` y que `SITE_TITLE` de la SPA. */
+export const HOME_TITLE = 'Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos';
 
 /** Descripción genérica para cuando no hay datos de la ficha. */
 export const DEFAULT_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
+
+/** Fichas que se enlazan por categoría en el cuerpo de la portada para los rastreadores. */
+export const HOME_LINKS_PER_CATEGORY = 5;
+
+/** Fichas que se enlazan y se listan en el JSON-LD de una categoría. */
+export const CATEGORY_LINKS = 20;
 
 /** Tiempo máximo de espera de la API (ms). */
 export const API_TIMEOUT_MS = 3000;
@@ -52,6 +61,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 /** Slugs de las listas: solo [a-z0-9-] (`UserList::generateUniqueSlug`). */
 const LIST_SLUG_PATTERN = /^[a-z0-9-]{1,255}$/;
 
+/** Slugs de las categorías: solo [a-z0-9-]. */
+const CATEGORY_SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
+
 /** Nombres de usuario que admite `GET /api/users/{username}`. */
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{1,30}$/;
 
@@ -76,6 +88,11 @@ export function isUuid(value) {
 /** Indica si el valor tiene el formato de un slug de lista. */
 export function isListSlug(value) {
   return typeof value === 'string' && LIST_SLUG_PATTERN.test(value);
+}
+
+/** Indica si el valor tiene el formato de un slug de categoría. */
+export function isCategorySlug(value) {
+  return typeof value === 'string' && CATEGORY_SLUG_PATTERN.test(value);
 }
 
 /** Indica si el valor tiene el formato de un nombre de usuario. */
@@ -323,6 +340,101 @@ export function buildDefaultMeta({ origin }) {
   };
 }
 
+/** Enlace relativo a una ficha, con los segmentos codificados. */
+function itemPath(categorySlug, itemId) {
+  return `/${encodeURIComponent(categorySlug)}/item/${encodeURIComponent(itemId)}`;
+}
+
+/** Metadatos de la portada. `sections` = `[{ category, items }]`: las categorías con sus mejores fichas, que se enlazan en el cuerpo. */
+export function buildHomeMeta({ origin, sections = [] }) {
+  const siteId = `${origin}/#website`;
+  const organizationId = `${origin}/#organization`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': siteId,
+        name: SITE_NAME,
+        url: `${origin}/`,
+        inLanguage: 'es',
+        publisher: { '@id': organizationId },
+      },
+      {
+        '@type': 'Organization',
+        '@id': organizationId,
+        name: SITE_NAME,
+        url: `${origin}/`,
+        logo: `${origin}/logo.svg`,
+      },
+    ],
+  };
+
+  const sectionsHtml = sections.map(({ category, items }) => {
+    const links = items
+      .map((item) => `<li><a href="${escapeHtml(itemPath(category.slug, item.id))}">${escapeHtml(item.name)}</a></li>`)
+      .join('');
+    return `<section><h2><a href="/${escapeHtml(encodeURIComponent(category.slug))}">${escapeHtml(category.name)}</a></h2><ul>${links}</ul></section>`;
+  }).join('');
+
+  return {
+    title: HOME_TITLE,
+    ogTitle: SITE_NAME,
+    description: DEFAULT_DESCRIPTION,
+    url: `${origin}/`,
+    image: null,
+    imageAlt: null,
+    ogType: 'website',
+    twitterCard: 'summary',
+    jsonLd,
+    robots: null,
+    bodyHtml: `<main><h1>${SITE_NAME}</h1><p>${escapeHtml(DEFAULT_DESCRIPTION)}</p>${sectionsHtml}</main>`,
+  };
+}
+
+/** Metadatos de una categoría con su ranking (`ranking` = `[{ id, name, … }]`, ya ordenado). */
+export function buildCategoryMeta(category, ranking, { origin }) {
+  const name = category.name;
+  const description = truncateText(category.description)
+    || `Las mejores ${String(name).toLowerCase()} según la comunidad de Kudos: ranking, fichas y valoraciones.`;
+  const url = `${origin}/${encodeURIComponent(category.slug)}`;
+  const items = (Array.isArray(ranking) ? ranking : []).filter((item) => item?.id && item?.name);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    url,
+    numberOfItems: items.length,
+    itemListOrder: 'https://schema.org/ItemListOrderDescending',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: `${origin}${itemPath(category.slug, item.id)}`,
+    })),
+  };
+
+  const links = items
+    .map((item) => `<li><a href="${escapeHtml(itemPath(category.slug, item.id))}">${escapeHtml(item.name)}</a></li>`)
+    .join('');
+
+  return {
+    title: `${name} · ${SITE_NAME}`,
+    ogTitle: name,
+    description,
+    url,
+    image: null,
+    imageAlt: null,
+    ogType: 'website',
+    twitterCard: 'summary',
+    jsonLd,
+    robots: null,
+    bodyHtml: `<main><h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><ol>${links}</ol><p><a href="/">${SITE_NAME}</a></p></main>`,
+  };
+}
+
 /** Genera las etiquetas HTML (una cadena cada una) que se insertan en el `<head>`. */
 export function renderMetaTags(meta) {
   const name = (key, content) => `<meta name="${key}" content="${escapeHtml(content)}">`;
@@ -368,7 +480,8 @@ export function injectMeta(template, meta) {
   const titlePattern = /<title>[\s\S]*?<\/title>/i;
 
   const tags = renderMetaTags(meta);
-  let html = source;
+  // La plantilla ya puede traer su propia `description` (la de `index.html`): se quita para que no salga dos veces.
+  let html = source.replace(/\s*<meta\s+name="description"[^>]*>/i, '');
   if (titlePattern.test(html)) {
     // Función de reemplazo: un `$` en los datos no debe interpretarse.
     html = html.replace(titlePattern, () => titleTag);
@@ -376,10 +489,17 @@ export function injectMeta(template, meta) {
     tags.unshift(titleTag);
   }
 
-  return html.replace(
+  html = html.replace(
     /(\s*)<\/head>/i,
     (_, ws) => `\n${tags.map((tag) => `    ${tag}`).join('\n')}${ws}</head>`,
   );
+
+  if (meta.bodyHtml) {
+    // Contenido para los rastreadores que no ejecutan JavaScript; React vacía el contenedor al montar.
+    html = html.replace('<div id="root"></div>', () => `<div id="root">${meta.bodyHtml}</div>`);
+  }
+
+  return html;
 }
 
 /** Lee `categorySlug` e `itemId` de la query, de la URL o de la ruta original. */
@@ -407,7 +527,7 @@ export function parseItemParams(req) {
   return { categorySlug: categorySlug || null, itemId: itemId || null };
 }
 
-/** Decide qué se pide: una lista, un perfil o una ficha de ítem (la query de `vercel.json`, `req.query` o la ruta original). */
+/** Decide qué se pide: la portada, una categoría, una lista, un perfil o una ficha de ítem (la query de `vercel.json`, `req.query` o la ruta original). */
 export function parseRoute(req) {
   const pick = (value) => (Array.isArray(value) ? value[0] : value);
   const url = new URL(req.url ?? '/', 'http://localhost');
@@ -423,6 +543,8 @@ export function parseRoute(req) {
   const type = param('type');
   if (type === 'list') return { type: 'list', slug: param('slug') };
   if (type === 'profile') return { type: 'profile', username: param('username') };
+  if (type === 'home') return { type: 'home' };
+  if (type === 'category') return { type: 'category', categorySlug: param('categorySlug') };
 
   if (!type) {
     const list = url.pathname.match(/^\/listas\/([^/]+)\/?$/);
@@ -454,6 +576,8 @@ export function createMetaHandler({
       const cookie = requestHeaders.cookie;
       if (cookie) headers.cookie = Array.isArray(cookie) ? cookie.join('; ') : cookie;
 
+      // La SPA se publica como `app.html` y la regla `/(.*)` de vercel.json responde con ella a `/index.html`:
+      // así `/` puede reescribirse a esta función aunque no exista un `index.html` estático.
       const response = await fetchImpl(`${origin}/index.html`, {
         headers,
         signal: AbortSignal.timeout(templateTimeoutMs),
@@ -507,6 +631,12 @@ export function createMetaHandler({
     const result = await fetchApi(`/users/${encodeURIComponent(username)}`);
     if (result.status !== 'ok') return result;
     return result.data.username ? result : { status: 'error' };
+  }
+
+  async function fetchRanking(slug, perPage) {
+    const result = await fetchApi(`/categories/${encodeURIComponent(slug)}/ranking?per_page=${perPage}`);
+    if (result.status !== 'ok') return result;
+    return result.data.category?.slug && Array.isArray(result.data.ranking) ? result : { status: 'error' };
   }
 
   /** Banner de la portada o, si no hay o no está disponible, del primer ítem; reserva: la miniatura de la propia lista. */
@@ -566,6 +696,42 @@ export function createMetaHandler({
     return { statusCode: 200, meta: buildProfileMeta(result.data, { origin, env }), cacheable: true };
   }
 
+  async function resolveHomePage(origin) {
+    const categories = await fetchApi('/categories');
+    const list = categories.status === 'ok' && Array.isArray(categories.data) ? categories.data : null;
+    if (!list) return { statusCode: 200, meta: buildHomeMeta({ origin }), cacheable: false };
+
+    const rankings = await Promise.all(
+      list.slice(0, 10)
+        .filter((category) => isCategorySlug(category?.slug))
+        .map(async (category) => ({ category, result: await fetchRanking(category.slug, HOME_LINKS_PER_CATEGORY) })),
+    );
+
+    const sections = rankings
+      .filter(({ result }) => result.status === 'ok')
+      .map(({ category, result }) => ({ category, items: result.data.ranking.slice(0, HOME_LINKS_PER_CATEGORY) }));
+
+    return {
+      statusCode: 200,
+      meta: buildHomeMeta({ origin, sections }),
+      cacheable: sections.length === rankings.length,
+    };
+  }
+
+  async function resolveCategoryPage(slug, origin) {
+    if (!isCategorySlug(slug)) return genericPage(404, true); // sin llamar a la API
+
+    const result = await fetchRanking(slug, CATEGORY_LINKS);
+    if (result.status === 'not_found') return genericPage(404, true);
+    if (result.status !== 'ok') return genericPage(200, false);
+
+    return {
+      statusCode: 200,
+      meta: buildCategoryMeta(result.data.category, result.data.ranking.slice(0, CATEGORY_LINKS), { origin }),
+      cacheable: true,
+    };
+  }
+
   return async function handler(req, res) {
     const headers = req.headers ?? {};
     const origin = getSiteOrigin(headers);
@@ -573,7 +739,9 @@ export function createMetaHandler({
     const template = await loadTemplate(origin, headers);
 
     let page;
-    if (route.type === 'list') page = await resolveListPage(route.slug, origin);
+    if (route.type === 'home') page = await resolveHomePage(origin);
+    else if (route.type === 'category') page = await resolveCategoryPage(route.categorySlug, origin);
+    else if (route.type === 'list') page = await resolveListPage(route.slug, origin);
     else if (route.type === 'profile') page = await resolveProfilePage(route.username, origin);
     else page = await resolveItemPage(route.itemId, origin);
 

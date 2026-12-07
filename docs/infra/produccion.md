@@ -219,3 +219,30 @@ dc exec app php artisan catalog:repair-places
 ```
 
 Después, el worker va reimportando (cola `catalog`). Anota en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron; para contar los destinos sin foto: `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM items i JOIN categories c ON c.id = i.category_id WHERE c.slug = '"'"'destinos'"'"' AND i.status = '"'"'active'"'"' AND jsonb_array_length(i.images) = 0;"'`.
+
+## 9. SEO e indexación (F5-43)
+
+Qué sirve cada cosa en `kudos.dcerdan.es`:
+- `/robots.txt`: archivo estático de `Frontend/public/`. Bloquea la API y las rutas privadas de la SPA (cuenta, administración, `/buscar`, propuestas y votación) y termina con `Sitemap: https://kudos.dcerdan.es/sitemap.xml`. No bloquea `/404`: Google debe poder ver su `noindex`.
+- `/sitemap.xml`: `vercel.json` lo reescribe a `https://api.kudos.dcerdan.es/api/sitemap.xml`, así que **la URL de la API está fijada en `vercel.json`**; si cambia el dominio de la API, edítala allí. Lo genera `SitemapService` con la portada, las categorías, las fichas, las listas públicas y los perfiles públicos; se cachea 6 horas (`config/seo.php`), así que una ficha nueva puede tardar hasta ese tiempo en aparecer.
+- Las URL del *sitemap* salen de `config('app.frontend_url')`, el **primer** valor de `FRONTEND_URL`: en producción debe ser `https://kudos.dcerdan.es` (ya lo es en `.env.production.example`). Si fuera otro, el *sitemap* apuntaría a un dominio equivocado.
+- La portada y las categorías, para los rastreadores: la regla de `vercel.json` de las categorías **tiene fijados los 4 slugs** (`peliculas`, `series`, `videojuegos` y `destinos`). Una categoría nueva necesita añadir su slug a esa regla (y, para el resto de rutas, nada más).
+- La SPA se publica como `app.html` (no como `index.html`) para que la regla de `/` se aplique; los navegadores reciben `app.html` en cualquier ruta que no sea un archivo.
+
+Comprobaciones tras desplegar (el *user-agent* de Googlebot activa la función `api/meta.js`):
+
+```bash
+curl -s -A Googlebot https://kudos.dcerdan.es/ | grep -E '<title>|description|ld\+json|<h1>'    # título, meta, JSON-LD y enlaces en #root
+curl -s -A Googlebot https://kudos.dcerdan.es/peliculas | grep -E '<title>|description|ld\+json|<h1>'
+curl -sI https://kudos.dcerdan.es/robots.txt | grep -i content-type       # text/plain
+curl -sI https://kudos.dcerdan.es/sitemap.xml | grep -i content-type      # application/xml
+curl -sI -A Googlebot https://kudos.dcerdan.es/ | grep -iE 'HTTP|cache-control'   # 200 y s-maxage=600
+curl -s https://kudos.dcerdan.es/ | grep -c '<h1>Kudos</h1>'               # navegador: 0, recibe la SPA vacía
+```
+
+Después del despliegue (lo hace el humano; no bloquea la tarea):
+1. Da de alta `kudos.dcerdan.es` en Google Search Console como propiedad de dominio, con un registro TXT en OVH.
+2. Envía `https://kudos.dcerdan.es/sitemap.xml`.
+3. Pide la indexación de la portada.
+4. Haz lo mismo en Bing Webmaster Tools, si quieres.
+5. Enlaza Kudos desde dcerdan.es y desde el README del repositorio.

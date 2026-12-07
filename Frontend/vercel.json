@@ -7,6 +7,32 @@
   },
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://api.kudos.dcerdan.es/api/sitemap.xml"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Slack-ImgProxy|WhatsApp|TelegramBot|Discordbot|Pinterestbot|redditbot|Embedly|Iframely|SkypeUriPreview|vkShare|Mastodon|Bluesky|Applebot|Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|YandexBot).*"
+        }
+      ],
+      "destination": "/api/meta?type=home"
+    },
+    {
+      "source": "/:categorySlug(peliculas|series|videojuegos|destinos)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Slack-ImgProxy|WhatsApp|TelegramBot|Discordbot|Pinterestbot|redditbot|Embedly|Iframely|SkypeUriPreview|vkShare|Mastodon|Bluesky|Applebot|Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|YandexBot).*"
+        }
+      ],
+      "destination": "/api/meta?type=category&categorySlug=:categorySlug"
+    },
+    {
       "source": "/:categorySlug/item/:itemId",
       "has": [
         {
@@ -41,7 +67,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ]
 }

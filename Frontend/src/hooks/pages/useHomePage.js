@@ -1,6 +1,8 @@
 import { useHome } from '../home/useHomeQueries';
 import { useUserRanking } from '../users/useUserQueries';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
+import { useDocumentMeta } from '../common/useDocumentMeta.js';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../lib/constants.js';
 
 /**
  * Hook para la portada: "Para ti" (o populares sin sesión), banda del ranking, novedades, listas
@@ -9,6 +11,7 @@ import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionSt
  * @returns {object} `state` con las secciones ya preparadas y `actions` vacío (las tarjetas son enlaces).
  */
 export const useHomePage = () => {
+  useDocumentMeta({ title: SITE_TITLE, description: SITE_DESCRIPTION });
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const { data, isLoading, isError, isFetching } = useHome();
   const { data: rankingResponse } = useUserRanking(1);
