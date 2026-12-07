@@ -218,6 +218,8 @@ dc exec app php artisan catalog:repair-places --dry-run   # lista lo que haría 
 dc exec app php artisan catalog:repair-places
 ```
 
+Tras desplegar la F5-44 (el alcance conserva Filadelfia, Esmirna y Halifax), repite primero el `--dry-run` y revisa la tabla de retiradas: **no** deben salir Filadelfia (Q1345), Esmirna (Q35997) ni Halifax (Q2141), y **sí** los distritos de Nueva York, los condados y Waukesha (Q370654). Solo después lo ejecutas de verdad.
+
 Después, el worker va reimportando (cola `catalog`). Anota en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron; para contar los destinos sin foto: `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM items i JOIN categories c ON c.id = i.category_id WHERE c.slug = '"'"'destinos'"'"' AND i.status = '"'"'active'"'"' AND jsonb_array_length(i.images) = 0;"'`.
 
 ## 9. SEO e indexación (F5-43)

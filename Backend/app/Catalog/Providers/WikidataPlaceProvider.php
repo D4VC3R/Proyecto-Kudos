@@ -63,8 +63,17 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     /**
      * Clases cuyas instancias directas no se excluyen nunca: una ciudad que además es provincia o área metropolitana
      * (Berlín, Tokio, Pekín) cuelga de una clase excluida por herencia y, sin esta lista, se perdería.
+     * scopeCondition() añade más excepciones (ver su docblock).
      */
     public const CITY_CLASSES = ['Q515', 'Q1549591', 'Q200250', 'Q5119'];
+
+    /**
+     * Destinos que entran siempre aunque sus clases los saquen del alcance: en Wikidata, Filadelfia (Q1345) solo es
+     * «ciudad de Pensilvania» (que no desciende de «ciudad») y «ciudad-condado consolidada», que comparte con los
+     * distritos de Nueva York; Halifax (Q2141) es municipio regional y área metropolitana, sin ninguna clase de ciudad.
+     * Ninguna regla por clases los salva sin devolver al alcance distritos o áreas metropolitanas.
+     */
+    public const ALWAYS_IN_SCOPE = ['Q1345', 'Q2141'];
 
     /** Candidatos por consulta de classify(): el VALUES de WDQS se mantiene corto. */
     private const CLASSIFY_CHUNK = 100;
@@ -441,7 +450,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
 
     /**
      * Para cada QID válido, si está dentro del alcance de destinos (no es un condado, provincia, área metropolitana
-     * o municipio de México, salvo instancia directa de una clase de ciudad) y si es instancia directa de «ciudad».
+     * o municipio de México, salvo las excepciones de scopeCondition()) y si es instancia directa de «ciudad».
      * Los QID que Wikidata no devuelve no aparecen en el resultado. Las excepciones de WDQS se propagan.
      *
      * @param  list<string>  $qids
@@ -610,15 +619,28 @@ SPARQL;
     }
 
     /**
-     * Condición SPARQL del alcance: instancia directa de una clase de ciudad (CITY_CLASSES) o que no sea, por herencia,
-     * de ninguna clase excluida (EXCLUDED_CITY_CLASSES).
+     * Condición SPARQL del alcance: un ítem entra si se cumple alguna de estas alternativas:
+     * 1. es instancia directa de una clase de ciudad (CITY_CLASSES);
+     * 2. no es, por herencia, de ninguna clase excluida (EXCLUDED_CITY_CLASSES);
+     * 3. está en ALWAYS_IN_SCOPE;
+     * 4. ninguna de sus clases P31 directas es excluida sin ser también de ciudad (una provincia, un condado, un área
+     *    metropolitana) y alguna es de ciudad sin ser excluida. Por eso entra Esmirna (municipio metropolitano y
+     *    ciudad portuaria) y no entran los municipios metropolitanos de Sudáfrica (solo la clase mixta) ni las áreas
+     *    metropolitanas con la clase «megaciudad».
+     * Se usa MINUS porque WDQS evalúa mal un FILTER NOT EXISTS anidado dentro de EXISTS.
      */
     private function scopeCondition(): string
     {
-        $kept = implode(' ', array_map(fn (string $qid) => "wd:{$qid}", self::CITY_CLASSES));
-        $excluded = implode(' ', array_map(fn (string $qid) => "wd:{$qid}", self::EXCLUDED_CITY_CLASSES));
+        $values = fn (array $qids, string $glue = ' ') => implode($glue, array_map(fn (string $qid) => "wd:{$qid}", $qids));
+        $kept = $values(self::CITY_CLASSES);
+        $excluded = $values(self::EXCLUDED_CITY_CLASSES);
+        $always = $values(self::ALWAYS_IN_SCOPE, ', ');
 
-        return "EXISTS { ?item wdt:P31 ?keptClass . VALUES ?keptClass { {$kept} } } || NOT EXISTS { ?item wdt:P31/wdt:P279* ?excludedClass . VALUES ?excludedClass { {$excluded} } }";
+        return "EXISTS { ?item wdt:P31 ?keptClass . VALUES ?keptClass { {$kept} } }"
+            ." || NOT EXISTS { ?item wdt:P31/wdt:P279* ?excludedClass . VALUES ?excludedClass { {$excluded} } }"
+            ." || ?item IN ({$always})"
+            ." || (NOT EXISTS { ?item wdt:P31 ?adminClass . ?adminClass wdt:P279* ?excludedRoot . VALUES ?excludedRoot { {$excluded} } MINUS { ?adminClass wdt:P279* wd:Q515 } }"
+            ." && EXISTS { ?item wdt:P31 ?cityClass . ?cityClass wdt:P279* wd:Q515 . MINUS { ?cityClass wdt:P279* ?cityExcluded . VALUES ?cityExcluded { {$excluded} } } })";
     }
 
     private function spanishCapitalsQuery(): string
