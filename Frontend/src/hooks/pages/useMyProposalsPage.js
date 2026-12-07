@@ -65,9 +65,7 @@ export const useMyProposalsPage = () => {
 
   const handleEditClick = (proposal) => {
     const categorySlug = proposal.category?.slug || proposal.categorySlug;
-    navigate(`/${categorySlug}/proposals/${proposal.id}/edit`, {
-      state: { proposalToEdit: proposal }
-    });
+    navigate(`/${categorySlug}/proposals/${proposal.id}/edit`);
   };
 
   return {

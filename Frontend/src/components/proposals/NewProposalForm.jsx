@@ -36,7 +36,7 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
       image_path: data.image_path?.trim() || '',
       category_id: category.id
     };
-    const handleSuccess = () => navigate('/my-proposals');
+    const handleSuccess = () => navigate('/profile/proposals');
 
     if (isEdit) {
       updateProposal(
