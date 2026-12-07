@@ -6,12 +6,14 @@ use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
+use App\Services\Media\RemoteImageRateLimitedException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -19,7 +21,7 @@ use Throwable;
  * `items/{categoría}/{id}/{md5(url)}-{thumb|banner}.webp` (pipeline-catalogo §4). Cola 'catalog'.
  *
  * Es idempotente: una imagen que el ítem ya tiene (misma URL, variantes presentes en disco) no se vuelve a
- * descargar. Si una imagen falla se sigue con las demás, y si fallan todas se conservan las actuales.
+ * descargar. Si una imagen falla se sigue con las demás; si fallan todas se conservan las actuales y, sin actuales, el job se reintenta.
  */
 class DownloadItemImagesJob implements ShouldQueue
 {
@@ -60,6 +62,7 @@ class DownloadItemImagesJob implements ShouldQueue
 
         $new = [];
         $failures = 0;
+        $retryAfter = null;
 
         foreach ($this->images as $image) {
             $url = $image['url'] ?? null;
@@ -86,6 +89,11 @@ class DownloadItemImagesJob implements ShouldQueue
                     $processed = $media->processItemVariants(Storage::disk(self::TEMP_DISK)->path($tempPath), $directory, $hash);
                 } catch (Throwable $e) {
                     $failures++;
+
+                    if ($e instanceof RemoteImageRateLimitedException) {
+                        $retryAfter = max($retryAfter ?? 0, $e->retryAfter ?? 60);
+                    }
+
                     Log::warning('Catálogo: no se pudo descargar una imagen; se sigue con las demás.', [
                         'item_id' => $item->id, 'url' => $url, 'error' => $e->getMessage(),
                     ]);
@@ -109,6 +117,21 @@ class DownloadItemImagesJob implements ShouldQueue
                 'author' => $image['author'] ?? null,
                 'source_url' => $image['source_url'] ?? null,
             ];
+        }
+
+        // Si fallan todas y el ítem no tenía fotos, no se puede dar por hecho el trabajo: se reintenta (con el
+        // Retry-After del servidor si limitó las peticiones) y no se guarda un [] que dejaría el ítem sin foto.
+        if ($new === [] && $failures > 0 && $current === []) {
+            if ($retryAfter !== null) {
+                Log::warning('Catálogo: el servidor de imágenes limita las peticiones; se reintenta más tarde.', [
+                    'item_id' => $item->id, 'retry_after' => $retryAfter,
+                ]);
+                $this->release($retryAfter);
+
+                return;
+            }
+
+            throw new RuntimeException("Catálogo: no se pudo descargar ninguna imagen del ítem {$item->id}; la cola lo reintentará.");
         }
 
         if ($new === [] && $failures > 0 && $current !== []) {

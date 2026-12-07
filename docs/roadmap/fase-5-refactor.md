@@ -1456,6 +1456,26 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
   - el comando, con y sin `--dry-run`.
 - El humano ejecuta el comando en producción y anota aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
 
+**Notas (F5-42):**
+- **Archivos tocados:**
+  - Backend: `config/catalog.php` (`places.duplicate_radius_km`, 25), `WikidataPlaceProvider.php` (`EXCLUDED_CITY_CLASSES`, `CITY_CLASSES`, `scopeCondition()`, `citiesQuery()` con coordenadas e `isCity`, `rows()` sin duplicados, `duplicates()`, `classify()`, `region()`, foto de la capital cuando el P18 de un país es un mapa, `images()` con `AttributionRequired`, y `region` en `ATTRIBUTE_SCHEMA`), `CommonsClient.php` (`attribution_required` y `uploader`), la migración `2026_12_07_000000_add_region_to_destinos_attribute_schema.php`, `RemoteImageRateLimitedException.php` (nueva), `RemoteImageDownloader.php` (429), `DownloadItemImagesJob.php` (lanza o libera) y `Console/Commands/Catalog/RepairPlacesCommand.php` (nuevo).
+  - Frontend: `lib/attribution.js`, `ItemImageCredit.jsx`, `lib/attributes.js` (`joinRegionWithCountry`) y `AttributeChips.jsx`.
+  - Documentación: `produccion.md` §8, `fuentes-externas.md`, `pipeline-catalogo.md` y `legal/cumplimiento.md`.
+- **Tests nuevos:**
+  - `WikidataPlaceProviderTest`: 10 (exclusión en la consulta, deduplicación con Copenhague y Fuzhou, `duplicates()`, región, país sin región, foto sin autor en dominio público y con usuario, país con mapa con y sin foto en la capital, `classify()`).
+  - `CommonsClientTest`: 1. `DownloadItemImagesJobTest`: 2. `RemoteImageDownloaderTest`: 2 (el segundo, un `Retry-After` que no es un entero). `RepairPlacesCommandTest`: 3. `AddRegionToDestinosSchemaMigrationTest`: 2.
+  - Fixtures nuevos: `sparql-ciudades-Q35.json`, `sparql-ciudades-Q148.json`, `sparql-region-Q2807.json`, `Q29-espana-mapa.json` y las dos de `imageinfo-sin-autor-*`.
+- **Decisiones del plan (para validar):** Q1952852 (municipio de México) puede quitar alguna ciudad que solo exista como municipio; la lista `CITY_CLASSES` de clases que nunca se excluyen (sin ella se pierde Berlín); Vanuatu sigue mostrando un mapa (`Vanuatu Provinces.JPG` no cumple la regla); México tardó 26,6 s en WDQS; `region` es un chip sin filtro.
+- **Detalles de implementación:**
+  - `catalog:repair-places` encola la reimportación solo de lo que no se retira; la tabla de retirados muestra QID, nombre, país y motivo.
+  - Una ciudad que Wikidata no devuelve en `classify()` se conserva.
+  - `rows()` agrupa los duplicados por consulta (un solo país por consulta), así que los candidatos llevan `country => ''`.
+- **Discrepancias (R1):** ninguna con el código. Se ajustaron tests existentes sin borrar ninguno: `ActivateDestinosCategoryMigrationTest` compara con el esquema de 4 campos que escribe esa migración (la constante ya lleva `region`); `test_no_descarga_de_un_host_que_resuelve_a_una_ip_privada` espera ahora la excepción (el ítem no tenía imágenes); los tests de `WikidataPlaceProviderTest` que falseaban Wikidata sin SPARQL añaden la consulta de la región.
+- **Comprobación "falla antes":** los tests de `DownloadItemImagesJobTest` ejecutados contra el job de `HEAD` fallan en `si_fallan_todas_y_no_tenia_imagenes_lanza_para_reintentar`, en `un_429_libera_el_job_con_retry_after` y en el de la IP privada (ya no espera guardar `[]`); con el job nuevo pasan los 11.
+- **Verificación:** `sail test` (1011 pasan), `pint --test` y `pnpm build` en verde; `migrate:fresh`, `rollback --step=1` y `migrate` sobre `testing` sin errores. El pie sin autor se comprobó con `getCommonsImageCredit` (autor `null` con la licencia y la página de Commons); no hay prueba visual en navegador.
+- **Pendiente del humano:** ejecutar `catalog:repair-places` en producción (primero con `--dry-run`, ver `produccion.md` §8) y anotar aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
+- **Desviaciones del plan:** el plan suponía que el chip de `region` se veía sin tocar ningún componente, pero la tarjeta solo pinta dos valores y perdía el país; la región se une al país en un solo chip («Comunidad de Madrid, España»), tanto en la tarjeta como en la ficha.
+
 ## F5-43 · SEO: robots, sitemap y portada y categorías indexables (BE, FE, INFRA)
 
 **Depende:** F5-16 · **Cierra:** —

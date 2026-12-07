@@ -1,15 +1,16 @@
 import React from 'react';
 import Chip from '../ui/Chip.jsx';
-import { getAttributeEntries } from '../../lib/attributes.js';
+import { getAttributeEntries, joinRegionWithCountry } from '../../lib/attributes.js';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
 
 // Atributos del catálogo a partir de attribute_schema.
 // variant="detail": los valores de los atributos de show_in_card (menos el año, que va en el kicker) como chips; el resto
 // de atributos los pinta ItemFacts. variant="card": el icono de la categoría, el primer valor de los atributos de
-// show_in_card y un chip con el segundo (año y género en películas, tipo y país en destinos).
+// show_in_card y un chip con el segundo (año y género en películas, tipo y "región, país" en destinos: la región se une
+// al país en un solo chip).
 const AttributeChips = ({ schema, attributes, variant = 'detail', category, className = '' }) => {
   const isCard = variant === 'card';
-  const entries = getAttributeEntries(schema, attributes, { cardOnly: true });
+  const entries = joinRegionWithCountry(getAttributeEntries(schema, attributes, { cardOnly: true }));
 
   if (isCard) {
     const [first, second] = entries.flatMap((entry) => entry.values.map((value) => ({ label: entry.label, value })));

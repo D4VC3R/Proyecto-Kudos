@@ -116,6 +116,9 @@ return [
         'min_city_population' => 300000,
         // Ancho de la foto de Commons (Special:FilePath/{archivo}?width=).
         'image_width' => 1280,
+        // Dos candidatos del mismo país y con el mismo nombre a menos de estos kilómetros son el mismo lugar
+        // (una ciudad y su municipio se listan como dos ítems de Wikidata); más lejos son homónimos distintos.
+        'duplicate_radius_km' => 25,
     ],
 
     // Importación bajo demanda desde /buscar (F1-07, pipeline-catalogo §7). La petición del usuario

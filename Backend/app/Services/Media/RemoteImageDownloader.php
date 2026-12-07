@@ -24,6 +24,7 @@ class RemoteImageDownloader
      * @param  string  $tempDir  El directorio dentro del disco temporal donde se guardará la imagen descargada.
      * @return string La ruta relativa dentro del disco temporal donde se guardó la imagen descargada.
      *
+     * @throws RemoteImageRateLimitedException Si el servidor responde 429 (es una RuntimeException con el Retry-After).
      * @throws RuntimeException Si la URL es inválida, el recurso no es una imagen permitida, o si ocurre un error durante la descarga o validación.
      */
     public function downloadToTemp(string $url, string $tempDisk = 'local', string $tempDir = 'temp_uploads'): string
@@ -41,6 +42,10 @@ class RemoteImageDownloader
         $absolutePath = Storage::disk($tempDisk)->path($tempPath);
 
         $response = Http::timeout(30)->withUserAgent((string) config('catalog.user_agent'))->withOptions(['stream' => true])->get($url);
+
+        if ($response->status() === 429) {
+            throw new RemoteImageRateLimitedException($this->retryAfter($response->header('Retry-After')));
+        }
 
         if (! $response->successful()) {
             throw new RuntimeException('No se pudo descargar la imagen.');
@@ -66,6 +71,14 @@ class RemoteImageDownloader
         fclose($handle);
 
         return $tempPath;
+    }
+
+    /** Segundos de la cabecera Retry-After si son un entero positivo; null en cualquier otro caso (p. ej. una fecha). */
+    private function retryAfter(string $header): ?int
+    {
+        $header = trim($header);
+
+        return ctype_digit($header) && (int) $header > 0 ? (int) $header : null;
     }
 
     /**

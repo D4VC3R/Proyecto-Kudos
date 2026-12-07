@@ -68,6 +68,10 @@ class WikidataPlaceImportTest extends TestCase
                 return Http::response($this->fixture('catalog/wikidata/sparql-capitales-provincia.json'));
             }
 
+            if (str_contains($query, 'wdt:P131')) {
+                return Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json'));
+            }
+
             if (preg_match('/wdt:P17 wd:(Q\d+)/', $query, $m) === 1) {
                 return Http::response($this->fixture("catalog/wikidata/sparql-ciudades-{$m[1]}.json"));
             }
@@ -105,6 +109,7 @@ class WikidataPlaceImportTest extends TestCase
         $this->assertSame('Q2807', $item->wikidata_id);
         $this->assertSame('ciudad', $item->attributes['kind']);
         $this->assertSame('España', $item->attributes['country']);
+        $this->assertSame('Comunidad de Madrid', $item->attributes['region']);
         $this->assertSame(3332035, $item->attributes['population']);
         $this->assertEquals(['lat' => 40.416944, 'lng' => -3.703333], $item->attributes['coordinates']);
         $this->assertSame(Item::STATUS_ACTIVE, $item->status);

@@ -67,3 +67,17 @@ export const getAttributeEntries = (schema, attributes, { cardOnly = false } = {
     return [{ key: field.key, label: hasText(field.label) ? field.label.trim() : field.key, type: field.type, values }];
   });
 };
+
+// La región va en el mismo chip que el país ("Fujian, República Popular China"): en la tarjeta solo caben dos
+// valores y, por separado, la región ocuparía el sitio del país. Sin país (o sin región) no cambia nada.
+export const joinRegionWithCountry = (entries) => {
+  const region = entries.find((entry) => entry.key === 'region');
+  const country = entries.find((entry) => entry.key === 'country');
+  if (!region || !country) return entries;
+
+  return entries
+    .filter((entry) => entry.key !== 'region')
+    .map((entry) => (entry.key === 'country'
+      ? { ...entry, label: `${region.label}, ${country.label}`, values: [`${region.values[0]}, ${country.values[0]}`] }
+      : entry));
+};

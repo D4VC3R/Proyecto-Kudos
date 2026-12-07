@@ -84,10 +84,12 @@ class WikidataPlaceProviderTest extends TestCase
         };
     }
 
-    private function fakeMadrid(string $commons = 'imageinfo-con-licencia', string $entity = 'Q2807-madrid'): void
+    private function fakeMadrid(string $commons = 'imageinfo-con-licencia', string $entity = 'Q2807-madrid', string $spain = 'Q29-espana'): void
     {
         Http::fake([
-            self::WIKIDATA => $this->fakeWikidata(['Q2807' => $entity, 'Q29' => 'Q29-espana']),
+            self::WIKIDATA => $this->fakeWikidata(['Q2807' => $entity, 'Q29' => $spain]),
+            // La región de una ciudad (consulta con wdt:P131).
+            self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response($this->fixture("catalog/commons/{$commons}.json")),
         ]);
     }
@@ -124,6 +126,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame('Madrid', $data->name);
         $this->assertSame([
             'kind' => 'ciudad',
+            'region' => 'Comunidad de Madrid',
             'country' => 'España',
             'population' => 3332035,
             'coordinates' => ['lat' => 40.416944, 'lng' => -3.703333],
@@ -183,6 +186,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([
             self::WIKIDATA => $this->fakeWikidata(['Q2807' => 'Q2807-madrid'], 'labels-Q29-sin-es'),
+            self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response($this->fixture('catalog/commons/imageinfo-con-licencia.json')),
         ]);
 
@@ -262,6 +266,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([
             self::WIKIDATA => $this->fakeWikidata(['Q2807' => 'Q2807-madrid']),
+            self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response([], 500),
         ]);
 
@@ -422,11 +427,204 @@ class WikidataPlaceProviderTest extends TestCase
         }
     }
 
+    /** @return list<string> las consultas SPARQL enviadas */
+    private function sparqlQueries(): array
+    {
+        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
+            ->map(function ($pair) {
+                parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $params);
+
+                return (string) $params['query'];
+            })
+            ->values()
+            ->all();
+    }
+
+    public function test_la_consulta_de_ciudades_excluye_condados_provincias_y_areas_metropolitanas(): void
+    {
+        Http::fake([self::SPARQL => $this->sparqlFake()]);
+
+        iterator_to_array($this->provider()->fetchNew(50), false);
+
+        $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
+
+        $this->assertNotNull($cities);
+
+        foreach (['wd:Q28575', 'wd:Q34876', 'wd:Q1907114', 'wd:Q1952852'] as $excluded) {
+            $this->assertStringContainsString($excluded, $cities);
+        }
+
+        // Las instancias directas de una clase de ciudad no se excluyen nunca (Berlín, Tokio…).
+        $this->assertStringContainsString('?keptClass', $cities);
+        $this->assertStringContainsString('?excludedClass', $cities);
+        $this->assertStringContainsString('wd:Q15284', $cities);
+        // La exclusión va después del país: se evalúa sobre pocos candidatos.
+        $this->assertGreaterThan(strpos($cities, 'wdt:P17 wd:'), strpos($cities, '?excludedClass'));
+    }
+
+    public function test_deduplica_la_ciudad_y_su_municipio_y_conserva_homonimos_lejanos(): void
+    {
+        Log::spy();
+        $sparql = $this->sparqlFake();
+        Http::fake([self::SPARQL => function (Request $request) use ($sparql) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
+
+            if (str_contains((string) ($params['query'] ?? ''), 'wd:Q3624078')) {
+                return Http::response($this->sparqlCountries([['Q35', 'Dinamarca'], ['Q148', 'China']]));
+            }
+
+            return $sparql($request);
+        }]);
+
+        $items = iterator_to_array($this->provider()->fetchNew(50), false);
+        $ids = array_map(fn ($d) => $d->externalId, $items);
+
+        $this->assertSame(1, count(array_filter($ids, fn ($id) => in_array($id, ['Q1748', 'Q504125'], true))));
+        $this->assertContains('Q1748', $ids); // la ciudad gana aunque el municipio tenga más población
+        $this->assertNotContains('Q504125', $ids);
+        $this->assertContains('Q25319', $ids);
+        $this->assertContains('Q68481', $ids); // los dos Fuzhou están a cientos de km
+        $this->assertContains('Q1018390', $ids);
+        Log::shouldHaveReceived('info')
+            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'destinos duplicados') && ($context['qids'] ?? null) === ['Q504125'])
+            ->once();
+    }
+
+    /**
+     * Respuesta de la consulta de países con los QID y nombres dados.
+     *
+     * @param  list<array{string, string}>  $countries
+     * @return array<string, mixed>
+     */
+    private function sparqlCountries(array $countries): array
+    {
+        $uri = fn (string $qid) => ['type' => 'uri', 'value' => "http://www.wikidata.org/entity/{$qid}"];
+
+        return ['head' => ['vars' => ['item', 'itemLabel']], 'results' => ['bindings' => array_map(fn (array $country) => [
+            'item' => $uri($country[0]),
+            'itemLabel' => ['type' => 'literal', 'value' => $country[1]],
+            'hasImage' => ['type' => 'literal', 'value' => 'true'],
+            'hasEswiki' => ['type' => 'literal', 'value' => 'true'],
+        ], $countries)]];
+    }
+
+    public function test_duplicates_prefiere_la_ciudad_y_despues_la_mayor_poblacion(): void
+    {
+        $candidate = fn (string $qid, bool $isCity, ?int $population, ?float $lat = 55.676, ?float $lng = 12.568, ?string $country = 'Dinamarca') => [
+            'qid' => $qid, 'name' => 'Copenhague', 'country' => $country, 'lat' => $lat, 'lng' => $lng, 'is_city' => $isCity, 'population' => $population,
+        ];
+
+        // Con una ciudad entre ellos, gana la ciudad aunque tenga menos población.
+        $this->assertSame(['Q2'], WikidataPlaceProvider::duplicates([$candidate('Q2', false, 900000), $candidate('Q1', true, 600000)]));
+        // Sin ciudades, gana el más poblado.
+        $this->assertSame(['Q1'], WikidataPlaceProvider::duplicates([$candidate('Q1', false, 100), $candidate('Q2', false, 500)]));
+        // Con la misma población, el QID más bajo.
+        $this->assertSame(['Q9'], WikidataPlaceProvider::duplicates([$candidate('Q9', false, 500), $candidate('Q2', false, 500)]));
+        // Sin coordenadas en alguno, o con otro país, no se descarta ninguno.
+        $this->assertSame([], WikidataPlaceProvider::duplicates([$candidate('Q1', false, 500), $candidate('Q2', false, 100, null, null)]));
+        $this->assertSame([], WikidataPlaceProvider::duplicates([$candidate('Q1', false, 500), $candidate('Q2', false, 100, country: 'Suecia')]));
+        // Lejos (más de 25 km) son homónimos distintos.
+        $this->assertSame([], WikidataPlaceProvider::duplicates([$candidate('Q1', false, 500), $candidate('Q2', false, 100, 56.5, 12.6)]));
+    }
+
+    public function test_fetch_rellena_la_region(): void
+    {
+        $this->fakeMadrid();
+
+        $data = $this->provider()->fetch('Q2807');
+
+        $this->assertSame('Comunidad de Madrid', $data->attributes['region']);
+        $query = $this->sparqlQueries()[0];
+        $this->assertStringContainsString('wdt:P131+', $query);
+        $this->assertStringContainsString('wdt:P131 wd:Q29', $query);
+    }
+
+    public function test_un_pais_no_pide_region(): void
+    {
+        $this->fakeMadrid();
+
+        $data = $this->provider()->fetch('Q29');
+
+        $this->assertArrayNotHasKey('region', $data->attributes);
+        $this->assertSame(0, $this->sparqlRequests());
+    }
+
+    public function test_foto_sin_autor_en_dominio_publico_se_guarda_sin_autor(): void
+    {
+        $this->fakeMadrid('imageinfo-sin-autor-dominio-publico');
+
+        $images = $this->provider()->fetch('Q2807')->images;
+
+        $this->assertCount(1, $images);
+        $this->assertNull($images[0]['author']);
+        $this->assertSame('Public domain', $images[0]['license']);
+    }
+
+    public function test_foto_sin_autor_con_atribucion_obligatoria_usa_el_usuario(): void
+    {
+        $this->fakeMadrid('imageinfo-sin-autor-con-usuario');
+
+        $images = $this->provider()->fetch('Q2807')->images;
+
+        $this->assertCount(1, $images);
+        $this->assertSame('Paul Richter', $images[0]['author']);
+        $this->assertSame('CC BY-SA 3.0', $images[0]['license']);
+    }
+
+    public function test_un_pais_con_mapa_usa_la_foto_de_su_capital(): void
+    {
+        Log::spy();
+        $this->fakeMadrid(spain: 'Q29-espana-mapa');
+
+        $data = $this->provider()->fetch('Q29');
+
+        $this->assertCount(1, $data->images);
+        $this->assertStringContainsString('Madrid_-_Palacio_Real.jpg', $data->images[0]['url']);
+        Log::shouldHaveReceived('info')
+            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'es un mapa'))
+            ->once();
+    }
+
+    public function test_un_pais_con_mapa_y_capital_sin_foto_entra_sin_foto(): void
+    {
+        $this->fakeMadrid(entity: 'Q2807-madrid-sin-foto', spain: 'Q29-espana-mapa');
+
+        $data = $this->provider()->fetch('Q29');
+
+        $this->assertSame([], $data->images);
+        $this->assertSame(0, $this->commonsRequests());
+    }
+
+    public function test_classify_marca_el_alcance_y_si_es_ciudad(): void
+    {
+        Http::fake([self::SPARQL => Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
+            ['item' => ['value' => 'http://www.wikidata.org/entity/Q2807'], 'inScope' => ['value' => 'true'], 'isCity' => ['value' => 'true']],
+            ['item' => ['value' => 'http://www.wikidata.org/entity/Q504125'], 'inScope' => ['value' => 'true'], 'isCity' => ['value' => 'false']],
+            ['item' => ['value' => 'http://www.wikidata.org/entity/Q1234'], 'inScope' => ['value' => 'false'], 'isCity' => ['value' => 'false']],
+        ]]])]);
+
+        $result = $this->provider()->classify(['Q2807', 'Q504125', 'Q1234', 'no-es-un-qid']);
+
+        $this->assertSame([
+            'Q2807' => ['in_scope' => true, 'is_city' => true],
+            'Q504125' => ['in_scope' => true, 'is_city' => false],
+            'Q1234' => ['in_scope' => false, 'is_city' => false],
+        ], $result);
+        $this->assertSame(1, $this->sparqlRequests());
+        $query = $this->sparqlQueries()[0];
+        $this->assertStringContainsString('VALUES ?item', $query);
+        $this->assertStringContainsString('wd:Q1234', $query);
+        $this->assertStringNotContainsString('no-es-un-qid', $query);
+        $this->assertStringContainsString('?excludedClass', $query);
+    }
+
     public function test_el_esquema_de_atributos(): void
     {
         $schema = collect(WikidataPlaceProvider::ATTRIBUTE_SCHEMA)->keyBy('key');
 
-        $this->assertSame(['kind', 'country', 'population', 'coordinates'], $schema->keys()->all());
+        $this->assertSame(['kind', 'region', 'country', 'population', 'coordinates'], $schema->keys()->all());
+        $this->assertTrue($schema['region']['show_in_card']);
+        $this->assertFalse($schema['region']['filterable']);
         $this->assertFalse($schema['coordinates']['show_in_card']);
         $this->assertSame('coordinates', $schema['coordinates']['type']);
     }

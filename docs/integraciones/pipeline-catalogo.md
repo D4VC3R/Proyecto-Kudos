@@ -22,7 +22,7 @@ Backend/app/Catalog/
 │   ├── TmdbMovieProvider.php          # F1
 │   ├── TmdbTvProvider.php             # F1 (comparte TmdbClient)
 │   ├── IgdbGameProvider.php           # F4-01: videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
-│   └── WikidataPlaceProvider.php      # F4-02: destinos (SPARQL por país, foto de Commons con licencia y autor)
+│   └── WikidataPlaceProvider.php      # F4-02: destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
 ├── Clients/
 │   ├── TmdbClient.php                 # token, rate limit, idioma
 │   ├── WikidataClient.php             # wbgetentities (+ label()) y SPARQL
@@ -48,7 +48,8 @@ Backend/app/Console/Commands/Catalog/
 ├── FetchNewCommand.php                # catalog:fetch-new {--category=} {--all} {--limit=}
 ├── RefreshCommand.php                 # catalog:refresh {--older-than=} {--category=} {--batch=}   (por defecto, catalog.refresh_older_than_days = 150 y catalog.refresh_batch = 1000)
 ├── PurgeStaleCommand.php              # catalog:purge-stale
-└── ImportOneCommand.php               # catalog:import {provider} {externalId}
+├── ImportOneCommand.php               # catalog:import {provider} {externalId}
+└── RepairPlacesCommand.php            # catalog:repair-places {--dry-run}   (un solo uso, lo lanza el humano: retira destinos fuera del alcance y duplicados y reimporta los que no tienen foto o región)
 ```
 
 El macro `Http::catalog()` (User-Agent, JSON, *timeout* y reintentos) se registra en `app/Providers/CatalogServiceProvider.php`.
@@ -127,7 +128,7 @@ final readonly class CatalogItemData
    - las hace `DownloadItemImagesJob(itemId, images)`; solo se descargan si cambian o faltan (la ruta lleva el hash de la URL: `items/{categoría}/{id}/{md5(url)}-{thumb|banner}.webp`);
    - con `RemoteImageDownloader::downloadToTemp()` + `MediaManager::processItemVariants()`;
    - cada entrada guarda `role` (`poster`/`banner`), `license`, `author` y `source_url`;
-   - si una falla, se registra un aviso y se sigue; si fallan todas, se conservan las actuales;
+   - si una falla, se registra un aviso y se sigue; si fallan todas, se conservan las actuales. Si fallan todas y el ítem **no tenía ninguna**, el job lanza una `RuntimeException` para que la cola lo reintente con su *backoff* (3 intentos); si el fallo es un 429 (`RemoteImageRateLimitedException`), libera el trabajo con el `Retry-After` del servidor (60 s si no lo da) en lugar de guardar una lista vacía;
    - las imágenes que ya no están en la lista se borran del disco (solo las de `items/{categoría}/{id}/`).
 5. **`quality_score`** lo recalcula el hook `saving` del modelo; sin descripción nunca llega al umbral.
 6. **Idempotente:** el mismo DTO dos veces no crea filas ni vuelve a descargar.
@@ -137,6 +138,7 @@ final readonly class CatalogItemData
 
 - **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job pide `fetchNew()` sin tope y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos, F4-02) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
 - **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch` (`CATALOG_REFRESH_BATCH`, 1000): `fetch-new` solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB, así que el pico llega a ~900 refrescos al día; a largo plazo (~26.000 ítems) bastan unos 170. Registra un aviso en el log si quedan pendientes tras el lote.
+- **`catalog:repair-places`** (un solo uso, lo lanza el humano tras desplegar la F5-42; ver [../infra/produccion.md](../infra/produccion.md) §8): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.
 - **`catalog:purge-stale`** (semanal, red de seguridad): encola `PurgeStaleCatalogItemsJob` por bloques. Los ítems de TMDB (con fuente `tmdb`) sin refrescar en más de 180 días, **incluidos los borrados**, pasan a inactivos, se vacían sus campos procedentes de TMDB (la sinopsis si su `description_source` es `tmdb`, `attributes` y `popularity`) y **se borran sus imágenes de TMDB** del disco y de `images`. Conserva el nombre, el título original, la fecha, el slug y las fuentes, y lo que no viene de TMDB (descripción de Wikipedia/Wikidata o manual, imágenes propias). Un ítem purgado vuelve a refrescarse con `catalog:refresh`, pero sigue `inactive` hasta que lo reactive un admin.
 - **Memoria:** los comandos programados solo encolan. El scheduler tiene 128M ([../infra/produccion.md](../infra/produccion.md) §2).

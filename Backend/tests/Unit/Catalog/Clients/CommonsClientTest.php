@@ -31,6 +31,8 @@ class CommonsClientTest extends TestCase
 
         $this->assertSame('Ejemplo & otros', $info['author']);
         $this->assertSame('CC BY-SA 4.0', $info['license']);
+        $this->assertTrue($info['attribution_required']); // sin AttributionRequired se supone obligatoria
+        $this->assertNull($info['uploader']);
         $this->assertSame('https://commons.wikimedia.org/wiki/File:Madrid_-_Palacio_Real.jpg', $info['source_url']);
         Http::assertSent(function (Request $request) {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
@@ -38,8 +40,26 @@ class CommonsClientTest extends TestCase
             return $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
                 && $query['action'] === 'query'
                 && $query['prop'] === 'imageinfo'
-                && $query['iiprop'] === 'extmetadata|url'
+                && $query['iiprop'] === 'extmetadata|url|user'
                 && $query['titles'] === 'File:Madrid - Palacio Real.jpg';
+        });
+    }
+
+    public function test_image_info_pide_attribution_required_y_el_usuario(): void
+    {
+        Http::fake([self::COMMONS => Http::response($this->fixture('catalog/commons/imageinfo-sin-autor-dominio-publico.json'))]);
+
+        $info = app(CommonsClient::class)->imageInfo('Madrid - Palacio Real.jpg');
+
+        $this->assertNull($info['author']);
+        $this->assertSame('Public domain', $info['license']);
+        $this->assertFalse($info['attribution_required']);
+        $this->assertSame('Paul Richter', $info['uploader']);
+        Http::assertSent(function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query['iiprop'] === 'extmetadata|url|user'
+                && str_contains($query['iiextmetadatafilter'], 'AttributionRequired');
         });
     }
 
