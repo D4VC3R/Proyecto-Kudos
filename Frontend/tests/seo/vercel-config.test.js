@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compileSource, resolveRewrite } from '../../scripts/vercel-local.mjs';
+import { compileSource, localizeDestination, resolveRewrite } from '../../scripts/vercel-local.mjs';
 
 const ITEM_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
 const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url)));
@@ -25,7 +25,7 @@ test('vercel_json_keeps_ignore_command_and_spa_fallback', () => {
   assert.equal(config.ignoreCommand, '[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .');
   // Un push a main no publica producción: la publica el workflow de despliegue con el deploy hook.
   assert.deepEqual(config.git, { deploymentEnabled: { main: false } });
-  assert.deepEqual(config.rewrites.at(-1), { source: '/(.*)', destination: '/index.html' });
+  assert.deepEqual(config.rewrites.at(-1), { source: '/(.*)', destination: '/app.html' });
 });
 
 test('vercel_ignore_command_always_builds_in_production_and_diffs_in_previews', () => {
@@ -69,15 +69,19 @@ test('browser_user_agents_get_the_spa', () => {
   ];
 
   for (const ua of agents) {
-    assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, { 'user-agent': ua }), '/index.html', ua);
+    assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, { 'user-agent': ua }), '/app.html', ua);
   }
-  assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, {}), '/index.html');
+  assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, {}), '/app.html');
 });
 
 test('other_routes_get_the_spa_for_crawlers_too', () => {
   const headers = { 'user-agent': 'facebookexternalhit/1.1' };
-  for (const pathname of ['/peliculas', '/listas', '/u', '/mis-listas/abc', '/listas/mi-lista/extra', '/u/ana/extra', '/peliculas/item/x/extra']) {
-    assert.equal(resolve(pathname, headers), '/index.html', pathname);
+  const pathnames = [
+    '/peliculas/explore', '/listas', '/u', '/mis-listas/abc', '/listas/mi-lista/extra', '/u/ana/extra', '/peliculas/item/x/extra',
+    '/esto-no-existe-xyz', '/login',
+  ];
+  for (const pathname of pathnames) {
+    assert.equal(resolve(pathname, headers), '/app.html', pathname);
   }
 });
 
@@ -97,9 +101,9 @@ test('browser_user_agents_get_the_spa_on_lists_and_profiles', () => {
 
   for (const pathname of ['/listas/mi-lista', '/u/ana_f309']) {
     for (const ua of agents) {
-      assert.equal(resolve(pathname, { 'user-agent': ua }), '/index.html', `${pathname} ${ua}`);
+      assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
     }
-    assert.equal(resolve(pathname, {}), '/index.html', pathname);
+    assert.equal(resolve(pathname, {}), '/app.html', pathname);
   }
 });
 
@@ -107,7 +111,13 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
   const crawlerRules = config.rewrites.filter((rule) => rule.has);
   assert.deepEqual(
     crawlerRules.map((rule) => rule.source),
-    ['/:categorySlug/item/:itemId', '/listas/:slug', '/u/:username'],
+    [
+      '/',
+      '/:categorySlug(peliculas|series|videojuegos|destinos)',
+      '/:categorySlug/item/:itemId',
+      '/listas/:slug',
+      '/u/:username',
+    ],
   );
   for (const rule of crawlerRules) {
     assert.deepEqual(rule.has, crawlerRules[0].has);
@@ -123,4 +133,67 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
 test('compile_source_extracts_named_params', () => {
   const { groups } = compileSource('/:categorySlug/item/:itemId').exec('/series/item/abc');
   assert.deepEqual({ ...groups }, { categorySlug: 'series', itemId: 'abc' });
+});
+
+const BROWSER_AGENTS = [
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+  'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
+];
+const CATEGORY_SLUGS = ['peliculas', 'series', 'videojuegos', 'destinos'];
+
+test('crawler_user_agents_are_rewritten_for_home_and_categories', () => {
+  for (const ua of CRAWLER_AGENTS) {
+    assert.equal(resolve('/', { 'user-agent': ua }), '/api/meta?type=home', ua);
+    for (const slug of CATEGORY_SLUGS) {
+      assert.equal(resolve(`/${slug}`, { 'user-agent': ua }), `/api/meta?type=category&categorySlug=${slug}`, `${slug} ${ua}`);
+    }
+  }
+});
+
+test('browser_user_agents_get_the_spa_on_home_and_categories', () => {
+  for (const pathname of ['/', ...CATEGORY_SLUGS.map((slug) => `/${slug}`)]) {
+    for (const ua of BROWSER_AGENTS) {
+      assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
+    }
+    assert.equal(resolve(pathname, {}), '/app.html', pathname);
+  }
+});
+
+test('unknown_category_is_not_rewritten', () => {
+  const headers = { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' };
+  assert.equal(resolve('/esto-no-existe-xyz', headers), '/app.html');
+});
+
+test('sitemap_is_proxied_to_the_api_before_the_catch_all', () => {
+  assert.equal(resolve('/sitemap.xml', {}), 'https://api.kudos.dcerdan.es/api/sitemap.xml');
+  assert.equal(resolve('/sitemap.xml', { 'user-agent': BROWSER_AGENTS[0] }), 'https://api.kudos.dcerdan.es/api/sitemap.xml');
+
+  const sitemap = config.rewrites.findIndex((rule) => rule.source === '/sitemap.xml');
+  const catchAll = config.rewrites.findIndex((rule) => rule.source === '/(.*)');
+  assert.ok(sitemap >= 0 && sitemap < catchAll);
+});
+
+test('compile_source_supports_param_patterns', () => {
+  const regex = compileSource('/:categorySlug(peliculas|series)');
+  assert.deepEqual({ ...regex.exec('/series').groups }, { categorySlug: 'series' });
+  assert.equal(regex.exec('/otra'), null);
+  assert.equal(regex.exec('/series/extra'), null);
+  assert.equal(compileSource('/').test('/'), true);
+});
+
+test('localize_destination_points_external_rewrites_to_the_local_api', () => {
+  const destination = 'https://api.kudos.dcerdan.es/api/sitemap.xml';
+  assert.equal(localizeDestination(destination, 'http://localhost:8000/api'), 'http://localhost:8000/api/sitemap.xml');
+  assert.equal(localizeDestination(destination, undefined), destination);
+  assert.equal(localizeDestination('/api/meta?type=home', 'http://localhost:8000/api'), '/api/meta?type=home');
+});
+
+test('robots_txt_blocks_private_routes_and_points_to_the_sitemap', () => {
+  const lines = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8').trim().split('\n');
+  for (const route of ['/admin', '/mis-listas', '/profile']) {
+    assert.ok(lines.includes(`Disallow: ${route}`), route);
+  }
+  assert.ok(!lines.includes('Disallow: /'), 'no debe bloquear todo el sitio');
+  assert.ok(!lines.includes('Disallow: /404'), 'la 404 debe poder verse para leer su noindex');
+  assert.equal(lines.at(-1), 'Sitemap: https://kudos.dcerdan.es/sitemap.xml');
 });

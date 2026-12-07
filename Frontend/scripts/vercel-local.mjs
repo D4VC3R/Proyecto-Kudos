@@ -1,16 +1,29 @@
 /**
- * Emula en local el enrutado de Vercel para probar la F2-10 y la F3-09 sin la CLI de Vercel (que exige una cuenta):
- * 1) `/api/meta` → función, 2) archivos de `dist/`, 3) `rewrites` de `vercel.json` en orden, con `has` de cabeceras.
- * Solo admite los patrones que usa `vercel.json` (`:param` y `(.*)`). Uso en `docs/infra/entorno-local.md` §5.
+ * Emula en local el enrutado de Vercel para probar las meta de los rastreadores sin la CLI de Vercel (que exige una cuenta):
+ * 1) `/api/meta` → función, 2) archivos de `dist/` (un directorio con `index.html` también), 3) `rewrites` de `vercel.json`
+ * en orden, con `has` de cabeceras; un destino absoluto se pide por HTTP (con `VITE_API_URL` apunta a la API local).
+ * Solo admite los patrones que usa `vercel.json` (`:param`, `:param(a|b)` y `(.*)`). Uso en `docs/infra/entorno-local.md` §5.
  */
 import http from 'node:http';
 import path from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-/** Convierte el `source` de una reescritura (`:param`, `(.*)`) en una expresión regular anclada. */
+/** Convierte el `source` de una reescritura (`:param`, `:param(a|b)`, `(.*)`) en una expresión regular anclada. */
 export function compileSource(source) {
-  return new RegExp(`^${source.replace(/:([A-Za-z_]\w*)/g, '(?<$1>[^/]+)')}$`);
+  const pattern = source.replace(
+    /:([A-Za-z_]\w*)(?:\(([^)]*)\))?/g,
+    (_, name, custom) => `(?<${name}>${custom ?? '[^/]+'})`,
+  );
+  return new RegExp(`^${pattern}$`);
+}
+
+/** Un destino absoluto toma el origen de `apiUrl` (la API local), si lo hay, y conserva su ruta; el resto queda igual. */
+export function localizeDestination(destination, apiUrl) {
+  if (!/^https?:\/\//i.test(destination) || !apiUrl) return destination;
+
+  const target = new URL(destination);
+  return `${new URL(apiUrl).origin}${target.pathname}${target.search}`;
 }
 
 /** Comprueba las condiciones `has` de una reescritura contra las cabeceras de la petición. */
@@ -56,6 +69,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     '.png': 'image/png',
     '.webp': 'image/webp',
     '.json': 'application/json; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
+    '.xml': 'application/xml; charset=utf-8',
   };
 
   const serveFile = async (res, filePath) => {
@@ -67,7 +82,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   http.createServer(async (req, res) => {
     try {
-      const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const { pathname: rawPathname, search } = new URL(req.url, 'http://localhost');
+      const pathname = decodeURIComponent(rawPathname);
 
       if (pathname === '/api/meta') {
         await metaHandler(req, res);
@@ -76,14 +92,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
       const filePath = path.join(DIST, pathname);
       if (filePath.startsWith(DIST + path.sep)) {
-        let isFile = false;
+        let fileToServe = null;
         try {
-          isFile = (await stat(filePath)).isFile();
+          const info = await stat(filePath);
+          if (info.isFile()) {
+            fileToServe = filePath;
+          } else if (info.isDirectory()) {
+            // Como Vercel: un directorio con `index.html` se sirve; sin él, se prueban las reescrituras.
+            const index = path.join(filePath, 'index.html');
+            if ((await stat(index).catch(() => null))?.isFile()) fileToServe = index;
+          }
         } catch {
           // No existe: se prueban las reescrituras.
         }
-        if (isFile) {
-          await serveFile(res, filePath);
+        if (fileToServe) {
+          await serveFile(res, fileToServe);
           return;
         }
       }
@@ -92,6 +115,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (destination === null) {
         res.statusCode = 404;
         res.end('Not found');
+      } else if (/^https?:\/\//i.test(destination)) {
+        const upstream = await fetch(localizeDestination(destination, process.env.VITE_API_URL) + search);
+        res.statusCode = upstream.status;
+        res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream');
+        res.end(Buffer.from(await upstream.arrayBuffer()));
       } else if (destination.startsWith('/api/meta')) {
         req.url = destination;
         await metaHandler(req, res);
