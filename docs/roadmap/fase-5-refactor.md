@@ -1456,6 +1456,47 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
   - el comando, con y sin `--dry-run`.
 - El humano ejecuta el comando en producción y anota aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
 
+## F5-43 · SEO: robots, sitemap y portada y categorías indexables (BE, FE, INFRA)
+
+**Depende:** F5-16 · **Cierra:** —
+
+**Contexto:** cuatro días después del paso a producción, Google no tiene indexado `kudos.dcerdan.es`. La F2-10 ya sirve a los rastreadores las fichas, las listas y los perfiles con título, descripción, `canonical`, OG y JSON-LD (`Frontend/api/meta.js` y `api/_lib/seo.js`). Comprobado desde fuera el 07-12-2026:
+- `/robots.txt` y `/sitemap.xml` no existen. La reescritura general `/(.*)` → `/index.html` de `vercel.json` devuelve la portada con un 200.
+- La portada y las categorías, también para Googlebot, solo llevan `<title>Kudos</title>`: sin descripción ni OG, y con el cuerpo vacío (`<div id="root"></div>`). Un rastreador que no ejecuta JavaScript no encuentra ningún enlace a las fichas.
+- Una ruta que no existe (`/esto-no-existe-xyz`) devuelve 200 con la portada. Google lo trata como *soft 404*. Una ficha que no existe sí da 404 a los rastreadores.
+- No hay JSON-LD `WebSite`/`Organization`: nada relaciona el nombre «Kudos» con el dominio.
+
+**Pasos:**
+1. **`robots.txt`**, estático en `Frontend/public/`, que tiene prioridad sobre las reescrituras:
+   - permite todo menos las rutas privadas de la SPA (cuenta, ajustes, administración…); el planificador las saca del *router*;
+   - termina con `Sitemap: https://kudos.dcerdan.es/sitemap.xml`.
+2. **`sitemap.xml` dinámico**, generado por la API, que tiene los datos:
+   - Ruta pública de Laravel, sin autenticación, que devuelve XML (`application/xml`) con la portada, las categorías, las fichas activas (`lastmod` = su última actualización) y las listas públicas. Quedan fuera las no listadas (F3, `noindex`), las privadas y los ítems inactivos. Los perfiles, solo si su página es pública e indexable.
+   - Las URL son absolutas, del frontend (`config('app.frontend_url')` o la que ya use la API para los enlaces; el planificador la localiza). Con más de 50.000 URL, índice de *sitemaps* por páginas. Hoy hay unas 4.000.
+   - En caché unas horas y sin consultas N+1, con `cursor()` o `chunk`.
+   - `vercel.json` reescribe `/sitemap.xml` a la API (va antes de la regla general), así Google lo lee en el dominio del frontend.
+3. **Portada y categorías para rastreadores**, ampliando `api/meta.js` y `api/_lib/seo.js` con la misma regla `has` por *user-agent*:
+   - `/` y `/:categorySlug` (solo los slugs de categoría que existen; el resto sigue en la SPA) con un título descriptivo ("Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos" y "Películas · Kudos" o similar), `description`, `canonical`, OG y `twitter:card`;
+   - en la portada, JSON-LD `WebSite` (`name: "Kudos"`, `url`) y `Organization`; en las categorías, `ItemList` con sus primeras fichas;
+   - en el `<div id="root">`, HTML sencillo con un `<h1>`, un párrafo y enlaces a las fichas más votadas de cada categoría, para que el rastreador pueda seguir enlaces. React lo sustituye al montar, así que el usuario no lo ve; es el mismo contenido que la SPA, no *cloaking*.
+4. **SPA:**
+   - `index.html` lleva una `description` y un título por defecto mejores que "Kudos";
+   - la portada y las categorías fijan su título y su descripción como ya lo hacen las fichas;
+   - la página de "no encontrado" añade `<meta name="robots" content="noindex">`.
+5. **Tests** sin red (R4):
+   - Laravel: el *sitemap* incluye fichas y listas públicas y excluye las inactivas, las no listadas y las privadas; XML válido.
+   - `pnpm test:seo`: las meta y el JSON-LD de la portada y las categorías, los enlaces del cuerpo, una categoría inexistente que no se reescribe, las reglas nuevas de `vercel.json` en su orden y el contenido de `robots.txt`.
+6. **Documentación:** `docs/infra/produccion.md` explica cómo comprobarlo (`curl -A Googlebot …`) y los pasos del humano.
+
+**Hecho cuando:** los tests de los dos lados pasan, y con el emulador local (`node scripts/vercel-local.mjs`), un rastreador recibe en `/` y en una categoría las meta, el JSON-LD y los enlaces, y `/sitemap.xml` y `/robots.txt` responden con su tipo correcto.
+
+**Después del despliegue (humano, no bloquea la tarea):**
+1. Da de alta `kudos.dcerdan.es` en Google Search Console como propiedad de dominio, con un registro TXT en OVH.
+2. Envía `https://kudos.dcerdan.es/sitemap.xml`.
+3. Pide la indexación de la portada.
+4. Haz lo mismo en Bing Webmaster Tools, si quieres.
+5. Enlaza Kudos desde dcerdan.es y desde el README del repositorio.
+
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
 **Depende:** F5-16 · **Cierra:** FE-R6, FE-R7
