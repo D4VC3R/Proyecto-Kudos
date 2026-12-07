@@ -47,7 +47,6 @@ const AppRoutes = () => {
       <Route element={<RequireGuest/>}>
         <Route path="/login" element={<AuthPage/>}/>
         <Route path="/register" element={<AuthPage/>}/>
-        <Route path="/verify-email" element={<VerifyEmailPage/>}/>
         <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
         <Route path="/password-reset/:token" element={<ResetPasswordPage/>}/>
       </Route>
@@ -63,6 +62,7 @@ const AppRoutes = () => {
       <Route path="/:categorySlug/item/:itemId" element={<ItemDetailPage/>}/>
 
       <Route path="/forbidden" element={<ForbiddenPage />}/>
+      <Route path="/verify-email" element={<VerifyEmailPage/>}/>
 
       <Route element={<RequireAuth/>}>
         <Route element={<RequireVerified/>}>

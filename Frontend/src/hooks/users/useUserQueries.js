@@ -19,9 +19,10 @@ export const useProfile = () => {
   });
 };
 
-export const useMinimalProfile = () => {
+export const useMinimalProfile = ({ enabled = true } = {}) => {
   return useQuery({
     queryKey: USER_KEYS.minimalProfile,
+    enabled,
     queryFn: () => axiosClient.get('/profile/minimal'),
     select: (response) => response.data,
     staleTime: 1000 * 60 * 5, // 5 minutos, ya que esta info cambia menos frecuentemente

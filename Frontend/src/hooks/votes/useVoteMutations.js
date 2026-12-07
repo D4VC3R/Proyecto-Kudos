@@ -23,10 +23,7 @@ export const useCreateVote = ({ showSuccessToast = true } = {}) => {
     onSuccessExtra: (response) => {
       const tk = response.meta?.total_kudos;
       if (tk !== undefined) {
-        const { token, user, setSession } = useSessionStore.getState();
-        if (user) {
-          setSession({ token, user: { ...user, total_kudos: tk } });
-        }
+        useSessionStore.getState().patchUser({ total_kudos: tk });
 
         queryClient.setQueryData(USER_KEYS.minimalProfile, (old) => {
           if (!old) return old;

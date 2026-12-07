@@ -5,6 +5,7 @@ import Footer from "./components/layout/Footer.jsx";
 import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
 import AddToListModal from "./components/lists/AddToListModal.jsx";
+import useSessionSync from "./hooks/users/useSessionSync.js";
 
 // Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
 // mejor con líneas cortas (lectura) y el resto va al ancho de la maqueta (contenido).
@@ -26,6 +27,7 @@ const pageWidthFor = (pathname) => {
  * */
 const App = () => {
   const { pathname } = useLocation();
+  useSessionSync();
 
   return (
     <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">

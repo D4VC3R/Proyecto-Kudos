@@ -1,16 +1,16 @@
-import {Navigate, Outlet} from 'react-router-dom';
-import {selectIsBanned, selectIsVerified, useSessionStore} from '../../store/useSessionStore';
+import {Navigate, Outlet, useLocation} from 'react-router-dom';
+import {selectIsVerified, useSessionStore} from '../../store/useSessionStore';
 
 /**
- * Componente de guardia que protege las rutas que requieren que el usuario esté verificado y no esté baneado.
- * Si el usuario no está verificado o está baneado, se redirige a la página de "Forbidden".
+ * Componente de guardia que protege las rutas que requieren que el usuario esté verificado.
+ * Si no lo está, se le lleva a "/verify-email", donde puede pedir que le reenviemos el enlace.
+ * No mira el ban: el login rechaza a los baneados y banear revoca sus tokens, así que una sesión baneada no llega aquí.
  * */
 const RequireVerified = () => {
   const isVerified = useSessionStore(selectIsVerified);
-  const isBanned = useSessionStore(selectIsBanned);
+  const location = useLocation();
 
-  const shouldBlock = isBanned || !isVerified;
-  return shouldBlock ? <Navigate replace to="/forbidden"/> : <Outlet/>;
+  return isVerified ? <Outlet/> : <Navigate replace to="/verify-email" state={{ from: location }}/>;
 };
 
 export default RequireVerified;
