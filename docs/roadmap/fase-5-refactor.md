@@ -1380,6 +1380,20 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 
 **Hecho cuando:** el despliegue y la vuelta atrás funcionan de punta a punta y la fecha y el resultado quedan anotados aquí.
 
+**Hecho (07-12-2026).**
+- **VPS:**
+  - Lo hizo el agente, con permiso del humano: `git pull` a 8275d43, la clave `kudos-deploy` en `authorized_keys` con `command="/home/davcer/apps/kudos/deploy/deploy-entry.sh",restrict` (`restrict` incluye `no-pty` y los demás `no-*`) y la función `kudos-dc` en lugar del alias.
+  - Probado desde el propio VPS: con esa clave, `ls -la`, `main` y la orden vacía dan "Etiqueta no válida" y no despliegan.
+  - La clave privada se borró del VPS después de guardarla en GitHub.
+  - Las imágenes de GHCR son públicas: no hizo falta `docker login`.
+- **GitHub y Vercel (humano):** el entorno `production`, con aprobación obligatoria y solo para `main` y `v*`; sus cuatro *secrets*; el *deploy hook* de `main`. «Scripts (shellcheck y deploy.sh)» pasa a ser un check obligatorio de `main`.
+- **Prueba** (el humano aprobó cada ejecución), con la *release* `v2.0.0` en lugar de `v2.0.1`, porque es la primera de Kudos 2.0:
+  - `v2.0.0` (8275d43): copia de la base de datos, "Nothing to migrate", `/up` y frontend publicado.
+  - Vuelta atrás con `workflow_dispatch` a `cacd773`: se desplegó y el frontend no se publicó, con el aviso esperado (no es la punta de `main`).
+  - Vuelta a `v2.0.0`: ídem que la primera.
+  - Las tres ejecuciones terminaron bien.
+- **Al terminar:** `.deployed-tag` dice `current=8275d43` y `previous=cacd773`. Hay tres copias en `~/backups/kudos`. La API y la web responden 200. El humano borró la imagen antigua `kudos-web:latest`.
+
 ## F5-42 · Destinos: lugares que no son destinos, duplicados y fotos sin reintento (INT)
 
 **Depende:** F5-16 · **Cierra:** —

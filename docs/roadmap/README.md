@@ -132,7 +132,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-16 | Fusión en `main` y paso a producción (sustituye a F1-11) | HUMANO | F5-15, RD-01, F5-24, F5-25, F5-26…F5-38 | hecho | [#20](https://github.com/D4VC3R/Proyecto-Kudos/issues/20) |
 | F5-39 | Imágenes del backend en GHCR con la etiqueta del commit | INFRA | F5-16 | hecho | [#144](https://github.com/D4VC3R/Proyecto-Kudos/issues/144) |
 | F5-40 | Pipeline de despliegue con aprobación, copia previa, salud y vuelta atrás | INFRA | F5-39 | hecho | [#145](https://github.com/D4VC3R/Proyecto-Kudos/issues/145) |
-| F5-41 | Configuración del despliegue en el VPS, GitHub y Vercel | HUMANO | F5-40 | pendiente | [#146](https://github.com/D4VC3R/Proyecto-Kudos/issues/146) |
+| F5-41 | Configuración del despliegue en el VPS, GitHub y Vercel | HUMANO | F5-40 | hecho | [#146](https://github.com/D4VC3R/Proyecto-Kudos/issues/146) |
 | F5-42 | Destinos: lugares que no son destinos, duplicados y fotos sin reintento | INT | F5-16 | pendiente | [#150](https://github.com/D4VC3R/Proyecto-Kudos/issues/150) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | pendiente | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | pendiente | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
