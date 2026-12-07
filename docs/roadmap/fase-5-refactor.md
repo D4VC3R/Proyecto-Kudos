@@ -1600,7 +1600,7 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 **Depende:** F5-16 · **Cierra:** FE-R6, FE-R7
 
 **Hallazgos:**
-- **FE-R6:** el `user` del login se persiste en `Frontend/src/store/useSessionStore.js:13-14,21-41` y se parchea a mano en seis sitios (`hooks/users/useUserMutations.js:20,34,58,64`, `hooks/votes/useVoteMutations.js:28` y `hooks/auth/useAuthMutations.js:27`). `role` y `email_verified_at` no se refrescan. `selectIsBanned` lee `is_banned`, que el login no envía (`Backend/app/Http/Controllers/Auth/AuthenticatedSessionController.php:59-72`).
+- **FE-R6:** el `user` del login se persiste en `Frontend/src/store/useSessionStore.js:13-14,21-41` y se parchea a mano en seis sitios (`hooks/users/useUserMutations.js:20,34,58,64`, `hooks/votes/useVoteMutations.js:28` y `hooks/auth/useAuthMutations.js:27`). `role` y `email_verified_at` no se refrescan. `selectIsBanned` lee `is_banned`, que el login no envía (`Backend/app/Http/Controllers/Auth/AuthenticatedSessionController.php:59-72`); lo usan `RequireVerified` y `hooks/pages/useSearchPage.js:59`.
 - **FE-R7** (latente con `AUTH_EMAIL_VERIFICATION=false`, `Backend/config/auth.php:133`):
   - `/verify-email` está dentro de `RequireGuest` (`routes/routes.jsx:50`);
   - `useResendVerificationEmail` no se usa;
@@ -1626,7 +1626,7 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 **Depende:** F5-16 · **Cierra:** FE-R4, FE-R5, FE-C4
 
 **Pasos:**
-1. **Hooks de página:** `useItemDetailPage`, `useRankingPage`, `useProfilePage`, `useNewProposalPage`, `useResetPasswordPage` (y el de `ForgotPasswordPage`) y `useCommentThread`. Sacan la lógica de `pages/ItemDetailPage.jsx`, `RankingPage.jsx`, `profile/ProfilePage.jsx`, `NewProposalPage.jsx`, `auth/{Forgot,Reset}PasswordPage.jsx` y `components/comments/{CommentBox,Comment}.jsx:18-74`.
+1. **Hooks de página:** `useProfilePage`, `useNewProposalPage`, `useResetPasswordPage` (y el de `ForgotPasswordPage`) y `useCommentThread`. Sacan la lógica de `pages/profile/ProfilePage.jsx`, `NewProposalPage.jsx`, `auth/{Forgot,Reset}PasswordPage.jsx` y `components/comments/{CommentBox,Comment}.jsx`. `ItemDetailPage.jsx` (91 líneas) y `RankingPage.jsx` (37) ya solo llaman a sus *queries* y quedan **fuera del alcance** (revisión del 07-12-2026).
 2. **Store:** selectores en lugar de `const { user } = useSessionStore()` (`CommentBox.jsx:33` y `Comment.jsx:15`).
 3. **Pestaña del perfil en la URL** (`/profile/:tab`), con `/my-proposals` como alias (`routes.jsx:74` y `ProfilePage.jsx:16`).
 4. **Edición de propuestas** por id con `useProposal` (`hooks/proposals/useProposalQueries.js:17`), sin `location.state` (`NewProposalPage.jsx:17-20`).
@@ -1643,6 +1643,10 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 2. ESLint 9 (*flat config*) con `react-hooks` y `jsx-a11y`, versiones fijadas y **sin formateo masivo**. `useMyListEditPage.js:44` ya tiene un `eslint-disable`.
 3. Tests `node:test` de `lib/` (`search.js`, `combobox.js`, `authRedirect.js`, `wishlist.js`, `attributes.js`, `places.js`, `onboarding.js`), sin dependencias nuevas.
 4. `pnpm lint` y `pnpm test` en la definición de hecho y en el CI.
+
+**Notas (revisión del 07-12-2026):**
+- La F5-43 ya montó `node:test` (`Frontend/tests/seo/`, `pnpm test:seo`, que corre en `.github/workflows/tests.yml`). Los tests de `lib/` van en `Frontend/tests/lib/` y `pnpm test` ejecuta los dos grupos; el paso del CI pasa a `pnpm test`.
+- Los 385 kB son de antes de la Fase R y la F5-43: se vuelve a medir antes de tocar nada y la cifra de partida se anota aquí.
 
 **Hecho cuando:** el chunk `index` baja de forma medible y el panel de admin sale aparte; `pnpm lint` termina sin errores (los *warnings* se documentan); y `pnpm test` y el CI están en verde.
 
@@ -1693,32 +1697,34 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - Un test nuevo con `Http::assertSentCount` demuestra **un solo** `wbgetentities` por destino.
 - Pint limpio en los archivos tocados.
 
-## F5-22 · Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` (INT, BE, HUMANO)
+## F5-22 · Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` (INT, BE)
 
 **Depende:** F5-16 · **Cierra:** CAT-R-k, CAT-R-j, CAT-R-i
 
 **Pasos:**
 1. **Fuentes huérfanas (CAT-R-k):** al sincronizar, se borran las fuentes secundarias declaradas por el proveedor (p. ej. `IgdbGameProvider::SECONDARY_PROVIDERS = ['steam']`) que ya no vienen (`CatalogImporter.php:231-254`).
-2. **Popularidad (CAT-R-j):** en IGDB, `max(hypes, total_rating_count)` (con `hypes` en `FIELDS`), y en `HomeFeedService.php:111-113`, reparto por turnos o normalizado por categoría. **Lo decide el humano antes de planificar**, porque cambia el orden de "Novedades" y de la cola.
+2. **Popularidad (CAT-R-j):** en IGDB, `max(hypes, total_rating_count)` (con `hypes` en `FIELDS`). En «Novedades» (`HomeFeedService`, clave `new_releases`), **reparto por turnos**: se intercalan las categorías y dentro de cada una se ordena por su propia `popularity`. *Decisión del humano (07-12-2026): hypes y reparto por turnos; se descarta normalizar por percentil.*
 3. **Configuración (CAT-R-i):** `queue_*`, `onboarding_items`, `similar`, `recommendations` y `home` pasan de `config/catalog.php:125-197` a `config/discovery.php`, junto con sus 5 servicios.
 
 **Hecho cuando:**
-- Hay un test de un juego que pierde su *appid* (su fuente `steam` desaparece) y otro del mapeo de `hypes`.
+- Hay un test de un juego que pierde su *appid* (su fuente `steam` desaparece), otro del mapeo de `hypes` y otro de que «Novedades» intercala las categorías aunque una tenga una `popularity` mucho mayor.
 - `grep -rn "catalog\.\(queue_\|similar\|recommendations\|home\|onboarding\)" Backend/app` no da resultados.
 - `sail test` en verde.
 
-## F5-23 · Limpieza de tests y del entorno de desarrollo (QA, INFRA, HUMANO)
+## F5-23 · Limpieza de tests y del entorno de desarrollo (QA, INFRA)
 
 **Depende:** F5-16 · **Cierra:** TR-H11, TR-H12, TR-H13
 
 **Pasos:**
-1. **TR-H11 (decide el humano, R8):** los tests que solo fijan valores de configuración se quedan (documentados como decisión explícita) o se quitan. Son `tests/Feature/Kudos/VoteKudosTest.php:36-51`, `Lists/UserListLimitsTest.php:28-29`, `tests/Unit/Services/NextCategoryItemServiceTest.php:24-30` y `Catalog/CatalogSearchApiTest.php:234-235`.
-2. **TR-H12:** quita las 41 llamadas redundantes a `Http::preventStrayRequests()` en los `setUp()`, porque ya la hace `tests/TestCase.php:45`.
+1. **TR-H11 (R8). Decisión del humano (07-12-2026): mixta.**
+   - **Se quedan**, con un comentario que diga que fijan una decisión de producto y que cambiarlos debe ser deliberado: `tests/Feature/Kudos/VoteKudosTest.php:36-51` (recompensas), `Lists/UserListLimitsTest.php:28-29` (límites de listas) y `tests/Unit/Services/NextCategoryItemServiceTest.php:24-30` (pesos de la cola, que suman 1).
+   - **Se quitan** las dos aserciones de `timeout_seconds` y `retry_times` de `Catalog/CatalogSearchApiTest.php:234-235`; el resto de ese test se queda.
+2. **TR-H12:** quita las 44 llamadas redundantes a `Http::preventStrayRequests()` en los `setUp()` (eran 41; recontadas el 07-12-2026), porque ya la hace `tests/TestCase.php:45`.
 3. **TR-H13:**
    - `LABEL` de plantilla en `Backend/docker/8.5/Dockerfile:4`;
    - imagen de `docs/infra/entorno-local.md:24` (`php84-composer` con `--ignore-platform-reqs` en un proyecto con PHP ^8.5);
    - versiones fijas de `mailpit` y `redis` en `Backend/compose.yml:50,62`;
    - quitar `laravel/breeze` de `require-dev`;
-   - borrar las ramas locales ya fusionadas (`git branch -d`, nunca `-D` sin permiso).
+   - borrar las ramas locales ya fusionadas (`git branch -d`, nunca `-D` sin permiso; eran 64 el 07-12-2026).
 
-**Hecho cuando:** `sail test` en verde con el mismo número de tests (salvo la decisión del punto 1, anotada), y `composer.lock` regenerado dentro de Sail.
+**Hecho cuando:** `sail test` en verde con el mismo número de tests (el punto 1 solo quita aserciones, no tests), y `composer.lock` regenerado dentro de Sail.
