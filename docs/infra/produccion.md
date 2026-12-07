@@ -203,3 +203,19 @@ Despliega esa versión del backend (con copia previa y comprobación de `/up`, c
 - En Vercel, un *deploy hook* para la rama `main`, cuya URL va en el *secret* anterior.
 
 **Cambios en `Frontend/vercel.json`.** `git.deploymentEnabled.main: false` impide que cada push a `main` publique producción (solo afecta a los despliegues por commit; las vistas previas de los PR siguen igual). El *deploy hook* sí construye, pero el `ignoreCommand` se ejecuta también en sus builds y lo cancelaría si el último commit no toca `Frontend/`: por eso ahora solo salta el build fuera de producción (`[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .`). Desde la F5-41, el frontend de producción solo se publica con el *deploy hook*, al final de un despliegue.
+
+## 8. Reparación de destinos (F5-42)
+
+Tras el despliegue que trae `catalog:repair-places`, el humano limpia los destinos ya cargados (R10: los agentes no lo ejecutan contra producción). Es un comando de un solo uso:
+
+- retira (pasan a `inactive`, como `catalog:purge-stale`) los destinos que no son destinos (condados, provincias, áreas metropolitanas y municipios de México) y los duplicados (una ciudad y su municipio, con el mismo nombre, el mismo país y a menos de 25 km);
+- encola un `ImportCatalogItemJob` por cada destino activo que no tiene foto o, si es una ciudad, no tiene `region`: al reimportar recupera la foto y la región. Lo retirado no se reimporta y sigue inactivo.
+
+Una consulta a WDQS por cada 100 ciudades. Si Wikidata falla, no cambia nada y sale con error: vuelve a lanzarlo más tarde.
+
+```bash
+dc exec app php artisan catalog:repair-places --dry-run   # lista lo que haría sin cambiar nada
+dc exec app php artisan catalog:repair-places
+```
+
+Después, el worker va reimportando (cola `catalog`). Anota en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron; para contar los destinos sin foto: `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM items i JOIN categories c ON c.id = i.category_id WHERE c.slug = '"'"'destinos'"'"' AND i.status = '"'"'active'"'"' AND jsonb_array_length(i.images) = 0;"'`.
