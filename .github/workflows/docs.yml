@@ -17,9 +17,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # Con el usuario del runner: como root, phpDocumentor crea Backend/docs/api con un dueño
+      # que impide escribir después en ella (el touch de .nojekyll fallaba).
       - name: Generate Documentation (phpDocumentor)
         run: |
-          docker run --rm -v ${{ github.workspace }}:/data phpdoc/phpdoc:3 \
+          docker run --rm --user "$(id -u):$(id -g)" -v ${{ github.workspace }}:/data phpdoc/phpdoc:3 \
             -d ./Backend/app \
             -d ./Backend/routes \
             -d ./Backend/database/migrations \
