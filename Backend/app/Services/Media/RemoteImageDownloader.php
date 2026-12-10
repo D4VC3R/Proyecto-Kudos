@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use App\Contracts\Media\HostResolverInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,11 @@ use RuntimeException;
  */
 class RemoteImageDownloader
 {
+    use UsesWikimediaQuota;
+
+    /** Hosts de las fotos de Commons: la página del archivo y el servidor de subidas. */
+    private const WIKIMEDIA_HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org'];
+
     public function __construct(private readonly HostResolverInterface $hostResolver) {}
 
     /**
@@ -32,6 +38,11 @@ class RemoteImageDownloader
         $this->assertSafeUrl($url);
         $maxBytes = config('media.max_upload_size');
 
+        // Las fotos de Commons cuentan en la cuota compartida de Wikimedia, igual que sus peticiones a la API.
+        if ($this->isWikimedia($url)) {
+            $this->throttleWikimedia();
+        }
+
         $head = Http::timeout(10)->withUserAgent((string) config('catalog.user_agent'))->head($url);
         if ($head->successful()) {
             $this->assertImageHeaders($head->headers(), $maxBytes);
@@ -40,6 +51,10 @@ class RemoteImageDownloader
         Storage::disk($tempDisk)->makeDirectory($tempDir);
         $tempPath = $tempDir.'/'.Str::uuid()->toString().'.tmp';
         $absolutePath = Storage::disk($tempDisk)->path($tempPath);
+
+        if ($this->isWikimedia($url)) {
+            $this->throttleWikimedia();
+        }
 
         $response = Http::timeout(30)->withUserAgent((string) config('catalog.user_agent'))->withOptions(['stream' => true])->get($url);
 
@@ -71,6 +86,11 @@ class RemoteImageDownloader
         fclose($handle);
 
         return $tempPath;
+    }
+
+    private function isWikimedia(string $url): bool
+    {
+        return in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), self::WIKIMEDIA_HOSTS, true);
     }
 
     /** Segundos de la cabecera Retry-After si son un entero positivo; null en cualquier otro caso (p. ej. una fecha). */

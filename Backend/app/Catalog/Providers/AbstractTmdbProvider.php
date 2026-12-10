@@ -3,9 +3,13 @@
 namespace App\Catalog\Providers;
 
 use App\Catalog\Clients\TmdbClient;
+use App\Catalog\Concerns\NormalizesProviderPayload;
 use App\Catalog\Contracts\CatalogProvider;
 use App\Catalog\Contracts\RecognizesExternalIds;
 use App\Catalog\Data\CatalogItemData;
+use App\Catalog\Support\InterleavedPager;
+use App\Catalog\Support\Qid;
+use App\Catalog\Support\Sources;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -19,7 +23,9 @@ use UnexpectedValueException;
  */
 abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExternalIds
 {
-    public const PROVIDER_KEY = 'tmdb';
+    use NormalizesProviderPayload;
+
+    public const PROVIDER_KEY = Sources::TMDB;
 
     public const SITE_URL = 'https://www.themoviedb.org';
 
@@ -30,7 +36,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
     public const BANNER_SIZE = 'w1280';
 
     /** Licencia de las imágenes de TMDB (base-de-datos §3, items.images). */
-    public const IMAGE_LICENSE = '© titular de derechos';
+    public const IMAGE_LICENSE = Sources::COPYRIGHT_IMAGE_LICENSE;
 
     /** Máximo de candidatos de search() (pipeline §3: ~10). */
     public const SEARCH_LIMIT = 10;
@@ -157,38 +163,18 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
      */
     public function fetchNew(int $limit): iterable
     {
-        if ($limit <= 0) {
-            return;
-        }
-
-        $seen = [];
-        $pending = $this->newListPaths(); // listados que aún tienen páginas
-
-        for ($page = 1; $pending !== [] && $page <= self::MAX_PAGES; $page++) {
-            foreach ($pending as $index => $path) {
-                $response = $this->client->get($path, ['page' => $page, 'region' => self::REGION])->throw();
+        yield from InterleavedPager::take(
+            $this->newListPaths(),
+            function (string $path, int $page) {
+                $response = $this->client->get($path, ['page' => $page + 1, 'region' => self::REGION])->throw();
                 $results = $response->json('results');
                 $results = is_array($results) ? $results : [];
 
-                foreach ($this->mapListResults($results) as $data) {
-                    if (isset($seen[$data->externalId])) {
-                        continue;
-                    }
-
-                    $seen[$data->externalId] = true;
-
-                    yield $data;
-
-                    if (count($seen) >= $limit) {
-                        return;
-                    }
-                }
-
-                if ($results === [] || $page >= (int) $response->json('total_pages', 1)) {
-                    unset($pending[$index]);
-                }
-            }
-        }
+                return [$this->mapListResults($results), $results === [] || $page + 1 >= (int) $response->json('total_pages', 1)];
+            },
+            $limit,
+            self::MAX_PAGES,
+        );
     }
 
     /**
@@ -274,7 +260,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
             name: $name,
             originalTitle: $originalTitle,
             description: $description,
-            descriptionSource: $description !== null ? 'tmdb' : null,
+            descriptionSource: $description !== null ? Sources::TMDB : null,
             descriptionUrl: $description !== null ? $sourceUrl : null,
             releasedAt: $releasedAt,
             attributes: $attributes,
@@ -297,13 +283,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
             $path = $payload[$field] ?? null;
 
             if (is_string($path) && $path !== '' && str_starts_with($path, '/')) {
-                $images[] = [
-                    'url' => self::IMAGE_BASE_URL."/{$size}{$path}",
-                    'role' => $role,
-                    'license' => self::IMAGE_LICENSE,
-                    'author' => null,
-                    'source_url' => $sourceUrl,
-                ];
+                $images[] = $this->image(self::IMAGE_BASE_URL."/{$size}{$path}", $role, self::IMAGE_LICENSE, null, $sourceUrl);
             }
         }
 
@@ -356,18 +336,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
     {
         $qid = data_get($payload, 'external_ids.wikidata_id');
 
-        return is_string($qid) && preg_match('/^Q[1-9]\d*$/', $qid) === 1 ? $qid : null;
-    }
-
-    protected function text(mixed $value): ?string
-    {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $value = trim($value);
-
-        return $value !== '' ? $value : null;
+        return Qid::isValid($qid) ? $qid : null;
     }
 
     /** Fecha 'Y-m-d' válida; TMDB manda "" cuando no hay fecha. */
@@ -386,26 +355,6 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
         $int = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
         return $int === false ? null : $int;
-    }
-
-    /**
-     * Nombres no vacíos y sin repetir (en orden) de una lista de objetos de TMDB.
-     *
-     * @return list<string>
-     */
-    protected function names(mixed $list, ?int $max = null): array
-    {
-        $names = [];
-
-        foreach (is_array($list) ? $list : [] as $entry) {
-            $name = is_array($entry) ? $this->text($entry['name'] ?? null) : null;
-
-            if ($name !== null && ! in_array($name, $names, true)) {
-                $names[] = $name;
-            }
-        }
-
-        return $max !== null ? array_slice($names, 0, $max) : $names;
     }
 
     /**
@@ -444,14 +393,5 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
         $name = Locale::getDisplayLanguage($code, 'es');
 
         return $name !== '' && $name !== $code ? Str::ucfirst($name) : null;
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @return array<string, mixed>
-     */
-    protected function withoutEmpty(array $attributes): array
-    {
-        return array_filter($attributes, fn ($value) => $value !== null && $value !== '' && $value !== []);
     }
 }

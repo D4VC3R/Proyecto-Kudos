@@ -4,6 +4,7 @@ namespace Tests\Unit\Catalog\Data;
 
 use App\Catalog\Data\CatalogItemData;
 use Error;
+use ReflectionClass;
 use Tests\TestCase;
 
 class CatalogItemDataTest extends TestCase
@@ -102,5 +103,34 @@ class CatalogItemDataTest extends TestCase
         $this->assertSame('English text.', $copy->fallbackDescription);
         $this->assertSame('steam', $copy->fallbackDescriptionSource);
         $this->assertSame('https://store.steampowered.com/app/1145360/?l=english', $copy->fallbackDescriptionUrl);
+    }
+
+    public function test_with_description_copia_todos_los_demas_campos(): void
+    {
+        // Un valor distinto del de por defecto para cada parámetro del constructor: si se añade un campo y
+        // withDescription() no lo copia, la copia lo deja en su valor por defecto y el test falla.
+        $arguments = [];
+
+        foreach ((new ReflectionClass(CatalogItemData::class))->getConstructor()->getParameters() as $parameter) {
+            $type = (string) $parameter->getType();
+
+            $arguments[$parameter->getName()] = match (ltrim($type, '?')) {
+                'array' => [['clave' => 'valor-'.$parameter->getName()]],
+                'float' => 42.5,
+                'int' => 42,
+                'bool' => true,
+                default => 'valor-'.$parameter->getName(),
+            };
+        }
+
+        $data = new CatalogItemData(...$arguments);
+        $copy = $data->withDescription('Otra.', 'wikipedia_es', 'https://es.wikipedia.org/wiki/Otra');
+
+        $descriptionFields = ['description', 'descriptionSource', 'descriptionUrl'];
+        $this->assertEquals(
+            array_diff_key(get_object_vars($data), array_flip($descriptionFields)),
+            array_diff_key(get_object_vars($copy), array_flip($descriptionFields)),
+        );
+        $this->assertSame('Otra.', $copy->description);
     }
 }

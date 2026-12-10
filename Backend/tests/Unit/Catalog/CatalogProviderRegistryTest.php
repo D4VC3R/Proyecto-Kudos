@@ -143,4 +143,15 @@ class CatalogProviderRegistryTest extends TestCase
         $this->assertTrue($registry->supportsOnDemand('peliculas'));
         Http::assertNothingSent();
     }
+
+    public function test_category_slug_de_cada_proveedor_coincide_con_la_config(): void
+    {
+        $categories = array_filter((array) config('catalog.categories'), fn ($category) => isset($category['provider']));
+
+        $this->assertNotEmpty($categories);
+
+        foreach ($categories as $slug => $category) {
+            $this->assertSame($slug, constant($category['provider'].'::CATEGORY_SLUG'), $category['provider']);
+        }
+    }
 }

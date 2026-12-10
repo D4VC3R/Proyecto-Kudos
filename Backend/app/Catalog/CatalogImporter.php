@@ -3,6 +3,7 @@
 namespace App\Catalog;
 
 use App\Catalog\Data\CatalogItemData;
+use App\Catalog\Support\Sources;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;
@@ -23,9 +24,9 @@ use Illuminate\Support\Facades\Log;
  */
 final class CatalogImporter
 {
-    public const WIKIDATA_PROVIDER = 'wikidata';
+    public const WIKIDATA_PROVIDER = Sources::WIKIDATA;
 
-    public const WIKIDATA_URL = 'https://www.wikidata.org/wiki/';
+    public const WIKIDATA_URL = Sources::WIKIDATA_ENTITY_URL;
 
     /**
      * Crea o actualiza el ítem del DTO y sus fuentes (la del proveedor, primaria; la de Wikidata si hay QID, salvo
