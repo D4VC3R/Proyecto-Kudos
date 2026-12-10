@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
+use App\Catalog\Contracts\DeclaresSecondaryProviders;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -191,6 +192,39 @@ class IgdbGameProviderTest extends TestCase
         $this->assertStringContainsString('where id = 113112;', $body);
         $this->assertStringNotContainsString('summary', $body);
         $this->assertStringNotContainsString('storyline', $body);
+    }
+
+    public function test_fetch_pide_los_hypes(): void
+    {
+        $this->fakeHades();
+
+        $this->provider()->fetch('113112');
+
+        $this->assertStringContainsString('hypes,total_rating_count', $this->igdbBodies()[0]);
+    }
+
+    public function test_fetch_usa_los_hypes_si_superan_a_total_rating_count(): void
+    {
+        $game = $this->fixture('catalog/igdb/game-113112-hades.json');
+        $game[0]['hypes'] = 5000;
+        $this->fakeHades(games: $game);
+
+        $this->assertSame(5000.0, $this->provider()->fetch('113112')->popularity);
+    }
+
+    public function test_fetch_usa_total_rating_count_si_supera_a_los_hypes(): void
+    {
+        $game = $this->fixture('catalog/igdb/game-113112-hades.json');
+        $game[0]['hypes'] = 10;
+        $this->fakeHades(games: $game);
+
+        $this->assertSame(1234.0, $this->provider()->fetch('113112')->popularity);
+    }
+
+    public function test_declara_steam_como_fuente_secundaria(): void
+    {
+        $this->assertInstanceOf(DeclaresSecondaryProviders::class, $this->provider());
+        $this->assertSame(['steam'], $this->provider()->secondaryProviders());
     }
 
     public function test_fetch_nunca_guarda_el_summary_en_ingles(): void

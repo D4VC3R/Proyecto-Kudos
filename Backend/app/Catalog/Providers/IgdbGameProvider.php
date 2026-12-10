@@ -7,6 +7,7 @@ use App\Catalog\Clients\SteamStoreClient;
 use App\Catalog\Clients\WikidataClient;
 use App\Catalog\Concerns\NormalizesProviderPayload;
 use App\Catalog\Contracts\CatalogProvider;
+use App\Catalog\Contracts\DeclaresSecondaryProviders;
 use App\Catalog\Contracts\RecognizesExternalIds;
 use App\Catalog\Data\CatalogItemData;
 use App\Catalog\Support\InterleavedPager;
@@ -22,7 +23,7 @@ use UnexpectedValueException;
  * queda como descripción de respaldo (último recurso de la cadena del DescriptionResolver). El QID de Wikidata
  * se busca aquí por el slug de IGDB (P5794) o por el appid de Steam (P1733), porque el importador también lo necesita.
  */
-final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
+final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProviders, RecognizesExternalIds
 {
     use NormalizesProviderPayload;
 
@@ -55,6 +56,9 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
     /** ID de Steam en /external_game_sources (el campo category de external_games está deprecado). */
     public const STEAM_EXTERNAL_GAME_SOURCE = 1;
 
+    /** Fuentes secundarias que añade este proveedor (el importador borra las que dejan de venir). */
+    public const SECONDARY_PROVIDERS = [self::STEAM_PROVIDER];
+
     /** game_type que entran: juego principal, expansión independiente, remake, remaster y juego ampliado (fuera DLC, mods, bundles, packs, episodios, ports…). */
     public const GAME_TYPES = [0, 4, 8, 9, 10];
 
@@ -68,7 +72,7 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
 
     /** Nunca se piden summary ni storyline (solo en inglés, fuentes-externas §1.8). */
     public const FIELDS = 'name,slug,first_release_date,cover.image_id,screenshots.image_id,genres.name,platforms.name,'
-        .'involved_companies.company.name,involved_companies.developer,total_rating_count,'
+        .'involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,'
         .'external_games.external_game_source,external_games.uid';
 
     /** attribute_schema de `videojuegos` (lo siembra CategorySeeder y la migración de activación, F4-01). */
@@ -92,6 +96,11 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
     public function key(): string
     {
         return self::PROVIDER_KEY;
+    }
+
+    public function secondaryProviders(): array
+    {
+        return self::SECONDARY_PROVIDERS;
     }
 
     /** true si el external_id es un ID numérico de IGDB. No hace peticiones. */
@@ -263,7 +272,7 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
             descriptionUrl: $description !== null ? $storeUrl : null,
             releasedAt: $releasedAt,
             attributes: $attributes,
-            popularity: is_numeric($game['total_rating_count'] ?? null) ? (float) $game['total_rating_count'] : 0.0,
+            popularity: $this->popularity($game),
             wikidataId: $wikidataId,
             sourceUrl: $sourceUrl,
             images: $this->images($game, $sourceUrl),
@@ -275,6 +284,19 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
             // La página de la tienda en inglés, donde está ese texto; permite distinguirlo del español en la base.
             fallbackDescriptionUrl: $fallback !== null && $storeUrl !== null ? $storeUrl.'?l=english' : null,
         );
+    }
+
+    /**
+     * Popularidad: la mayor entre hypes y total_rating_count. Un juego que aún no ha salido no tiene valoraciones,
+     * y sus hypes (seguidores antes del lanzamiento) son la única señal de interés.
+     *
+     * @param  array<string, mixed>  $game
+     */
+    private function popularity(array $game): float
+    {
+        $values = array_filter([$game['hypes'] ?? null, $game['total_rating_count'] ?? null], is_numeric(...));
+
+        return $values === [] ? 0.0 : (float) max(array_map(floatval(...), $values));
     }
 
     /**
