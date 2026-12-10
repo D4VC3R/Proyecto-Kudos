@@ -2,18 +2,16 @@
 
 namespace App\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\ThrottlesRequests;
+use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 
 /**
  * Cliente de Wikipedia en español (fuentes-externas §4), con el límite compartido de Wikimedia.
  */
 final class WikipediaClient
 {
-    use ThrottlesRequests;
+    use UsesWikimediaQuota;
 
     public const REST_URL = 'https://es.wikipedia.org/api/rest_v1/page/summary/';
 
@@ -111,14 +109,5 @@ final class WikipediaClient
     private static function encodeTitle(string $title): string
     {
         return rawurlencode(str_replace(' ', '_', $title));
-    }
-
-    private function request(): PendingRequest
-    {
-        return Http::catalog()->beforeSending(fn () => $this->throttle(
-            'catalog:wikimedia',
-            (int) config('catalog.providers.wikimedia.rate_per_minute', 150),
-            60,
-        ));
     }
 }

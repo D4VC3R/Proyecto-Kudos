@@ -3,6 +3,7 @@
 namespace App\Catalog\Clients;
 
 use App\Catalog\Clients\Concerns\ThrottlesRequests;
+use App\Catalog\Support\Html;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -66,7 +67,7 @@ final class SteamStoreClient
         $languages = $entry['data']['supported_languages'] ?? null;
 
         return [
-            'short_description' => self::plainText($entry['data']['short_description'] ?? null),
+            'short_description' => Html::plainText($entry['data']['short_description'] ?? null),
             'supported_languages' => is_string($languages) ? $languages : null,
         ];
     }
@@ -80,18 +81,5 @@ final class SteamStoreClient
     public static function storeUrl(string $appId): string
     {
         return self::STORE_URL."{$appId}/";
-    }
-
-    /** Texto plano: sin etiquetas, con las entidades HTML decodificadas y los espacios colapsados. */
-    private static function plainText(mixed $value): ?string
-    {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $text = html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-
-        return $text !== '' ? $text : null;
     }
 }

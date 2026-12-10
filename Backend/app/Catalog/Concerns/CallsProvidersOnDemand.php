@@ -3,10 +3,9 @@
 namespace App\Catalog\Concerns;
 
 use App\Catalog\Exceptions\CatalogUnavailableException;
-use Illuminate\Http\Client\HttpClientException;
-use Illuminate\Http\Client\StrayRequestException;
+use App\Catalog\Support\SoftFail;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
+use Throwable;
 
 /**
  * Llamadas a los proveedores desde una petición del usuario (F1-07, pipeline-catalogo §7).
@@ -51,14 +50,13 @@ trait CallsProvidersOnDemand
      */
     protected function callProvider(callable $callback): mixed
     {
-        try {
-            return $this->withShortHttpTimeout($callback);
-        } catch (StrayRequestException $e) {
-            throw $e; // R4: en los tests, una petición sin falsear nunca se convierte en 503
-        } catch (HttpClientException|RuntimeException $e) {
-            Log::warning('Catálogo: la fuente externa no responde (bajo demanda).', ['exception' => $e::class, 'message' => $e->getMessage()]);
+        return SoftFail::attempt(
+            fn () => $this->withShortHttpTimeout($callback),
+            function (Throwable $e) {
+                Log::warning('Catálogo: la fuente externa no responde (bajo demanda).', ['exception' => $e::class, 'message' => $e->getMessage()]);
 
-            throw new CatalogUnavailableException($e->getMessage(), previous: $e);
-        }
+                throw new CatalogUnavailableException($e->getMessage(), previous: $e);
+            },
+        );
     }
 }

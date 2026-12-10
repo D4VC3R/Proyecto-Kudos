@@ -5,15 +5,14 @@ namespace App\Catalog\Providers;
 use App\Catalog\Clients\IgdbClient;
 use App\Catalog\Clients\SteamStoreClient;
 use App\Catalog\Clients\WikidataClient;
+use App\Catalog\Concerns\NormalizesProviderPayload;
 use App\Catalog\Contracts\CatalogProvider;
 use App\Catalog\Contracts\RecognizesExternalIds;
 use App\Catalog\Data\CatalogItemData;
-use Illuminate\Http\Client\HttpClientException;
-use Illuminate\Http\Client\StrayRequestException;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use App\Catalog\Support\InterleavedPager;
+use App\Catalog\Support\SoftFail;
+use App\Catalog\Support\Sources;
 use InvalidArgumentException;
-use RuntimeException;
 use UnexpectedValueException;
 
 /**
@@ -25,7 +24,9 @@ use UnexpectedValueException;
  */
 final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
 {
-    public const PROVIDER_KEY = 'igdb';
+    use NormalizesProviderPayload;
+
+    public const PROVIDER_KEY = Sources::IGDB;
 
     public const CATEGORY_SLUG = 'videojuegos';
 
@@ -43,13 +44,13 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
     /** Captura a 1920×1080 para que la variante banner llegue a sus 1280 px (t_screenshot_big da 940). */
     public const BANNER_SIZE = 't_1080p';
 
-    public const IMAGE_LICENSE = '© titular de derechos';
+    public const IMAGE_LICENSE = Sources::COPYRIGHT_IMAGE_LICENSE;
 
     public const SEARCH_LIMIT = 10;
 
     public const MAX_DEVELOPERS = 3;
 
-    public const STEAM_PROVIDER = 'steam';
+    public const STEAM_PROVIDER = Sources::STEAM;
 
     /** ID de Steam en /external_game_sources (el campo category de external_games está deprecado). */
     public const STEAM_EXTERNAL_GAME_SOURCE = 1;
@@ -176,22 +177,16 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
      */
     public function fetchNew(int $limit): iterable
     {
-        if ($limit <= 0) {
-            return;
-        }
-
         $from = now()->subDays(self::NEW_WINDOW_DAYS)->getTimestamp();
         $to = now()->addDays(self::NEW_WINDOW_DAYS)->getTimestamp();
         $base = $this->baseFilter();
 
-        $pending = [
-            "where {$base} & first_release_date >= {$from} & first_release_date <= {$to} & (hypes > 0 | total_rating_count > 0); sort hypes desc;",
-            "where {$base} & total_rating_count > 0; sort total_rating_count desc;",
-        ];
-        $seen = [];
-
-        for ($page = 0; $pending !== [] && $page < self::MAX_PAGES; $page++) {
-            foreach ($pending as $index => $clause) {
+        yield from InterleavedPager::take(
+            [
+                "where {$base} & first_release_date >= {$from} & first_release_date <= {$to} & (hypes > 0 | total_rating_count > 0); sort hypes desc;",
+                "where {$base} & total_rating_count > 0; sort total_rating_count desc;",
+            ],
+            function (string $clause, int $page) {
                 $offset = $page * self::PAGE_SIZE;
 
                 $rows = $this->client
@@ -200,25 +195,11 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
                     ->json();
                 $rows = is_array($rows) ? $rows : [];
 
-                foreach ($this->mapGames($rows) as $data) {
-                    if (isset($seen[$data->externalId])) {
-                        continue;
-                    }
-
-                    $seen[$data->externalId] = true;
-
-                    yield $data;
-
-                    if (count($seen) >= $limit) {
-                        return;
-                    }
-                }
-
-                if (count($rows) < self::PAGE_SIZE) {
-                    unset($pending[$index]);
-                }
-            }
-        }
+                return [$this->mapGames($rows), count($rows) < self::PAGE_SIZE];
+            },
+            $limit,
+            self::MAX_PAGES,
+        );
     }
 
     private function baseFilter(): string
@@ -307,29 +288,23 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
         $cover = $this->imageId($game['cover'] ?? null);
 
         if ($cover !== null) {
-            $images[] = $this->image(self::POSTER_SIZE, $cover, 'poster', $sourceUrl);
+            $images[] = $this->igdbImage(self::POSTER_SIZE, $cover, 'poster', $sourceUrl);
         }
 
         $screenshots = $game['screenshots'] ?? null;
         $screenshot = is_array($screenshots) ? $this->imageId($screenshots[0] ?? null) : null;
 
         if ($screenshot !== null) {
-            $images[] = $this->image(self::BANNER_SIZE, $screenshot, 'banner', $sourceUrl);
+            $images[] = $this->igdbImage(self::BANNER_SIZE, $screenshot, 'banner', $sourceUrl);
         }
 
         return $images;
     }
 
     /** @return array{url: string, role: string, license: string, author: null, source_url: ?string} */
-    private function image(string $size, string $imageId, string $role, ?string $sourceUrl): array
+    private function igdbImage(string $size, string $imageId, string $role, ?string $sourceUrl): array
     {
-        return [
-            'url' => self::IMAGE_BASE_URL."/{$size}/{$imageId}.jpg",
-            'role' => $role,
-            'license' => self::IMAGE_LICENSE,
-            'author' => null,
-            'source_url' => $sourceUrl,
-        ];
+        return $this->image(self::IMAGE_BASE_URL."/{$size}/{$imageId}.jpg", $role, self::IMAGE_LICENSE, null, $sourceUrl);
     }
 
     private function imageId(mixed $image): ?string
@@ -393,13 +368,13 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
             return [null, null];
         }
 
-        try {
-            $details = $this->steam->appDetails($appId);
-        } catch (StrayRequestException $e) {
-            throw $e; // en los tests, una petición sin Http::fake() no se oculta
-        } catch (HttpClientException|RuntimeException|InvalidArgumentException $e) {
-            Log::warning('Catálogo: no se pudo consultar Steam; se sigue sin su descripción.', ['appid' => $appId, 'error' => $e->getMessage()]);
+        $details = SoftFail::orNull(
+            fn () => $this->steam->appDetails($appId),
+            'Catálogo: no se pudo consultar Steam; se sigue sin su descripción.',
+            ['appid' => $appId],
+        );
 
+        if ($details === null) {
             return [null, null];
         }
 
@@ -426,20 +401,15 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
             return null;
         }
 
-        try {
-            // Cache::remember() no guarda null: se envuelve en ['value' => …] para cachear también "no existe".
-            return Cache::remember(
+        // El fallo no se cachea: el siguiente refresco lo reintenta.
+        return SoftFail::orNull(
+            fn () => SoftFail::rememberNullable(
                 "catalog:wikidata:statement:{$property}:".sha1($value),
-                now()->addDays((int) config('catalog.providers.wikimedia.cache_days', 7)),
-                fn () => ['value' => $this->wikidata->findByStatement($property, $value)],
-            )['value'];
-        } catch (StrayRequestException $e) {
-            throw $e;
-        } catch (HttpClientException|RuntimeException|InvalidArgumentException $e) {
-            Log::warning('Catálogo: no se pudo buscar el QID en Wikidata; se sigue sin él.', ['property' => $property, 'value' => $value, 'error' => $e->getMessage()]);
-
-            return null; // el fallo no se cachea: el siguiente refresco lo reintenta
-        }
+                fn () => $this->wikidata->findByStatement($property, $value),
+            ),
+            'Catálogo: no se pudo buscar el QID en Wikidata; se sigue sin él.',
+            ['property' => $property, 'value' => $value],
+        );
     }
 
     /**
@@ -462,36 +432,5 @@ final class IgdbGameProvider implements CatalogProvider, RecognizesExternalIds
         }
 
         return $translated;
-    }
-
-    private function text(mixed $value): ?string
-    {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $value = trim($value);
-
-        return $value !== '' ? $value : null;
-    }
-
-    /**
-     * Nombres no vacíos y sin repetir (en orden) de una lista de objetos de IGDB.
-     *
-     * @return list<string>
-     */
-    private function names(mixed $list): array
-    {
-        $names = [];
-
-        foreach (is_array($list) ? $list : [] as $entry) {
-            $name = is_array($entry) ? $this->text($entry['name'] ?? null) : null;
-
-            if ($name !== null && ! in_array($name, $names, true)) {
-                $names[] = $name;
-            }
-        }
-
-        return $names;
     }
 }

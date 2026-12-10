@@ -2,10 +2,9 @@
 
 namespace App\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\ThrottlesRequests;
-use Illuminate\Http\Client\PendingRequest;
+use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
+use App\Catalog\Support\Html;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -15,7 +14,7 @@ use RuntimeException;
  */
 final class CommonsClient
 {
-    use ThrottlesRequests;
+    use UsesWikimediaQuota;
 
     public const API_URL = 'https://commons.wikimedia.org/w/api.php';
 
@@ -75,14 +74,14 @@ final class CommonsClient
             return null;
         }
 
-        $author = self::plainText($info['extmetadata']['Artist']['value'] ?? null);
-        $uploader = self::plainText($info['user'] ?? null);
+        $author = Html::plainText($info['extmetadata']['Artist']['value'] ?? null);
+        $uploader = Html::plainText($info['user'] ?? null);
         $url = $info['descriptionurl'] ?? null;
 
         return [
-            'license' => self::plainText($info['extmetadata']['LicenseShortName']['value'] ?? null),
+            'license' => Html::plainText($info['extmetadata']['LicenseShortName']['value'] ?? null),
             'author' => $author !== null ? Str::limit($author, self::AUTHOR_MAX_LENGTH) : null,
-            'attribution_required' => strtolower((string) self::plainText($info['extmetadata']['AttributionRequired']['value'] ?? null)) !== 'false',
+            'attribution_required' => strtolower((string) Html::plainText($info['extmetadata']['AttributionRequired']['value'] ?? null)) !== 'false',
             'uploader' => $uploader !== null ? Str::limit($uploader, self::AUTHOR_MAX_LENGTH) : null,
             'source_url' => is_string($url) && $url !== '' ? $url : self::filePageUrl($fileName),
         ];
@@ -108,27 +107,5 @@ final class CommonsClient
     private static function encode(string $fileName): string
     {
         return rawurlencode(str_replace(' ', '_', $fileName));
-    }
-
-    /** Texto plano: sin etiquetas, con las entidades HTML decodificadas y los espacios colapsados (Artist trae HTML). */
-    private static function plainText(mixed $value): ?string
-    {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $text = html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-
-        return $text !== '' ? $text : null;
-    }
-
-    private function request(): PendingRequest
-    {
-        return Http::catalog()->beforeSending(fn () => $this->throttle(
-            'catalog:wikimedia',
-            (int) config('catalog.providers.wikimedia.rate_per_minute', 150),
-            60,
-        ));
     }
 }
