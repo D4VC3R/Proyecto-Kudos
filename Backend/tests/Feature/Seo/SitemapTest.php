@@ -9,7 +9,6 @@ use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -26,7 +25,6 @@ class SitemapTest extends TestCase
     {
         parent::setUp();
 
-        Http::preventStrayRequests();
         config(['app.frontend_url' => self::BASE]);
     }
 

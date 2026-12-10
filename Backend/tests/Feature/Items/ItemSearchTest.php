@@ -5,20 +5,12 @@ namespace Tests\Feature\Items;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ItemSearchTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_la_busqueda_encuentra_por_nombre_parcial_sin_distinguir_mayusculas(): void
     {

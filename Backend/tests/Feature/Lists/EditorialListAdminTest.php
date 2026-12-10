@@ -7,7 +7,6 @@ use App\Models\ListItem;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,13 +16,6 @@ use Tests\TestCase;
 class EditorialListAdminTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function editorialList(array $attrs = []): UserList
     {

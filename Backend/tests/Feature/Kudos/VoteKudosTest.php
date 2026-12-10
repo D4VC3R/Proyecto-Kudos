@@ -7,7 +7,6 @@ use App\Models\KudosTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -18,8 +17,6 @@ class VoteKudosTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Http::preventStrayRequests();
 
         // Congela el tiempo: el contador diario de votos caduca con endOfDay() y no debe hacerlo a mitad de un bucle.
         $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));
@@ -33,6 +30,10 @@ class VoteKudosTest extends TestCase
         return $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => $score]);
     }
 
+    /**
+     * Fija una decisión de producto: las recompensas de config/kudos.php (voto, propuesta aceptada y rachas).
+     * Si falla, cambiar estos valores tiene que ser deliberado, y este test se actualiza a la vez.
+     */
     public function test_los_valores_de_recompensa_por_voto_son_los_de_la_f2_03(): void
     {
         // F2-03: recompensas bajas para no premiar el voto masivo.

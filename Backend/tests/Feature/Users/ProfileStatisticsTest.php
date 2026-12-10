@@ -9,7 +9,6 @@ use App\Models\Vote;
 use App\Services\UserStatisticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -20,13 +19,6 @@ use Tests\TestCase;
 class ProfileStatisticsTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_las_estadisticas_cuentan_cada_tipo_y_excluyen_lo_borrado(): void
     {

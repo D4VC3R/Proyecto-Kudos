@@ -8,20 +8,12 @@ use App\Models\Vote;
 use App\Services\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ItemVoteDistributionTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     /**
      * Lista esperada de la ficha a partir de los recuentos por nivel (los niveles que faltan, a 0).

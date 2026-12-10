@@ -20,6 +20,10 @@ class NextCategoryItemServiceTest extends TestCase
         $this->today = CarbonImmutable::parse('2026-06-15');
     }
 
+    /**
+     * Fija una decisión de producto: los pesos de la cola en config/discovery.php, que tienen que sumar 1.
+     * Si falla, cambiarlos tiene que ser deliberado, y este test se actualiza a la vez.
+     */
     public function test_los_pesos_por_defecto_de_la_cola_son_los_de_la_ficha(): void
     {
         $weights = config('discovery.queue_weights');

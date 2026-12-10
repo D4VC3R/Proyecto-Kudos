@@ -5,7 +5,6 @@ namespace Tests\Feature\Votes;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,13 +14,6 @@ use Tests\TestCase;
 class ExactAverageTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     /**
      * Autentica un usuario nuevo y vota; devuelve el id del voto.

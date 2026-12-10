@@ -227,12 +227,13 @@ class CatalogSearchApiTest extends TestCase
     {
         Http::fake(['api.themoviedb.org/3/search/movie*' => Http::response([], 500)]);
         $this->actingAsUser();
+        $before = config('catalog.http');
 
         $this->search()->assertStatus(503);
 
         $this->assertSame(1, $this->searchRequests());
-        $this->assertSame(10, config('catalog.http.timeout_seconds'));
-        $this->assertSame(3, config('catalog.http.retry_times'));
+        // Se restaura lo que había, sin fijar aquí los valores por defecto de config/catalog.php.
+        $this->assertSame($before, config('catalog.http'));
     }
 
     public function test_sin_token_responde_503(): void

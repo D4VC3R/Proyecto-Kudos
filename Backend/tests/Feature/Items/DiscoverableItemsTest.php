@@ -4,7 +4,6 @@ namespace Tests\Feature\Items;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,8 +14,6 @@ class DiscoverableItemsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Http::preventStrayRequests();
 
         $category = $this->createCategory('peliculas', 'Películas');
         $this->createItem($category, ['name' => 'Ficha completa']);

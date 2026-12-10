@@ -4,7 +4,6 @@ namespace Tests\Feature\Votes;
 
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -14,13 +13,6 @@ use Tests\TestCase;
 class VoteTypesTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     /**
      * Ítem con medias falsas: si algo las recalculase, quedarían a 0.

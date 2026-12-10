@@ -5,7 +5,6 @@ namespace Tests\Feature\Items;
 use App\Models\Item;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -16,13 +15,6 @@ use Tests\TestCase;
 class ItemOriginalTitleSearchTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_la_busqueda_publica_encuentra_un_item_por_su_original_title(): void
     {

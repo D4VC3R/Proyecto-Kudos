@@ -142,7 +142,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-20 | Capa de aplicación: Actions y servicios para el código heredado | BE | F5-16 | hecho | [#24](https://github.com/D4VC3R/Proyecto-Kudos/issues/24) |
 | F5-21 | Catálogo: helpers comunes y Wikidata sin peticiones duplicadas | INT | F5-16 | hecho | [#25](https://github.com/D4VC3R/Proyecto-Kudos/issues/25) |
 | F5-22 | Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` | INT, BE | F5-16 | hecho | [#26](https://github.com/D4VC3R/Proyecto-Kudos/issues/26) |
-| F5-23 | Limpieza de tests y del entorno de desarrollo | QA, INFRA | F5-16 | pendiente | [#27](https://github.com/D4VC3R/Proyecto-Kudos/issues/27) |
+| F5-23 | Limpieza de tests y del entorno de desarrollo | QA, INFRA | F5-16 | hecho | [#27](https://github.com/D4VC3R/Proyecto-Kudos/issues/27) |
 
 ## Fase R: rediseño visual. [Fichas](fase-r-rediseno.md)
 

@@ -4,7 +4,6 @@ namespace Tests\Feature\Lists;
 
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -16,13 +15,10 @@ class UserListLimitsTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
-
+    /**
+     * Fija una decisión de producto: los límites de kudos.lists en config/kudos.php.
+     * Si falla, cambiarlos tiene que ser deliberado, y este test se actualiza a la vez.
+     */
     public function test_los_limites_por_defecto_son_50_listas_y_100_items(): void
     {
         $this->assertSame(50, config('kudos.lists.max_per_user'));

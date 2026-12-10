@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -24,8 +23,6 @@ class VoteTransitionsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Http::preventStrayRequests();
 
         // Congela el tiempo: el contador diario de kudos caduca con endOfDay().
         $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));

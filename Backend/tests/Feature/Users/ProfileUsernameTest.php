@@ -4,7 +4,6 @@ namespace Tests\Feature\Users;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\InteractsWithUsers;
@@ -16,13 +15,6 @@ use Tests\TestCase;
 class ProfileUsernameTest extends TestCase
 {
     use InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_un_perfil_nuevo_es_privado_y_sin_nombre_de_usuario(): void
     {
