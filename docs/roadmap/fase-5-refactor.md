@@ -1788,6 +1788,26 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - Un test nuevo con `Http::assertSentCount` demuestra **un solo** `wbgetentities` por destino.
 - Pint limpio en los archivos tocados.
 
+**Notas (F5-21):**
+- **Archivos tocados (`Backend/`):**
+  - Utilidades nuevas: `app/Catalog/Support/{SoftFail,Qid,Sources,Html,InterleavedPager}.php`, `app/Catalog/Concerns/NormalizesProviderPayload.php`, `app/Catalog/Clients/Concerns/UsesWikimediaQuota.php` y `app/Catalog/Enrichment/WikidataEntityCache.php`.
+  - Clientes: `WikidataClient` (`fetchEntity()` común a `getEntity()` y `label()`), `WikipediaClient`, `CommonsClient` y `SteamStoreClient` (sin su `plainText()`), y `RetryPolicy` (Retry-After).
+  - Proveedores: `AbstractTmdbProvider`, `IgdbGameProvider` (su `image()` pasa a `igdbImage()`) y `WikidataPlaceProvider`; `DescriptionResolver`, `CallsProvidersOnDemand`, `CatalogImporter`, `ItemDetailResource` (las claves del mapa de fuentes), `RemoteImageDownloader` y `config/catalog.php` (`http.retry_after_max_seconds`).
+  - `app/Console/Commands/Catalog/RepairPlacesCommand.php`: ver desviaciones.
+  - Documentación: `docs/integraciones/pipeline-catalogo.md` §2, §4 (paso 2) y §8.
+- **Tests nuevos (+17):** `Support/{SoftFailTest (5),QidTest (2),InterleavedPagerTest (4)}`, `WikidataPlaceImportTest` (+1), `RetryPolicyTest` (+2), `RemoteImageDownloaderTest` (+1), `CatalogItemDataTest` (+1) y `CatalogProviderRegistryTest` (+1). No se ha tocado ninguna línea de los tests existentes (`git diff main -- tests | grep '^-[^-]'` vacío).
+- **Peticiones por destino (R-e):** **antes 2** `wbgetentities` de la entidad completa (el proveedor y el resolver, cada uno con su caché) y **después 1**: el proveedor deja el resumen en la clave `catalog:wikidata:entity:{qid}`. Una importación completa de Madrid son 5 peticiones (entidad, etiqueta del país, región por SPARQL, Commons y Wikipedia).
+- **Comprobación "falla antes":** `test_importar_un_destino_pide_la_entidad_a_wikidata_una_sola_vez` se escribió antes de conectar la caché y falló con `Failed asserting that actual size 2 matches expected size 1`; con `WikidataEntityCache` pasa.
+- **Decisiones del plan (para validar):**
+  - C-8: tope de 10 s para `Retry-After` (`catalog.http.retry_after_max_seconds`, sin variable de entorno); solo se lee en 429 y 503 y solo si es un entero positivo (las fechas se ignoran). La espera es la mayor entre la lineal y la del servidor.
+  - C-11: un *throttle* por cada petición de las fotos de Commons (HEAD y GET) dentro de la cuota de 150/min; solo para `commons.wikimedia.org` y `upload.wikimedia.org`.
+  - C-7 (`SupportsSearch`): no se hace (es opcional y tocaría el contrato `CatalogProvider`).
+  - R-e: solo se cachea el resumen de la entidad (`eswiki` y descripción `es`), no la entidad con sus *claims*.
+  - Las constantes públicas antiguas (`CatalogImporter::WIKIDATA_PROVIDER`, `DescriptionResolver::SOURCE_*`, `AbstractTmdbProvider::PROVIDER_KEY`…) se quedan como alias de `Sources`.
+- **Discrepancias (R1):** las líneas de la ficha son anteriores a Pint (hoy: `DescriptionResolver.php:108-147`, `IgdbGameProvider.php:390-445`, `WikidataPlaceProvider.php:250,272,800-810` y `CallsProvidersOnDemand.php:52-63`). Además de las siete copias que cita la ficha, el patrón `catch (StrayRequestException …)` aparecía en `RepairPlacesCommand`.
+- **Desviaciones del plan:** `RepairPlacesCommand` también usa `SoftFail::attempt()` (el plan no lo citaba, pero su `grep "catch (StrayRequestException" app` tenía que dar solo `SoftFail.php`). El comportamiento no cambia: si Wikidata falla, el comando muestra el mismo error y devuelve `FAILURE`.
+- **Verificación:** `sail test` con 1051 pasan; `pint --test` limpio; los tres `grep` del plan solo dan `Qid.php`, `SoftFail.php` y `UsesWikimediaQuota.php`.
+
 ## F5-22 · Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` (INT, BE)
 
 **Depende:** F5-16 · **Cierra:** CAT-R-k, CAT-R-j, CAT-R-i

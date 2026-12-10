@@ -15,6 +15,12 @@ Backend/app/Catalog/
 ├── Data/CatalogItemData.php           # DTO readonly normalizado
 ├── Data/OnDemandImportResult.php      # F1-07: resultado de la importación bajo demanda (created, existing, unavailable, not_found)
 ├── Concerns/CallsProvidersOnDemand.php # F1-07: timeout corto y un solo intento (catalog.on_demand) y traducción de fallos a CatalogUnavailableException
+├── Concerns/NormalizesProviderPayload.php # F5-21: `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
+├── Support/SoftFail.php               # F5-21: `attempt()`, `orNull()` y `rememberNullable()`/`putNullable()` (caché que también guarda null); nunca oculta una `StrayRequestException`
+├── Support/Qid.php                    # F5-21: validación de QID de Wikidata y extracción de la URI de entidad
+├── Support/Sources.php                # F5-21: claves de las fuentes (`tmdb`, `igdb`, `steam`, `wikidata`, `wikipedia_es`) y constantes compartidas
+├── Support/Html.php                   # F5-21: `plainText()` de un fragmento HTML (Commons y Steam)
+├── Support/InterleavedPager.php       # F5-21: recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
 ├── Exceptions/CatalogUnavailableException.php # F1-07: la fuente falla, no responde o no está configurada
 ├── CatalogSearch.php                  # F1-07: candidatos de la fuente, cacheados, marcados con exists e item_id
 ├── Providers/
@@ -30,9 +36,11 @@ Backend/app/Catalog/
 │   ├── WikipediaClient.php            # resumen ES con respaldo en la Action API
 │   ├── IgdbClient.php                 # F4-01: token de Twitch (cacheado, renovado ante un 401) y Apicalypse
 │   ├── SteamStoreClient.php           # F4-01: appdetails sin clave (solo short_description en español, 1 cada 2 s)
-│   ├── RetryPolicy.php                # cuándo reintentar (429, 5xx, conexión) y la espera
-│   └── Concerns/ThrottlesRequests.php # RateLimiter por proveedor
+│   ├── RetryPolicy.php                # cuándo reintentar (429, 5xx, conexión) y la espera (lineal; respeta Retry-After con tope, F5-21)
+│   ├── Concerns/ThrottlesRequests.php # RateLimiter por proveedor
+│   └── Concerns/UsesWikimediaQuota.php # F5-21: la cuota compartida de Wikimedia (`catalog:wikimedia`) y su `request()`; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
 ├── Enrichment/DescriptionResolver.php
+├── Enrichment/WikidataEntityCache.php # F5-21: resumen cacheado de la entidad de Wikidata (eswiki y descripción es)
 ├── CatalogImporter.php                # upsert idempotente: DTO → Item + ItemSource
 └── CatalogProviderRegistry.php        # proveedor por categoría, según config
 
@@ -117,7 +125,7 @@ final readonly class CatalogItemData
    4. la **descripción de respaldo** del proveedor (`data.fallbackDescription`; F4-01: el texto de Steam en inglés, con `description_source = steam` y la URL de la tienda con `?l=english`), solo como último recurso;
    5. `null`.
 
-   Las respuestas de Wikidata (por QID) y de Wikipedia (por título) se cachean 7 días (`providers.wikimedia.cache_days`) en el *store* por defecto, también "no existe". Si Wikimedia falla, no se aborta la importación: se deja un aviso en el log y se pasa al siguiente paso (el fallo no se cachea, así que el siguiente refresco lo reintenta).
+   Las respuestas de Wikidata (por QID) y de Wikipedia (por título) se cachean 7 días (`providers.wikimedia.cache_days`) en el *store* por defecto, también "no existe". Si Wikimedia falla, no se aborta la importación: se deja un aviso en el log y se pasa al siguiente paso (el fallo no se cachea, así que el siguiente refresco lo reintenta). El proveedor de destinos ya descarga la entidad completa para construir la ficha y deja su resumen (`eswiki` y descripción `es`) en esa misma caché (`WikidataEntityCache`, clave `catalog:wikidata:entity:{qid}`), así que el resolver no la vuelve a pedir: hay **un solo** `wbgetentities` por destino (F5-21).
 3. **Guardar en una transacción:**
    - `items`: `name`, `original_title`, `description` + fuente + URL, `released_at`, `attributes`, `popularity`, `wikidata_id`, `slug` (solo al crear), `last_synced_at = now()` y `creator_id = null`;
    - `status = active` **solo al crear**. Al refrescar un ítem existente se actualizan los datos pero su `status` no se toca: un ítem desactivado a mano o por un 404 sigue inactivo (lo reactiva un admin) y los borrados nunca vuelven;
@@ -194,6 +202,7 @@ return [
         'timeout_seconds' => 10,
         'retry_times' => 3,                     // intentos en total; solo ante 429, 5xx o fallo de conexión
         'retry_sleep_ms' => 500,                // espera del reintento N: N × este valor
+        'retry_after_max_seconds' => 10,        // F5-21: tope de la espera que pide un Retry-After (429/503); las fechas se ignoran
         'max_throttle_wait_seconds' => null,    // F5-07: espera máxima al RateLimiter (null = sin límite, jobs y comandos)
     ],
     'categories' => [
@@ -211,7 +220,7 @@ return [
         'tmdb' => ['token' => env('TMDB_API_TOKEN') ?: null, 'rate_per_second' => 20, 'genres_cache_days' => 7],
         'igdb' => ['client_id' => env('IGDB_CLIENT_ID') ?: null, 'client_secret' => env('IGDB_CLIENT_SECRET') ?: null, 'rate_per_second' => 3],   // F4-01
         'steam' => ['max_requests' => 1, 'per_seconds' => 2],   // F4-01: appdetails sin clave, 1 petición cada 2 s
-        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],
+        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // F5-21: rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons (HEAD y GET)
     ],
     'places' => [                               // F4-02: destinos
         'min_city_population' => 300000,        // ciudades con más habitantes (P1082); estados y capitales de provincia entran siempre
