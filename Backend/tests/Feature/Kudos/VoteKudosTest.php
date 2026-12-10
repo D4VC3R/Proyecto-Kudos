@@ -97,6 +97,32 @@ class VoteKudosTest extends TestCase
         $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
     }
 
+    public function test_volver_a_votar_un_item_ya_premiado_no_gasta_el_cupo_diario(): void
+    {
+        config(['kudos.voting.daily_cap' => 2]);
+
+        $reward = config('kudos.voting.reward');
+        $user = $this->actingAsUser();
+        $category = $this->createCategory();
+        $itemA = $this->createItem($category, ['name' => 'Ítem A']);
+        $itemB = $this->createItem($category, ['name' => 'Ítem B']);
+
+        $first = $this->vote($itemA);
+        $first->assertCreated()->assertJsonPath('meta.kudos_awarded', $reward);
+
+        // Borrar y repetir el voto del ítem A no da kudos y tampoco debe gastar cupo.
+        $this->deleteJson('/api/votes/'.$first->json('data.id'))->assertOk();
+        $this->vote($itemA)
+            ->assertCreated()
+            ->assertJsonPath('meta.kudos_awarded', 0);
+
+        $this->vote($itemB)
+            ->assertCreated()
+            ->assertJsonPath('meta.kudos_awarded', $reward);
+
+        $this->assertSame(2 * $reward, (int) $user->fresh()->total_kudos);
+    }
+
     public function test_por_encima_de_20_votos_diarios_la_recompensa_decrece(): void
     {
         // Con los valores por defecto (umbral 20 = tope 20) el tramo decreciente no se alcanza:
