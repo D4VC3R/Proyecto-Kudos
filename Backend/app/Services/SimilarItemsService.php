@@ -20,18 +20,18 @@ class SimilarItemsService
     private const DECADE_SQL = "(COALESCE(EXTRACT(YEAR FROM items.released_at)::int, CASE WHEN items.attributes->>'year' ~ '^[0-9]{1,4}$' THEN (items.attributes->>'year')::int END) / 10)";
 
     /**
-     * Similares de un ítem para mostrar en su ficha: hasta catalog.similar.limit ítems elegibles, del más al
+     * Similares de un ítem para mostrar en su ficha: hasta discovery.similar.limit ítems elegibles, del más al
      * menos parecido, con la categoría cargada y, si hay sesión, el voto del usuario en userVote.
      * Una categoría inactiva no tiene similares (no sale en la API pública).
      *
      * @param  Item  $item  Ítem de la ficha.
      * @param  User|null  $viewer  Usuario con sesión, si lo hay.
-     * @param  int|null  $limit  Máximo de ítems (por defecto catalog.similar.limit).
+     * @param  int|null  $limit  Máximo de ítems (por defecto discovery.similar.limit).
      * @return Collection<int, Item>
      */
     public function similarTo(Item $item, ?User $viewer = null, ?int $limit = null): Collection
     {
-        $limit ??= (int) config('catalog.similar.limit', 12);
+        $limit ??= (int) config('discovery.similar.limit', 12);
 
         if ($limit <= 0) {
             return collect();
@@ -80,8 +80,8 @@ class SimilarItemsService
     }
 
     /**
-     * IDs de los ítems más parecidos (hasta catalog.similar.cache_size), del más al menos parecido,
-     * cacheados catalog.similar.cache_hours horas. No se invalida al votar, importar o editar ítems.
+     * IDs de los ítems más parecidos (hasta discovery.similar.cache_size), del más al menos parecido,
+     * cacheados discovery.similar.cache_hours horas. No se invalida al votar, importar o editar ítems.
      *
      * @return array<int, string>
      */
@@ -89,8 +89,8 @@ class SimilarItemsService
     {
         return Cache::remember(
             self::cacheKey($item->id),
-            now()->addHours((int) config('catalog.similar.cache_hours', 24)),
-            fn () => $this->computeSimilarIds($item, (int) config('catalog.similar.cache_size', 60))
+            now()->addHours((int) config('discovery.similar.cache_hours', 24)),
+            fn () => $this->computeSimilarIds($item, (int) config('discovery.similar.cache_size', 60))
         );
     }
 
@@ -128,7 +128,7 @@ class SimilarItemsService
         )));
         $decade = $this->decade($item);
 
-        $weights = config('catalog.similar.weights');
+        $weights = config('discovery.similar.weights');
         $genreWeight = (int) ($weights['genre'] ?? 1);
         $peopleWeight = (int) ($weights['people'] ?? 2);
         $decadeWeight = (int) ($weights['decade'] ?? 1);

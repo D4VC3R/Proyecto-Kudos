@@ -16,7 +16,7 @@ class OnboardingController extends Controller
     public function __construct(private readonly OnboardingItemsService $onboardingItemsService) {}
 
     /**
-     * GET /api/onboarding/items?categories=a,b: hasta catalog.onboarding_items ítems populares repartidos entre esas categorías (F2-07).
+     * GET /api/onboarding/items?categories=a,b: hasta discovery.onboarding_items ítems populares repartidos entre esas categorías (F2-07).
      */
     public function items(OnboardingItemsRequest $request): JsonResponse
     {

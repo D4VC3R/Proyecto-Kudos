@@ -22,7 +22,7 @@ class NextCategoryItemServiceTest extends TestCase
 
     public function test_los_pesos_por_defecto_de_la_cola_son_los_de_la_ficha(): void
     {
-        $weights = config('catalog.queue_weights');
+        $weights = config('discovery.queue_weights');
 
         $this->assertSame(['pop' => 0.45, 'new' => 0.2, 'qual' => 0.15, 'rand' => 0.2], $weights);
         $this->assertEqualsWithDelta(1.0, array_sum($weights), 1e-9);

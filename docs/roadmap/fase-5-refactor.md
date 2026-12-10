@@ -1822,6 +1822,21 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - `grep -rn "catalog\.\(queue_\|similar\|recommendations\|home\|onboarding\)" Backend/app` no da resultados.
 - `sail test` en verde.
 
+**Notas (F5-22):**
+- **Archivos tocados (`Backend/`):**
+  - Fuentes huérfanas: `app/Catalog/Contracts/DeclaresSecondaryProviders.php` (nuevo), `IgdbGameProvider` (la implementa, `SECONDARY_PROVIDERS`, `hypes` en `FIELDS` y `popularity()`) y `CatalogImporter` (recibe `CatalogProviderRegistry`; al final de `syncSecondarySources()` borra las secundarias declaradas que ya no vienen).
+  - Configuración: `config/discovery.php` (nuevo, con el bloque movido tal cual) y `config/catalog.php` (sin ese bloque); `NextCategoryItemService`, `OnboardingItemsService`, `SimilarItemsService`, `RecommendationService`, `HomeFeedService` y los docblocks de `ItemController` y `OnboardingController`.
+  - Novedades: `HomeFeedService::newReleaseIds()` (turnos entre categorías con `ROW_NUMBER()`, una consulta).
+  - Documentación: `docs/integraciones/{pipeline-catalogo,fuentes-externas}.md`, `docs/backend/{base-de-datos,arquitectura}.md`.
+- **Tests nuevos (+10):** `CatalogImporterTest` (+3: pierde el appid, fuente no declarada, Wikidata se conserva), `IgdbGameProviderTest` (+4: hypes en la consulta, hypes mayores, `total_rating_count` mayor, declara `steam`), `HomeTest` (+2: intercalado y límite) y `Unit/Catalog/DiscoveryConfigTest` (+1). Los tests existentes solo cambian `catalog.*` por `discovery.*` en 3 archivos (`OnboardingItemsTest`, `NextCategoryItemTest`, `NextCategoryItemServiceTest`).
+- **Comprobación "falla antes":** con la rama de borrado del importador desactivada, `test_borra_la_fuente_de_steam_si_el_juego_pierde_su_appid` y `test_perder_el_appid_no_borra_la_fuente_de_wikidata` fallan; con el arreglo pasan.
+- **Decisiones del plan (para validar):**
+  - El proveedor declara sus secundarias con la interfaz opcional `DeclaresSecondaryProviders` (como `RecognizesExternalIds`), sin tocar el contrato `CatalogProvider`; `IgdbGameProvider::SECONDARY_PROVIDERS` existe igualmente. El importador solo borra si el proveedor del DTO es el de la categoría, y no toca la fuente de Wikidata ni las no declaradas.
+  - Dentro de un turno de Novedades las categorías van por `sort_order` y `name` (igual que el onboarding); dentro de cada categoría, `popularity` desc, `released_at` desc, `id`.
+- **Discrepancias (R1):** `IgdbGameProvider::SECONDARY_PROVIDERS` no existía (la ficha lo daba como ejemplo); el bloque de `config/catalog.php` estaba en las líneas 144-219 y no en 125-197.
+- **Desviaciones del plan:** ninguna.
+- **Verificación:** `sail test` con 1061 pasan; `pint --test` limpio; `grep -rn "catalog\.\(queue_\|similar\|recommendations\|home\|onboarding\)" app tests config` sin resultados.
+
 ## F5-23 · Limpieza de tests y del entorno de desarrollo (QA, INFRA)
 
 **Depende:** F5-16 · **Cierra:** TR-H11, TR-H12, TR-H13

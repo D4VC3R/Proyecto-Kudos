@@ -1,0 +1,87 @@
+<?php
+
+/*
+ * Descubrimiento: cola de votación, onboarding, similares, recomendaciones y portada. Los parámetros del
+ * catálogo (proveedores, calidad, importación) siguen en config/catalog.php.
+ */
+
+return [
+
+    // Cola de votación ponderada (F2-06, NextCategoryItemService::generateNewBatch()).
+    // Peso de cada candidato: pop·popularidad normalizada (escala logarítmica, 0–1, respecto a la más alta
+    // de los candidatos) + new·recencia (0–1) + qual·quality_score/100 + rand·azar (0–1). Suman 1.
+    'queue_weights' => [
+        'pop' => 0.45,
+        'new' => 0.2,
+        'qual' => 0.15,
+        'rand' => 0.2,
+    ],
+
+    // Candidatos que se puntúan antes de quedarse con los 50 de más peso, en una sola consulta (UNION):
+    // los más populares más unos cuantos al azar, para que la cola no se limite al top.
+    'queue_candidates' => [
+        'popular' => 300,
+        'random' => 100,
+    ],
+
+    // Recencia: 1 si el lanzamiento es de los últimos full_days días o futuro; baja en línea recta
+    // hasta 0 a los zero_years años. Sin released_at vale 0.
+    'queue_recency' => [
+        'full_days' => 90,
+        'zero_years' => 5,
+    ],
+
+    // Onboarding (F2-07, GET /api/onboarding/items): número máximo de ítems del speed-rating, repartidos
+    // por turnos entre las categorías elegidas (los más populares de cada una, activos, descubribles y sin voto del usuario).
+    'onboarding_items' => 10,
+
+    // "Similares" de la ficha (F2-08, SimilarItemsService). Puntuación de un candidato de la misma categoría:
+    // genre por cada género en común + people si comparte dirección o creación + decade si es de la misma década.
+    // Solo cuentan los candidatos con puntuación > 0; desempate por bayes_score y después por popularity.
+    'similar' => [
+        // Ítems que devuelve GET /api/items/{id}/similar.
+        'limit' => 12,
+        // Horas que se cachea la lista de similares de cada ítem.
+        'cache_hours' => 24,
+        // IDs que se guardan en caché por ítem: más que 'limit' para que las recomendaciones puedan
+        // descartar los ya votados por el usuario y los que hayan dejado de ser elegibles.
+        'cache_size' => 60,
+        'weights' => [
+            'genre' => 1,
+            'people' => 2,
+            'decade' => 1,
+        ],
+    ],
+
+    // "Porque te gustó X" (F2-08, GET /api/recommendations, RecommendationService).
+    'recommendations' => [
+        // Nota mínima (0–10) de una valoración para servir de punto de partida.
+        'min_score' => 8,
+        // Con menos valoraciones así se devuelven populares de sus intereses.
+        'min_liked' => 3,
+        // Últimas valoraciones altas que se usan (una fila por cada una).
+        'seeds' => 5,
+        // Ítems por fila.
+        'items_per_group' => 12,
+        // Ítems de la fila de populares (fallback).
+        'popular_limit' => 12,
+    ],
+
+    // Portada (F2-09, GET /api/home, HomeFeedService). La parte anónima (populares, novedades, listas
+    // editoriales y mejor valorados) se cachea como IDs; con sesión, "Para ti" sale de las recomendaciones.
+    'home' => [
+        // Minutos que se cachea la parte anónima. Se borra al editar una lista editorial.
+        'cache_minutes' => 10,
+        // Ítems de las filas de novedades y mejor valorados (los populares sin sesión usan recommendations.popular_limit).
+        'section_limit' => 12,
+        // Novedades: released_at entre hoy - past_days y hoy + future_days.
+        'new_releases_past_days' => 60,
+        'new_releases_future_days' => 30,
+        // Listas editoriales públicas que salen en la portada y primeros ítems de cada una.
+        'editorial_lists' => 4,
+        'items_per_list' => 6,
+        // Mejor valorados: votos mínimos.
+        'top_rated_min_votes' => 3,
+    ],
+
+];

@@ -247,7 +247,7 @@ class NextCategoryItemTest extends TestCase
 
     public function test_sin_azar_un_estreno_reciente_va_antes_que_uno_antiguo_igual_de_popular(): void
     {
-        config(['catalog.queue_weights.rand' => 0]);
+        config(['discovery.queue_weights.rand' => 0]);
 
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
@@ -262,7 +262,7 @@ class NextCategoryItemTest extends TestCase
 
     public function test_los_candidatos_son_los_mas_populares_mas_unos_al_azar(): void
     {
-        config(['catalog.queue_candidates.popular' => 3, 'catalog.queue_candidates.random' => 1]);
+        config(['discovery.queue_candidates.popular' => 3, 'discovery.queue_candidates.random' => 1]);
 
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');

@@ -56,7 +56,8 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 
 **IGDB** (`POST https://api.igdb.com/v4/{endpoint}` con Apicalypse; cabeceras `Client-ID` y `Authorization: Bearer {token}`):
 - Token: `POST https://id.twitch.tv/oauth2/token` con `client_id`, `client_secret` y `grant_type=client_credentials` en el **cuerpo** del formulario (nunca en la URL), cacheado hasta un minuto antes de que caduque; ante un 401 se renueva y se repite una vez.
-- `games`: `fields name,slug,first_release_date,cover.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.company.name,involved_companies.developer,total_rating_count,external_games.external_game_source,external_games.uid;`.
+- `games`: `fields name,slug,first_release_date,cover.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,external_games.external_game_source,external_games.uid;`.
+- Popularidad: `popularity = max(hypes, total_rating_count)`. Un juego sin estrenar no tiene valoraciones; sus `hypes` (seguidores antes del lanzamiento) son la única señal de interés (F5-22).
 - Steam en `external_games`: el `uid` de la entrada cuyo `external_game_source` es Steam, que es el ID **1** en `/external_game_sources` (el campo `category` está deprecado). Confirmado con la API real el 02-11-2026.
 - Qué juegos entran: `game_type = (0,4,8,9,10)` (juego principal, expansión independiente, remake, remaster y juego ampliado; IDs de `/game_types`, confirmados con la API real el 02-11-2026) y `version_parent = null` (fuera DLC, mods, packs, ediciones y ports).
 - `fetchNew`: dos listados intercalados por páginas de 50. Novedades: `first_release_date` entre hoy − 90 días y hoy + 90 días y `(hypes > 0 | total_rating_count > 0)`, `sort hypes desc`. Populares: `total_rating_count > 0`, `sort total_rating_count desc`.

@@ -58,7 +58,7 @@ PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` 
 | `original_title` | string, nullable | `name` = título en español; `original_title` = título original |
 | `released_at` | date, nullable | Base de "Novedades" y de los avisos de la *wishlist* |
 | `attributes` | jsonb, default `'{}'`, índice GIN | Según `categories.attribute_schema` |
-| `popularity` | float, default 0 | Popularidad **externa** (TMDB `popularity`, IGDB `total_rating_count`) |
+| `popularity` | float, default 0 | Popularidad **externa** (TMDB `popularity`, IGDB `max(hypes, total_rating_count)`) |
 | `wikidata_id` | string(16), nullable, único | QID. El importador solo cruza por él dentro de la misma categoría |
 | `description_source` | string(32), nullable | `tmdb`, `steam`, `wikipedia_es`, `wikidata` o `manual` (IGDB solo tiene sinopsis en inglés y nunca se guarda) |
 | `description_url` | string, nullable | Obligatoria si el texto viene de Wikipedia (CC BY-SA) |

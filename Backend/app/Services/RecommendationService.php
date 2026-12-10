@@ -24,7 +24,7 @@ class RecommendationService
 
     /**
      * Filas de recomendaciones de un usuario. Parte de sus últimas valoraciones (votes.updated_at) con nota
-     * >= catalog.recommendations.min_score (hasta 'seeds', solo de ítems visibles): cada una genera una fila con
+     * >= discovery.recommendations.min_score (hasta 'seeds', solo de ítems visibles): cada una genera una fila con
      * sus similares sin voto del usuario (de ningún tipo), sin repetir ítems entre filas y omitiendo las filas
      * vacías. Con menos de 'min_liked' valoraciones altas, o si ninguna fila tiene ítems, devuelve una única
      * fila de populares de sus intereses con because = null.
@@ -36,22 +36,22 @@ class RecommendationService
         $liked = Vote::query()
             ->where('user_id', $user->id)
             ->where('type', Vote::TYPE_VOTE)
-            ->where('score', '>=', (float) config('catalog.recommendations.min_score', 8))
+            ->where('score', '>=', (float) config('discovery.recommendations.min_score', 8))
             // Solo ítems visibles: activos, sin borrar y de categorías activas
             ->whereHas('item', fn ($query) => $query->visible());
 
-        if ((clone $liked)->count() < (int) config('catalog.recommendations.min_liked', 3)) {
+        if ((clone $liked)->count() < (int) config('discovery.recommendations.min_liked', 3)) {
             return $this->popular($user);
         }
 
         $seedVotes = (clone $liked)
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
-            ->limit((int) config('catalog.recommendations.seeds', 5))
+            ->limit((int) config('discovery.recommendations.seeds', 5))
             ->with(['item.category'])
             ->get();
 
-        $perGroup = (int) config('catalog.recommendations.items_per_group', 12);
+        $perGroup = (int) config('discovery.recommendations.items_per_group', 12);
         $shown = [];
         $groups = [];
 
@@ -90,7 +90,7 @@ class RecommendationService
             $slugs = Category::query()->active()->pluck('slug')->all();
         }
 
-        $items = $this->onboardingItems->popularItems($user, $slugs, (int) config('catalog.recommendations.popular_limit', 12));
+        $items = $this->onboardingItems->popularItems($user, $slugs, (int) config('discovery.recommendations.popular_limit', 12));
 
         return [
             'strategy' => self::STRATEGY_POPULAR,

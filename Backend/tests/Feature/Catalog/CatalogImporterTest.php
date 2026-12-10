@@ -340,6 +340,42 @@ class CatalogImporterTest extends TestCase
         $this->assertSame(1, Item::query()->count());
     }
 
+    public function test_borra_la_fuente_de_steam_si_el_juego_pierde_su_appid(): void
+    {
+        $this->createCategory('videojuegos', 'Videojuegos');
+        $item = $this->importer()->import($this->gameData());
+
+        $this->importer()->import($this->gameData(['secondarySources' => []]));
+
+        $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
+        $this->assertSame(1, $item->sources()->count());
+        $this->assertTrue($item->sources()->where('provider', 'igdb')->first()->is_primary);
+        $this->assertSame(1, Item::query()->count());
+    }
+
+    public function test_no_borra_fuentes_secundarias_que_el_proveedor_no_declara(): void
+    {
+        $item = $this->importer()->import($this->data());
+        ItemSource::query()->create([
+            'item_id' => $item->id, 'provider' => 'steam', 'external_id' => '1', 'is_primary' => false,
+        ]);
+
+        $this->importer()->import($this->data());
+
+        $this->assertSame(1, $item->sources()->where('provider', 'steam')->count());
+    }
+
+    public function test_perder_el_appid_no_borra_la_fuente_de_wikidata(): void
+    {
+        $this->createCategory('videojuegos', 'Videojuegos');
+        $item = $this->importer()->import($this->gameData(['wikidataId' => 'Q61746040']));
+
+        $this->importer()->import($this->gameData(['wikidataId' => 'Q61746040', 'secondarySources' => []]));
+
+        $this->assertSame(1, $item->sources()->where('provider', 'wikidata')->count());
+        $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
+    }
+
     public function test_conserva_la_descripcion_de_steam_si_steam_no_responde(): void
     {
         $this->createCategory('videojuegos', 'Videojuegos');

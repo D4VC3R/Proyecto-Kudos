@@ -131,7 +131,7 @@ final readonly class CatalogItemData
    - `status = active` **solo al crear**. Al refrescar un ítem existente se actualizan los datos pero su `status` no se toca: un ítem desactivado a mano o por un 404 sigue inactivo (lo reactiva un admin) y los borrados nunca vuelven;
    - si el proveedor ya no trae descripción, se conserva la de otra fuente (Wikipedia, Wikidata, manual) en lugar de borrarla; la del propio proveedor sí se borra (términos de TMDB);
    - `item_sources`: el proveedor principal (`is_primary = true`, y es la única primaria del ítem) y, si lo hay, Wikidata (`is_primary = false`). Si el proveedor es Wikidata (destinos, F4-02), su fuente es la principal y no se añade ni se borra otra de Wikidata;
-   - además, las **fuentes secundarias** del proveedor (`data.secondarySources`, F4-01: la página de Steam de un juego de IGDB), siempre con `is_primary = false`. Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el mismo proveedor secundario, sustituye al anterior.
+   - además, las **fuentes secundarias** del proveedor (`data.secondarySources`, F4-01: la página de Steam de un juego de IGDB), siempre con `is_primary = false`. Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el mismo proveedor secundario, sustituye al anterior. Las secundarias que el proveedor **declara** (`DeclaresSecondaryProviders`; IGDB declara `steam`) y que ya no vienen en el DTO se borran (F5-22): un juego que pierde su appid pierde su fuente `steam`. Las que el proveedor no declara y la de Wikidata no se tocan.
 4. **Imágenes**, fuera de la transacción:
    - las hace `DownloadItemImagesJob(itemId, images)`; solo se descargan si cambian o faltan (la ruta lleva el hash de la URL: `items/{categoría}/{id}/{md5(url)}-{thumb|banner}.webp`);
    - con `RemoteImageDownloader::downloadToTemp()` + `MediaManager::processItemVariants()`;
@@ -186,7 +186,7 @@ Las dos rutas están en el grupo `auth:sanctum` + `verified` + `not_banned`. Los
 
 ## 8. `config/catalog.php`
 
-> La F0-05 creó el archivo con `min_quality_for_discovery` y `template_description_patterns`, y la F0-09 añadió `reserved_slugs`; la F1-02 lo amplió hasta lo que sigue y la F2-06 añadió `queue_weights`, `queue_candidates` y `queue_recency`. Se usa `env('X') ?: defecto` y no `env('X', defecto)`: las variables van vacías en los `.env*.example` (R9) y `env()` devuelve `''`, no el valor por defecto, cuando la variable existe vacía.
+> La F0-05 creó el archivo con `min_quality_for_discovery` y `template_description_patterns`, y la F0-09 añadió `reserved_slugs`; la F1-02 lo amplió hasta lo que sigue y la F2-06 añadió `queue_weights`, `queue_candidates` y `queue_recency`. Desde la F5-22 esas tres claves y las del descubrimiento (`onboarding_items`, `similar`, `recommendations`, `home`) viven en `config/discovery.php`. Se usa `env('X') ?: defecto` y no `env('X', defecto)`: las variables van vacías en los `.env*.example` (R9) y `env()` devuelve `''`, no el valor por defecto, cuando la variable existe vacía.
 
 ```php
 return [
@@ -235,9 +235,6 @@ return [
         'max_throttle_wait_seconds' => 5,       // F5-07: sustituye a http.max_throttle_wait_seconds (si hace falta más, 503)
         'lock_wait_seconds' => 10,              // espera a otra importación del mismo título antes del 503
     ],
-    'queue_weights' => ['pop' => 0.45, 'new' => 0.2, 'qual' => 0.15, 'rand' => 0.2],   // F2-06: cola de votación ponderada
-    'queue_candidates' => ['popular' => 300, 'random' => 100],   // F2-06: candidatos por popularidad + al azar (una consulta UNION)
-    'queue_recency' => ['full_days' => 90, 'zero_years' => 5],   // F2-06: recencia 1 hasta 90 días, lineal hasta 0 a los 5 años
     'genre_translations' => ['igdb' => ['Role-playing (RPG)' => 'Rol', 'Shooter' => 'Disparos', /* … */]],   // F4-01: lo que no está en el mapa conserva su nombre
     'platform_translations' => ['igdb' => ['PC (Microsoft Windows)' => 'PC', /* … */]],   // F4-01
 ];

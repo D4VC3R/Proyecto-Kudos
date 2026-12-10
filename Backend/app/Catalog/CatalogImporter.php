@@ -2,6 +2,7 @@
 
 namespace App\Catalog;
 
+use App\Catalog\Contracts\DeclaresSecondaryProviders;
 use App\Catalog\Data\CatalogItemData;
 use App\Catalog\Support\Sources;
 use App\Models\Category;
@@ -28,10 +29,12 @@ final class CatalogImporter
 
     public const WIKIDATA_URL = Sources::WIKIDATA_ENTITY_URL;
 
+    public function __construct(private readonly CatalogProviderRegistry $registry) {}
+
     /**
      * Crea o actualiza el ítem del DTO y sus fuentes (la del proveedor, primaria; la de Wikidata si hay QID, salvo
      * que Wikidata sea el propio proveedor, F4-02; y las secundarias del proveedor, como la página de Steam de un
-     * juego de IGDB, nunca primarias).
+     * juego de IGDB, nunca primarias; las que el proveedor declara y ya no vienen se borran).
      *
      * @throws ModelNotFoundException si la categoría del DTO no existe
      */
@@ -252,7 +255,8 @@ final class CatalogImporter
     /**
      * Fuentes secundarias del proveedor (F4-01: la página de Steam de un juego de IGDB), nunca primarias.
      * Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el
-     * mismo proveedor secundario, se sustituye.
+     * mismo proveedor secundario, se sustituye. Las secundarias que el proveedor declara y que ya no vienen en el
+     * DTO se borran.
      */
     private function syncSecondarySources(Item $item, CatalogItemData $data, \DateTimeInterface $now): void
     {
@@ -277,5 +281,30 @@ final class CatalogImporter
                 ['item_id' => $item->id, 'url' => $secondary['url'] ?? null, 'is_primary' => false, 'last_synced_at' => $now],
             );
         }
+
+        // El proveedor ya no da esta fuente (p. ej. el juego ha perdido su appid de Steam): se borra para que el
+        // ítem no siga enlazando a una ficha que ya no le corresponde.
+        $orphaned = array_values(array_diff(
+            $this->declaredSecondaryProviders($data),
+            array_column($data->secondarySources, 'provider'),
+        ));
+
+        if ($orphaned !== []) {
+            $item->sources()->whereIn('provider', $orphaned)->where('is_primary', false)->delete();
+        }
+    }
+
+    /** @return list<string> proveedores secundarios que declara el proveedor del DTO (ninguno si no los declara) */
+    private function declaredSecondaryProviders(CatalogItemData $data): array
+    {
+        if (! $this->registry->has($data->categorySlug)) {
+            return [];
+        }
+
+        $provider = $this->registry->forCategory($data->categorySlug);
+
+        return $provider instanceof DeclaresSecondaryProviders && $provider->key() === $data->provider
+            ? $provider->secondaryProviders()
+            : [];
     }
 }

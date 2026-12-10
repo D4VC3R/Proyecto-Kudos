@@ -20,12 +20,12 @@ class OnboardingItemsService
      *
      * @param  User|null  $user  Usuario que hace el onboarding, o null (portada sin sesión, F2-09): sin usuario no se excluye nada.
      * @param  array<int, string>  $categorySlugs  Slugs de las categorías elegidas.
-     * @param  int|null  $limit  Máximo de ítems (por defecto catalog.onboarding_items).
+     * @param  int|null  $limit  Máximo de ítems (por defecto discovery.onboarding_items).
      * @return Collection<int, Item>
      */
     public function popularItems(?User $user, array $categorySlugs, ?int $limit = null): Collection
     {
-        $limit ??= (int) config('catalog.onboarding_items', 10);
+        $limit ??= (int) config('discovery.onboarding_items', 10);
 
         if ($limit <= 0) {
             return collect();
