@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
@@ -105,5 +106,21 @@ abstract class Controller extends BaseController
         }
 
         return response()->json($payload, $status);
+    }
+
+    /**
+     * Metadatos de paginación comunes de las listas con total (los que lee el frontend en `meta`).
+     *
+     * @param  LengthAwarePaginator  $paginator  Paginador ya resuelto con `paginate()`.
+     * @return array{current_page: int, last_page: int, per_page: int, total: int}
+     */
+    protected function paginationMeta(LengthAwarePaginator $paginator): array
+    {
+        return [
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'per_page' => $paginator->perPage(),
+            'total' => $paginator->total(),
+        ];
     }
 }

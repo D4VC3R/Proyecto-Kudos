@@ -42,13 +42,12 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configura las URL de los correos, registra las políticas y garantiza la infraestructura.
+     * Configura las URL de los correos, registra las políticas y crea las carpetas del framework.
      */
     public function boot(): void
     {
-        // Autorreparación de Infraestructura (Carpetas de caché y enlaces simbólicos)
+        // Autorreparación de infraestructura: crea las carpetas del framework que Git ignora.
         $this->ensureFrameworkDirectoriesExist();
-        $this->ensureStorageSymlinkExists();
 
         // Configuración de Entorno
         if ($this->app->environment('production')) {
@@ -139,29 +138,6 @@ class AppServiceProvider extends ServiceProvider
         foreach ($directories as $directory) {
             if (! is_dir($directory)) {
                 mkdir($directory, 0755, true);
-            }
-        }
-    }
-
-    /**
-     * Garantiza la existencia y validez del enlace simbólico hacia el volumen dinámico.
-     */
-    private function ensureStorageSymlinkExists(): void
-    {
-        if ($this->app->runningInConsole()) {
-            return;
-        }
-
-        $target = storage_path('app/public');
-        $link = public_path('storage');
-
-        if (is_link($link) && ! file_exists($link)) {
-            unlink($link);
-        }
-
-        if (! file_exists($link)) {
-            if (file_exists($target)) {
-                @symlink($target, $link);
             }
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUniqueSlug;
 use App\Services\ItemQualityScorer;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -11,7 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 /*
  * Representa un ítem dentro de una categoría.
@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  */
 class Item extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUniqueSlug, HasUuids, SoftDeletes;
 
     public const STATUS_ACTIVE = 'active';
 
@@ -96,30 +96,12 @@ class Item extends Model
      */
     public static function generateUniqueSlug(string $name, ?int $year = null): string
     {
-        $base = rtrim(mb_substr(Str::slug($name), 0, 200), '-');
-        if ($base === '') {
-            $base = 'item';
-        }
+        $base = static::slugBase($name, 'item');
         if ($year !== null) {
             $base .= '-'.$year;
         }
 
-        // El slug solo contiene [a-z0-9-], así que el patrón LIKE no necesita escaparse.
-        $taken = static::withTrashed()
-            ->where(fn ($q) => $q->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
-            ->pluck('slug')
-            ->all();
-
-        if (! in_array($base, $taken, true)) {
-            return $base;
-        }
-
-        $suffix = 2;
-        while (in_array($base.'-'.$suffix, $taken, true)) {
-            $suffix++;
-        }
-
-        return $base.'-'.$suffix;
+        return static::uniqueSlug($base);
     }
 
     /*

@@ -1735,6 +1735,34 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 
 **Hecho cuando:** `sail test` en verde sin cambios de contrato; hay un test que fallaba antes para BE-C8; y la ficha anota las consultas antes y después en `/profile/statistics`.
 
+**Notas (F5-20):**
+- **Archivos tocados (`Backend/`):**
+  - Actions nuevas: `app/Actions/{CreateProposalAction,UpdateProfileAction,BanUserAction,ModerateItemAction}.php`. Los controladores `ProposalController::store`, `ProfileController::update`, `AdminUserController::ban` y `AdminItemController::moderate` solo validan, llaman a la Action y responden.
+  - `app/Data/{EmitVoteResult,CreatedProposal}.php` (carpeta nueva): DTO de resultado; `EmitVoteAction` y `VoteController::store` dejan de usar `setAttribute('was_existing' | 'kudos_awarded')`.
+  - Servicios: `app/Services/{UserStatisticsService,UserRankingService}.php` y `app/Services/Media/TemporaryUploadStore.php`. `User.php` pierde `getProfileStatistics`, `getRankingPaginator` y `getKudosRank`.
+  - `app/Models/Concerns/HasUniqueSlug.php` (carpeta nueva), usado por `Item` y `UserList`, que conservan su `generateUniqueSlug()` público.
+  - `Controller::paginationMeta()` en los 11 bloques (Vote, ItemComment, Notification, AdminReport, AdminItem, AdminUser, Proposal ×2, Category y UserRanking ×2).
+  - `app/Http/Resources/MeResource.php` (login) y `MinimalProfileResource extends MeResource`; `AuthenticatedSessionController::store`.
+  - `AppServiceProvider` (sin `ensureStorageSymlinkExists()`) y `docker/prod/entrypoint.sh` (`storage:link` si falta el enlace).
+  - `KudosService::processFirstTimeVote` (BE-C8).
+  - Documentación: `docs/backend/arquitectura.md` (§1, §2 y §4) y `docs/infra/entorno-local.md` §3.
+- **Tests nuevos:** `VoteKudosTest` (+1, BE-C8), `LoginLogoutTest` (+1, mismas 11 y 8 claves y los 6 campos de identidad comunes), `Users/ProfileStatisticsTest` (3), `Media/TemporaryUploadStoreTest` (3) y `Lists/UserListSlugTest` (2). La red existente (EmitVote, VoteTypes, ItemSlug, Proposal*, ProfileUsername, MinimalProfile*, AdminUserBan y AdminItemModeration) pasa sin tocarla.
+- **Consultas de `GET /api/profile/statistics`:** **antes 8** (4 recuentos y medias sobre `votes`, la categoría favorita, `Category::find`, las propuestas aceptadas y los comentarios; 7 si no había favorita) y **después 2** (un `SELECT` con `COUNT(*) FILTER` y subconsultas, y la categoría favorita con un `join` a `categories`). Lo comprueba `test_el_servicio_resuelve_las_estadisticas_en_dos_consultas`. Las 11 claves siguen en el mismo orden, con el alias `total_skips`.
+- **Comprobación "falla antes" (BE-C8):** `test_volver_a_votar_un_item_ya_premiado_no_gasta_el_cupo_diario` falló antes del arreglo (`Failed asserting that 0 is identical to 2`: el ítem B no daba kudos porque el voto repetido de A había gastado el cupo) y pasa después.
+- **Decisiones del plan (para validar):**
+  - `ensureFrameworkDirectoriesExist()` se queda (lo necesita el CI); solo sale el enlace de `public/storage`, que en local pasa a ser un paso de instalación (`sail artisan storage:link`, una vez).
+  - DTO en `app/Data/` y trait en `app/Models/Concerns/`, carpetas nuevas.
+  - `ChangeVoteAction` mantiene `setAttribute('kudos_awarded')`, porque la ficha no lo cita.
+  - `CreateProposalAction` no usa transacción (un único `INSERT`); `UpdateProfileAction` sí, y procesa el avatar después de ella.
+  - `ModerateItemAction` bloquea el ítem (`lockForUpdate`) para que el estado previo auditado sea el real.
+  - El cupo diario de kudos solo se gasta con una recompensa nueva: si la `action_key` ya existe se devuelve 0 sin tocar el contador, y si otra petición se lleva la recompensa se devuelve el hueco con `Cache::decrement`.
+- **Discrepancias (R1):**
+  - La ficha cita `AuthenticatedSessionController.php:56-74`, `EmitVoteAction.php:41-42,70-71` y `KudosService.php:85,203-211`; las líneas actuales son otras (`EmitVoteAction` 41-42 y 60-61).
+  - El `grep` de verificación `getRankingPaginator` devuelve dos líneas de `Category` (`CategoryController:93` y `Category.php:104`): es otro método, del modelo `Category`; en `User` ya no queda ninguno.
+  - En `/api/categories/{slug}/ranking` el orden de las claves de `meta` cambia (`current_page` antes que `total`); los campos son los mismos.
+- **Desviaciones del plan:** `NextCategoryItemTest::test_con_la_misma_semilla_el_lote_sale_en_el_mismo_orden` (existente) empezó a fallar en la suite completa al añadir `ProfileStatisticsTest`, también sin el código de producción nuevo: si el recolector de basura libera a mitad de la petición un `Faker\Generator` de un test anterior, su `__destruct()` llama a `mt_srand()` sin semilla y la fija se pierde (con `gc_collect_cycles()` antes de `mt_srand(7)` pasa). Se ha añadido esa línea, con su comentario, en ese test; no se ha borrado ni relajado ninguna aserción.
+- **Verificación:** `sail test` con 1034 pasan; `pint --test` limpio; `sh -n docker/prod/entrypoint.sh` sin errores.
+
 ## F5-21 · Catálogo: helpers comunes y Wikidata sin peticiones duplicadas (INT)
 
 **Depende:** F5-16 · **Cierra:** CAT-R-d, CAT-R-e, CAT-R-f, CAT-C-1, CAT-C-2, CAT-C-3, CAT-C-5…C-8, CAT-C-11

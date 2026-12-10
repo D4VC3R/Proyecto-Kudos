@@ -34,10 +34,7 @@ class NotificationController extends Controller
         return $this->respondList(
             data: NotificationResource::collection($notifications),
             meta: [
-                'current_page' => $notifications->currentPage(),
-                'last_page' => $notifications->lastPage(),
-                'per_page' => $notifications->perPage(),
-                'total' => $notifications->total(),
+                ...$this->paginationMeta($notifications),
                 'unread_count' => $user->unreadNotifications()->count(),
             ],
         );

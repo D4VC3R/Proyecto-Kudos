@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Proposal;
 
+use App\Actions\CreateProposalAction;
 use App\Actions\ReviewProposalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListAdminProposalsRequest;
@@ -13,55 +14,20 @@ use App\Http\Requests\Proposals\StoreProposalRequest;
 use App\Http\Requests\Proposals\UpdateProposalRequest;
 use App\Http\Resources\ProposalDetailResource;
 use App\Http\Resources\ProposalListResource;
-use App\Jobs\ProcessProposalImagesJob;
 use App\Models\Proposal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ProposalController extends Controller
 {
-    public function store(StoreProposalRequest $request): JsonResponse
+    public function store(StoreProposalRequest $request, CreateProposalAction $action): JsonResponse
     {
-        $validated = $request->validated();
-        $rawItems = [];
-
-        $imagePath = $request->input('image_path');
-        if (is_string($imagePath) && $imagePath !== '') {
-            $rawItems[] = $imagePath;
-        }
-
-        $imageFile = $request->file('image_path');
-        if ($imageFile) {
-            $path = Storage::disk('local')->putFile('temp_uploads', $imageFile);
-            if (is_string($path) && $path !== '') {
-                $rawItems[] = $path;
-            }
-        }
-
-        unset($validated['image_path']);
-
-        $proposal = Proposal::create(array_merge($validated, [
-            'creator_id' => $request->user()->id,
-            'status' => Proposal::STATUS_PENDING,
-            'images' => [],
-        ]));
-
-        $imagesFailed = false;
-        if (! empty($rawItems)) {
-            try {
-                ProcessProposalImagesJob::dispatchSync($proposal, $rawItems);
-            } catch (\Throwable $e) {
-                // La propuesta se crea igualmente, sin imágenes: el fallo se reporta y la respuesta lo indica.
-                report($e);
-                $imagesFailed = true;
-            }
-        }
+        $result = $action->execute($request->user(), $request->validated());
 
         return $this->respondMutation(
             'Propuesta creada correctamente.',
-            new ProposalDetailResource($proposal->fresh()),
-            meta: $imagesFailed ? ['images_failed' => true] : [],
+            new ProposalDetailResource($result->proposal),
+            meta: $result->imagesFailed ? ['images_failed' => true] : [],
             status: 201,
         );
     }
@@ -121,10 +87,7 @@ class ProposalController extends Controller
         return $this->respondList(
             data: ProposalListResource::collection($pending),
             meta: [
-                'current_page' => $pending->currentPage(),
-                'last_page' => $pending->lastPage(),
-                'per_page' => $pending->perPage(),
-                'total' => $pending->total(),
+                ...$this->paginationMeta($pending),
             ],
         );
     }
@@ -150,10 +113,7 @@ class ProposalController extends Controller
         return $this->respondList(
             data: ProposalListResource::collection($proposals),
             meta: [
-                'current_page' => $proposals->currentPage(),
-                'last_page' => $proposals->lastPage(),
-                'per_page' => $proposals->perPage(),
-                'total' => $proposals->total(),
+                ...$this->paginationMeta($proposals),
             ],
         );
     }

@@ -26,6 +26,7 @@ alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'   # añádel
 sail up -d                  # kudos-app (PHP 8.5, imagen docker/8.5), pgsql, redis, mailpit
 sail artisan key:generate
 sail artisan migrate
+sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo crea en cada petición)
 ```
 
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.

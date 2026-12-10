@@ -42,6 +42,28 @@ class LoginLogoutTest extends TestCase
             ->assertJsonPath('data.user.is_admin', true);
     }
 
+    public function test_el_login_y_la_cabecera_comparten_los_campos_de_la_sesion(): void
+    {
+        User::factory()->create(['email' => 'ana@kudos.test']);
+
+        $login = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+
+        $this->assertEqualsCanonicalizing([
+            'id', 'name', 'email', 'email_verified_at', 'total_kudos', 'creations_accepted',
+            'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'interests',
+        ], array_keys($login->json('data.user')));
+
+        $minimal = $this->withToken($login->json('data.access_token'))->getJson('/api/profile/minimal')->assertOk();
+
+        $this->assertEqualsCanonicalizing([
+            'id', 'name', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',
+        ], array_keys($minimal->json('data')));
+
+        foreach (['id', 'name', 'email_verified_at', 'total_kudos', 'role', 'is_admin'] as $field) {
+            $this->assertSame($login->json("data.user.{$field}"), $minimal->json("data.{$field}"), $field);
+        }
+    }
+
     public function test_login_con_credenciales_incorrectas_da_401_sin_token(): void
     {
         User::factory()->create(['email' => 'ana@kudos.test']);

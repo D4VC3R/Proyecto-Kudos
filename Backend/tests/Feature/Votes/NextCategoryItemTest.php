@@ -233,6 +233,9 @@ class NextCategoryItemTest extends TestCase
         $orders = [];
         foreach (range(1, 2) as $attempt) {
             Cache::flush();
+            // Si el recolector libera a mitad de la petición un Faker\Generator de otro test, su __destruct() llama a
+            // mt_srand() sin semilla y la fija se pierde: se fuerza la recolección antes de sembrar.
+            gc_collect_cycles();
             mt_srand(7);
             $orders[] = $this->batchOrder($user, $peliculas);
         }

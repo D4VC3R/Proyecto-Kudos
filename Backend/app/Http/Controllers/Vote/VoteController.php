@@ -39,10 +39,7 @@ class VoteController extends Controller
         return $this->respondList(
             data: VoteResource::collection($votes),
             meta: [
-                'current_page' => $votes->currentPage(),
-                'last_page' => $votes->lastPage(),
-                'per_page' => $votes->perPage(),
-                'total' => $votes->total(),
+                ...$this->paginationMeta($votes),
             ],
         );
     }
@@ -52,11 +49,12 @@ class VoteController extends Controller
         $user = $request->user();
         $validated = $request->validated();
 
-        $vote = $this->emitVoteAction->execute($user, $validated);
+        $result = $this->emitVoteAction->execute($user, $validated);
         $user->refresh();
 
-        $wasExisting = (bool) ($vote->getAttribute('was_existing') ?? false);
-        $kudosAwarded = (int) ($vote->getAttribute('kudos_awarded') ?? 0);
+        $vote = $result->vote;
+        $wasExisting = $result->wasExisting;
+        $kudosAwarded = $result->kudosAwarded;
 
         return $this->respondMutation(
             message: $wasExisting

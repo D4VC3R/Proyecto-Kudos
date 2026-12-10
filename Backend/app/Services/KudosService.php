@@ -81,15 +81,26 @@ class KudosService
      */
     public function processFirstTimeVote(User $user, string $itemId): int
     {
+        $reason = config('kudos.reasons.vote_first_time_item');
+        $actionKey = $this->buildActionKey($reason, $user->id, $itemId);
+
+        // Un ítem que ya dio kudos (voto borrado y repetido) no gasta el cupo diario: el cupo cuenta recompensas nuevas.
+        if (KudosTransaction::where('action_key', $actionKey)->exists()) {
+            return 0;
+        }
+
         $amount = $this->calculateVoteReward($user);
 
         if ($amount <= 0) {
             return 0; // Límite alcanzado
         }
-        $reason = config('kudos.reasons.vote_first_time_item');
-        $actionKey = $this->buildActionKey($reason, $user->id, $itemId);
 
         $awarded = $this->awardIfFirst($user, $amount, $reason, $actionKey, Item::class, $itemId);
+
+        if (! $awarded) {
+            // Otra petición se ha llevado la recompensa: se devuelve el hueco del cupo.
+            Cache::decrement($this->voteCounterKey($user));
+        }
 
         return $awarded ? $amount : 0;
     }
@@ -202,6 +213,14 @@ class KudosService
     }
 
     /**
+     * Clave de caché del contador diario de votos con recompensa de un usuario.
+     */
+    private function voteCounterKey(User $user): string
+    {
+        return "user:{$user->id}:votes_today";
+    }
+
+    /**
      * Calcula la cantidad de Kudos por voto basándose en el historial de actividad diaria (Redis).
      *
      * @param  User  $user  El usuario que realiza el voto.
@@ -209,7 +228,7 @@ class KudosService
      */
     private function calculateVoteReward(User $user): int
     {
-        $cacheKey = "user:{$user->id}:votes_today";
+        $cacheKey = $this->voteCounterKey($user);
 
         if (Cache::add($cacheKey, 1, now()->endOfDay())) {
             $votesToday = 1;

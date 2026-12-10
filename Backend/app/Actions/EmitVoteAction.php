@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Data\EmitVoteResult;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
@@ -22,11 +23,11 @@ class EmitVoteAction
      *
      * @param  User  $user  El usuario que emite el voto
      * @param  array  $voteData  Los datos del voto (debe incluir 'item_id' y opcionalmente 'score' y 'type')
-     * @return Vote La instancia del voto emitido o existente
+     * @return EmitVoteResult El voto emitido o existente, si ya existía y los kudos otorgados
      *
      * @throws \Throwable
      */
-    public function execute(User $user, array $voteData): Vote
+    public function execute(User $user, array $voteData): EmitVoteResult
     {
         return DB::transaction(function () use ($user, $voteData) {
             // Bloquea el ítem antes de leer o insertar el voto (F0-16). El INSERT en votes toma un KEY SHARE
@@ -38,10 +39,7 @@ class EmitVoteAction
 
             $existingVote = Vote::where('user_id', $user->id)->where('item_id', $voteData['item_id'])->first();
             if ($existingVote) {
-                $existingVote->setAttribute('was_existing', true);
-                $existingVote->setAttribute('kudos_awarded', 0);
-
-                return $existingVote;
+                return new EmitVoteResult($existingVote, wasExisting: true, kudosAwarded: 0);
             }
 
             $voteData['user_id'] = $user->id;
@@ -57,10 +55,7 @@ class EmitVoteAction
                 $this->itemStatsService->recalculate($voteData['item_id']);
             }
 
-            $vote->setAttribute('was_existing', false);
-            $vote->setAttribute('kudos_awarded', $kudosAwarded);
-
-            return $vote;
+            return new EmitVoteResult($vote, wasExisting: false, kudosAwarded: $kudosAwarded);
         });
     }
 }

@@ -5,12 +5,12 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\ListUserRankingRequest;
 use App\Http\Resources\UserRankingDataResource;
-use App\Models\User;
+use App\Services\UserRankingService;
 use Illuminate\Http\JsonResponse;
 
 class UserRankingController extends Controller
 {
-    public function index(ListUserRankingRequest $request): JsonResponse
+    public function index(ListUserRankingRequest $request, UserRankingService $ranking): JsonResponse
     {
         $authenticatedUser = $request->user();
 
@@ -18,7 +18,7 @@ class UserRankingController extends Controller
         $perPage = 10;
 
         // Obtener la página Top (Global)
-        $topPaginator = User::getRankingPaginator($perPage, $page);
+        $topPaginator = $ranking->paginate($perPage, $page);
         $topPaginator->getCollection()->load('profile:id,user_id,avatar');
 
         // Preparar los datos del usuario autenticado (si existe)
@@ -27,9 +27,9 @@ class UserRankingController extends Controller
         $myPagePaginator = null;
 
         if ($authenticatedUser) {
-            $myRank = $authenticatedUser->getKudosRank();
+            $myRank = $ranking->rankOf($authenticatedUser);
             $myPage = (int) ceil($myRank / $perPage);
-            $myPagePaginator = User::getRankingPaginator($perPage, $myPage);
+            $myPagePaginator = $ranking->paginate($perPage, $myPage);
             $myPagePaginator->getCollection()->load('profile:id,user_id,avatar');
         }
 
@@ -40,24 +40,14 @@ class UserRankingController extends Controller
             ]),
 
             meta: [
-                'top_pagination' => [
-                    'current_page' => $topPaginator->currentPage(),
-                    'last_page' => $topPaginator->lastPage(),
-                    'per_page' => $topPaginator->perPage(),
-                    'total' => $topPaginator->total(),
-                ],
+                'top_pagination' => $this->paginationMeta($topPaginator),
                 'my_position' => $authenticatedUser ? [
                     'user_id' => $authenticatedUser->id,
                     'rank' => $myRank,
                     'page' => $myPage,
                     'total_kudos' => $authenticatedUser->total_kudos,
                 ] : null,
-                'my_page_pagination' => $myPagePaginator ? [
-                    'current_page' => $myPagePaginator->currentPage(),
-                    'last_page' => $myPagePaginator->lastPage(),
-                    'per_page' => $myPagePaginator->perPage(),
-                    'total' => $myPagePaginator->total(),
-                ] : null,
+                'my_page_pagination' => $myPagePaginator ? $this->paginationMeta($myPagePaginator) : null,
             ],
 
             // Enlaces extraídos en línea

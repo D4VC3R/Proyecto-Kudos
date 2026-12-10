@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Resources\MeResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,27 +51,13 @@ class AuthenticatedSessionController extends Controller
         }
 
         $user->refresh();
-        $role = $user->hasRole('admin') ? 'admin' : 'user';
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return $this->respondData([
             'access_token' => $token,
             'token_type' => 'Bearer',
             'status' => 'success',
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'email_verified_at' => $user->email_verified_at,
-                'total_kudos' => $user->total_kudos,
-                'creations_accepted' => $user->creations_accepted,
-                'login_streak_count' => $user->login_streak_count,
-                'last_login_streak_date' => $user->last_login_streak_date,
-                'role' => $role,
-                'is_admin' => $role === 'admin',
-                // El frontend decide con él si muestra el onboarding (F2-07).
-                'interests' => $user->profile?->interests ?? [],
-            ],
+            'user' => new MeResource($user),
         ]);
     }
 
