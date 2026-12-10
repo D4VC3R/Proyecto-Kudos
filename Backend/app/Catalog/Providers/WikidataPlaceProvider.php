@@ -2,19 +2,20 @@
 
 namespace App\Catalog\Providers;
 
-use App\Catalog\CatalogImporter;
 use App\Catalog\Clients\CommonsClient;
 use App\Catalog\Clients\WikidataClient;
+use App\Catalog\Concerns\NormalizesProviderPayload;
 use App\Catalog\Contracts\CatalogProvider;
 use App\Catalog\Contracts\RecognizesExternalIds;
 use App\Catalog\Data\CatalogItemData;
-use Illuminate\Http\Client\HttpClientException;
-use Illuminate\Http\Client\StrayRequestException;
-use Illuminate\Support\Facades\Cache;
+use App\Catalog\Enrichment\WikidataEntityCache;
+use App\Catalog\Support\Qid;
+use App\Catalog\Support\SoftFail;
+use App\Catalog\Support\Sources;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
-use RuntimeException;
+use Throwable;
 use UnexpectedValueException;
 
 /**
@@ -28,11 +29,13 @@ use UnexpectedValueException;
  */
 final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternalIds
 {
-    public const PROVIDER_KEY = CatalogImporter::WIKIDATA_PROVIDER;
+    use NormalizesProviderPayload;
+
+    public const PROVIDER_KEY = Sources::WIKIDATA;
 
     public const CATEGORY_SLUG = 'destinos';
 
-    public const SITE_URL = 'https://www.wikidata.org/wiki/';
+    public const SITE_URL = Sources::WIKIDATA_ENTITY_URL;
 
     public const SPAIN = 'Q29';
 
@@ -90,6 +93,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     public function __construct(
         private readonly WikidataClient $wikidata,
         private readonly CommonsClient $commons,
+        private readonly WikidataEntityCache $entities,
     ) {}
 
     public function key(): string
@@ -100,7 +104,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     /** true si el external_id es un QID de Wikidata. No hace peticiones. */
     public function recognizes(string $externalId): bool
     {
-        return preg_match('/^Q[1-9]\d*$/', $externalId) === 1;
+        return Qid::isValid($externalId);
     }
 
     /**
@@ -127,6 +131,10 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         if ($entity === null) {
             return null;
         }
+
+        // El resolver de descripciones necesita de esta misma entidad el sitelink y la descripción: se le deja
+        // resumida para que no repita la petición a Wikidata.
+        $this->entities->remember($externalId, $entity);
 
         $name = WikidataClient::labelOf($entity) ?? $this->text(data_get($entity, 'sitelinks.eswiki.title'));
 
@@ -245,17 +253,20 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
             }
 
             foreach ($queries as $query) {
-                try {
-                    yield from $this->pacedRows($query);
-                } catch (StrayRequestException $e) {
-                    throw $e;
-                } catch (HttpClientException|RuntimeException $e) {
-                    Log::warning('Catálogo: falló una consulta SPARQL de destinos; se repetirá al final.', [
-                        'country' => $country['qid'],
-                        'error' => $e->getMessage(),
-                    ]);
-                    $failed[] = ['country' => $country['qid'], 'query' => $query];
-                }
+                $rows = SoftFail::attempt(
+                    fn () => $this->pacedRows($query),
+                    function (Throwable $e) use ($country, $query, &$failed) {
+                        Log::warning('Catálogo: falló una consulta SPARQL de destinos; se repetirá al final.', [
+                            'country' => $country['qid'],
+                            'error' => $e->getMessage(),
+                        ]);
+                        $failed[] = ['country' => $country['qid'], 'query' => $query];
+
+                        return [];
+                    },
+                );
+
+                yield from $rows;
             }
         }
 
@@ -267,13 +278,16 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         }
 
         foreach ($failed as $retry) {
-            try {
-                yield from $this->pacedRows($retry['query']);
-            } catch (StrayRequestException $e) {
-                throw $e;
-            } catch (HttpClientException|RuntimeException $e) {
-                $stillFailing[] = $retry['country'];
-            }
+            $rows = SoftFail::attempt(
+                fn () => $this->pacedRows($retry['query']),
+                function (Throwable $e) use ($retry, &$stillFailing) {
+                    $stillFailing[] = $retry['country'];
+
+                    return [];
+                },
+            );
+
+            yield from $rows;
         }
 
         if ($stillFailing !== []) {
@@ -335,11 +349,12 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         foreach ($this->wikidata->sparql($query) as $binding) {
             $uri = $binding['item']['value'] ?? null;
 
-            if (! is_string($uri) || preg_match('~/entity/(Q[1-9]\d*)$~', $uri, $match) !== 1) {
+            $qid = Qid::fromEntityUri($uri);
+
+            if ($qid === null) {
                 continue;
             }
 
-            $qid = $match[1];
             $label = $binding['itemLabel']['value'] ?? null;
             $name = is_string($label) && trim($label) !== '' && trim($label) !== $qid ? trim($label) : null;
             $value = $binding['maxPopulation']['value'] ?? null;
@@ -468,11 +483,13 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
             foreach ($this->pacedSparql($query) as $binding) {
                 $uri = $binding['item']['value'] ?? null;
 
-                if (! is_string($uri) || preg_match('~/entity/(Q[1-9]\d*)$~', $uri, $match) !== 1) {
+                $qid = Qid::fromEntityUri($uri);
+
+                if ($qid === null) {
                     continue;
                 }
 
-                $result[$match[1]] = [
+                $result[$qid] = [
                     'in_scope' => ($binding['inScope']['value'] ?? 'true') !== 'false',
                     'is_city' => ($binding['isCity']['value'] ?? 'false') === 'true',
                 ];
@@ -493,7 +510,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         foreach ($this->wikidata->sparql($query) as $binding) {
             $label = $binding['regionLabel']['value'] ?? null;
 
-            if (is_string($label) && trim($label) !== '' && preg_match('/^Q[1-9]\d*$/', trim($label)) !== 1) {
+            if (is_string($label) && trim($label) !== '' && ! Qid::isValid(trim($label))) {
                 return trim($label);
             }
         }
@@ -705,7 +722,7 @@ SPARQL;
         foreach ($this->statements($entity, $property, $truthyOnly) as $statement) {
             $id = $statement['mainsnak']['datavalue']['value']['id'] ?? null;
 
-            if (is_string($id) && preg_match('/^Q[1-9]\d*$/', $id) === 1 && ! in_array($id, $ids, true)) {
+            if (Qid::isValid($id) && ! in_array($id, $ids, true)) {
                 $ids[] = $id;
             }
         }
@@ -799,12 +816,7 @@ SPARQL;
 
     private function countryLabel(string $qid): ?string
     {
-        // Cache::remember() no guarda null: se envuelve en ['value' => …] para cachear también "sin etiqueta".
-        return Cache::remember(
-            "catalog:wikidata:label:{$qid}",
-            now()->addDays((int) config('catalog.providers.wikimedia.cache_days', 7)),
-            fn () => ['value' => $this->wikidata->label($qid)],
-        )['value'];
+        return SoftFail::rememberNullable("catalog:wikidata:label:{$qid}", fn () => $this->wikidata->label($qid));
     }
 
     /**
@@ -842,17 +854,12 @@ SPARQL;
             return [];
         }
 
-        return [[
-            'url' => CommonsClient::filePathUrl($fileName, (int) config('catalog.places.image_width', 1280)),
-            'role' => self::IMAGE_ROLE,
-            'license' => $info['license'],
-            'author' => $author,
-            'source_url' => $info['source_url'],
-        ]];
-    }
-
-    private function text(mixed $value): ?string
-    {
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
+        return [$this->image(
+            CommonsClient::filePathUrl($fileName, (int) config('catalog.places.image_width', 1280)),
+            self::IMAGE_ROLE,
+            $info['license'],
+            $author,
+            $info['source_url'],
+        )];
     }
 }

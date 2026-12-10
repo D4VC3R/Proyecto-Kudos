@@ -200,4 +200,23 @@ class WikidataPlaceImportTest extends TestCase
             ->assertJsonPath('data.attributes.coordinates.lat', 40.416944)
             ->assertJsonPath('data.attribution.data_source.name', 'Wikidata');
     }
+
+    public function test_importar_un_destino_pide_la_entidad_a_wikidata_una_sola_vez(): void
+    {
+        $this->fakeAll();
+
+        $this->import();
+
+        $entityRequests = Http::recorded(function (Request $request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return ($query['action'] ?? null) === 'wbgetentities'
+                && ($query['ids'] ?? null) === 'Q2807'
+                && str_contains($query['props'] ?? '', 'claims');
+        });
+
+        $this->assertCount(1, $entityRequests);
+        // Entidad, etiqueta del país, región (SPARQL), foto de Commons y resumen de Wikipedia.
+        Http::assertSentCount(5);
+    }
 }

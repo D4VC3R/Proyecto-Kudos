@@ -3,14 +3,12 @@
 namespace App\Console\Commands\Catalog;
 
 use App\Catalog\Providers\WikidataPlaceProvider;
+use App\Catalog\Support\SoftFail;
 use App\Jobs\Catalog\ImportCatalogItemJob;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Console\Command;
-use Illuminate\Http\Client\HttpClientException;
-use Illuminate\Http\Client\StrayRequestException;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
 
 /**
  * Limpia los destinos ya cargados: retira (pasa a inactivo) los que no son destinos (condados, provincias, áreas
@@ -47,11 +45,12 @@ class RepairPlacesCommand extends Command
 
         $cities = $items->filter(fn (Item $item) => ($item->attributes['kind'] ?? null) === WikidataPlaceProvider::KIND_CITY);
 
-        try {
-            $classes = $provider->classify($cities->pluck('wikidata_id')->all());
-        } catch (StrayRequestException $e) {
-            throw $e;
-        } catch (HttpClientException|RuntimeException $e) {
+        $classes = SoftFail::attempt(
+            fn () => $provider->classify($cities->pluck('wikidata_id')->all()),
+            fn () => null,
+        );
+
+        if ($classes === null) {
             $this->error('No se pudo consultar Wikidata; no se ha cambiado nada. Vuelve a lanzarlo más tarde.');
 
             return self::FAILURE;

@@ -2,16 +2,12 @@
 
 namespace App\Catalog\Enrichment;
 
-use App\Catalog\Clients\WikidataClient;
 use App\Catalog\Clients\WikipediaClient;
+use App\Catalog\Concerns\NormalizesProviderPayload;
 use App\Catalog\Data\CatalogItemData;
-use Illuminate\Http\Client\HttpClientException;
-use Illuminate\Http\Client\StrayRequestException;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
+use App\Catalog\Support\SoftFail;
+use App\Catalog\Support\Sources;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
-use RuntimeException;
 
 /**
  * Rellena la descripción en español de una ficha que el proveedor no trae (pipeline-catalogo §4, paso 2).
@@ -29,11 +25,13 @@ use RuntimeException;
  */
 final class DescriptionResolver
 {
-    public const SOURCE_WIKIPEDIA = 'wikipedia_es';
+    use NormalizesProviderPayload;
 
-    public const SOURCE_WIKIDATA = 'wikidata';
+    public const SOURCE_WIKIPEDIA = Sources::WIKIPEDIA_ES;
 
-    public const WIKIDATA_PAGE_URL = 'https://www.wikidata.org/wiki/';
+    public const SOURCE_WIKIDATA = Sources::WIKIDATA;
+
+    public const WIKIDATA_PAGE_URL = Sources::WIKIDATA_ENTITY_URL;
 
     /** Atributos que resumen la plantilla de Wikidata, en este orden (pipeline §4, paso 2.3). */
     private const SUMMARY_FIELDS = [
@@ -49,7 +47,7 @@ final class DescriptionResolver
     ];
 
     public function __construct(
-        private readonly WikidataClient $wikidata,
+        private readonly WikidataEntityCache $entities,
         private readonly WikipediaClient $wikipedia,
     ) {}
 
@@ -107,23 +105,11 @@ final class DescriptionResolver
      */
     private function entity(string $qid): ?array
     {
-        try {
-            // Cache::remember() no guarda null: se envuelve en ['value' => …] para cachear también "no existe".
-            return Cache::remember('catalog:wikidata:entity:'.$qid, $this->ttl(), function () use ($qid) {
-                $entity = $this->wikidata->getEntity($qid);
-
-                return ['value' => $entity === null ? null : [
-                    'eswiki' => $this->text(data_get($entity, 'sitelinks.eswiki.title')),
-                    'description_es' => $this->text(data_get($entity, 'descriptions.es.value')),
-                ]];
-            })['value'];
-        } catch (StrayRequestException $e) {
-            throw $e; // en los tests, una petición sin Http::fake() no se oculta
-        } catch (HttpClientException|RuntimeException|InvalidArgumentException $e) {
-            Log::warning('Catálogo: no se pudo consultar Wikidata; se sigue sin su descripción.', ['qid' => $qid, 'error' => $e->getMessage()]);
-
-            return null;
-        }
+        return SoftFail::orNull(
+            fn () => $this->entities->summary($qid),
+            'Catálogo: no se pudo consultar Wikidata; se sigue sin su descripción.',
+            ['qid' => $qid],
+        );
     }
 
     /**
@@ -133,22 +119,11 @@ final class DescriptionResolver
      */
     private function summary(string $title): ?array
     {
-        try {
-            return Cache::remember('catalog:wikipedia:es:summary:'.sha1($title), $this->ttl(), function () use ($title) {
-                return ['value' => $this->wikipedia->summary($title)];
-            })['value'];
-        } catch (StrayRequestException $e) {
-            throw $e; // en los tests, una petición sin Http::fake() no se oculta
-        } catch (HttpClientException|RuntimeException|InvalidArgumentException $e) {
-            Log::warning('Catálogo: no se pudo consultar Wikipedia ES; se prueba con Wikidata.', ['title' => $title, 'error' => $e->getMessage()]);
-
-            return null;
-        }
-    }
-
-    private function ttl(): \DateTimeInterface
-    {
-        return now()->addDays((int) config('catalog.providers.wikimedia.cache_days', 7));
+        return SoftFail::orNull(
+            fn () => SoftFail::rememberNullable('catalog:wikipedia:es:summary:'.sha1($title), fn () => $this->wikipedia->summary($title)),
+            'Catálogo: no se pudo consultar Wikipedia ES; se prueba con Wikidata.',
+            ['title' => $title],
+        );
     }
 
     /**
@@ -184,11 +159,5 @@ final class DescriptionResolver
         }
 
         return implode(' ', $parts);
-    }
-
-    /** String recortado no vacío, o null. */
-    private function text(mixed $value): ?string
-    {
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 }
