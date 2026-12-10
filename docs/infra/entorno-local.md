@@ -72,6 +72,8 @@ Desde `Frontend/`:
 ```bash
 cp .env.example .env                                   # VITE_API_URL=http://localhost:8095/api
 docker compose up --build                              # Vite en http://localhost:5174
+docker compose run --rm kudos-frontend pnpm lint       # ESLint (react-hooks y jsx-a11y); sin errores
+docker compose run --rm kudos-frontend pnpm test       # tests de Node de la función SEO y de lib/
 docker compose run --rm kudos-frontend pnpm build      # comprobación de la definición de hecho
 docker compose run --rm kudos-frontend pnpm add <paquete>@<versión-exacta>   # después, up --build (node_modules vive en un volumen)
 docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de las dependencias (añade --prod o --dev para filtrar)

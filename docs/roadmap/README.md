@@ -138,7 +138,7 @@ F5-02, F5-07 y F5-09 no dependen de nada y pueden ir en paralelo con F5-01. F5-1
 | F5-44 | Destinos: el filtro de alcance retira ciudades | INT | F5-42 | hecho | [#162](https://github.com/D4VC3R/Proyecto-Kudos/issues/162) |
 | F5-17 | Sesión y verificación de correo en el frontend | FE | F5-16 | hecho | [#21](https://github.com/D4VC3R/Proyecto-Kudos/issues/21) |
 | F5-18 | Convención de página y estado en la URL | FE | F5-16 | hecho | [#22](https://github.com/D4VC3R/Proyecto-Kudos/issues/22) |
-| F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | pendiente | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |
+| F5-19 | *Code splitting*, ESLint y tests de `lib/` | FE, QA | F5-16 | hecho | [#23](https://github.com/D4VC3R/Proyecto-Kudos/issues/23) |
 | F5-20 | Capa de aplicación: Actions y servicios para el código heredado | BE | F5-16 | pendiente | [#24](https://github.com/D4VC3R/Proyecto-Kudos/issues/24) |
 | F5-21 | Catálogo: helpers comunes y Wikidata sin peticiones duplicadas | INT | F5-16 | pendiente | [#25](https://github.com/D4VC3R/Proyecto-Kudos/issues/25) |
 | F5-22 | Catálogo: fuentes huérfanas, popularidad y `config/discovery.php` | INT, BE | F5-16 | pendiente | [#26](https://github.com/D4VC3R/Proyecto-Kudos/issues/26) |

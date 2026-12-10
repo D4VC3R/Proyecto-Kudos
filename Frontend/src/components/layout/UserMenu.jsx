@@ -122,7 +122,7 @@ const UserMenu = () => {
             </div>
           </div>
 
-          <div ref={menuRef} role="menu" aria-label="Menú de usuario" onKeyDown={handleMenuKeyDown} className="grid gap-0.5">
+          <div ref={menuRef} role="menu" tabIndex={-1} aria-label="Menú de usuario" onKeyDown={handleMenuKeyDown} className="grid gap-0.5">
             <Link to="/profile" role="menuitem" tabIndex={-1} onClick={close} className={MENU_ITEM}>
               <User size={18} aria-hidden="true" />
               Mi perfil

@@ -1,0 +1,119 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  formatAttributeDate,
+  formatMinutes,
+  formatPopulation,
+  getAttributeEntries,
+  joinRegionWithCountry,
+} from '../../src/lib/attributes.js';
+
+test('formatMinutes separa horas y minutos', () => {
+  assert.equal(formatMinutes(136), '2 h 16 min');
+});
+
+test('formatMinutes muestra solo minutos por debajo de una hora', () => {
+  assert.equal(formatMinutes(45), '45 min');
+});
+
+test('formatMinutes muestra solo horas si no sobran minutos', () => {
+  assert.equal(formatMinutes(120), '2 h');
+});
+
+test('formatMinutes acepta un número en texto', () => {
+  assert.equal(formatMinutes('90'), '1 h 30 min');
+});
+
+test('formatMinutes devuelve null con valores no válidos', () => {
+  assert.equal(formatMinutes(0), null);
+  assert.equal(formatMinutes(-5), null);
+  assert.equal(formatMinutes('abc'), null);
+  assert.equal(formatMinutes(null), null);
+});
+
+test('formatAttributeDate escribe la fecha en español', () => {
+  assert.equal(formatAttributeDate('2024-03-14'), '14 de marzo de 2024');
+});
+
+test('formatAttributeDate devuelve null con fechas no válidas', () => {
+  assert.equal(formatAttributeDate('x'), null);
+  assert.equal(formatAttributeDate(''), null);
+});
+
+test('formatPopulation añade el separador de miles', () => {
+  assert.equal(formatPopulation(3305408), '3.305.408');
+});
+
+test('formatPopulation no agrupa los números de cuatro cifras', () => {
+  assert.equal(formatPopulation(1234), '1234');
+});
+
+test('formatPopulation devuelve null con un número negativo', () => {
+  assert.equal(formatPopulation(-1), null);
+});
+
+const SCHEMA = [
+  { key: 'director', label: 'Director', type: 'string', show_in_card: true },
+  { key: 'duration', label: 'Duración', type: 'minutes', show_in_card: false },
+  { key: 'site', label: 'Web', type: 'url', show_in_card: true },
+  { key: 'location', label: 'Ubicación', type: 'coordinates', show_in_card: true },
+];
+
+test('getAttributeEntries respeta el orden del esquema', () => {
+  const entries = getAttributeEntries(SCHEMA, { duration: 90, director: 'Ana' });
+  assert.deepEqual(entries.map((entry) => entry.key), ['director', 'duration']);
+  assert.deepEqual(entries[1], { key: 'duration', label: 'Duración', type: 'minutes', values: ['1 h 30 min'] });
+});
+
+test('getAttributeEntries se salta las claves ausentes', () => {
+  assert.deepEqual(getAttributeEntries(SCHEMA, { director: 'Ana' }).map((entry) => entry.key), ['director']);
+});
+
+test('getAttributeEntries se salta los tipos url y coordinates', () => {
+  const attributes = { site: 'https://x.test', location: { lat: 1, lng: 2 } };
+  assert.deepEqual(getAttributeEntries(SCHEMA, attributes), []);
+});
+
+test('getAttributeEntries se salta los valores vacíos', () => {
+  assert.deepEqual(getAttributeEntries(SCHEMA, { director: '   ', duration: 0 }), []);
+});
+
+test('getAttributeEntries usa la clave si la etiqueta está vacía', () => {
+  const entries = getAttributeEntries([{ key: 'director', label: '  ', type: 'string' }], { director: 'Ana' });
+  assert.equal(entries[0].label, 'director');
+});
+
+test('getAttributeEntries con cardOnly filtra por show_in_card', () => {
+  const entries = getAttributeEntries(SCHEMA, { director: 'Ana', duration: 90 }, { cardOnly: true });
+  assert.deepEqual(entries.map((entry) => entry.key), ['director']);
+});
+
+test('getAttributeEntries da separador de miles a population', () => {
+  const entries = getAttributeEntries([{ key: 'population', label: 'Población', type: 'integer' }], { population: 3305408 });
+  assert.deepEqual(entries[0].values, ['3.305.408']);
+});
+
+test('getAttributeEntries quita las cadenas vacías de las etiquetas', () => {
+  const entries = getAttributeEntries([{ key: 'genres', label: 'Géneros', type: 'tags' }], { genres: ['drama', '', '  ', 'cine'] });
+  assert.deepEqual(entries[0].values, ['drama', 'cine']);
+});
+
+test('getAttributeEntries devuelve una lista vacía con un esquema o atributos no válidos', () => {
+  assert.deepEqual(getAttributeEntries(null, { director: 'Ana' }), []);
+  assert.deepEqual(getAttributeEntries(SCHEMA, ['Ana']), []);
+});
+
+test('joinRegionWithCountry une la región con el país y quita la región', () => {
+  const entries = [
+    { key: 'region', label: 'Fujian', type: 'string', values: ['Fujian'] },
+    { key: 'country', label: 'China', type: 'string', values: ['China'] },
+  ];
+  assert.deepEqual(joinRegionWithCountry(entries), [
+    { key: 'country', label: 'Fujian, China', type: 'string', values: ['Fujian, China'] },
+  ]);
+});
+
+test('joinRegionWithCountry devuelve las mismas entradas sin país', () => {
+  const entries = [{ key: 'region', label: 'Fujian', type: 'string', values: ['Fujian'] }];
+  assert.equal(joinRegionWithCountry(entries), entries);
+});

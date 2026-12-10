@@ -108,14 +108,14 @@ jobs:
       - name: Instalar las dependencias
         run: pnpm install --frozen-lockfile
 
+      - name: ESLint
+        run: pnpm lint
+
       - name: Compilar
         run: pnpm build
 
-      - name: Tests de la función SEO (F2-10)
-        run: pnpm test:seo
-
-      - name: Tests de lib/ del frontend
-        run: pnpm test:lib
+      - name: Tests de Node (SEO y lib/)
+        run: pnpm test
 
   # Va en este workflow y no en otro para que la publicación de imágenes, que espera a que Tests
   # termine en verde, dependa también de este job.
