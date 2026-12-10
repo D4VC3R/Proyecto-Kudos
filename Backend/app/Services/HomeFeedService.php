@@ -10,6 +10,7 @@ use App\Models\UserList;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Secciones de la portada (F2-09, GET /api/home).
@@ -76,7 +77,7 @@ class HomeFeedService
     }
 
     /**
-     * IDs de las secciones que no dependen del usuario, cacheados catalog.home.cache_minutes minutos.
+     * IDs de las secciones que no dependen del usuario, cacheados discovery.home.cache_minutes minutos.
      *
      * @return array{popular: array<int, string>, new_releases: array<int, string>, top_rated: array<int, string>, editorial_lists: array<int, array{id: string, item_ids: array<int, string>}>}
      */
@@ -84,14 +85,14 @@ class HomeFeedService
     {
         return Cache::remember(
             self::CACHE_KEY,
-            now()->addMinutes((int) config('catalog.home.cache_minutes', 10)),
+            now()->addMinutes((int) config('discovery.home.cache_minutes', 10)),
             function () {
-                $limit = (int) config('catalog.home.section_limit', 12);
-                $past = (int) config('catalog.home.new_releases_past_days', 60);
-                $future = (int) config('catalog.home.new_releases_future_days', 30);
-                $minVotes = (int) config('catalog.home.top_rated_min_votes', 3);
-                $maxLists = (int) config('catalog.home.editorial_lists', 4);
-                $perList = (int) config('catalog.home.items_per_list', 6);
+                $limit = (int) config('discovery.home.section_limit', 12);
+                $past = (int) config('discovery.home.new_releases_past_days', 60);
+                $future = (int) config('discovery.home.new_releases_future_days', 30);
+                $minVotes = (int) config('discovery.home.top_rated_min_votes', 3);
+                $maxLists = (int) config('discovery.home.editorial_lists', 4);
+                $perList = (int) config('discovery.home.items_per_list', 6);
 
                 $lists = UserList::query()
                     ->editorial()
@@ -106,16 +107,9 @@ class HomeFeedService
                     'popular' => $this->onboardingItems->popularItems(
                         null,
                         Category::query()->active()->pluck('slug')->all(),
-                        (int) config('catalog.recommendations.popular_limit', 12),
+                        (int) config('discovery.recommendations.popular_limit', 12),
                     )->pluck('id')->all(),
-                    'new_releases' => $this->discoverableItems()
-                        ->whereBetween('released_at', [today()->subDays($past)->toDateString(), today()->addDays($future)->toDateString()])
-                        ->orderByDesc('popularity')
-                        ->orderByDesc('released_at')
-                        ->orderBy('id')
-                        ->limit($limit)
-                        ->pluck('id')
-                        ->all(),
+                    'new_releases' => $this->newReleaseIds($limit, $past, $future),
                     'top_rated' => $this->discoverableItems()
                         ->where('vote_count', '>=', $minVotes)
                         ->orderByDesc('bayes_score')
@@ -143,6 +137,33 @@ class HomeFeedService
         return Item::query()
             ->visible()
             ->discoverable();
+    }
+
+    /**
+     * Novedades: lanzamientos entre hoy - $past días y hoy + $future días, repartidos por turnos entre las
+     * categorías (el 1.º de cada una, después el 2.º…; categorías por sort_order y name). Dentro de cada
+     * categoría se ordena por su popularity: cada fuente la mide en una escala distinta, y ordenar todas juntas
+     * dejaría la fila entera a la categoría de números más altos. Una sola consulta (ROW_NUMBER por categoría).
+     *
+     * @return array<int, string>
+     */
+    private function newReleaseIds(int $limit, int $past, int $future): array
+    {
+        $ranked = $this->discoverableItems()
+            ->whereBetween('released_at', [today()->subDays($past)->toDateString(), today()->addDays($future)->toDateString()])
+            ->select(['items.id', 'items.category_id'])
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY items.category_id ORDER BY items.popularity DESC, items.released_at DESC, items.id) AS turn');
+
+        return DB::query()
+            ->fromSub($ranked, 'releases')
+            ->join('categories', 'categories.id', '=', 'releases.category_id')
+            ->orderBy('releases.turn')
+            ->orderBy('categories.sort_order')
+            ->orderBy('categories.name')
+            ->orderBy('releases.id')
+            ->limit($limit)
+            ->pluck('releases.id')
+            ->all();
     }
 
     /**

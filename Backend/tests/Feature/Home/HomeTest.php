@@ -170,6 +170,50 @@ class HomeTest extends TestCase
         $this->assertSame([$today->id, $in29->id, $in59->id], $response->json('data.new_releases.*.id'));
     }
 
+    /** Películas (sort_order 1) con popularity de miles y videojuegos (sort_order 2) con decenas, todos de hoy. */
+    private function crearNovedadesDeDosEscalas(): array
+    {
+        $peliculas = Category::factory()->create(['slug' => 'peliculas', 'name' => 'Películas', 'sort_order' => 1]);
+        $videojuegos = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos', 'sort_order' => 2]);
+
+        $crear = fn (Category $category, string $name, int $popularity) => $this->createItem($category, [
+            'name' => $name, 'released_at' => today(), 'popularity' => $popularity,
+        ]);
+
+        return [
+            'p5000' => $crear($peliculas, 'P5000', 5000),
+            'p4000' => $crear($peliculas, 'P4000', 4000),
+            'p3000' => $crear($peliculas, 'P3000', 3000),
+            'v20' => $crear($videojuegos, 'V20', 20),
+            'v10' => $crear($videojuegos, 'V10', 10),
+        ];
+    }
+
+    public function test_new_releases_intercala_las_categorias_aunque_una_tenga_mucha_mas_popularidad(): void
+    {
+        $i = $this->crearNovedadesDeDosEscalas();
+
+        $response = $this->getJson('/api/home')->assertOk();
+
+        $this->assertSame(
+            [$i['p5000']->id, $i['v20']->id, $i['p4000']->id, $i['v10']->id, $i['p3000']->id],
+            $response->json('data.new_releases.*.id'),
+        );
+    }
+
+    public function test_new_releases_respeta_el_limite_al_intercalar(): void
+    {
+        config(['discovery.home.section_limit' => 3]);
+        $i = $this->crearNovedadesDeDosEscalas();
+
+        $response = $this->getJson('/api/home')->assertOk();
+
+        $this->assertSame(
+            [$i['p5000']->id, $i['v20']->id, $i['p4000']->id],
+            $response->json('data.new_releases.*.id'),
+        );
+    }
+
     public function test_top_rated_exige_tres_votos_y_ordena_por_bayes_score(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');

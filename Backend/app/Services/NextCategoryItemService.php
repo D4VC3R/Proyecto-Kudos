@@ -140,7 +140,7 @@ class NextCategoryItemService
     /**
      * Genera un nuevo lote de ítems elegibles para votar por el usuario en la categoría, excluyendo aquellos por los que ya ha votado.
      * Candidatos (una sola consulta UNION): ≈300 ítems activos y con calidad suficiente (quality_score por encima del umbral) por popularidad descendente más ≈100 al azar, todos sin voto del usuario.
-     * Cada candidato recibe un peso: pop·popularidad normalizada + new·recencia + qual·quality_score/100 + rand·azar (catalog.queue_weights).
+     * Cada candidato recibe un peso: pop·popularidad normalizada + new·recencia + qual·quality_score/100 + rand·azar (discovery.queue_weights).
      * Se ordenan por peso descendente y se toman 50; retorna sus IDs.
      *
      * @param  User  $user  Usuario para el que se generan los ítems.
@@ -156,11 +156,11 @@ class NextCategoryItemService
         $popular = (clone $eligible)
             ->orderByDesc('popularity')
             ->orderBy('id')
-            ->limit((int) config('catalog.queue_candidates.popular', 300))
+            ->limit((int) config('discovery.queue_candidates.popular', 300))
             ->toBase();
         $random = (clone $eligible)
             ->inRandomOrder()
-            ->limit((int) config('catalog.queue_candidates.random', 100))
+            ->limit((int) config('discovery.queue_candidates.random', 100))
             ->toBase();
 
         // Orden estable antes de sortear: con mt_srand() el lote es reproducible (tests)
@@ -172,7 +172,7 @@ class NextCategoryItemService
             return [];
         }
 
-        $weights = config('catalog.queue_weights');
+        $weights = config('discovery.queue_weights');
         $maxPopularity = (float) $candidates->max('popularity');
         $today = CarbonImmutable::today();
 
@@ -208,8 +208,8 @@ class NextCategoryItemService
     }
 
     /**
-     * Recencia (0–1): 1 si el lanzamiento es de los últimos catalog.queue_recency.full_days días o futuro;
-     * baja en línea recta hasta 0 a los catalog.queue_recency.zero_years años. Sin fecha, 0.
+     * Recencia (0–1): 1 si el lanzamiento es de los últimos discovery.queue_recency.full_days días o futuro;
+     * baja en línea recta hasta 0 a los discovery.queue_recency.zero_years años. Sin fecha, 0.
      */
     public function recencyScore(?CarbonInterface $releasedAt, CarbonInterface $today): float
     {
@@ -217,8 +217,8 @@ class NextCategoryItemService
             return 0.0;
         }
 
-        $fullFrom = $today->copy()->subDays((int) config('catalog.queue_recency.full_days', 90));
-        $zeroAt = $today->copy()->subYears((int) config('catalog.queue_recency.zero_years', 5));
+        $fullFrom = $today->copy()->subDays((int) config('discovery.queue_recency.full_days', 90));
+        $zeroAt = $today->copy()->subYears((int) config('discovery.queue_recency.zero_years', 5));
 
         if ($releasedAt->greaterThanOrEqualTo($fullFrom)) {
             return 1.0;

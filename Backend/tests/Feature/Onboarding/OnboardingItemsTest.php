@@ -165,7 +165,7 @@ class OnboardingItemsTest extends TestCase
         $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $this->createItems($peliculas, 8);
-        config(['catalog.onboarding_items' => 3]);
+        config(['discovery.onboarding_items' => 3]);
 
         $response = $this->getJson('/api/onboarding/items?categories=peliculas')->assertOk();
 
