@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
 
 /**
  * Lista de ítems (tabla `lists`; `List` es palabra reservada de PHP).
@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  */
 class UserList extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes;
+    use HasFactory, HasUniqueSlug, HasUuids, SoftDeletes;
 
     public const VISIBILITY_PUBLIC = 'public';
 
@@ -73,27 +73,7 @@ class UserList extends Model
      */
     public static function generateUniqueSlug(string $title): string
     {
-        $base = rtrim(mb_substr(Str::slug($title), 0, 200), '-');
-        if ($base === '') {
-            $base = 'lista';
-        }
-
-        // El slug solo contiene [a-z0-9-], así que el patrón LIKE no necesita escaparse.
-        $taken = static::withTrashed()
-            ->where(fn ($q) => $q->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
-            ->pluck('slug')
-            ->all();
-
-        if (! in_array($base, $taken, true)) {
-            return $base;
-        }
-
-        $suffix = 2;
-        while (in_array($base.'-'.$suffix, $taken, true)) {
-            $suffix++;
-        }
-
-        return $base.'-'.$suffix;
+        return static::uniqueSlug(static::slugBase($title, 'lista'));
     }
 
     public function user(): BelongsTo

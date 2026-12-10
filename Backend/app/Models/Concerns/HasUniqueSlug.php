@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use Illuminate\Support\Str;
+
+/**
+ * Algoritmo único de slugs para los modelos con índice único sobre `slug` (ítems y listas).
+ */
+trait HasUniqueSlug
+{
+    /**
+     * Pasa el texto a slug (máx. 200 caracteres, sin guion final); si queda vacío, usa el valor de reserva.
+     */
+    protected static function slugBase(string $text, string $fallback): string
+    {
+        $base = rtrim(mb_substr(Str::slug($text), 0, 200), '-');
+
+        return $base === '' ? $fallback : $base;
+    }
+
+    /**
+     * Devuelve la base tal cual o con un sufijo -2, -3… si ya existe.
+     * Cuenta también los registros borrados (el índice único los incluye).
+     */
+    protected static function uniqueSlug(string $base): string
+    {
+        // El slug solo contiene [a-z0-9-], así que el patrón LIKE no necesita escaparse.
+        $taken = static::withTrashed()
+            ->where(fn ($q) => $q->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
+            ->pluck('slug')
+            ->all();
+
+        if (! in_array($base, $taken, true)) {
+            return $base;
+        }
+
+        $suffix = 2;
+        while (in_array($base.'-'.$suffix, $taken, true)) {
+            $suffix++;
+        }
+
+        return $base.'-'.$suffix;
+    }
+}
