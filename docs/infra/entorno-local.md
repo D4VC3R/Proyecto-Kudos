@@ -20,8 +20,9 @@ Primera vez, desde `Backend/`:
 
 ```bash
 cp .env.example .env
-docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/html \
-  laravelsail/php84-composer:latest composer install --ignore-platform-reqs
+docker compose build kudos-app      # imagen de desarrollo con PHP 8.5 y Composer
+docker compose run --rm --no-deps -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
+  kudos-app composer install
 alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'   # añádelo a ~/.bashrc
 sail up -d                  # kudos-app (PHP 8.5, imagen docker/8.5), pgsql, redis, mailpit
 sail artisan key:generate
@@ -32,6 +33,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.
 - `APP_SERVICE=kudos-app` en `.env`: el servicio de la app no se llama `laravel.test` (el nombre que Sail usa por defecto). Sin esa variable, `sail artisan` y `sail test` fallan con `service "laravel.test" is not running`.
 - **Versión de PHP.** `docker/8.5/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
+- **Imágenes de redis y mailpit.** Van fijadas en `compose.yml` (redis, la misma versión que `compose.prod.yml`). Para actualizarlas, se cambia la etiqueta.
 - **`composer.lock`.** Si cambias `composer.json` (también `config.platform`), regenera el lock: `sail composer update --lock` si solo cambia la configuración o el `content-hash`, y `sail composer update <paquete>` para actualizar un paquete. Comprueba con `sail composer validate --no-check-publish` (sin errores del lock) y `sail composer install` (sin aviso).
 - **Sembrado (F1-10).** `sail artisan migrate:fresh --seed` **borra la base de desarrollo** y crea las categorías (`peliculas` y `series` activas, con su `attribute_schema`; `videojuegos` activa desde la F4-01 con su `attribute_schema`; `destinos` activa desde la F4-02 con su `attribute_schema`), los permisos y roles, el admin (`SEED_ADMIN_*`) y, solo en local, 50 usuarios de prueba. **No crea ítems.** El catálogo se importa de TMDB (hace falta `TMDB_API_TOKEN`, F1-00; con `QUEUE_CONNECTION=sync` el comando hace todo el trabajo, imágenes incluidas, y tarda unos minutos) y después se siembran los votos de prueba:
   ```bash

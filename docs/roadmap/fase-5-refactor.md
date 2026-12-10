@@ -1854,3 +1854,17 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
    - borrar las ramas locales ya fusionadas (`git branch -d`, nunca `-D` sin permiso; eran 64 el 07-12-2026).
 
 **Hecho cuando:** `sail test` en verde con el mismo número de tests (el punto 1 solo quita aserciones, no tests), y `composer.lock` regenerado dentro de Sail.
+
+**Notas (F5-23):**
+- **Archivos tocados:**
+  - `Backend/tests/Feature/**`: 45 archivos pierden la llamada redundante a `Http::preventStrayRequests()` y el `use` de `Http` (38 pierden el `setUp()` entero; los 7 con más contenido, DiscoverableItems, BayesianRanking, Sitemap, ProfileInterests, VoteKudos, Wishlist y VoteTransitions, lo conservan sin la llamada).
+  - Docblocks de decisión de producto en `VoteKudosTest`, `UserListLimitsTest` y `Unit/Services/NextCategoryItemServiceTest`; `Catalog/CatalogSearchApiTest` sin las aserciones fijas.
+  - `Backend/docker/8.5/Dockerfile` (el `LABEL` de plantilla pasa a `org.opencontainers.image.title`), `Backend/compose.yml` (redis y mailpit fijados), `Backend/composer.json` y `Backend/composer.lock` (sin `laravel/breeze`, regenerados en Sail; solo desaparece ese paquete).
+  - Documentación: `docs/backend/testing.md` §5, `docs/infra/entorno-local.md` §3 (primer `composer install` con la imagen del proyecto, y viñeta de redis y mailpit) y `README.md`.
+- **Tests nuevos:** ninguno ni se borra ninguno (1061 antes y después). `test_bajo_demanda_hace_un_solo_intento_y_restaura_la_configuracion`: -2 aserciones fijas (10 y 3) y +1 que compara `config('catalog.http')` con el valor capturado antes de la búsqueda.
+- **Comprobación "falla antes":** con el `finally` de `CallsProvidersOnDemand::withShortHttpTimeout()` vaciado, ese test falla en la aserción nueva; restaurado, pasa.
+- **Decisiones del plan (para validar):** la aserción nueva de restauración (sin ella nada comprobaría lo que dice el nombre del test); redis `8.10-alpine` (la de producción) y mailpit `v1.31.4` (la que corría en local).
+- **Discrepancias (R1):** las llamadas redundantes eran 45 y no 44.
+- **Ramas locales:** se han borrado 64 ramas fusionadas con `git branch -d`; solo quedan `main` y la rama de la tarea. No se ha tocado ninguna rama remota.
+- **Desviaciones del plan:** ninguna.
+- **Verificación:** `sail test` con 1061 pasan; `pint --test` limpio; `composer validate` y `composer install` sin avisos de lock; `docker compose config`, `docker build --check`, `compose pull` y `sail up -d` correctos (redis 8.10-alpine y mailpit v1.31.4 en marcha); `composer install` con el comando nuevo de la doc: "Nothing to install". `composer install` informa de 13 avisos de seguridad en 3 paquetes ya existentes, ajenos a esta tarea.

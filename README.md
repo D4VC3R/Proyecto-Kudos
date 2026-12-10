@@ -25,7 +25,7 @@ Kudos es una comunidad para puntuar pelis, series, videojuegos y destinos: votas
 
 ## 📦 Librerías y herramientas
 
-- **Backend**: Laravel Sanctum, Spatie Laravel Permission, Intervention Image. En desarrollo: Laravel Breeze, Laravel Sail, Laravel Pint y PHPUnit 11.
+- **Backend**: Laravel Sanctum, Spatie Laravel Permission, Intervention Image. En desarrollo: Laravel Sail, Laravel Pint y PHPUnit 11.
 - **Frontend**: React Router, Axios, Zustand, TanStack Query (React Query), React Hook Form, Zod, Lucide Icons, Framer Motion, react-hot-toast, clsx y tailwind-merge.
 
 ---
