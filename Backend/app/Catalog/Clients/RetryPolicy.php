@@ -28,9 +28,27 @@ final class RetryPolicy
         return false;
     }
 
-    /** Espera lineal antes del reintento: intento × catalog.http.retry_sleep_ms. */
-    public static function backoffMilliseconds(int $attempt): int
+    /**
+     * Espera antes del reintento: lineal (intento × catalog.http.retry_sleep_ms) o, si el servidor ha respondido
+     * 429/503 con un Retry-After en segundos, esa espera si es mayor, acotada a catalog.http.retry_after_max_seconds.
+     * Las fechas de Retry-After se ignoran. Recibe la excepción que Laravel pasa al calcular la espera.
+     */
+    public static function backoffMilliseconds(int $attempt, ?Throwable $exception = null): int
     {
-        return $attempt * (int) config('catalog.http.retry_sleep_ms', 500);
+        $linear = $attempt * (int) config('catalog.http.retry_sleep_ms', 500);
+
+        if (! $exception instanceof RequestException || ! in_array($exception->response->status(), [429, 503], true)) {
+            return $linear;
+        }
+
+        $header = trim($exception->response->header('Retry-After'));
+
+        if (! ctype_digit($header) || (int) $header <= 0) {
+            return $linear;
+        }
+
+        $seconds = min((int) $header, (int) config('catalog.http.retry_after_max_seconds', 10));
+
+        return max($linear, $seconds * 1000);
     }
 }

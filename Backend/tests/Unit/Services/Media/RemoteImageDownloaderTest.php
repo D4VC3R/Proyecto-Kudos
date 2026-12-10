@@ -7,6 +7,7 @@ use App\Services\Media\DnsHostResolver;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageRateLimitedException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Concerns\FakesRemoteImages;
@@ -141,5 +142,20 @@ class RemoteImageDownloaderTest extends TestCase
         } catch (RemoteImageRateLimitedException $e) {
             $this->assertNull($e->retryAfter);
         }
+    }
+
+    public function test_las_descargas_de_wikimedia_cuentan_en_su_cuota(): void
+    {
+        RateLimiter::clear('catalog:wikimedia');
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
+        $downloader = app(RemoteImageDownloader::class);
+
+        $downloader->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg');
+        $this->assertSame(0, RateLimiter::attempts('catalog:wikimedia'));
+
+        // El HEAD y el GET de la foto cuentan cada uno.
+        $downloader->downloadToTemp('https://upload.wikimedia.org/wikipedia/commons/a/a9/Foto.jpg');
+        $this->assertSame(2, RateLimiter::attempts('catalog:wikimedia'));
     }
 }
