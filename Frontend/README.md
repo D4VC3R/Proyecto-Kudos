@@ -24,7 +24,10 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `pnpm dev`: servidor de desarrollo de Vite.
 - `pnpm build`: compila la aplicación para producción.
 - `pnpm preview`: sirve la compilación en local (puerto 4174).
+- `pnpm lint`: ESLint (reglas de `react-hooks` y `jsx-a11y`) sobre `src/`.
+- `pnpm test`: todos los tests de Node (`tests/seo` y `tests/lib`).
 - `pnpm test:seo`: tests de Node de la función SEO de `api/`.
+- `pnpm test:lib`: tests de Node de `src/lib/`.
 - `pnpm check:classes`: comprueba que solo se usan clases Tailwind que existen.
 - `scripts/visual-check.sh`: verificación visual automática con Playwright dentro de Docker (no instala nada en el host). Con el frontend en `localhost:5174`, para cada ruta, ancho y tema hace una captura a página completa y comprueba errores de JS y de consola, desbordamiento horizontal, un solo `h1`, contraste del texto (4,5:1; 3:1 en texto grande) y el anillo de foco de los 15 primeros Tab (≥ 3:1). Se lanza desde la raíz del repo:
 

@@ -53,7 +53,7 @@ Si la tarea no puede avanzar, márcala `bloqueada` y explica el motivo en su fic
 
 - [ ] Se cumplen todos los puntos de **Hecho cuando** de la ficha.
 - [ ] **Backend tocado:** `sail test` en verde y tests nuevos que cubren el cambio. Un bug corregido lleva un test que fallaba antes del arreglo.
-- [ ] **Frontend tocado:** `docker compose run --rm kudos-frontend pnpm build` (desde `Frontend/`) termina sin errores, y has hecho una prueba manual del flujo tocado.
+- [ ] **Frontend tocado:** `docker compose run --rm kudos-frontend pnpm build` (desde `Frontend/`) termina sin errores, `pnpm lint` (sin errores; los *warnings* ya conocidos no bloquean) y `pnpm test` también terminan bien, y has hecho una prueba manual del flujo tocado.
 - [ ] **Migraciones:** el `down()` funciona y `migrate:fresh` funciona, probados **contra `testing`** (desde `Backend/`: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh`, `… migrate:rollback --step=N`, `… migrate`). `--seed` solo cuando la ficha lo pida.
 - [ ] Se cumplen R4 y R9.
 - [ ] El tablero y la ficha están actualizados.
