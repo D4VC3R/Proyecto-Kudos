@@ -3,7 +3,6 @@
 namespace Tests\Feature\Votes;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,13 +14,6 @@ class VoteScoreValidationTest extends TestCase
     use CreatesItems, RefreshDatabase;
 
     private const MESSAGE = 'La puntuación debe ir en pasos de medio punto (por ejemplo, 7 o 7,5).';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_emitir_una_nota_que_no_es_multiplo_de_medio_punto_devuelve_422(): void
     {

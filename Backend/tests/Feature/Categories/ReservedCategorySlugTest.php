@@ -3,20 +3,12 @@
 namespace Tests\Feature\Categories;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ReservedCategorySlugTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_crear_una_categoria_con_slug_reservado_da_422(): void
     {

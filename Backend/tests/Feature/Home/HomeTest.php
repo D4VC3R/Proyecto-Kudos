@@ -9,7 +9,6 @@ use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -19,13 +18,6 @@ use Tests\TestCase;
 class HomeTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function editorialList(array $attrs = []): UserList
     {

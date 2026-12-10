@@ -3,7 +3,6 @@
 namespace Tests\Feature\Items;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,13 +14,6 @@ use Tests\TestCase;
 class ItemSearchWildcardsTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_buscar_un_porcentaje_en_items_solo_devuelve_los_que_lo_contienen(): void
     {

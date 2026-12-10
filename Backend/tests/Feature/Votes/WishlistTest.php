@@ -6,7 +6,6 @@ use App\Models\Category;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -22,8 +21,6 @@ class WishlistTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Http::preventStrayRequests();
 
         $this->category = $this->createCategory();
     }

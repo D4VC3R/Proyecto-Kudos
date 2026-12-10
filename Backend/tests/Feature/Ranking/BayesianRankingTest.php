@@ -11,7 +11,6 @@ use App\Services\ItemStatsService;
 use Database\Seeders\VoteSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -24,7 +23,6 @@ class BayesianRankingTest extends TestCase
     {
         parent::setUp();
 
-        Http::preventStrayRequests();
         config(['kudos.ranking.bayes_min_votes' => 5, 'kudos.ranking.category_mean_fallback' => 5.0]);
     }
 

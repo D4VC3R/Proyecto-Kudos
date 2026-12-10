@@ -4,7 +4,6 @@ namespace Tests\Feature\Users;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -18,8 +17,6 @@ class ProfileInterestsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Http::preventStrayRequests();
 
         $this->createCategory('peliculas', 'Películas');
         $this->createCategory('series', 'Series');

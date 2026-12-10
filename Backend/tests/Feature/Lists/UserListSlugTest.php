@@ -4,7 +4,6 @@ namespace Tests\Feature\Lists;
 
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -13,13 +12,6 @@ use Tests\TestCase;
 class UserListSlugTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_dos_listas_con_el_mismo_titulo_tienen_sufijo(): void
     {

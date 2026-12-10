@@ -5,7 +5,6 @@ namespace Tests\Feature\Lists;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
@@ -17,13 +16,6 @@ use Tests\TestCase;
 class UserListModerationTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_una_lista_ocultada_por_moderacion_no_puede_volver_a_publicarse(): void
     {

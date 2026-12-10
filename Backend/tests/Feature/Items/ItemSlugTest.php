@@ -3,7 +3,6 @@
 namespace Tests\Feature\Items;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -13,13 +12,6 @@ use Tests\TestCase;
 class ItemSlugTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_dos_items_con_el_mismo_nombre_y_anio_tienen_slugs_distintos(): void
     {

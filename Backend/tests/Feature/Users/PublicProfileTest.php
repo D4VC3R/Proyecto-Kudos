@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
@@ -21,13 +20,6 @@ use Tests\TestCase;
 class PublicProfileTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function profileUser(bool $public = true, string $username = 'ana_99'): User
     {

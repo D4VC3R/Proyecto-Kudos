@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
@@ -23,13 +22,6 @@ use Tests\TestCase;
 class AccountExportTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_la_exportacion_devuelve_los_datos_del_usuario(): void
     {

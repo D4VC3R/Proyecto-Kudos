@@ -8,7 +8,6 @@ use App\Models\Vote;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -16,13 +15,6 @@ use Tests\TestCase;
 class RecalculateItemStatsCommandTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_el_comando_encola_un_job_por_bloque_en_la_cola_catalog(): void
     {

@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
@@ -19,13 +18,6 @@ use Tests\TestCase;
 class UserListPolicyTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     public function test_solo_el_dueno_puede_editar_borrar_y_gestionar_items(): void
     {

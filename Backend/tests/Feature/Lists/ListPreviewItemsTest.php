@@ -9,7 +9,6 @@ use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -21,13 +20,6 @@ use Tests\TestCase;
 class ListPreviewItemsTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
     {

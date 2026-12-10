@@ -17,7 +17,6 @@ use App\Notifications\ListLikedNotification;
 use App\Services\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesItems;
@@ -30,13 +29,6 @@ use Tests\TestCase;
 class AccountDeletionTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function verifiedUser(array $attrs = []): User
     {

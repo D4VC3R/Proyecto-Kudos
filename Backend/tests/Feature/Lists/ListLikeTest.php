@@ -7,7 +7,6 @@ use App\Models\UserList;
 use App\Notifications\ListLikedNotification;
 use App\Services\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
@@ -19,13 +18,6 @@ use Tests\TestCase;
 class ListLikeTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
 
     private function publicList(?User $owner = null, array $attrs = []): UserList
     {
