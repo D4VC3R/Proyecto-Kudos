@@ -62,10 +62,7 @@ class ItemCommentController extends Controller
         return $this->respondList(
             data: ItemCommentResource::collection($comments),
             meta: [
-                'current_page' => $comments->currentPage(),
-                'last_page' => $comments->lastPage(),
-                'per_page' => $comments->perPage(),
-                'total' => $comments->total(),
+                ...$this->paginationMeta($comments),
             ],
             links: [
                 'first' => $comments->url(1),

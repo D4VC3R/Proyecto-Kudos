@@ -96,10 +96,7 @@ class CategoryController extends Controller
             'category' => $category->loadItemCount(),
             'ranking' => $items,
         ]), meta: [
-            'total' => $items->total(),
-            'current_page' => $items->currentPage(),
-            'last_page' => $items->lastPage(),
-            'per_page' => $items->perPage(),
+            ...$this->paginationMeta($items),
         ]);
     }
 

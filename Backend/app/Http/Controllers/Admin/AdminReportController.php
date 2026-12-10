@@ -38,10 +38,7 @@ class AdminReportController extends Controller
         return $this->respondList(
             data: AdminReportResource::collection($reports),
             meta: [
-                'current_page' => $reports->currentPage(),
-                'last_page' => $reports->lastPage(),
-                'per_page' => $reports->perPage(),
-                'total' => $reports->total(),
+                ...$this->paginationMeta($reports),
                 'pending_count' => Report::pending()->count(),
             ],
         );
