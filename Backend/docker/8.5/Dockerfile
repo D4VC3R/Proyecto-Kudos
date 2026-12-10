@@ -1,7 +1,7 @@
 # Usamos Debian 12 Slim. Motor rápido (glibc) pero peso pluma.
 FROM php:8.5.12-cli-bookworm
 
-LABEL maintainer="Tu Nombre/Proyecto"
+LABEL org.opencontainers.image.title="Kudos 2.0: entorno de desarrollo (Sail)"
 
 ARG WWWGROUP=1000
 ARG WWWUSER=1000
