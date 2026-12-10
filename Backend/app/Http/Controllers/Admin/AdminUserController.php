@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\BanUserAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BanUserRequest;
 use App\Http\Requests\Admin\ListAdminUsersRequest;
@@ -40,10 +41,7 @@ class AdminUserController extends Controller
         return $this->respondList(
             data: AdminUserListResource::collection($users),
             meta: [
-                'current_page' => $users->currentPage(),
-                'last_page' => $users->lastPage(),
-                'per_page' => $users->perPage(),
-                'total' => $users->total(),
+                ...$this->paginationMeta($users),
                 'summary' => User::getAdminSummary(),
             ],
         );
@@ -57,24 +55,15 @@ class AdminUserController extends Controller
         return $this->respondData(new AdminUserDetailResource($user));
     }
 
-    public function ban(BanUserRequest $request, User $user): JsonResponse
+    public function ban(BanUserRequest $request, User $user, BanUserAction $action): JsonResponse
     {
-        $admin = $request->user();
         $isPermanent = (bool) $request->boolean('is_permanent');
         $days = $request->integer('days');
         $reason = (string) $request->input('reason');
 
-        $user->ban($isPermanent, $days, $reason, $admin->id);
+        $banned = $action->execute($user, $request->user(), $isPermanent, $days, $reason);
 
-        $user->tokens()->delete();
-
-        $this->moderationAuditLogger->logUserBanChange($user, $admin, 'ban', [
-            'is_permanent' => $isPermanent,
-            'days' => $isPermanent ? null : $days,
-            'reason' => $reason,
-        ]);
-
-        return $this->respondMutation('Usuario baneado correctamente.', new AdminUserListResource($user->fresh()));
+        return $this->respondMutation('Usuario baneado correctamente.', new AdminUserListResource($banned));
     }
 
     public function unban(UnbanUserRequest $request, User $user): JsonResponse

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\ModerateItemAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminUpdateItemRequest;
 use App\Http\Requests\Admin\ListAdminItemsRequest;
@@ -38,10 +39,7 @@ class AdminItemController extends Controller
         return $this->respondList(
             data: ItemListResource::collection($items),
             meta: [
-                'current_page' => $items->currentPage(),
-                'last_page' => $items->lastPage(),
-                'per_page' => $items->perPage(),
-                'total' => $items->total(),
+                ...$this->paginationMeta($items),
             ],
         );
     }
@@ -68,20 +66,12 @@ class AdminItemController extends Controller
         return $this->respondMutation('Item actualizado por administración.', new ItemDetailResource($item->fresh()));
     }
 
-    public function moderate(ModerateItemRequest $request, Item $item): JsonResponse
+    public function moderate(ModerateItemRequest $request, Item $item, ModerateItemAction $action): JsonResponse
     {
-        $admin = $request->user();
-        $status = $request->validated()['status'];
-        $reason = $request->validated()['reason'] ?? null;
+        $validated = $request->validated();
 
-        $previousStatus = $item->status;
+        $moderated = $action->execute($item, $request->user(), $validated['status'], $validated['reason'] ?? null);
 
-        $item->update(['status' => $status]);
-
-        $this->moderationAuditLogger->logItemModeration(
-            $item, $admin, 'admin_moderate_item_status', ['from' => $previousStatus, 'to' => $status], $reason
-        );
-
-        return $this->respondMutation('Estado del item actualizado por administración.', new ItemDetailResource($item->fresh()));
+        return $this->respondMutation('Estado del item actualizado por administración.', new ItemDetailResource($moderated));
     }
 }
