@@ -21,7 +21,20 @@ const Footer = () => {
               <LogoMark size={24} />
               Kudos
             </p>
-            <p className="text-small text-ink-muted">© {currentYear} · David Cerdán Valero.</p>
+            <p className="text-small text-ink-muted">
+              © {currentYear} ·{' '}
+              {/* El nombre lleva al portfolio del autor, que tiene el caso de estudio de Kudos. */}
+              <a
+                href="https://dcerdan.es"
+                target="_blank"
+                rel="author noopener noreferrer"
+                className={LINK}
+                title="Portfolio de David Cerdán"
+              >
+                David Cerdán Valero
+              </a>
+              .
+            </p>
             <nav aria-label="Información legal" className="mt-2 flex gap-3.5 text-small text-ink-muted">
               <Link to="/privacidad" className={LINK}>Privacidad</Link>
               <Link to="/aviso-legal" className={LINK}>Aviso legal</Link>

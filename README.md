@@ -133,6 +133,15 @@ Más detalle en [docs/infra/entorno-local.md](docs/infra/entorno-local.md) §4 y
 
 ---
 
+## 👤 Autor
+
+Kudos lo desarrolla **David Cerdán Valero**. Empezó como proyecto final del ciclo de Desarrollo de Aplicaciones Web en el IES Paco Mollà y ha seguido creciendo como Kudos 2.0.
+
+- Portfolio: [dcerdan.es](https://dcerdan.es)
+- Caso de estudio de Kudos: [dcerdan.es/es/proyectos/kudos](https://dcerdan.es/es/proyectos/kudos)
+
+---
+
 ## 📄 Licencia
 
 Este proyecto se distribuye bajo la licencia MIT. Consulta el archivo [LICENSE](LICENSE).
