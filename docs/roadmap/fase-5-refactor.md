@@ -1473,7 +1473,14 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - **Discrepancias (R1):** ninguna con el código. Se ajustaron tests existentes sin borrar ninguno: `ActivateDestinosCategoryMigrationTest` compara con el esquema de 4 campos que escribe esa migración (la constante ya lleva `region`); `test_no_descarga_de_un_host_que_resuelve_a_una_ip_privada` espera ahora la excepción (el ítem no tenía imágenes); los tests de `WikidataPlaceProviderTest` que falseaban Wikidata sin SPARQL añaden la consulta de la región.
 - **Comprobación "falla antes":** los tests de `DownloadItemImagesJobTest` ejecutados contra el job de `HEAD` fallan en `si_fallan_todas_y_no_tenia_imagenes_lanza_para_reintentar`, en `un_429_libera_el_job_con_retry_after` y en el de la IP privada (ya no espera guardar `[]`); con el job nuevo pasan los 11.
 - **Verificación:** `sail test` (1011 pasan), `pint --test` y `pnpm build` en verde; `migrate:fresh`, `rollback --step=1` y `migrate` sobre `testing` sin errores. El pie sin autor se comprobó con `getCommonsImageCredit` (autor `null` con la licencia y la página de Commons); no hay prueba visual en navegador.
-- **Pendiente del humano:** ejecutar `catalog:repair-places` en producción (primero con `--dry-run`, ver `produccion.md` §8) y anotar aquí cuántos destinos se retiraron y cuántas fotos se recuperaron.
+- **Producción (07-12-2026, con la F5-44 desplegada en `v2.0.2`):** el humano ejecutó `catalog:repair-places` después de revisar el `--dry-run`.
+  - Retiró 280 destinos: 277 fuera del alcance y 3 duplicados.
+  - Encoló 1.705 reimportaciones: 35 destinos sin foto y 1.698 ciudades sin región (28 estaban en las dos listas).
+  - Con la cola terminada (medido el 10-12-2026 con la API pública, sobre los 1.865 destinos activos), se recuperaron **34 de las 35 fotos** (solo Pikine sigue sin foto) y **1.608 de las 1.698 regiones**.
+  - Las 90 ciudades que siguen sin región son capitales o divisiones de primer nivel que en Wikidata cuelgan directamente del país (Viena, Berlín, Tokio, Seúl, Moscú…). `region()` busca una división intermedia entre la ciudad y el país, y no la hay: es lo esperado.
+  - **Observado al medir, sin tarea todavía:**
+    - Algunas ciudades llevan un país histórico: Leópolis, «Ducado de Polonia (960-1025)»; Fráncfort del Meno, «reino de los francos en la época merovingia».
+    - Siguen activos lugares que no son ciudades: «Provincia de Phrae», Quảng Ninh, «Área metropolitana de Buenos Aires» y «Bordeaux Métropole».
 - **Desviaciones del plan:** el plan suponía que el chip de `region` se veía sin tocar ningún componente, pero la tarjeta solo pinta dos valores y perdía el país; la región se une al país en un solo chip («Comunidad de Madrid, España»), tanto en la tarjeta como en la ficha.
 
 ## F5-43 · SEO: robots, sitemap y portada y categorías indexables (BE, FE, INFRA)
@@ -1594,6 +1601,7 @@ Hoy Vercel publica el frontend por su cuenta en cada push a `main`.
 - **Desviaciones del plan:** ninguna.
 - **Comprobación "falla antes":** con el `WikidataPlaceProvider` anterior (`git stash`), `test_conserva_las_ciudades_que_salva_el_alcance` falla (Filadelfia, Esmirna y Halifax acaban `inactive`); con el nuevo pasa.
 - **Verificación:** `sail test` (1021 pasan) y `pint --test` en verde. El punto de producción (repetir el `--dry-run` y ejecutar `repair-places`) queda pendiente del humano (R10).
+- **Producción (07-12-2026):** el humano repitió el `--dry-run` con la F5-44 desplegada (`v2.0.2`) y ejecutó `repair-places`. Retiró 280 destinos (277 fuera del alcance y 3 duplicados), 3 menos que el `--dry-run` del contexto: Filadelfia, Esmirna y Halifax se quedan. Lo que recuperó la reimportación está en la ficha F5-42.
 
 ## F5-17 · Sesión y verificación de correo en el frontend (FE)
 
