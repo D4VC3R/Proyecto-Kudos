@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Media;
 
-use App\Services\Media\TemporaryUploadStore;
 use App\Services\Media\ImageTooLargeException;
+use App\Services\Media\TemporaryUploadStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
