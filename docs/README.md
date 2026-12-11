@@ -1,6 +1,6 @@
 # Documentación de Kudos
 
-**Objetivo:** *"Tu diario de pelis, series y juegos en español, y destinos que descubrir, con listas que lo conectan todo."* Tres categorías vivas (Pelis/Series, Juegos, Destinos) alimentadas por APIs gratuitas; votar como "¿Lo conoces? → valóralo / me interesa / no me interesa"; descubrimiento que no depende del volumen de usuarios.
+**Objetivo:** *"Encuentra a gente con tus gustos y descubre lo próximo que te va a gustar: pelis, series, juegos y destinos, en español."* Cuatro categorías vivas (Películas, Series, Videojuegos y Destinos) alimentadas por APIs gratuitas; cada valoración construye un perfil de gustos que sirve para descubrir contenido y personas afines ([producto/vision.md](producto/vision.md)).
 
 **Restricciones:** coste cero y sin ánimo de lucro; contenido en español; un VPS de 4 GB compartido; un solo desarrollador; los datos actuales son de prueba y se pueden resetear.
 
@@ -36,6 +36,7 @@ Cómo está hecho el código y qué contrato expone la API.
 
 ## Proceso de desarrollo
 
-- [guia-agentes.md](guia-agentes.md): reglas R1–R13 y el ciclo de trabajo con agentes.
-- [roadmap/README.md](roadmap/README.md): tablero y fichas de las fases 0–5, histórico del rediseño.
+- [guia-agentes.md](guia-agentes.md): reglas R1–R13, definición de "hecho", commits, PR y el ciclo de issues con agentes.
+- [Issues de GitHub](https://github.com/D4VC3R/Proyecto-Kudos/issues): las tareas, con una etiqueta `etapa-N` por etapa.
+- [roadmap/README.md](roadmap/README.md): histórico de Kudos 2.0 (fases 0–5 y rediseño).
 - [../AGENTS.md](../AGENTS.md): instrucciones para agentes de IA.

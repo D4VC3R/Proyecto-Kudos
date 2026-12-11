@@ -1,26 +1,66 @@
 {
   "permissions": {
     "allow": [
-      "Bash(./vendor/bin/sail test)", "Bash(./vendor/bin/sail test *)",
-      "Bash(./vendor/bin/sail up -d)", "Bash(./vendor/bin/sail ps *)",
+      "Bash(./vendor/bin/sail test)",
+      "Bash(./vendor/bin/sail test *)",
+      "Bash(./vendor/bin/sail up -d)",
+      "Bash(./vendor/bin/sail ps *)",
       "Bash(Backend/scripts/verify-test-db-guard.sh)",
       "Bash(docker compose run --rm kudos-frontend pnpm build)",
-      "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)",
-      "Bash(git branch *)", "Bash(git switch *)", "Bash(git add *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git switch *)",
+      "Bash(git add *)",
       "Bash(git commit *)",
-      "Bash(git fetch *)", "Bash(git pull --ff-only *)",
-      "Bash(git push -u origin fase-*)", "Bash(git push origin fase-*)",
-      "Bash(gh auth status)", "Bash(gh pr create *)", "Bash(gh pr view *)",
-      "Bash(gh pr comment *)", "Bash(gh issue *)", "Bash(gh label *)",
-      "Bash(gh pr checks *)", "Bash(gh pr merge *)", "Bash(gh run view *)"
+      "Bash(git fetch *)",
+      "Bash(git pull --ff-only *)",
+      "Bash(git push -u origin etapa-*)",
+      "Bash(git push origin etapa-*)",
+      "Bash(gh auth status)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr comment *)",
+      "Bash(gh issue *)",
+      "Bash(gh label *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh run view *)",
+      "Bash(gh pr edit *)"
     ],
     "deny": [
-      "Bash(*deploy.sh*)", "Bash(git merge * main*)",
-      "Bash(git push)", "Bash(git push * HEAD*)",
-      "Bash(git push * main)", "Bash(git push * main:*)", "Bash(git push * *:main)",
-      "Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)", "Bash(git push * -f*)",
-      "Bash(git push * +*)", "Bash(git push * --all*)", "Bash(git push * --mirror*)", "Bash(git push * --delete*)",
-      "Bash(gh pr merge * --admin*)", "Bash(gh api *)", "Bash(gh repo *)"
+      "Bash(*deploy.sh*)",
+      "Bash(git merge * main*)",
+      "Bash(git push)",
+      "Bash(git push * HEAD*)",
+      "Bash(git push * main)",
+      "Bash(git push * main:*)",
+      "Bash(git push * *:main)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push * --all*)",
+      "Bash(git push * --mirror*)",
+      "Bash(git push * --delete*)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(gh repo *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/proteger-bash.sh"
+          }
+        ]
+      }
     ]
   }
 }

@@ -1,8 +1,8 @@
 # Tablero de tareas
 
-> **Plan cerrado: histórico de Kudos 2.0.** Las fichas de las fases 0–5 cuentan cómo se hizo el rediseño y se quedan donde están, porque el código las cita. La fusión en `main` (F5-16) se hizo el 03-12-2026. El tablero sigue en uso para las tareas de "Después de `main`", cada una con su issue, y la rama base es ahora `main`.
+> **Histórico de Kudos 2.0, cerrado.** Las fases 0–5 y R se completaron (la fusión en `main`, F5-16, fue el 03-12-2026). Desde el 11-12-2026 las tareas nuevas son [issues de GitHub](https://github.com/D4VC3R/Proyecto-Kudos/issues) con la etiqueta `etapa-N` ([../guia-agentes.md](../guia-agentes.md) §2), y este tablero ya no se actualiza.
 
-Estados: `pendiente` · `en curso` · `hecho` · `bloqueada` (con el motivo en la ficha). Coge la primera `pendiente` con todas sus dependencias en `hecho` ([../guia-agentes.md](../guia-agentes.md) §2). Desde la Fase 5, cada tarea pendiente tiene su issue en GitHub (columna **Issue**); este tablero sigue siendo la fuente de verdad (guía §4.2).
+Estados: `pendiente` · `en curso` · `hecho` · `bloqueada`.
 
 Resp.: `BE` backend · `FE` frontend · `INFRA` infraestructura · `INT` integraciones · `QA` tests · `LEGAL` cumplimiento · `DOCS` documentación · `HUMANO` lo hace o decide el humano.
 

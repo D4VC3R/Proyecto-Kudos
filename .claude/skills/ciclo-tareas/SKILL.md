@@ -1,79 +1,78 @@
 ---
 name: ciclo-tareas
-description: Avanza el roadmap de Kudos 2.0 de forma automática. Cada tarea pasa por kudos-planificador (Opus, solo lectura), kudos-ejecutor (Sonnet), kudos-verificador (Opus, revisión independiente) y kudos-integrador (Sonnet), que hace los commits, abre el PR y lo fusiona con el CI en verde; si algo falla, se corrige y se vuelve a verificar. Úsala cuando el humano pida avanzar, empezar o continuar con las tareas del roadmap.
-argument-hint: "[FX-YY | RX-YY | número de tareas]"
+description: Resuelve de forma automática las issues de Kudos en GitHub. Cada issue la implementa kudos-implementador y la revisa kudos-revisor con contexto limpio; la sesión principal abre el PR, espera al CI y lo fusiona. Úsala cuando el humano pida avanzar, empezar o continuar con las issues o las tareas.
+argument-hint: "[número de issue | cantidad de issues]"
 ---
 
-# Ciclo de tareas de Kudos 2.0
+# Ciclo de issues de Kudos
 
-Tú eres el **orquestador**: no planificas, no implementas y no verificas; coordinas a los cuatro agentes y mantienes tu contexto pequeño. Flujo y reglas de fondo: `docs/guia-agentes.md` §2.
+Tú eres la sesión principal: eliges la issue, lanzas los dos agentes e integras. No implementas ni revisas, y mantienes tu contexto pequeño: de los agentes solo recibes resúmenes cortos. Reglas de fondo: `docs/guia-agentes.md`.
 
-**Definiciones al día:** Claude Code no siempre recarga los archivos de `.claude/agents/` dentro de una misma sesión. Si en esta sesión se ha cambiado alguno, añade al prompt de ese agente: "Antes de nada, lee `.claude/agents/<agente>.md` y síguelo; prevalece sobre tus instrucciones".
+Todos los comandos `gh` llevan `--repo D4VC3R/Proyecto-Kudos`. Si `gh` o `git push` fallan por un error de GitHub (5xx o `Something went wrong`), espera unos 60 s (`timeout 60 tail -f /dev/null`) y repite, hasta 5 veces.
 
-**Contexto pequeño:** el plan, el informe y las correcciones viajan en archivos de `.claude/ciclo/FX-YY/` (ignorada por git), no en los mensajes. A los agentes les pasas **rutas**, y ellos te devuelven resúmenes de pocas líneas. No leas esos archivos tú salvo que tengas que enseñarle algo al humano.
+**Argumento:** un número de issue (`#212` o `212`) hace solo esa; una cantidad (`3`) hace como máximo esas; sin argumento, sigue hasta una condición de parada.
 
-Argumento: un ID (`F0-02`) hace solo esa tarea; un número (`3`) hace como máximo esas tareas; sin argumento, sigue tarea tras tarea hasta una condición de parada.
+**Definiciones al día:** si en esta sesión ha cambiado algún archivo de `.claude/agents/`, añade al prompt de ese agente: "Antes de nada, lee `.claude/agents/<agente>.md` y síguelo; prevalece sobre tus instrucciones".
 
 ## 0. Preparación (una vez por sesión)
 
 Desde la raíz del repo:
 1. `git switch main`, `git status --short` vacío y `git pull --ff-only origin main`. Si hay cambios sin commitear, para y pregunta.
-2. `gh auth status` muestra la cuenta conectada. Si `gh` no está o no hay sesión, para y pide al humano que ejecute `gh auth login`.
-3. Desde `Backend/`: `./vendor/bin/sail up -d` y comprueba que existe la base de datos `testing` (si no, entorno-local §4).
+2. `gh auth status`. Sin sesión, para y pide al humano que ejecute `gh auth login`.
+3. Desde `Backend/`: `./vendor/bin/sail up -d`.
 
-## 1. Elegir la tarea
+## 1. Elegir la issue
 
-En `docs/roadmap/README.md`, la primera `pendiente` con todas sus dependencias en `hecho`, sin saltar de fase. La Fase R va antes de F5-16 (F5-16 depende de RD-01): mientras quede una tarea R pendiente, la fase actual es la R. Su issue está en la columna **Issue**. Si es de `HUMANO`, o no queda ninguna disponible, para (§5).
+1. `gh issue list --state open --limit 200 --json number,title,labels` y quédate con las que tienen etiqueta `etapa-N`. La **etapa actual** es la N más baja que tenga issues abiertas.
+2. Candidatas: las de la etapa actual sin las etiquetas `humano` ni `epica`, por número ascendente.
+3. Para cada candidata, sus dependencias nativas de GitHub ("bloqueada por"): `gh api repos/D4VC3R/Proyecto-Kudos/issues/<n>/dependencies/blocked_by --jq '[.[] | select(.state == "open") | .number]'`. Vale la primera que devuelve `[]`.
 
-## 2. Planificar
+Si en la etapa actual solo quedan épicas o issues de `humano`, o ninguna tiene sus dependencias cerradas, para (§5): toca dividir la épica o que decida el humano. Pasar a la etapa siguiente con issues abiertas en la actual requiere que el humano lo pida.
 
-Calcula el rango de la ficha con `grep -nE '^## [FR][0-9A-D]-' docs/roadmap/<archivo de la fase>.md`: va desde su encabezado hasta la línea anterior al siguiente. Lanza `kudos-planificador` con el ID de la tarea, la issue, la ruta de la ficha y ese rango de líneas. Las dependencias ya las has comprobado tú, en el paso 1. Escribe el plan en `.claude/ciclo/FX-YY/plan.md` y te devuelve la ruta, la rama, un resumen corto y las decisiones para validar. Si devuelve `## BLOQUEO`, pregunta al humano con `AskUserQuestion`, pásale la respuesta en un planificador nuevo, y si sigue bloqueada, regístralo **con un PR**, como cualquier cambio (guía §4.1): desde `main`, `git switch -c fase-N/FX-YY-bloqueada` (Fase R: `rediseno/RX-YY-bloqueada`); márcala `bloqueada` en el tablero con el motivo en la ficha; un commit `Docs: FX-YY bloqueada, <motivo corto>`; `git push -u origin <rama>`; `gh pr create --base main` con el motivo y `Refs #<issue>`; con el CI en verde, `gh pr merge --merge`; `gh issue comment <issue>` con el motivo y la pregunta para el humano, y `gh issue edit <issue> --add-label humano`; vuelve a `main` con `git pull --ff-only origin main` y pasa a la siguiente.
+## 2. Preparar la rama
 
-## 3. Preparar la rama
+Desde `main` actualizado: `git switch -c etapa-N/<n>-<descripcion-corta>`. Después: `gh issue edit <n> --add-assignee @me` y `gh issue comment <n> --body "En curso en la rama <rama>."`.
 
-Desde `main`: `git switch -c <rama del plan>` y cambia la tarea a `en curso` en el tablero (sin commit: entrará en el último commit del integrador). En GitHub: `gh issue edit <issue> --repo D4VC3R/Proyecto-Kudos --add-assignee @me` y `gh issue comment <issue> --repo D4VC3R/Proyecto-Kudos --body "En curso en la rama <rama>."`.
+## 3. Implementar
 
-## 4. Ejecutar
+Lanza `kudos-implementador` con `name: "impl-<n>"`, el número de la issue y la rama. Si la issue tiene la etiqueta `mecanica`, pásale `model: "sonnet"`.
 
-Lanza `kudos-ejecutor` con `name: "ejecutor-FX-YY"`, el ID de la tarea, la rama y la ruta del plan (el ejecutor no ve esta conversación; no le copies el plan). Escribe su informe en `.claude/ciclo/FX-YY/informe.md` y te devuelve un resumen de 3 líneas.
+- `HECHO` → paso 4.
+- `BLOQUEO` → comenta en la issue el motivo y la pregunta, añádele la etiqueta `humano`, vuelve a `main` (`git switch main && git branch -D <rama>`, si la rama no tiene commits) y pregunta al humano con `AskUserQuestion`. Con su respuesta, vuelve a lanzar el paso 3 o pasa a la siguiente issue.
 
-## 5. Verificar y corregir
+## 4. Revisar
 
-Lanza `kudos-verificador` con `name: "verificador-FX-YY"`, el ID de la tarea, la issue, la rama y las rutas del plan y del informe.
+Lanza `kudos-revisor` con `name: "rev-<n>"`, el número de la issue y la rama.
 
-- `VEREDICTO: APROBADO` → el verificador ha marcado `hecho` y ha dejado `pr.md` y `revision.md`. Sigue en el paso 5.1.
-- `VEREDICTO: CORRECCIONES` → el verificador las deja en `.claude/ciclo/FX-YY/correcciones-N.md`. Pásale esa ruta al ejecutor con `SendMessage` (`to: "ejecutor-FX-YY"`). Cuando responda, avisa al verificador con `SendMessage` (`to: "verificador-FX-YY"`) de que `informe.md` está actualizado. Máximo **3 rondas**, contando también las del CI; a la cuarta, para y pregunta al humano señalándole el último informe y las últimas correcciones.
-- `VEREDICTO: BLOQUEADA` → pregunta al humano y actúa como en el paso 2.
+- `VEREDICTO: APROBADO` → paso 5.
+- `VEREDICTO: CORRECCIONES` → pasa la lista tal cual al implementador con `SendMessage` (`to: "impl-<n>"`). Cuando responda, avisa al revisor con `SendMessage` (`to: "rev-<n>"`) de que hay commits nuevos. Máximo **3 rondas** entre revisión y CI; a la cuarta, para y pregunta al humano.
+- `VEREDICTO: BLOQUEADA` → como el `BLOQUEO` del paso 3.
 
-### 5.1. Integrar
+## 5. Integrar
 
-Lanza `kudos-integrador` con `name: "integrador-FX-YY"`, el ID de la tarea, la rama, la issue y las rutas de `plan.md`, `pr.md` y `revision.md`. Arranca con contexto limpio: la parte mecánica (commits, PR, CI, merge) no la paga el contexto del verificador.
+1. `git status --short` vacío y `git log --oneline main..` con los commits del implementador.
+2. `git push -u origin <rama>`.
+3. El título es la primera línea de `.claude/ciclo/<n>/pr.md` sin `Título: ` (`sed -n '1s/^Título: //p'`), y el cuerpo, desde la tercera (`tail -n +3 … > .claude/ciclo/<n>/pr-cuerpo.md`). `gh pr create --base main --head <rama> --title "<título>" --body-file .claude/ciclo/<n>/pr-cuerpo.md`, con un `--label` por cada etiqueta de la issue.
+4. `gh pr comment <pr> --body-file .claude/ciclo/<n>/revision.md`.
+5. `gh pr checks <pr> --watch --fail-fast`, con el *timeout* máximo de Bash; si se corta, vuelve a lanzarlo. Si en 2 minutos no aparece ningún check, para.
+6. **CI en rojo:** `gh run view <id> --log-failed | tail -200 > .claude/ciclo/<n>/ci-<intento>.log` y pásale esa ruta al implementador con `SendMessage`. Luego el revisor mira lo nuevo (paso 4) y, aprobado, `git push origin <rama>` y vuelve al punto 5.
+7. **CI en verde:** `gh pr merge <pr> --merge` (nunca `--admin`, `--squash` ni `--rebase`). Comprueba que `gh issue view <n> --json state --jq .state` da `CLOSED` (lo cierra el `Closes #n` del PR); si no, `gh issue close <n> --comment "Hecha en #<pr>."`.
+8. `git switch main && git pull --ff-only origin main && git branch -d <rama>`.
 
-- `INTEGRACIÓN: FUSIONADA` → compruébalo:
-  - `gh pr view <n.º> --repo D4VC3R/Proyecto-Kudos --json state,mergeCommit` da `MERGED`;
-  - `gh issue view <issue> --repo D4VC3R/Proyecto-Kudos --json state` da `CLOSED`;
-  - `git log --oneline -5` muestra el merge;
-  - `git branch --show-current` es `main`.
-- `INTEGRACIÓN: CI ROJO` → el CI ha fallado:
-  1. Pásale al verificador la ruta de `ci-N.log` con `SendMessage`. Te devolverá `correcciones-N.md`, con su sección `## Commit`.
-  2. El ejecutor las aplica y el verificador lo comprueba, como en el paso 5.
-  3. Con `VEREDICTO: APROBADO`, pásale al integrador la ruta de las correcciones con `SendMessage` (`to: "integrador-FX-YY"`). Hace el commit encima y vuelve a esperar al CI.
-- `INTEGRACIÓN: BLOQUEADA` → si es un error de GitHub, reintenta pasados unos minutos con `SendMessage` al mismo integrador. Si no, pregunta al humano.
+## 6. Cerrar y seguir
 
-## 6. Cerrar la tarea y seguir
-
-1. Escribe al humano un resumen de 5–10 líneas: tarea, enlace del PR, resultado de los tests y del CI (las cifras reales del verificador y del integrador), commits, desviaciones y decisiones para validar.
-2. **Compactación:** cada agente arranca con contexto limpio, y de cada tarea solo guardas ese resumen; no arrastres planes ni informes viejos a la siguiente. Tú no puedes ejecutar `/compact` (solo lo puede lanzar el humano); la compactación automática actúa cuando hace falta y no se pierde nada, porque el estado vive en el tablero, en git y en `.claude/ciclo/`. Tras una compactación, vuelve al paso 1 leyendo el tablero.
-3. Vuelve al paso 1 con la siguiente tarea.
+1. Escribe al humano 5–8 líneas: issue, enlace del PR, la línea real de los tests y el resultado del CI, rondas de corrección y lo que tiene que validar.
+2. De cada issue solo te guardas ese resumen. El estado vive en GitHub y en git: tras una compactación, vuelve al paso 1.
+3. Siguiente issue (paso 1).
 
 ## Condiciones de parada (avisa al humano y termina)
 
-- Tarea de `HUMANO`, o no queda ninguna tarea disponible en la fase actual (pasar de fase requiere que el humano lo pida).
-- Una decisión de la guía §6, o algo prohibido por R10/R11.
-- 3 rondas de correcciones sin aprobar.
+- No queda ninguna issue que se pueda hacer en la etapa actual (§1).
+- Un bloqueo, o algo prohibido por R10 o R11.
+- 3 rondas de corrección sin aprobar.
 - Un fallo del entorno que no se arregla solo (Docker caído, base de datos `testing` inaccesible…).
-- Se ha alcanzado el número de tareas del argumento.
+- Se ha alcanzado la cantidad del argumento.
 
-**Límite de uso:** si un agente se corta por el límite de uso (*rate limit*), no lances otro: cuando se restablezca el límite, retómalo con `SendMessage` y conservará lo que ya había leído. La excepción es que hayan cambiado sus instrucciones mientras tanto; entonces lanza uno nuevo.
+**Límite de uso:** si un agente se corta por el límite de uso, no lances otro: cuando se restablezca, retómalo con `SendMessage` y conservará lo que había leído.
 
-En `main` nunca se hace un commit directo: todo entra por PR (guía R11). Tú solo haces `push` y abres un PR para registrar una tarea bloqueada (§2); el de las tareas aprobadas lo hace el integrador. Nadie hace `push` a `main` ni despliega: producción y el VPS son del humano (R10).
+**Consumo:** para medir una issue, suma el `usage` de los mensajes del asistente (deduplicados por `message.id`) en `~/.claude/projects/<proyecto>/<sesión>/subagents/agent-*.jsonl`.

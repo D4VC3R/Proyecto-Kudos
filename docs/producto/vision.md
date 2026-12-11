@@ -1,55 +1,56 @@
-# Visión de producto: Kudos 2.0
+# Visión de producto
 
-Es responsabilidad del humano. Los agentes lo leen para entender el porqué, pero **no lo modifican** sin permiso.
+Es responsabilidad del humano. Los agentes la leen para entender el porqué, pero **no la modifican** sin permiso.
 
-> **"Tu diario de pelis, series y juegos en español, y destinos que descubrir, con listas que lo conectan todo."**
+> **"Encuentra a gente con tus gustos y descubre lo próximo que te va a gustar: pelis, series, juegos y destinos, en español."**
 
 ## 1. Problema y enfoque
 
-**Problema:**
-- Votar es valorar ítems al azar, con una escala lenta.
-- El ranking es una media simple, y los kudos premian votar a ciegas.
-- El catálogo son 9 categorías importadas una sola vez, sin IDs externos y con muchas fichas sin imagen o con descripciones de plantilla.
-- No hay búsqueda, *wishlist*, listas, recomendaciones ni una portada viva.
+**El problema que resuelve Kudos:** los gustos culturales dicen mucho de una persona, pero las plataformas los usan para recomendar contenido, no para conectar a la gente. Encontrar a alguien con quien compartir una serie, un juego o un viaje sigue dependiendo de la suerte.
+
+**El enfoque:** cada valoración construye tu perfil de gustos. Ese perfil sirve para dos cosas:
+1. **Descubrir contenido:** por lo que te ha gustado, por lo que les gusta a las personas parecidas a ti y por las relaciones entre categorías (la ciudad donde transcurre tu juego favorito, la película en la que se inspira).
+2. **Descubrir personas:** afinidad entre usuarios a partir de lo que han valorado los dos, y una conexión mutua que abre un chat privado. Una especie de Tinder donde lo que te empareja son tus gustos.
 
 **Principios:**
-1. **Menos categorías, pero vivas y completas.** Una ficha sin imagen ni descripción no sale en la portada ni en la cola.
-2. **Cada interacción aporta.** "No lo conozco" pasa a ser "me interesa" (*wishlist*) o "no me interesa".
-3. **Funciona con pocos usuarios.** Las recomendaciones salen del contenido (géneros, plataformas, país), de listas editoriales y de la popularidad externa (TMDB, IGDB), no de los votos propios.
-4. **Diferencial:** todo en español, listas que mezclan categorías y, más adelante, relaciones entre categorías a partir de Wikidata. Las recomendaciones entre categorías **no** son únicas (TasteDive y Likewise ya las hacen): no se venden como tal.
+1. **Categorías vivas y completas.** Una ficha sin imagen ni descripción no sale en la portada ni en la cola. Antes de añadir una categoría se estudian los términos y la cobertura en español de su fuente.
+2. **Cada interacción aporta al perfil.** Valorar, "me interesa" (*wishlist*) y "no me interesa" alimentan la afinidad y las recomendaciones.
+3. **Arranque en frío resuelto, no ignorado.** Con pocos usuarios la afinidad sale vacía: importar valoraciones de otros servicios, comparar gustos con un enlace y el onboarding llenan el perfil desde el primer día. La afinidad solo se muestra con suficientes ítems en común.
+4. **Seguridad por diseño.** Aparecer en el descubrimiento de personas es opcional; el chat solo se abre con conexión mutua; hay bloqueo, reportes (DSA) y límites de envío. Los mensajes entran en la exportación y el borrado de la cuenta (RGPD).
 5. **Coste cero y legalidad:** APIs gratuitas respetando sus términos; sin publicidad ni pagos.
 
-## 2. Decisiones tomadas (26-10-2026)
+## 2. Decisiones tomadas
 
 | Tema | Decisión |
 |---|---|
-| Categorías vivas | Películas y Series (TMDB); Videojuegos (IGDB, con la descripción de Steam o Wikipedia ES); Destinos = ciudades y países fusionados (Wikidata, Wikipedia ES, Commons, OSM) |
-| Categorías que salen | Libros, álbumes y artistas: no se reimportan (sus volcados se borraron del repositorio en la F5-08 por sus licencias). Políticos se elimina (atrae toxicidad) |
-| Datos actuales | Son de prueba y se pueden resetear: no se migran votos, kudos ni imágenes |
-| Plazo | Sin fecha límite; las fases van en orden |
-| Base de datos | Cambios mínimos: columnas nuevas, `item_sources` y ampliar `votes.type` ([../backend/base-de-datos.md](../backend/base-de-datos.md)) |
-| Idioma | Solo español, sin tabla de traducciones ni traducción automática en el servidor |
-| Escala | 5 niveles en la interfaz, guardados como 2/4/6/8/10 en `score` (que sigue siendo 0–10) |
+| Categorías vivas | Películas y Series (TMDB); Videojuegos (IGDB, con la descripción de Steam o Wikipedia ES); Destinos = ciudades y países (Wikidata, Wikipedia ES, Commons, OSM) |
+| Categorías que salen | Libros, álbumes y artistas no se reimportan (sus volcados se borraron por sus licencias). Políticos se eliminó (atrae toxicidad) |
+| Idioma | Solo español, sin traducción automática en el servidor |
+| Escala | 5 niveles en la interfaz, guardados como 2/4/6/8/10 en `score` (0–10) |
 | Ranking | Media bayesiana con `m` configurable y bajo |
 | Cara a cara | Solo como ranking **personal**, nunca global, hasta que haya volumen |
+| Edad *(11-12-2026)* | Se mantiene la declaración de **14 años o más** en el registro, con acceso a todo, también al chat. Si se aprueba la ley de protección de menores en entornos digitales, que sube la edad de consentimiento a 16, se revisa |
+| Imágenes de la galería *(11-12-2026)* | Se enlazan desde las CDN de TMDB, IGDB y Wikimedia, sin descargarlas. La política de privacidad lo explica. Los tráileres se cargan solo al pulsar, con `youtube-nocookie.com` |
+| Personas *(11-12-2026)* | Actores y directores tienen ficha informativa con su filmografía; no son una categoría votable |
+| Categoría nueva *(11-12-2026)* | Antes, un estudio de términos y de cobertura en español (Música, Libros, Juegos de mesa) |
 
 ## 3. Aplazado: no implementar sin orden del humano
 
 | Función | Se activa cuando… |
 |---|---|
-| Filtrado colaborativo ítem-ítem | el ítem tiene ≥ 5 usuarios que también han valorado otros ítems en común |
-| % de compatibilidad entre usuarios | los dos comparten ≥ 10 ítems valorados |
-| Tendencias, "Polémicos", follows y feed | la actividad diaria lo justifique (con datos reales) |
-| Elo global, reputación (umbral mínimo de kudos), insignias, retos, trivia | sin umbral |
-| Edición comunitaria tipo wiki | de momento, solo un botón "Sugerir corrección" que llega al admin |
-| Libros, álbumes, anime | las tres categorías vivas funcionen bien (su cobertura en español es floja) |
-| `item_relations` | después de la Fase 4 |
+| Elo global, reputación, insignias, retos, trivia | sin umbral |
+| Edición comunitaria tipo wiki | de momento, solo propuestas que revisa el admin |
+| Personas como categoría votable | si el humano lo decide tras ver las fichas de persona |
+| Anime | después de la primera categoría nueva |
 
-## 4. Métricas (comando `kudos:metrics`, F2-11)
+Lo que estaba aplazado en Kudos 2.0 y ahora entra en las etapas: el filtrado colaborativo, la compatibilidad entre usuarios, los *follows* y el *feed*, y `item_relations` (relaciones entre categorías).
+
+## 4. Métricas (comando `kudos:metrics`)
 
 - Usuarios activos por semana (al menos un voto o comentario).
 - Votos al día y su reparto por tipo (`vote`, `want`, `not_interested`).
 - Porcentaje de ítems con al menos 5 valoraciones.
 - Listas creadas y listas con al menos un "me gusta".
+- Cuando exista la parte social: conexiones mutuas por semana y conversaciones con respuesta.
 
 Definiciones exactas: [backend/arquitectura.md](../backend/arquitectura.md) §2 (Métricas).
