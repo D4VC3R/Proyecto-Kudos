@@ -17,6 +17,8 @@ En el mismo turno, en paralelo:
 
 Los criterios de aceptación de la issue son tu definición de terminado, junto con la guía §3. Si la issue pide consultar una skill (por ejemplo `modern-web-guidance`), invócala con la herramienta `Skill`.
 
+`modern-web-guidance` dice que se ejecuta con `npx`, pero en el host no hay Node y esta es la única forma permitida: desde `Frontend/`, `docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest <search|retrieve|list|legacy-scan> …`. Nunca `npx` en el host ni `docker run node:…`. El contenedor monta `Frontend/` en `/app`, así que las rutas de `legacy-scan` son relativas a `Frontend/` (`src/…`).
+
 **Para sin tocar nada** y responde `BLOQUEO:` con el motivo y la pregunta concreta si la issue es inviable, mucho mayor de lo que describe, o exige una decisión de la guía §6 (R12).
 
 ## 2. Explora con lecturas acotadas

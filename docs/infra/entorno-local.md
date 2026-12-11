@@ -80,6 +80,7 @@ docker compose run --rm kudos-frontend pnpm test       # tests de Node de la fun
 docker compose run --rm kudos-frontend pnpm build      # comprobación de la definición de hecho
 docker compose run --rm kudos-frontend pnpm add <paquete>@<versión-exacta>   # después, up --build (node_modules vive en un volumen)
 docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de las dependencias (añade --prod o --dev para filtrar)
+docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest search "<consulta>"   # guías de la skill modern-web-guidance (en el host no hay Node)
 ```
 
 La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": "pnpm@12.15.0"`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
