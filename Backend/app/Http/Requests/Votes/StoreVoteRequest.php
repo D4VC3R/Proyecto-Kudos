@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 class StoreVoteRequest extends FormRequest
 {
     /**
-     * Normaliza el valor heredado skip a not_interested antes de validar (F2-01).
+     * Normaliza el valor heredado skip a not_interested antes de validar.
      */
     protected function prepareForValidation(): void
     {
@@ -51,7 +51,7 @@ class StoreVoteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // withoutTrashed(): un ítem borrado (soft delete) se rechaza igual para cualquier tipo (F0-21)
+            // withoutTrashed(): un ítem borrado (soft delete) se rechaza igual para cualquier tipo
             'item_id' => ['required', 'uuid', Rule::exists('items', 'id')->withoutTrashed()],
             // skip también se acepta: prepareForValidation() lo convierte en not_interested
             'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],

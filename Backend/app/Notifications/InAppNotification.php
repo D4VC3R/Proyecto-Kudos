@@ -6,7 +6,7 @@ use App\Models\Item;
 use Illuminate\Notifications\Notification;
 
 /**
- * Base de las notificaciones dentro de la app (F3-05). Solo usan el canal database, nunca el
+ * Base de las notificaciones dentro de la app. Solo usan el canal database, nunca el
  * correo (legal/cumplimiento.md §4). toArray() devuelve siempre kind, title, message y url
  * (ruta del frontend o null) más los datos propios de cada tipo. No van por cola: insertar
  * una fila es barato y así no dependen del worker.

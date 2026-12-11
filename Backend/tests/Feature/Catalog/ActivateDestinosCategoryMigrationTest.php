@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * F4-02: la migración de datos que activa `destinos` en las bases ya sembradas.
+ * La migración de datos que activa `destinos` en las bases ya sembradas.
  */
 class ActivateDestinosCategoryMigrationTest extends TestCase
 {
@@ -28,7 +28,7 @@ class ActivateDestinosCategoryMigrationTest extends TestCase
 
         $places = Category::query()->where('slug', 'destinos')->firstOrFail();
         $this->assertTrue($places->is_active);
-        // assertEquals: jsonb no conserva el orden de las claves (F1-01).
+        // assertEquals: jsonb no conserva el orden de las claves.
         // La migración escribe el esquema de entonces (sin `region`, que añade otra migración posterior).
         $this->assertEquals(
             array_values(array_filter(WikidataPlaceProvider::ATTRIBUTE_SCHEMA, fn (array $field) => $field['key'] !== 'region')),

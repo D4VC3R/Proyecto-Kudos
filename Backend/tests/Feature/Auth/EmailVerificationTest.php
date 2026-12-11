@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): verify-email y email/verification-notification de la API heredada.
+ * Caracterización: verify-email y email/verification-notification de la API heredada.
  */
 class EmailVerificationTest extends TestCase
 {

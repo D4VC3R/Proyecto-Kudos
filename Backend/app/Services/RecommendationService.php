@@ -9,7 +9,7 @@ use App\Models\Vote;
 use Illuminate\Support\Collection;
 
 /**
- * Recomendaciones por contenido "Porque te gustó X" (F2-08).
+ * Recomendaciones por contenido "Porque te gustó X".
  */
 class RecommendationService
 {

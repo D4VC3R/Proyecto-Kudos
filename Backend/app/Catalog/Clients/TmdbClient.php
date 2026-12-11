@@ -34,7 +34,7 @@ final class TmdbClient
         $token = config('catalog.providers.tmdb.token');
 
         if (blank($token)) {
-            throw new RuntimeException('Falta TMDB_API_TOKEN: lo da de alta el humano en Backend/.env (F1-00).');
+            throw new RuntimeException('Falta TMDB_API_TOKEN: lo da de alta el humano en Backend/.env.');
         }
 
         return Http::catalog()

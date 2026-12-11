@@ -9,7 +9,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Crea un reporte de contenido (F3-04, DSA). Un usuario no puede tener dos reportes pendientes del mismo contenido.
+ * Crea un reporte de contenido (DSA). Un usuario no puede tener dos reportes pendientes del mismo contenido.
  */
 class CreateReportAction
 {

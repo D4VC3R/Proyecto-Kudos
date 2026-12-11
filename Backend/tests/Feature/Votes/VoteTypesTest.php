@@ -8,7 +8,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Tipos de voto de la F2-01: vote, want y not_interested (skip se normaliza a not_interested).
+ * Tipos de voto: vote, want y not_interested (skip se normaliza a not_interested).
  */
 class VoteTypesTest extends TestCase
 {

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Secciones de la portada (F2-09, GET /api/home).
+ * Secciones de la portada (GET /api/home).
  *
  * La parte que no depende del usuario (populares, novedades, listas editoriales y mejor valorados) se
  * cachea como IDs, no como JSON: ItemListResource lleva el voto del usuario. En cada petición se

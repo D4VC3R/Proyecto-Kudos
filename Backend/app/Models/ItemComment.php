@@ -13,8 +13,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * Representa un comentario realizado por un usuario sobre un ítem.
  * Cada comentario pertenece a un ítem y a un usuario, y puede ser ocultado por moderación.
  * Proporciona relaciones con el ítem y con el usuario que lo creó.
- * Desde la F3-02 puede ser una respuesta (`parent_id`, un solo nivel) o una reseña (`vote_id`, ligada a la nota del autor).
- * Desde la F3-08, `user_id` es null si el autor borró su cuenta y el comentario tenía respuestas (anonimizado).
+ * Puede ser una respuesta (`parent_id`, un solo nivel) o una reseña (`vote_id`, ligada a la nota del autor).
+ * `user_id` es null si el autor borró su cuenta y el comentario tenía respuestas (anonimizado).
  */
 class ItemComment extends Model
 {
@@ -22,7 +22,7 @@ class ItemComment extends Model
 
     public const REVIEW_DUPLICATE_MESSAGE = 'Ya has escrito una reseña de este ítem.';
 
-    // Texto que sustituye al de un comentario anonimizado al borrar la cuenta de su autor (F3-08).
+    // Texto que sustituye al de un comentario anonimizado al borrar la cuenta de su autor.
     public const ANONYMIZED_CONTENT = '[comentario eliminado]';
 
     protected $attributes = [
@@ -68,7 +68,7 @@ class ItemComment extends Model
     }
 
     /**
-     * Comentario al que responde este (F3-02). Es null si es un comentario principal.
+     * Comentario al que responde este. Es null si es un comentario principal.
      */
     public function parent(): BelongsTo
     {
@@ -76,7 +76,7 @@ class ItemComment extends Model
     }
 
     /**
-     * Respuestas a este comentario (F3-02, un solo nivel).
+     * Respuestas a este comentario (un solo nivel).
      */
     public function replies(): HasMany
     {
@@ -84,7 +84,7 @@ class ItemComment extends Model
     }
 
     /**
-     * Voto del autor al que va ligada la reseña (F3-02). Es null si no es una reseña.
+     * Voto del autor al que va ligada la reseña. Es null si no es una reseña.
      */
     public function vote(): BelongsTo
     {
@@ -92,7 +92,7 @@ class ItemComment extends Model
     }
 
     /**
-     * Oculta el comentario por moderación (lo usan el ocultado manual del admin y los reportes, F3-04).
+     * Oculta el comentario por moderación (lo usan el ocultado manual del admin y los reportes).
      */
     public function hideByModerator(string $moderatorId, ?string $reason): void
     {

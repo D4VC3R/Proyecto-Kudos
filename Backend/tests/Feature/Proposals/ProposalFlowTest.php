@@ -12,9 +12,9 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): propuestas de ítems, desde el CRUD del dueño hasta la revisión del admin.
+ * Caracterización: propuestas de ítems, desde el CRUD del dueño hasta la revisión del admin.
  * No se envía `image_path` (evita lanzar el job de imágenes). Por HTTP la segunda revisión la para
- * ReviewProposalRequest (solo `pending`); la carrera dentro de la Action (BE-R16) es de F5-03.
+ * ReviewProposalRequest (solo `pending`); la carrera dentro de la Action no se cubre aquí.
  */
 class ProposalFlowTest extends TestCase
 {
@@ -82,7 +82,7 @@ class ProposalFlowTest extends TestCase
 
     public function test_my_proposals_lista_solo_las_propuestas_propias(): void
     {
-        // No se fija `reviewer` (BE-R8, F5-03).
+        // No se fija `reviewer`.
         $user = $this->actingAsUser();
         $pending = $this->proposalBy($user);
         $changes = $this->proposalBy($user, [], 'changesRequested');
@@ -201,7 +201,7 @@ class ProposalFlowTest extends TestCase
         $this->assertDatabaseHas('kudos_transactions', ['action_key' => "proposal_accepted:{$proposal->id}"]);
 
         // Por HTTP la segunda revisión la para ReviewProposalRequest (solo `pending`); la carrera
-        // dentro de la Action (BE-R16) es de F5-03.
+        // dentro de la Action no se cubre aquí.
         $this->patchJson("/api/admin/proposals/{$proposal->id}/review", ['status' => 'accepted'])
             ->assertStatus(422)
             ->assertJsonStructure(['error' => ['details' => ['proposal']]]);

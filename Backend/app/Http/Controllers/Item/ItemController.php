@@ -75,7 +75,7 @@ class ItemController extends Controller
     }
 
     /**
-     * GET /api/items/{item}/similar (F2-08): hasta discovery.similar.limit ítems de la misma categoría por similitud de contenido.
+     * GET /api/items/{item}/similar: hasta discovery.similar.limit ítems de la misma categoría por similitud de contenido.
      * Misma autorización que show() (un ítem inactivo solo lo ve un admin). Con sesión, cada ítem lleva user_vote.
      */
     public function similar(ShowItemRequest $request, Item $item, SimilarItemsService $similarItems): JsonResponse

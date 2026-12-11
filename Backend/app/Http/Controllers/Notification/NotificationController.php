@@ -10,7 +10,7 @@ use App\Http\Resources\NotificationResource;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Notificaciones dentro de la app del usuario autenticado (F3-05): listado, marcar una
+ * Notificaciones dentro de la app del usuario autenticado: listado, marcar una
  * como leída y marcar todas como leídas.
  */
 class NotificationController extends Controller

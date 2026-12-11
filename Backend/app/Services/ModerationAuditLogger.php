@@ -74,7 +74,7 @@ class ModerationAuditLogger
     }
 
     /**
-     * Registra la resolución de un reporte de contenido por parte de un administrador (F3-04).
+     * Registra la resolución de un reporte de contenido por parte de un administrador.
      *
      * @param  Report  $report  Reporte resuelto.
      * @param  User  $admin  Administrador que lo resolvió.

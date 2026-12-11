@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Datos públicos de las páginas legales (F3-07): GET /api/legal.
+ * Datos públicos de las páginas legales: GET /api/legal.
  */
 class LegalInfoTest extends TestCase
 {

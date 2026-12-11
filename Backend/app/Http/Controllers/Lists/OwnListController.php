@@ -22,7 +22,7 @@ use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Listas propias del usuario (F3-01). No llama a HomeFeedService::forgetCache(): en la portada solo salen
+ * Listas propias del usuario. No llama a HomeFeedService::forgetCache(): en la portada solo salen
  * listas editoriales.
  */
 class OwnListController extends Controller

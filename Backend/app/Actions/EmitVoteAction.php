@@ -19,7 +19,7 @@ class EmitVoteAction
 
     /**
      * Emite un voto para un ítem y otorga kudos si es el primer voto del usuario para ese ítem.
-     * Bloquea el ítem al principio de la transacción para evitar el deadlock entre votos simultáneos (F0-16).
+     * Bloquea el ítem al principio de la transacción para evitar el deadlock entre votos simultáneos.
      *
      * @param  User  $user  El usuario que emite el voto
      * @param  array  $voteData  Los datos del voto (debe incluir 'item_id' y opcionalmente 'score' y 'type')
@@ -30,7 +30,7 @@ class EmitVoteAction
     public function execute(User $user, array $voteData): EmitVoteResult
     {
         return DB::transaction(function () use ($user, $voteData) {
-            // Bloquea el ítem antes de leer o insertar el voto (F0-16). El INSERT en votes toma un KEY SHARE
+            // Bloquea el ítem antes de leer o insertar el voto. El INSERT en votes toma un KEY SHARE
             // sobre el ítem por la FK y recalculate() pide después FOR UPDATE: si dos votos al mismo ítem
             // llegaban a la vez, cada uno esperaba al otro (deadlock y 500). Con el bloqueo al principio se
             // serializan, y el lockForUpdate() de recalculate() es inocuo dentro de la misma transacción.

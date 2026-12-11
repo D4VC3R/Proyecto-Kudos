@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('profiles', function (Blueprint $table) {
-            // Slugs de las categorías que interesan al usuario (onboarding, F2-07). Deciden qué categorías se proponen en la portada (F2-09).
+            // Slugs de las categorías que interesan al usuario (onboarding). Deciden qué categorías se proponen en la portada.
             $table->jsonb('interests')->default('[]');
         });
     }

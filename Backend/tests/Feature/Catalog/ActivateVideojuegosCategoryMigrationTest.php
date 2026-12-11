@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * F4-01: la migración de datos que activa `videojuegos` en las bases ya sembradas.
+ * La migración de datos que activa `videojuegos` en las bases ya sembradas.
  */
 class ActivateVideojuegosCategoryMigrationTest extends TestCase
 {
@@ -28,7 +28,7 @@ class ActivateVideojuegosCategoryMigrationTest extends TestCase
 
         $games = Category::query()->where('slug', 'videojuegos')->firstOrFail();
         $this->assertTrue($games->is_active);
-        // assertEquals: jsonb no conserva el orden de las claves (F1-01).
+        // assertEquals: jsonb no conserva el orden de las claves.
         $this->assertEquals(IgdbGameProvider::ATTRIBUTE_SCHEMA, $games->attribute_schema);
 
         $migration->down();

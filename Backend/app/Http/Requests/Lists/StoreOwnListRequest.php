@@ -6,7 +6,7 @@ use App\Models\UserList;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida la creación de una lista propia (F3-01). Reutiliza las reglas de la editorial y añade la visibilidad.
+ * Valida la creación de una lista propia. Reutiliza las reglas de la editorial y añade la visibilidad.
  * No acepta is_editorial, slug, user_id ni likes_count: los fija el servidor.
  */
 class StoreOwnListRequest extends StoreEditorialListRequest

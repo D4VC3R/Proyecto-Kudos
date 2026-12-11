@@ -8,17 +8,17 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Servicio que elige los ítems del speed-rating del onboarding (F2-07).
+ * Servicio que elige los ítems del speed-rating del onboarding.
  */
 class OnboardingItemsService
 {
     /**
-     * Ítems para el speed-rating del onboarding (F2-07): los más populares (popularity desc, id como desempate)
-     * de cada categoría activa elegida, activos, descubribles (quality_score suficiente, F0-05), sin borrar y
+     * Ítems para el speed-rating del onboarding: los más populares (popularity desc, id como desempate)
+     * de cada categoría activa elegida, activos, descubribles (quality_score suficiente), sin borrar y
      * sin voto de ningún tipo del usuario. Se reparten por turnos entre las categorías (orden sort_order, name):
      * el 1.º de cada una, después el 2.º… Si una categoría se queda sin ítems, las demás completan el cupo.
      *
-     * @param  User|null  $user  Usuario que hace el onboarding, o null (portada sin sesión, F2-09): sin usuario no se excluye nada.
+     * @param  User|null  $user  Usuario que hace el onboarding, o null (portada sin sesión): sin usuario no se excluye nada.
      * @param  array<int, string>  $categorySlugs  Slugs de las categorías elegidas.
      * @param  int|null  $limit  Máximo de ítems (por defecto discovery.onboarding_items).
      * @return Collection<int, Item>

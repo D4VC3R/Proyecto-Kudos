@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('items', function (Blueprint $table) {
-            // Calidad de la ficha (F0-05), 0–100. La calcula ItemQualityScorer.
+            // Calidad de la ficha, 0–100. La calcula ItemQualityScorer.
             $table->smallInteger('quality_score')->default(0);
             $table->index(['category_id', 'status', 'quality_score']);
         });

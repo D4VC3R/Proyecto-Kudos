@@ -91,7 +91,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Indica si el perfil público (/u/{username}, F3-03) se puede abrir: tiene nombre de usuario y el perfil es público.
+     * Indica si el perfil público (/u/{username}) se puede abrir: tiene nombre de usuario y el perfil es público.
      */
     public function hasPublicProfile(): bool
     {
@@ -258,7 +258,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Listas a las que el usuario ha dado "me gusta" (F3-01; la usa la exportación de datos, F3-08).
+     * Listas a las que el usuario ha dado "me gusta" (la usa la exportación de datos).
      */
     public function likedLists(): BelongsToMany
     {

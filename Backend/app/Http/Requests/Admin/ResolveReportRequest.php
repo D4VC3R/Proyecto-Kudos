@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida la resolución de un reporte por parte de un administrador (F3-04).
+ * Valida la resolución de un reporte por parte de un administrador.
  */
 class ResolveReportRequest extends FormRequest
 {

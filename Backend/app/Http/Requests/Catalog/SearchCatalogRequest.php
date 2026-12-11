@@ -6,7 +6,7 @@ use App\Http\Requests\Catalog\Concerns\ValidatesCatalogCategory;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida la búsqueda en el catálogo externo desde /buscar (F1-07).
+ * Valida la búsqueda en el catálogo externo desde /buscar.
  */
 class SearchCatalogRequest extends FormRequest
 {

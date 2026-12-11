@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Candidato de la fuente externa devuelto por la búsqueda bajo demanda (F1-07). No es un ítem de Kudos:
+ * Candidato de la fuente externa devuelto por la búsqueda bajo demanda. No es un ítem de Kudos:
  * `exists` indica si ya hay uno enlazado a la fuente e `item_id` es su id solo si está activo y sin borrar.
  * Representa un array de CatalogSearch::search().
  */

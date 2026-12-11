@@ -184,7 +184,7 @@ class RefreshCommandTest extends TestCase
         $item = $item->fresh();
         $this->assertSame('Matrix', $item->name);
         $this->assertTrue($item->last_synced_at->isToday());
-        $this->assertSame(Item::STATUS_INACTIVE, $item->status); // decisión del humano en la F1-04
+        $this->assertSame(Item::STATUS_INACTIVE, $item->status); // decisión del humano: el refresco no reactiva
     }
 
     public function test_falla_con_opciones_no_positivas(): void
@@ -242,7 +242,7 @@ class RefreshCommandTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** Destino sincronizado hace $daysAgo días, con su fuente principal de Wikidata (F4-02). */
+    /** Destino sincronizado hace $daysAgo días, con su fuente principal de Wikidata. */
     private function syncedPlace(Category $category, int $daysAgo): Item
     {
         $syncedAt = now()->subDays($daysAgo);

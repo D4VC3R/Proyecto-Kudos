@@ -11,7 +11,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Una lista ocultada por moderación no puede volver a publicarse (F3-01, riesgo anotado en la F3-04).
+ * Una lista ocultada por moderación no puede volver a publicarse.
  */
 class UserListModerationTest extends TestCase
 {

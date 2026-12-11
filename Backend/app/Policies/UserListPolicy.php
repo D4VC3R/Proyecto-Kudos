@@ -7,7 +7,7 @@ use App\Models\UserList;
 
 /**
  * Política de permisos para las listas.
- * Solo el admin gestiona listas editoriales (F2-09); con la F3-01 el dueño gestiona las suyas de usuario
+ * Solo el admin gestiona listas editoriales; el dueño gestiona las suyas de usuario
  * (`manage`) y se puede ver y dar "me gusta" a las listas visibles (`view`, `like`).
  */
 class UserListPolicy

@@ -6,7 +6,7 @@ use App\Services\UsageMetricsService;
 use Illuminate\Console\Command;
 
 /**
- * Muestra en tablas las métricas de uso de producto/vision.md §4 (F2-11).
+ * Muestra en tablas las métricas de uso de producto/vision.md §4.
  * Solo lee de la base de datos: no escribe nada ni usa analítica externa.
  */
 class UsageMetricsCommand extends Command

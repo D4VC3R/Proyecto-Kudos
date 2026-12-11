@@ -9,14 +9,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Recomendaciones del usuario (F2-08).
+ * Recomendaciones del usuario.
  */
 class RecommendationController extends Controller
 {
     public function __construct(private readonly RecommendationService $recommendationService) {}
 
     /**
-     * GET /api/recommendations (F2-08): filas "Porque te gustó X" a partir de las últimas valoraciones altas
+     * GET /api/recommendations: filas "Porque te gustó X" a partir de las últimas valoraciones altas
      * o, con pocas, una fila de populares de sus intereses (because = null). meta.strategy: content | popular.
      */
     public function index(Request $request): JsonResponse

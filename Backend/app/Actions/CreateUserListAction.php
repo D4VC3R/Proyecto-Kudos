@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Crea una lista de usuario (F3-01) respetando el máximo de listas por usuario.
+ * Crea una lista de usuario respetando el máximo de listas por usuario.
  */
 class CreateUserListAction
 {

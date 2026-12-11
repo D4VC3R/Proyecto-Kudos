@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     /**
-     * Activa `videojuegos` con el attribute_schema de IGDB (F4-01). Si la categoría no existe, no hace nada.
+     * Activa `videojuegos` con el attribute_schema de IGDB. Si la categoría no existe, no hace nada.
      */
     public function up(): void
     {
@@ -24,7 +24,7 @@ return new class extends Migration
     }
 
     /**
-     * Vuelve al estado de la F1-10: inactiva y sin attribute_schema.
+     * Vuelve al estado anterior: inactiva y sin attribute_schema.
      */
     public function down(): void
     {

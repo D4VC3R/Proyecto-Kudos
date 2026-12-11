@@ -29,7 +29,7 @@ class UserSeeder extends Seeder
             throw new RuntimeException('Define SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD en el .env antes de ejecutar los seeders.');
         }
 
-        // Los 50 usuarios de prueba, solo en local: en producción solo se crea el admin (F1-10).
+        // Los 50 usuarios de prueba, solo en local: en producción solo se crea el admin.
         if (app()->isLocal()) {
             // Un único hash para todos: calcular 50 hashes bcrypt distintos solo haría el seeding más lento.
             $unusablePassword = Hash::make(Str::random(40));

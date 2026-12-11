@@ -7,7 +7,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
- * Notificación dentro de la app (F3-05). `data` lleva siempre kind, title, message y url.
+ * Notificación dentro de la app. `data` lleva siempre kind, title, message y url.
  *
  * @mixin DatabaseNotification
  */

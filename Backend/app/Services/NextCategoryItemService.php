@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Servicio para obtener el siguiente ítem de una categoría que un usuario no haya votado.
  * Utiliza caché para mejorar el rendimiento y reducir la carga en la base de datos.
- * La cola se ordena por un peso (popularidad, recencia, calidad y azar), no al azar (F2-06).
+ * La cola se ordena por un peso (popularidad, recencia, calidad y azar), no al azar.
  */
 class NextCategoryItemService
 {
@@ -24,7 +24,7 @@ class NextCategoryItemService
     /**
      * Obtiene el siguiente ítem de una categoría para un usuario, asegurando que no haya votado por él.
      * Si el usuario ya ha votado por todos los ítems de la categoría, retorna null.
-     * Utiliza caché para almacenar una cola de ítems pendientes de votar por el usuario en esa categoría, y la va actualizando a medida que se van obteniendo ítems; antes de servir descarta los ítems del lote que ya no sean elegibles (F0-17).
+     * Utiliza caché para almacenar una cola de ítems pendientes de votar por el usuario en esa categoría, y la va actualizando a medida que se van obteniendo ítems; antes de servir descarta los ítems del lote que ya no sean elegibles.
      *
      * @param  User  $user  Usuario para el que se obtiene el ítem.
      * @param  Category  $category  Categoría de la que se obtiene el ítem.
@@ -37,7 +37,7 @@ class NextCategoryItemService
         $queue = Cache::get($cacheKey, []);
 
         // Descarta los ítems del lote que ya no son elegibles: votados u omitidos por otra vía (p. ej. desde la ficha),
-        // desactivados, con ficha pobre o borrados mientras estaban en la caché (F0-17)
+        // desactivados, con ficha pobre o borrados mientras estaban en la caché
         if (! empty($queue)) {
             $queue = $this->stillEligibleItemIds($user, $category, $queue);
         }
@@ -54,7 +54,6 @@ class NextCategoryItemService
         // Extrae el primer ítem de la cola
         $nextItemId = array_shift($queue);
 
-        //  Actualiza la caché con la cola restante
         if (empty($queue)) {
             Cache::forget($cacheKey);
         } else {
@@ -113,7 +112,7 @@ class NextCategoryItemService
     /**
      * Filtra la cola cacheada con los mismos criterios que generateNewBatch(): solo deja los ítems de la categoría
      * que siguen activos, descubribles (quality_score suficiente), sin borrar y sin voto (ni skip) del usuario.
-     * Así la cola no ofrece ítems votados desde la ficha ni ítems desactivados o empobrecidos después de generarse el lote (F0-17).
+     * Así la cola no ofrece ítems votados desde la ficha ni ítems desactivados o empobrecidos después de generarse el lote.
      * Mantiene el orden del lote.
      *
      * @param  User  $user  Usuario dueño de la cola.

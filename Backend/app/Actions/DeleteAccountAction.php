@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Borra una cuenta y sus datos personales (F3-08, RGPD: derecho de supresión) en una transacción.
+ * Borra una cuenta y sus datos personales (RGPD: derecho de supresión) en una transacción.
  * Los comentarios principales con respuestas de otras personas se anonimizan (user_id = null y texto
  * sustituido); el resto de lo que el usuario creó se borra del todo, también lo de borrado suave.
  * Las medias de los ítems que había valorado y el contador de "me gusta" de las listas se recalculan.
@@ -36,7 +36,7 @@ class DeleteAccountAction
             // Bloquea al usuario: dos borrados simultáneos no se pisan.
             User::query()->whereKey($userId)->lockForUpdate()->first();
 
-            // Ítems con valoraciones del usuario: se bloquean antes de tocar los votos, como EmitVoteAction (F0-16).
+            // Ítems con valoraciones del usuario: se bloquean antes de tocar los votos, como EmitVoteAction.
             $ratedItemIds = Vote::query()->where('user_id', $userId)->whereIn('type', Vote::RATED_TYPES)
                 ->distinct()->pluck('item_id')->all();
             Item::withTrashed()->whereKey($ratedItemIds)->orderBy('id')->lockForUpdate()->pluck('id');

@@ -15,13 +15,13 @@ use RuntimeException;
 
 /**
  * Votos y kudos de prueba (5–20 votos por ítem activo). Solo para desarrollo: fuera de local se niega a
- * ejecutarse (F1-10), porque en producción los votos son de usuarios reales.
+ * ejecutarse, porque en producción los votos son de usuarios reales.
  */
 class VoteSeeder extends Seeder
 {
     public function run(): void
     {
-        // Votos y kudos falsos: nunca fuera de local, ni siquiera con db:seed --class=VoteSeeder --force (F1-10).
+        // Votos y kudos falsos: nunca fuera de local, ni siquiera con db:seed --class=VoteSeeder --force.
         if (! app()->isLocal()) {
             throw new RuntimeException('VoteSeeder solo se ejecuta en local (APP_ENV=local): genera votos y kudos falsos. Entorno actual: '.app()->environment().'.');
         }
@@ -47,7 +47,7 @@ class VoteSeeder extends Seeder
         $kudosRows = [];
         $kudosByUser = [];
 
-        // Recompensa base por voto (F2-03). El seeder no simula el rendimiento decreciente ni el tope diario.
+        // Recompensa base por voto. El seeder no simula el rendimiento decreciente ni el tope diario.
         $reward = (int) config('kudos.voting.reward');
         $reason = (string) config('kudos.reasons.vote_first_time_item');
 
@@ -114,7 +114,7 @@ class VoteSeeder extends Seeder
             }
         });
 
-        // bayes_score (F0-04): los update() directos de arriba no pasan por ItemStatsService, así que se calcula aquí.
+        // bayes_score: los update() directos de arriba no pasan por ItemStatsService, así que se calcula aquí.
         $itemStatsService = app(ItemStatsService::class);
         $categoryMeans = Category::query()->pluck('id')
             ->mapWithKeys(fn ($id) => [$id => $itemStatsService->refreshCategoryMean($id)]);

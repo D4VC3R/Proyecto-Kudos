@@ -273,7 +273,7 @@ class CatalogImporterTest extends TestCase
         $this->importer()->import($this->data(['categorySlug' => 'no-existe']));
     }
 
-    /** Juego de IGDB con la página de Steam como fuente secundaria (F4-01). */
+    /** Juego de IGDB con la página de Steam como fuente secundaria. */
     private function gameData(array $overrides = []): CatalogItemData
     {
         return $this->data(array_merge([
@@ -393,7 +393,7 @@ class CatalogImporterTest extends TestCase
         $this->assertSame('https://store.steampowered.com/app/1145360/', $item->description_url);
     }
 
-    /** Destino de Wikidata (F4-02): el proveedor es Wikidata y su QID es el external_id. */
+    /** Destino de Wikidata: el proveedor es Wikidata y su QID es el external_id. */
     private function placeData(array $overrides = []): CatalogItemData
     {
         return $this->data(array_merge([

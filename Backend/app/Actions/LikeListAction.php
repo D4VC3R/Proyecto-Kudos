@@ -8,7 +8,7 @@ use App\Notifications\ListLikedNotification;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Da "me gusta" a una lista (F3-01): idempotente, mantiene `likes_count` y avisa al dueño.
+ * Da "me gusta" a una lista: idempotente, mantiene `likes_count` y avisa al dueño.
  */
 class LikeListAction
 {

@@ -9,7 +9,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Ítems similares de la ficha (F2-08): GET /api/items/{id}/similar.
+ * Ítems similares de la ficha: GET /api/items/{id}/similar.
  */
 class SimilarItemsTest extends TestCase
 {

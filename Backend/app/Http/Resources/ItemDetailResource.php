@@ -13,16 +13,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Resource para representar el detalle de un ítem.
  * Incluye información completa del ítem, su categoría, creador, estado de votación del usuario, y permisos de edición/eliminación.
  * Se utiliza para mostrar la vista detallada de un ítem, proporcionando toda la información relevante y acciones disponibles según el rol del usuario.
- * Desde la F1-06 incluye los campos del catálogo (original_title, released_at, attributes, slug) y la atribución de las fuentes.
- * Desde la F2-01, user_vote incluye type.
- * Desde la F4-04, cada imagen incluye license, license_url, author y source_url (pie de foto de Commons).
+ * Incluye los campos del catálogo (original_title, released_at, attributes, slug) y la atribución de las fuentes.
+ * Cada imagen incluye license, license_url, author y source_url (pie de foto de Commons).
  * Incluye vote_distribution: los votos con nota por nivel de la escala de voto.
  */
 class ItemDetailResource extends JsonResource
 {
     /**
-     * Nombre, web y licencia de cada fuente externa para la atribución (F1-06, legal/cumplimiento §1).
-     * La licencia solo se indica cuando obliga a atribuir o se quiere enlazar; igdb y steam desde la F4-01 (la atribución visible es la F4-04).
+     * Nombre, web y licencia de cada fuente externa para la atribución (legal/cumplimiento §1).
+     * La licencia solo se indica cuando obliga a atribuir o se quiere enlazar.
      */
     protected const SOURCES = [
         Sources::TMDB => ['name' => 'TMDB', 'url' => 'https://www.themoviedb.org', 'license' => null, 'license_url' => null],
@@ -55,7 +54,7 @@ class ItemDetailResource extends JsonResource
                     'meta' => $img['meta'] ?? null,
                     'alt' => $img['alt'] ?? null,
                     'order' => $img['order'] ?? 0,
-                    // Crédito de la foto (F4-04): en Commons, licencia y autor del archivo; en TMDB e IGDB, "© titular de derechos" sin autor.
+                    // Crédito de la foto: en Commons, licencia y autor del archivo; en TMDB e IGDB, "© titular de derechos" sin autor.
                     'license' => $img['license'] ?? null,
                     'license_url' => $this->imageLicenseUrl($img['license'] ?? null),
                     'author' => $img['author'] ?? null,
@@ -160,7 +159,7 @@ class ItemDetailResource extends JsonResource
 
     /**
      * Enlace al texto de la licencia de una foto a partir de su nombre corto de Commons (LicenseShortName), o null si no es
-     * una licencia Creative Commons reconocible (dominio público, GFDL, "© titular de derechos"…). F4-04.
+     * una licencia Creative Commons reconocible (dominio público, GFDL, "© titular de derechos"…).
      */
     protected function imageLicenseUrl(mixed $license): ?string
     {

@@ -10,7 +10,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Nombre de usuario y visibilidad del perfil (F3-03): PUT|GET /api/profile.
+ * Nombre de usuario y visibilidad del perfil: PUT|GET /api/profile.
  */
 class ProfileUsernameTest extends TestCase
 {

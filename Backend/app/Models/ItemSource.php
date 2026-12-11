@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /*
- * Fuente externa de un ítem del catálogo (TMDB, Wikidata…), F1-01.
+ * Fuente externa de un ítem del catálogo (TMDB, Wikidata…).
  * (provider, external_id) es único; is_primary marca el proveedor que manda.
  */
 class ItemSource extends Model

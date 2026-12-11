@@ -190,7 +190,7 @@ class BayesianRankingTest extends TestCase
             $this->createItem($category, ['name' => "Ítem {$n}"]);
         }
 
-        // VoteSeeder solo se ejecuta en local (F1-10).
+        // VoteSeeder solo se ejecuta en local.
         $this->app['env'] = 'local';
         $this->seed(VoteSeeder::class);
 

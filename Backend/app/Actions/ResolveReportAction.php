@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Resuelve un reporte de contenido (F3-04): descartarlo, ocultar el contenido o borrarlo.
+ * Resuelve un reporte de contenido: descartarlo, ocultar el contenido o borrarlo.
  * Ocultar o borrar avisa al autor (ContentRemovedNotification) y cierra los demás reportes pendientes del mismo contenido.
  */
 class ResolveReportAction
@@ -88,7 +88,7 @@ class ResolveReportAction
                 $author = $reportable->user;
 
                 if ($action === Report::ACTION_HIDE) {
-                    // F3-01: se marca para que el dueño no pueda volver a publicarla.
+                    // Se marca para que el dueño no pueda volver a publicarla.
                     $reportable->forceFill([
                         'visibility' => UserList::VISIBILITY_PRIVATE,
                         'hidden_by_moderation_at' => now(),

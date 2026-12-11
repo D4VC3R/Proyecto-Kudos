@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Nombre público del perfil (/u/{username}, F3-03): 3–30 caracteres [a-z0-9_], validado en UpdateProfileRequest.
+            // Nombre público del perfil (/u/{username}): 3–30 caracteres [a-z0-9_], validado en UpdateProfileRequest.
             // Nullable: nadie lo tiene hasta que lo elige en su perfil. Se guarda siempre en minúsculas.
             $table->string('username', 30)->nullable()->unique();
         });

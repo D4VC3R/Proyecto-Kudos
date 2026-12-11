@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Reporte de contenido para la cola del administrador (F3-04): añade la resolución, las personas
+ * Reporte de contenido para la cola del administrador: añade la resolución, las personas
  * implicadas y un resumen del contenido reportado (`content`, null si ya no existe).
  *
  * @mixin Report
@@ -79,7 +79,7 @@ class AdminReportResource extends ReportResource
                 'author' => $this->person($reportable),
                 'is_hidden' => false,
                 'is_deleted' => false,
-                // F3-03: enlace al perfil público, si lo es; un perfil privado daría 404 también al admin.
+                // Enlace al perfil público, si lo es; un perfil privado daría 404 también al admin.
                 'url' => $reportable->hasPublicProfile() ? "/u/{$reportable->username}" : null,
             ];
         }

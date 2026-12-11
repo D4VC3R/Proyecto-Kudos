@@ -71,8 +71,8 @@ class Item extends Model
     ];
 
     /*
-     * Al crear genera el slug (F1-01) si no viene informado; WithoutModelEvents impide que se ejecute en los seeders.
-     * Recalcula quality_score al guardar si cambian los campos que lo determinan (F0-05):
+     * Al crear genera el slug si no viene informado; WithoutModelEvents impide que se ejecute en los seeders.
+     * Recalcula quality_score al guardar si cambian los campos que lo determinan:
      * imágenes, descripción, released_at o attributes.
      */
     protected static function booted(): void
@@ -125,7 +125,7 @@ class Item extends Model
     /*
      * Aplica filtros a la consulta de ítems según los parámetros proporcionados.
      * Permite filtrar por categoría (ID o slug), búsqueda por nombre o título original y exclusión de ítems votados por un usuario específico.
-     * Con 'discoverable' excluye además los ítems con ficha pobre (quality_score por debajo del umbral, F0-05).
+     * Con 'discoverable' excluye además los ítems con ficha pobre (quality_score por debajo del umbral).
      */
     public function scopeApplyFilters($query, array $filters)
     {
@@ -151,7 +151,7 @@ class Item extends Model
             'recent' => $query->orderBy('created_at', $sortOrder)->orderBy('id', 'desc'),
             'name' => $query->orderBy('name', $sortOrder)->orderBy('id', 'asc'),
             'random' => $query->inRandomOrder(),
-            // 'vote_avg' (destacados y "Mejor valorados") ordena por la puntuación bayesiana (F0-04); el parámetro no cambia.
+            // 'vote_avg' (destacados y "Mejor valorados") ordena por la puntuación bayesiana; el parámetro no cambia.
             default => $query->orderBy('bayes_score', $sortOrder)->orderBy('vote_count', $sortOrder)->orderBy('id', 'desc'),
         };
     }
@@ -244,7 +244,7 @@ class Item extends Model
     }
 
     /*
-     * Fuentes externas del ítem (TMDB, Wikidata…), F1-01.
+     * Fuentes externas del ítem (TMDB, Wikidata…).
      */
     public function sources(): HasMany
     {
@@ -270,7 +270,7 @@ class Item extends Model
     }
 
     /*
-     * Scope para filtrar los ítems con ficha suficientemente completa (F0-05).
+     * Scope para filtrar los ítems con ficha suficientemente completa.
      * Excluye los que tienen quality_score por debajo de config('catalog.min_quality_for_discovery').
      */
     public function scopeDiscoverable($query)

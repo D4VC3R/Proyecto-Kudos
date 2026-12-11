@@ -11,8 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Resource para representar un ítem en listados.
  * Incluye información básica del ítem, su categoría, estado de votación del usuario, y permisos de edición/eliminación.
  * Se utiliza para mostrar ítems en vistas de listado, proporcionando la información esencial y acciones disponibles según el rol del usuario.
- * Desde la F1-06 incluye original_title, released_at y los atributos de tarjeta (show_in_card).
- * Desde la F2-01, user_vote incluye type.
+ * Incluye original_title, released_at y los atributos de tarjeta (show_in_card).
  */
 class ItemListResource extends JsonResource
 {
@@ -78,7 +77,7 @@ class ItemListResource extends JsonResource
 
     /**
      * Atributos que muestra la tarjeta: solo las claves con show_in_card del attribute_schema de la categoría,
-     * en el orden del esquema (F1-06). Si la categoría no está cargada o no tiene esquema, ninguno.
+     * en el orden del esquema. Si la categoría no está cargada o no tiene esquema, ninguno.
      * Se lee con getAttribute() porque $item->attributes es la propiedad interna de Eloquent.
      */
     protected function cardAttributes(Item $item): array

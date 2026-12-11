@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Rechaza los nombres de usuario reservados (F3-03): config('kudos.profiles.reserved_usernames') y los slugs de las
+ * Rechaza los nombres de usuario reservados: config('kudos.profiles.reserved_usernames') y los slugs de las
  * rutas de primer nivel (config('catalog.reserved_slugs')). No distingue mayúsculas.
  */
 class NotReservedUsername implements ValidationRule

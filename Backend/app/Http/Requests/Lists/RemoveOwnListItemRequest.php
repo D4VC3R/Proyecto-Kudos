@@ -5,7 +5,7 @@ namespace App\Http\Requests\Lists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida que se puede quitar un ítem de una lista propia (F3-01).
+ * Valida que se puede quitar un ítem de una lista propia.
  */
 class RemoveOwnListItemRequest extends FormRequest
 {

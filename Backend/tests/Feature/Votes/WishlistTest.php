@@ -10,7 +10,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Wishlist (F2-05): GET /api/votes/my-votes?type=want y las transiciones desde ella.
+ * Wishlist: GET /api/votes/my-votes?type=want y las transiciones desde ella.
  */
 class WishlistTest extends TestCase
 {

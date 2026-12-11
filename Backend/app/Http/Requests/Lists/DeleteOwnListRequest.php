@@ -5,7 +5,7 @@ namespace App\Http\Requests\Lists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida el borrado de una lista propia (F3-01).
+ * Valida el borrado de una lista propia.
  */
 class DeleteOwnListRequest extends FormRequest
 {

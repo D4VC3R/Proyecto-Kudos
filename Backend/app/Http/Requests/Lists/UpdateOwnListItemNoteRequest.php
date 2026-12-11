@@ -5,7 +5,7 @@ namespace App\Http\Requests\Lists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida la edición de la nota de una entrada de una lista propia (F3-01). `null` o vacía la borra.
+ * Valida la edición de la nota de una entrada de una lista propia. `null` o vacía la borra.
  */
 class UpdateOwnListItemNoteRequest extends FormRequest
 {

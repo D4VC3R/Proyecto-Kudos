@@ -9,8 +9,8 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): alta y borrado de ítems (POST/DELETE /api/items, solo admin).
- * No se envía `images` (BE-R10, F5-06).
+ * Caracterización: alta y borrado de ítems (POST/DELETE /api/items, solo admin).
+ * No se envía `images`.
  */
 class ItemCrudTest extends TestCase
 {

@@ -9,7 +9,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * F1-06: las categorías inactivas no se listan y sus rutas públicas dan 404.
+ * Las categorías inactivas no se listan y sus rutas públicas dan 404.
  * El código de error es not_found, el mismo que un slug inexistente.
  */
 class CategoryVisibilityTest extends TestCase

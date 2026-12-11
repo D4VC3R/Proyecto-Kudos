@@ -39,7 +39,7 @@ class ItemCommentController extends Controller
             });
         };
 
-        // F3-02: solo comentarios principales; primero las reseñas (con su nota) y dentro de cada grupo los más recientes.
+        // Solo comentarios principales; primero las reseñas (con su nota) y dentro de cada grupo los más recientes.
         // Las respuestas van anidadas, de la más antigua a la más reciente.
         $comments = ItemComment::query()
             ->where('item_id', $item->id)

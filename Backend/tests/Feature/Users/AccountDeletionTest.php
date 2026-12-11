@@ -24,7 +24,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Borrado de la propia cuenta (F3-08): DELETE /api/profile.
+ * Borrado de la propia cuenta: DELETE /api/profile.
  */
 class AccountDeletionTest extends TestCase
 {

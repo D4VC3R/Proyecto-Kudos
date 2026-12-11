@@ -13,7 +13,7 @@ use Illuminate\Queue\InteractsWithQueue;
 
 /**
  * Pide al proveedor de una categoría sus novedades y populares (fetchNew) y encola un ImportCatalogItemJob
- * por cada external_id: fetchNew() devuelve fichas parciales y la completa la da fetch() (F1-03).
+ * por cada external_id: fetchNew() devuelve fichas parciales y la completa la da fetch().
  * Lo encola catalog:fetch-new; va en el worker y no en el scheduler, que tiene 128M (pipeline §5). Cola 'catalog'.
  * El límite cuenta solo los ítems nuevos: los que ya existen en la categoría (borrados incluidos) se descartan con una
  * consulta por bloque de candidatos, y su refresco lo hace catalog:refresh. Se sigue pidiendo al proveedor hasta reunir

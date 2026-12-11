@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida GET /api/onboarding/items (F2-07): las categorías llegan como slugs separados por comas
+ * Valida GET /api/onboarding/items: las categorías llegan como slugs separados por comas
  * (?categories=peliculas,series) o como array, y tienen que existir y estar activas.
  */
 class OnboardingItemsRequest extends FormRequest

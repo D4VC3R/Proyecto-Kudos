@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * Seeder principal que orquesta la ejecución de los seeders específicos.
  * Orden: categorías, permisos, roles, usuarios y, solo en local, votos de prueba. No siembra ítems ni
- * propuestas: el catálogo lo importa catalog:fetch-new (F1-10).
+ * propuestas: el catálogo lo importa catalog:fetch-new.
  */
 class DatabaseSeeder extends Seeder
 {

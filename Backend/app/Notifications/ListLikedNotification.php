@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\UserList;
 
 /**
- * Aviso de que a alguien le gusta una lista del usuario (la dispara la F3-01, que se encarga
+ * Aviso de que a alguien le gusta una lista del usuario (la dispara LikeListAction, que se encarga
  * del límite de 1 al día por lista).
  */
 class ListLikedNotification extends InAppNotification

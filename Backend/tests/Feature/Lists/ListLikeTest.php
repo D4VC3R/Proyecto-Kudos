@@ -13,7 +13,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * "Me gusta" de listas (F3-01): POST|DELETE /api/lists/{id}/like.
+ * "Me gusta" de listas: POST|DELETE /api/lists/{id}/like.
  */
 class ListLikeTest extends TestCase
 {

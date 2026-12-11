@@ -5,7 +5,7 @@ namespace App\Services\Media;
 use App\Contracts\Media\HostResolverInterface;
 
 /**
- * Resolución DNS real con gethostbyname() (F1-04: extraída de RemoteImageDownloader::assertSafeUrl()).
+ * Resolución DNS real con gethostbyname() (separada de RemoteImageDownloader::assertSafeUrl() para poder falsearla en los tests).
  */
 class DnsHostResolver implements HostResolverInterface
 {

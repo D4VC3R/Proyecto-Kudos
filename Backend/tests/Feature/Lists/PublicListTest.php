@@ -13,7 +13,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Página pública de una lista (F2-09): GET /api/lists/{slug}.
+ * Página pública de una lista: GET /api/lists/{slug}.
  */
 class PublicListTest extends TestCase
 {

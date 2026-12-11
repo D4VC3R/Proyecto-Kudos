@@ -4,7 +4,7 @@ namespace App\Catalog\Data;
 
 use App\Models\Item;
 
-/** Resultado de la importación bajo demanda (F1-07); el controlador lo traduce a 201, 200, 409 o 404. */
+/** Resultado de la importación bajo demanda; el controlador lo traduce a 201, 200, 409 o 404. */
 final readonly class OnDemandImportResult
 {
     public const CREATED = 'created';         // 201

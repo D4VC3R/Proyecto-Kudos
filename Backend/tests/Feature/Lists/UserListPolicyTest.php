@@ -13,7 +13,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Permisos de las listas (F3-01): quién gestiona, quién ve y a quién se puede dar "me gusta".
+ * Permisos de las listas: quién gestiona, quién ve y a quién se puede dar "me gusta".
  */
 class UserListPolicyTest extends TestCase
 {

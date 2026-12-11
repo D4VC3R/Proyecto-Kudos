@@ -6,7 +6,7 @@ use App\Models\Item;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida que se añada un ítem a una lista propia (F3-01): solo ítems activos y sin repetir.
+ * Valida que se añada un ítem a una lista propia: solo ítems activos y sin repetir.
  */
 class AddOwnListItemRequest extends AddEditorialListItemRequest
 {

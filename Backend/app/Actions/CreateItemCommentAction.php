@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Crea un comentario, una respuesta (un nivel) o una reseña (F3-02) y avisa al autor del comentario respondido.
+ * Crea un comentario, una respuesta (un nivel) o una reseña y avisa al autor del comentario respondido.
  */
 class CreateItemCommentAction
 {
@@ -31,7 +31,7 @@ class CreateItemCommentAction
                     'vote_id' => $reviewVote?->id,
                 ]);
 
-                // No se avisa a quien se responde a sí mismo. Si el autor del padre ya no existe (F3-08), tampoco.
+                // No se avisa a quien se responde a sí mismo. Si el autor del padre ya no existe, tampoco.
                 if ($parent && $parent->user_id !== $author->id) {
                     $parent->user?->notify(new CommentRepliedNotification($comment));
                 }

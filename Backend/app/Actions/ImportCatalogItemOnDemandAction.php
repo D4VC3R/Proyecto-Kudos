@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Importa un título de la fuente externa a petición de un usuario (F1-07, pipeline-catalogo §7).
+ * Importa un título de la fuente externa a petición de un usuario (pipeline-catalogo §7).
  *
  * Un candado por (proveedor, título) evita que dos peticiones simultáneas lo importen a la vez: la segunda
  * espera y, al obtener el candado, encuentra la fuente ya creada y responde "ya existe". Si la espera se

@@ -5,7 +5,7 @@ namespace App\Http\Requests\Lists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida el listado de las listas propias del usuario (F3-01). `item_id` opcional: marca las que ya lo contienen.
+ * Valida el listado de las listas propias del usuario. `item_id` opcional: marca las que ya lo contienen.
  */
 class ListOwnListsRequest extends FormRequest
 {

@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * "Me gusta" de listas (F3-01). Ambas operaciones son idempotentes.
+ * "Me gusta" de listas. Ambas operaciones son idempotentes.
  */
 class ListLikeController extends Controller
 {

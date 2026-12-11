@@ -7,7 +7,7 @@
 
 return [
 
-    // Cola de votación ponderada (F2-06, NextCategoryItemService::generateNewBatch()).
+    // Cola de votación ponderada (NextCategoryItemService::generateNewBatch()).
     // Peso de cada candidato: pop·popularidad normalizada (escala logarítmica, 0–1, respecto a la más alta
     // de los candidatos) + new·recencia (0–1) + qual·quality_score/100 + rand·azar (0–1). Suman 1.
     'queue_weights' => [
@@ -31,11 +31,11 @@ return [
         'zero_years' => 5,
     ],
 
-    // Onboarding (F2-07, GET /api/onboarding/items): número máximo de ítems del speed-rating, repartidos
+    // Onboarding (GET /api/onboarding/items): número máximo de ítems del speed-rating, repartidos
     // por turnos entre las categorías elegidas (los más populares de cada una, activos, descubribles y sin voto del usuario).
     'onboarding_items' => 10,
 
-    // "Similares" de la ficha (F2-08, SimilarItemsService). Puntuación de un candidato de la misma categoría:
+    // "Similares" de la ficha (SimilarItemsService). Puntuación de un candidato de la misma categoría:
     // genre por cada género en común + people si comparte dirección o creación + decade si es de la misma década.
     // Solo cuentan los candidatos con puntuación > 0; desempate por bayes_score y después por popularity.
     'similar' => [
@@ -53,7 +53,7 @@ return [
         ],
     ],
 
-    // "Porque te gustó X" (F2-08, GET /api/recommendations, RecommendationService).
+    // "Porque te gustó X" (GET /api/recommendations, RecommendationService).
     'recommendations' => [
         // Nota mínima (0–10) de una valoración para servir de punto de partida.
         'min_score' => 8,
@@ -67,7 +67,7 @@ return [
         'popular_limit' => 12,
     ],
 
-    // Portada (F2-09, GET /api/home, HomeFeedService). La parte anónima (populares, novedades, listas
+    // Portada (GET /api/home, HomeFeedService). La parte anónima (populares, novedades, listas
     // editoriales y mejor valorados) se cachea como IDs; con sesión, "Para ti" sale de las recomendaciones.
     'home' => [
         // Minutos que se cachea la parte anónima. Se borra al editar una lista editorial.

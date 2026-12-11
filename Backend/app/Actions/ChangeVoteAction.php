@@ -8,7 +8,7 @@ use App\Services\KudosService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Acción para actualizar un voto existente: cambiar la nota de una valoración o cambiar su tipo (F2-02).
+ * Acción para actualizar un voto existente: cambiar la nota de una valoración o cambiar su tipo.
  *
  * Transiciones permitidas:
  * - want / not_interested / skip (heredado) -> vote: guarda la nota, recalcula la media del ítem y otorga los kudos
@@ -36,7 +36,7 @@ class ChangeVoteAction
             $kudosAwarded = 0;
 
             if (! in_array($newType, Vote::RATED_TYPES, true)) {
-                // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos (F2-02)
+                // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos
                 $vote->update(['type' => $newType, 'score' => null]);
             } else {
                 // La nota se guarda como float: los medios puntos no se truncan.

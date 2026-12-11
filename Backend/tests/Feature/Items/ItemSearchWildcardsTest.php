@@ -7,8 +7,8 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Los comodines de LIKE (%, _ y \) que escribe el usuario en la búsqueda se tratan como texto literal (F0-15).
- * En /api/items "search" exige al menos 2 caracteres (F0-09), así que ahí se prueba con "0%" y "_1";
+ * Los comodines de LIKE (%, _ y \) que escribe el usuario en la búsqueda se tratan como texto literal.
+ * En /api/items "search" exige al menos 2 caracteres, así que ahí se prueba con "0%" y "_1";
  * los comodines sueltos se prueban en /api/admin/items, que no tiene mínimo.
  */
 class ItemSearchWildcardsTest extends TestCase

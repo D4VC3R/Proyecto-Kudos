@@ -18,7 +18,7 @@ use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 /**
- * F4-02: importación de un destino de punta a punta (Wikidata + foto de Commons + descripción de Wikipedia/Wikidata).
+ * Importación de un destino de punta a punta (Wikidata + foto de Commons + descripción de Wikipedia/Wikidata).
  */
 class WikidataPlaceImportTest extends TestCase
 {

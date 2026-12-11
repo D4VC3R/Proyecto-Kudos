@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Support\Str;
 
 /**
- * Aviso de que un contenido del usuario se ha ocultado o eliminado por moderación (la dispara ResolveReportAction, F3-04).
+ * Aviso de que un contenido del usuario se ha ocultado o eliminado por moderación (la dispara ResolveReportAction).
  */
 class ContentRemovedNotification extends InAppNotification
 {
@@ -16,7 +16,7 @@ class ContentRemovedNotification extends InAppNotification
     /**
      * @param  string  $contentType  'comment' | 'list' | 'profile'
      * @param  string  $action  self::ACTION_HIDDEN | self::ACTION_DELETED
-     * @param  string|null  $appealContact  vía de reclamación (correo del aviso legal); la pasa la F3-04
+     * @param  string|null  $appealContact  vía de reclamación (correo del aviso legal); lo pasa ResolveReportAction
      */
     public function __construct(
         public readonly string $contentType,

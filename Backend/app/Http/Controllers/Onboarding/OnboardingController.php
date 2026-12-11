@@ -9,14 +9,14 @@ use App\Services\OnboardingItemsService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Endpoints del onboarding de un usuario nuevo (F2-07).
+ * Endpoints del onboarding de un usuario nuevo.
  */
 class OnboardingController extends Controller
 {
     public function __construct(private readonly OnboardingItemsService $onboardingItemsService) {}
 
     /**
-     * GET /api/onboarding/items?categories=a,b: hasta discovery.onboarding_items ítems populares repartidos entre esas categorías (F2-07).
+     * GET /api/onboarding/items?categories=a,b: hasta discovery.onboarding_items ítems populares repartidos entre esas categorías.
      */
     public function items(OnboardingItemsRequest $request): JsonResponse
     {

@@ -23,7 +23,7 @@ return new class extends Migration
             $table->boolean('is_editorial')->default(false);
             $table->foreignUuid('cover_item_id')->nullable()->constrained('items')->nullOnDelete();
             $table->integer('items_count')->default(0);
-            // Lo usarán los "me gusta" de la F3.
+            // Lo usan los "me gusta" de las listas.
             $table->integer('likes_count')->default(0);
             $table->timestamps();
             $table->softDeletes();

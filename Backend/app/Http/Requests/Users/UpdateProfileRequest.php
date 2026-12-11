@@ -10,8 +10,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
- * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding, F2-07).
- * Desde la F3-03 acepta `username` (se guarda en `users`) e `is_public`.
+ * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
+ * Acepta `username` (se guarda en `users`) e `is_public`.
  * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
  */
 class UpdateProfileRequest extends FormRequest
@@ -43,10 +43,10 @@ class UpdateProfileRequest extends FormRequest
             'social_links.*' => ['required_with:social_links', 'url', 'max:255'],
             'city' => ['nullable', 'string', 'max:100'],
             'birthdate' => ['nullable', 'date', 'before:-14 years', 'after:1900-01-01'],
-            // Slugs de categorías activas (onboarding, F2-07). Lista vacía permitida.
+            // Slugs de categorías activas (onboarding). Lista vacía permitida.
             'interests' => ['sometimes', 'array', 'max:20'],
             'interests.*' => ['required', 'string', 'distinct', Rule::exists('categories', 'slug')->where('is_active', true)],
-            // Perfil público (F3-03). username vive en users; sin la clave no se toca.
+            // Perfil público. username vive en users; sin la clave no se toca.
             'username' => ['sometimes', 'nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique('users', 'username')->ignore($this->user()?->id), new NotReservedUsername],
             'is_public' => ['sometimes', 'boolean'],
         ];

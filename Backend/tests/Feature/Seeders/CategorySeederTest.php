@@ -47,7 +47,7 @@ class CategorySeederTest extends TestCase
 
         $this->assertTrue($movies->is_active);
         $this->assertTrue($series->is_active);
-        // assertEquals: jsonb no conserva el orden de las claves (F1-01).
+        // assertEquals: jsonb no conserva el orden de las claves.
         $this->assertEquals(TmdbMovieProvider::ATTRIBUTE_SCHEMA, $movies->attribute_schema);
         $this->assertEquals(TmdbTvProvider::ATTRIBUTE_SCHEMA, $series->attribute_schema);
         $this->assertSame('clapperboard', $movies->icon);
@@ -65,7 +65,7 @@ class CategorySeederTest extends TestCase
 
         $this->assertTrue($games->is_active);
         $this->assertTrue($destinations->is_active);
-        // assertEquals: jsonb no conserva el orden de las claves (F1-01).
+        // assertEquals: jsonb no conserva el orden de las claves.
         $this->assertEquals(IgdbGameProvider::ATTRIBUTE_SCHEMA, $games->attribute_schema);
         $this->assertEquals(WikidataPlaceProvider::ATTRIBUTE_SCHEMA, $destinations->attribute_schema);
         $this->assertSame('gamepad-2', $games->icon);

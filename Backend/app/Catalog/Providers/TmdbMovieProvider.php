@@ -11,7 +11,7 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
 
     public const MAX_DIRECTORS = 3;
 
-    /** attribute_schema de `peliculas` (lo siembra la F1-10 en categories.attribute_schema). */
+    /** attribute_schema de `peliculas` (lo siembra una migración en categories.attribute_schema). */
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],

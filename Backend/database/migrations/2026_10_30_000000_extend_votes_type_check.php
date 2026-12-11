@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Amplía el CHECK de votes.type con want y not_interested (F2-01) y añade el índice (user_id, type).
+ * Amplía el CHECK de votes.type con want y not_interested y añade el índice (user_id, type).
  * $table->enum() en PostgreSQL crea un varchar + CHECK (votes_type_check): hay que borrarlo y recrearlo con SQL.
  * skip se mantiene como valor heredado; la API lo normaliza a not_interested.
  */

@@ -13,9 +13,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('item_comments', function (Blueprint $table) {
-            // Respuesta (F3-02): un solo nivel, validado en StoreItemCommentRequest. Al borrar de verdad el padre se borran sus respuestas.
+            // Respuesta: un solo nivel, validado en StoreItemCommentRequest. Al borrar de verdad el padre se borran sus respuestas.
             $table->foreignUuid('parent_id')->nullable()->constrained('item_comments')->cascadeOnDelete();
-            // Reseña (F3-02): el voto "vote" del autor en el ítem. Si se borra el voto, queda como comentario normal.
+            // Reseña: el voto "vote" del autor en el ítem. Si se borra el voto, queda como comentario normal.
             $table->foreignUuid('vote_id')->nullable()->constrained('votes')->nullOnDelete();
 
             $table->index(['parent_id', 'created_at']);

@@ -15,7 +15,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Perfil público (F3-03): GET /api/users/{username}.
+ * Perfil público: GET /api/users/{username}.
  */
 class PublicProfileTest extends TestCase
 {

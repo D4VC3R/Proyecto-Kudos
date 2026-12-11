@@ -17,7 +17,7 @@ use InvalidArgumentException;
 use UnexpectedValueException;
 
 /**
- * Proveedor de videojuegos (IGDB, F4-01): ficha, imágenes, géneros y plataformas traducidos. La descripción
+ * Proveedor de videojuegos (IGDB): ficha, imágenes, géneros y plataformas traducidos. La descripción
  * no viene de IGDB (su summary/storyline solo está en inglés y no se pide ni se guarda, fuentes-externas §1.8):
  * se toma de la tienda de Steam si el juego tiene appid y la tienda está en español; si solo está en inglés,
  * queda como descripción de respaldo (último recurso de la cadena del DescriptionResolver). El QID de Wikidata
@@ -75,7 +75,7 @@ final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProvid
         .'involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,'
         .'external_games.external_game_source,external_games.uid';
 
-    /** attribute_schema de `videojuegos` (lo siembra CategorySeeder y la migración de activación, F4-01). */
+    /** attribute_schema de `videojuegos` (lo siembra CategorySeeder y la migración de activación). */
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],

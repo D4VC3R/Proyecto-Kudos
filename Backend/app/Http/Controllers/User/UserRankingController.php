@@ -17,7 +17,6 @@ class UserRankingController extends Controller
         $page = max(1, (int) ($request->validated()['page'] ?? 1));
         $perPage = 10;
 
-        // Obtener la página Top (Global)
         $topPaginator = $ranking->paginate($perPage, $page);
         $topPaginator->getCollection()->load('profile:id,user_id,avatar');
 

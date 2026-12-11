@@ -45,7 +45,6 @@ class ReviewProposalAction
                 throw new ConflictHttpException('Esta propuesta ya está revisada.');
             }
 
-            // Actualizar Propuesta
             $lockedProposal->update([
                 'status' => $status,
                 'reviewed_by' => $admin->id,

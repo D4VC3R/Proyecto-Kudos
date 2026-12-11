@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): login, logout y logout-all de la API heredada.
+ * Caracterización: login, logout y logout-all de la API heredada.
  */
 class LoginLogoutTest extends TestCase
 {

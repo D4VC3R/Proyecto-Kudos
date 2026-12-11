@@ -34,7 +34,7 @@ class ImportCatalogItemJob implements ShouldBeUnique, ShouldQueue
     /** El candado de unicidad dura como mucho una hora aunque el worker muera a mitad (caché: Redis en producción). */
     public int $uniqueFor = 3600;
 
-    /** La categoría elige el proveedor: películas y series comparten la clave 'tmdb' (F1-03). */
+    /** La categoría elige el proveedor: películas y series comparten la clave 'tmdb'. */
     public function __construct(public string $categorySlug, public string $externalId)
     {
         $this->onQueue('catalog');

@@ -22,7 +22,7 @@ class DeleteVoteAction
     public function execute(Vote $vote): bool
     {
         return DB::transaction(function () use ($vote) {
-            // want, not_interested y skip no cuentan para las medias: no hace falta recalcular (F2-01)
+            // want, not_interested y skip no cuentan para las medias: no hace falta recalcular
             if (! in_array($vote->type, Vote::RATED_TYPES, true)) {
                 return (bool) $vote->delete();
             }

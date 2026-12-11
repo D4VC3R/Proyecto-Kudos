@@ -9,7 +9,7 @@ use App\Http\Resources\ReportResource;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Reportes de contenido de los usuarios (F3-04, DSA).
+ * Reportes de contenido de los usuarios (DSA).
  */
 class ReportController extends Controller
 {
