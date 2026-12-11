@@ -23,7 +23,7 @@ class ItemCommentResource extends JsonResource
         return [
             'id' => $this->id,
             'content' => $this->content,
-            // F3-02: respuesta (parent_id), reseña (is_review + nota del voto) y respuestas anidadas (solo en el listado).
+            // Respuesta (parent_id), reseña (is_review + nota del voto) y respuestas anidadas (solo en el listado).
             'parent_id' => $this->parent_id,
             'is_review' => $this->vote_id !== null,
             'score' => $this->vote_id !== null && $this->vote?->type === Vote::TYPE_VOTE ? $this->vote->score : null,

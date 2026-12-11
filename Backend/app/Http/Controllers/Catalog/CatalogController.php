@@ -15,7 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 
 /**
- * Búsqueda e importación bajo demanda desde el catálogo externo (F1-07, pipeline-catalogo §7).
+ * Búsqueda e importación bajo demanda desde el catálogo externo (pipeline-catalogo §7).
  */
 class CatalogController extends Controller
 {

@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('items', function (Blueprint $table) {
-            // Campos del catálogo (F1-01). Ver docs/backend/base-de-datos.md §3 (Fase 1).
+            // Campos del catálogo. Ver docs/backend/base-de-datos.md §3.
             $table->string('slug')->nullable()->unique();
             $table->string('original_title')->nullable();
             $table->date('released_at')->nullable();

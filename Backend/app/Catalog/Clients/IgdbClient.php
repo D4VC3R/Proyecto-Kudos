@@ -104,7 +104,7 @@ final class IgdbClient
         $clientSecret = config('catalog.providers.igdb.client_secret');
 
         if (blank($clientId) || blank($clientSecret)) {
-            throw new RuntimeException('Faltan IGDB_CLIENT_ID o IGDB_CLIENT_SECRET: los da de alta el humano en Backend/.env (F4-01).');
+            throw new RuntimeException('Faltan IGDB_CLIENT_ID o IGDB_CLIENT_SECRET: los da de alta el humano en Backend/.env.');
         }
 
         return [(string) $clientId, (string) $clientSecret];

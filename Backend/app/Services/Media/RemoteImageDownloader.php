@@ -23,7 +23,7 @@ class RemoteImageDownloader
 
     /**
      * Descarga una imagen desde una URL remota a un almacenamiento temporal, validando su formato y tamaño.
-     * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons, F4-02).
+     * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
      *
      * @param  string  $url  La URL de la imagen remota a descargar.
      * @param  string  $tempDisk  El disco de almacenamiento temporal donde se guardará la imagen descargada.
@@ -122,7 +122,7 @@ class RemoteImageDownloader
      */
     private function assertImageHeaders(array $headers, int $maxBytes): void
     {
-        // Por HTTP/2 las cabeceras llegan en minúsculas (upload.wikimedia.org, F4-02): se busca sin distinguir mayúsculas.
+        // Por HTTP/2 las cabeceras llegan en minúsculas (upload.wikimedia.org): se busca sin distinguir mayúsculas.
         $headers = array_change_key_case($headers, CASE_LOWER);
         $this->assertMimeType($headers['content-type'][0] ?? '');
 

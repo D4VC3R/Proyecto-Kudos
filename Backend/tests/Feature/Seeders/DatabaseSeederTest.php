@@ -136,7 +136,7 @@ class DatabaseSeederTest extends TestCase
 
         $this->seed(VoteSeeder::class);
 
-        // F2-03: el seeder usa kudos.voting.reward (rewards.vote_first_time_item ya no existe).
+        // El seeder usa kudos.voting.reward (rewards.vote_first_time_item ya no existe).
         $amounts = DB::table('kudos_transactions')->pluck('kudos_amount')
             ->map(fn ($amount) => (int) $amount)->unique()->values()->all();
         $this->assertSame([(int) config('kudos.voting.reward')], $amounts);

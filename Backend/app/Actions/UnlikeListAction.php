@@ -7,7 +7,7 @@ use App\Models\UserList;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Quita el "me gusta" de una lista (F3-01): idempotente, mantiene `likes_count`.
+ * Quita el "me gusta" de una lista: idempotente, mantiene `likes_count`.
  */
 class UnlikeListAction
 {

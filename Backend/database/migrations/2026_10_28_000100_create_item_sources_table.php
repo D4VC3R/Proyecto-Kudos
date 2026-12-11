@@ -19,7 +19,7 @@ return new class extends Migration
             // TMDB lleva prefijo (movie:603 / tv:1399) porque sus IDs se solapan.
             $table->string('external_id', 64);
             $table->string('url')->nullable();
-            // El proveedor que manda; uno por ítem (lo garantiza el importador, F1-04).
+            // El proveedor que manda; uno por ítem (lo garantiza el importador).
             $table->boolean('is_primary')->default(false);
             $table->timestampTz('last_synced_at')->nullable();
             $table->timestamps();

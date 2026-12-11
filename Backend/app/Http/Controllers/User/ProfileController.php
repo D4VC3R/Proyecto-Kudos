@@ -49,7 +49,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Exporta en JSON los datos del usuario (F3-08, RGPD: acceso y portabilidad).
+     * Exporta en JSON los datos del usuario (RGPD: acceso y portabilidad).
      * Incluye lo borrado con borrado suave que aún se guarda y los ítems borrados que aparecen en sus datos.
      */
     public function export(Request $request): JsonResponse
@@ -75,7 +75,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Borra la cuenta del usuario y sus datos (F3-08, RGPD: supresión). Exige la contraseña.
+     * Borra la cuenta del usuario y sus datos (RGPD: supresión). Exige la contraseña.
      */
     public function destroy(DeleteAccountRequest $request, DeleteAccountAction $action): JsonResponse
     {

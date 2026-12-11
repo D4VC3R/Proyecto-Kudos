@@ -6,7 +6,7 @@ use App\Catalog\Providers\TmdbTvProvider;
 use App\Catalog\Providers\WikidataPlaceProvider;
 
 return [
-    // Calidad de la ficha (F0-05). Los ítems con quality_score por debajo de este umbral (0–100)
+    // Calidad de la ficha. Los ítems con quality_score por debajo de este umbral (0–100)
     // no salen en la cola de votación ni en los destacados (GET /api/items?discoverable=1).
     'min_quality_for_discovery' => 40,
 
@@ -14,7 +14,7 @@ return [
     // una descripción que contenga alguno no suma puntos de calidad.
     'template_description_patterns' => ['Item importado', 'importado desde'],
 
-    // Slugs que no puede usar una categoría porque coinciden con una ruta de primer nivel del frontend (F0-09).
+    // Slugs que no puede usar una categoría porque coinciden con una ruta de primer nivel del frontend.
     // Se comparan sin distinguir mayúsculas (React Router tampoco las distingue).
     // Al añadir una ruta de primer nivel en Frontend/src/routes/routes.jsx, añádela aquí.
     'reserved_slugs' => [
@@ -61,12 +61,12 @@ return [
         'max_throttle_wait_seconds' => null,
     ],
 
-    // Proveedor de cada categoría (CatalogProviderRegistry), en app/Catalog/Providers (F1-03).
+    // Proveedor de cada categoría (CatalogProviderRegistry), en app/Catalog/Providers.
     'categories' => [
         'peliculas' => ['provider' => TmdbMovieProvider::class],
         'series' => ['provider' => TmdbTvProvider::class],
         'videojuegos' => ['provider' => IgdbGameProvider::class],
-        // F4-02: lista cerrada (estados soberanos, ciudades de más de places.min_city_population habitantes y capitales
+        // Lista cerrada (estados soberanos, ciudades de más de places.min_city_population habitantes y capitales
         // de provincia españolas) que se carga a mano con catalog:fetch-new --category=destinos.
         // - manual_fetch_new: catalog:fetch-new --all (el programado) la omite, y con --category el listado (una consulta
         //   SPARQL por país, varios minutos) se hace en el proceso del comando y no en el worker (timeout de 60 s).
@@ -81,21 +81,21 @@ return [
     ],
 
     'providers' => [
-        // Token v4 (Bearer); lo da de alta el humano (F1-00). Límite propio por debajo de los ~40/s de TMDB.
+        // Token v4 (Bearer); lo da de alta el humano. Límite propio por debajo de los ~40/s de TMDB.
         'tmdb' => [
             'token' => env('TMDB_API_TOKEN') ?: null,
             'rate_per_second' => 20,
             // Días que se cachean las listas de géneros en español (/genre/{movie|tv}/list).
             'genres_cache_days' => 7,
         ],
-        // IGDB (F4-01): token de aplicación de Twitch (client_credentials); lo da de alta el humano.
+        // IGDB: token de aplicación de Twitch (client_credentials); lo da de alta el humano.
         // El límite publicado es 4 peticiones/s; la ventana del RateLimiter es fija, así que se usa 3 para no pasarse.
         'igdb' => [
             'client_id' => env('IGDB_CLIENT_ID') ?: null,
             'client_secret' => env('IGDB_CLIENT_SECRET') ?: null,
             'rate_per_second' => 3,
         ],
-        // Steam Store appdetails (F4-01, sin clave): solo la descripción corta. Límite conocido: ~200 cada 5 min
+        // Steam Store appdetails (sin clave): solo la descripción corta. Límite conocido: ~200 cada 5 min
         // por IP; 1 petición cada 2 s (150 cada 5 min) para quedar por debajo.
         'steam' => [
             'max_requests' => 1,
@@ -111,7 +111,7 @@ return [
         ],
     ],
 
-    // Destinos (F4-02, WikidataPlaceProvider).
+    // Destinos (WikidataPlaceProvider).
     'places' => [
         // Ciudades que entran en la carga inicial: más de estos habitantes (P1082). Los estados soberanos y las
         // capitales de provincia españolas entran siempre.
@@ -123,7 +123,7 @@ return [
         'duplicate_radius_km' => 25,
     ],
 
-    // Importación bajo demanda desde /buscar (F1-07, pipeline-catalogo §7). La petición del usuario
+    // Importación bajo demanda desde /buscar (pipeline-catalogo §7). La petición del usuario
     // espera a la fuente externa, así que el timeout es corto y no hay reintentos.
     'on_demand' => [
         // Peticiones por minuto y usuario (RateLimiter 'catalog-search' y 'catalog-import', AppServiceProvider).
@@ -141,7 +141,7 @@ return [
         'lock_wait_seconds' => 10,
     ],
 
-    // Géneros de IGDB en español (F4-01, IgdbGameProvider). IGDB solo los da en inglés; un género que no
+    // Géneros de IGDB en español (IgdbGameProvider). IGDB solo los da en inglés; un género que no
     // esté aquí conserva su nombre original.
     'genre_translations' => [
         'igdb' => [
@@ -171,7 +171,7 @@ return [
         ],
     ],
 
-    // Plataformas de IGDB en español (F4-01). Casi todas son nombres propios y se quedan como están.
+    // Plataformas de IGDB en español. Casi todas son nombres propios y se quedan como están.
     'platform_translations' => [
         'igdb' => [
             'PC (Microsoft Windows)' => 'PC',

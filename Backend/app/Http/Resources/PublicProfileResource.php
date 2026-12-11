@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 /**
- * Perfil público de un usuario (F3-03, GET /api/users/{username}). Solo datos que el usuario ha decidido publicar:
+ * Perfil público de un usuario (GET /api/users/{username}). Solo datos que el usuario ha decidido publicar:
  * nunca el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
  */
 class PublicProfileResource extends JsonResource

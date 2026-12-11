@@ -36,7 +36,7 @@ class VoteKudosTest extends TestCase
      */
     public function test_los_valores_de_recompensa_por_voto_son_los_de_la_f2_03(): void
     {
-        // F2-03: recompensas bajas para no premiar el voto masivo.
+        // Recompensas bajas para no premiar el voto masivo.
         $this->assertSame(2, config('kudos.voting.reward'));
         $this->assertSame(20, config('kudos.voting.diminishing_returns.threshold'));
         $this->assertSame(1, config('kudos.voting.diminishing_returns.new_reward'));

@@ -17,11 +17,11 @@ class ListItemsRequest extends FormRequest
     /** Define las reglas de validación para listar los ítems.
      * - El campo 'category_id' es opcional, pero si se proporciona, debe ser una cadena que exista en la columna 'id' de la tabla 'categories'.
      * - El campo 'category_slug' es opcional, pero si se proporciona, debe ser una cadena que exista en la columna 'slug' de la tabla 'categories'.
-     * - El campo 'search' es opcional, pero si se proporciona, debe ser una cadena de entre 2 y 255 caracteres (F0-09: la búsqueda global y Explorar no envían búsquedas de 1 carácter).
+     * - El campo 'search' es opcional, pero si se proporciona, debe ser una cadena de entre 2 y 255 caracteres (la búsqueda global y Explorar no envían búsquedas de 1 carácter).
      * - El campo 'sort_by' es opcional, pero si se proporciona, debe ser una cadena que coincida con uno de los valores permitidos: 'vote_avg', 'recent', 'name', o 'random'.
      * - El campo 'sort_order' es opcional, pero si se proporciona, debe ser una cadena que coincida con uno de los valores permitidos: 'asc' o 'desc'.
      * - El campo 'per_page' es opcional, pero si se proporciona, debe ser un entero entre 1 y 100.
-     * - El campo 'discoverable' es opcional; si es verdadero, excluye los ítems con quality_score por debajo del umbral (F0-05).
+     * - El campo 'discoverable' es opcional; si es verdadero, excluye los ítems con quality_score por debajo del umbral.
      */
     public function rules(): array
     {

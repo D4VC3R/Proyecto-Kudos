@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /**
  * Encola la importación de novedades y populares de una o de todas las categorías con proveedor.
  * Solo encola: no llama a TMDB; el trabajo lo hace el worker en la cola 'catalog' (el scheduler tiene 128M, ver docs/infra/produccion.md §2).
- * Salvo las categorías de carga manual (catalog.categories.{slug}.manual_fetch_new, destinos en F4-02): con --all se
+ * Salvo las categorías de carga manual (catalog.categories.{slug}.manual_fetch_new, como destinos): con --all se
  * omiten y con --category el listado se hace en el proceso del comando (dura minutos y el worker corta a los 60 s).
  */
 class FetchNewCommand extends Command
@@ -106,7 +106,7 @@ class FetchNewCommand extends Command
 
         foreach ($queued as $categorySlug) {
             if ($this->isManual($categorySlug)) {
-                // F4-02: el listado (una consulta SPARQL por país) dura minutos y el worker corta a los 60 s:
+                // El listado (una consulta SPARQL por país) dura minutos y el worker corta a los 60 s:
                 // se hace aquí y solo se encolan las importaciones (ImportCatalogItemJob, cola catalog).
                 $this->info("Listando '{$categorySlug}' en este proceso (puede tardar varios minutos)…");
                 FetchNewCatalogItemsJob::dispatchSync($categorySlug, $limit);
@@ -122,7 +122,7 @@ class FetchNewCommand extends Command
         return self::SUCCESS;
     }
 
-    /** Categoría que se carga a mano (F4-02, destinos): fuera de --all y con el listado en este proceso. */
+    /** Categoría que se carga a mano (destinos): fuera de --all y con el listado en este proceso. */
     private function isManual(string $slug): bool
     {
         return config("catalog.categories.{$slug}.manual_fetch_new", false) === true;

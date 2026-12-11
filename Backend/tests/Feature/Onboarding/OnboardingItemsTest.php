@@ -10,7 +10,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Ítems del speed-rating del onboarding (F2-07): GET /api/onboarding/items?categories=a,b.
+ * Ítems del speed-rating del onboarding: GET /api/onboarding/items?categories=a,b.
  */
 class OnboardingItemsTest extends TestCase
 {

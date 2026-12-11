@@ -19,7 +19,7 @@ use Throwable;
 use UnexpectedValueException;
 
 /**
- * Proveedor de destinos (Wikidata y Commons, F4-02). Alcance: estados soberanos, ciudades de más de
+ * Proveedor de destinos (Wikidata y Commons). Alcance: estados soberanos, ciudades de más de
  * catalog.places.min_city_population habitantes y capitales de provincia españolas, todos con sitelink eswiki
  * y foto (P18). Wikidata es el proveedor principal (external_id = QID, su fuente es la única y principal).
  * La foto es la de Commons y solo se guarda si tiene licencia (y autor, si Commons exige atribución). La descripción la pone el
@@ -51,7 +51,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     public const IMAGE_ROLE = 'poster';
 
     /**
-     * Estados soberanos cuyas ciudades usan otro ítem en P17 (F4-02): el Reino de los Países Bajos → Países Bajos (Q55)
+     * Estados soberanos cuyas ciudades usan otro ítem en P17: el Reino de los Países Bajos → Países Bajos (Q55)
      * y el Reino de Dinamarca → Dinamarca (Q35). Sus ciudades se piden también con ese P17.
      */
     public const CITY_COUNTRY_ALIASES = ['Q29999' => ['Q55'], 'Q756617' => ['Q35']];
@@ -81,7 +81,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     /** Candidatos por consulta de classify(): el VALUES de WDQS se mantiene corto. */
     private const CLASSIFY_CHUNK = 100;
 
-    /** attribute_schema de `destinos` (lo siembran CategorySeeder y la migración de activación, F4-02). */
+    /** attribute_schema de `destinos` (lo siembran CategorySeeder y la migración de activación). */
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'region', 'label' => 'Región', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
@@ -108,7 +108,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     }
 
     /**
-     * Destinos es una lista cerrada que se carga con fetchNew (F4-02): no hay búsqueda bajo demanda
+     * Destinos es una lista cerrada que se carga con fetchNew: no hay búsqueda bajo demanda
      * (catalog.categories.destinos.on_demand = false, la API responde 422 antes de llegar aquí).
      */
     public function search(string $query): array
@@ -298,7 +298,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
     }
 
     /**
-     * Filas de una consulta de ciudades y, después, una pausa igual a lo que ha tardado (F4-02): WDQS da a cada
+     * Filas de una consulta de ciudades y, después, una pausa igual a lo que ha tardado: WDQS da a cada
      * cliente 60 s de proceso por minuto y el listado encadena unas 200 consultas; sin la pausa llegan los 429.
      * También se espera si la consulta falla (los errores cuentan en la cuota).
      *

@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('item_comments', function (Blueprint $table) {
-            // F3-08: al borrar una cuenta, los comentarios con respuestas ajenas se anonimizan (user_id = null).
+            // Al borrar una cuenta, los comentarios con respuestas ajenas se anonimizan (user_id = null).
             // Solo cambia la nulabilidad: la FK item_comments_user_id_foreign (cascadeOnDelete) se conserva.
             $table->uuid('user_id')->nullable()->change();
         });

@@ -9,7 +9,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * La búsqueda de ítems también encuentra por original_title (F1-01):
+ * La búsqueda de ítems también encuentra por original_title:
  * /api/items, /api/admin/items y /api/votes/my-votes.
  */
 class ItemOriginalTitleSearchTest extends TestCase

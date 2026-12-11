@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Búsqueda de candidatos en la fuente externa de una categoría (F1-07, pipeline-catalogo §7).
+ * Búsqueda de candidatos en la fuente externa de una categoría (pipeline-catalogo §7).
  * Los candidatos se cachean por (categoría, texto); si ya están en Kudos se marcan al devolverlos.
  */
 final class CatalogSearch

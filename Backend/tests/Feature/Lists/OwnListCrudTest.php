@@ -12,7 +12,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * CRUD de las listas propias del usuario (F3-01): /api/profile/lists.
+ * CRUD de las listas propias del usuario: /api/profile/lists.
  */
 class OwnListCrudTest extends TestCase
 {

@@ -9,7 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 
 /**
- * Exportación de los datos de un usuario (F3-08, RGPD: acceso y portabilidad).
+ * Exportación de los datos de un usuario (RGPD: acceso y portabilidad).
  * Recibe el usuario con las relaciones ya cargadas (ProfileController::export) y no hace consultas.
  * Nunca incluye la contraseña ni el token de sesión.
  *

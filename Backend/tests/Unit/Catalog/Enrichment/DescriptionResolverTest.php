@@ -219,7 +219,7 @@ class DescriptionResolverTest extends TestCase
         Http::assertSentCount(4);
     }
 
-    /** Ficha de un videojuego con la descripción de respaldo de Steam en inglés (F4-01). */
+    /** Ficha de un videojuego con la descripción de respaldo de Steam en inglés. */
     private function gameData(array $overrides = []): CatalogItemData
     {
         return $this->data(array_merge([

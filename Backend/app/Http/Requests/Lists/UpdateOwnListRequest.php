@@ -7,7 +7,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * Valida la edición de una lista propia (F3-01). El slug no cambia. Una lista ocultada por moderación
+ * Valida la edición de una lista propia. El slug no cambia. Una lista ocultada por moderación
  * solo puede seguir siendo privada.
  */
 class UpdateOwnListRequest extends UpdateEditorialListRequest

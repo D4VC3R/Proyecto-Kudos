@@ -11,7 +11,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Gestión de las listas editoriales por el admin (F2-09): /api/admin/lists.
+ * Gestión de las listas editoriales por el admin: /api/admin/lists.
  */
 class EditorialListAdminTest extends TestCase
 {

@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Perfil público (F3-03). GET /api/users/{username}: público. Un perfil sin `is_public` da 404 a todos, también a
+ * Perfil público. GET /api/users/{username}: público. Un perfil sin `is_public` da 404 a todos, también a
  * los admin, salvo a su dueño, que lo ve (con `is_owner = true`). No se distingue de un nombre que no existe.
  */
 class PublicProfileController extends Controller

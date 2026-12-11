@@ -28,7 +28,7 @@ class AddItemToListAction
         return DB::transaction(function () use ($list, $itemId, $note) {
             UserList::query()->whereKey($list->getKey())->lockForUpdate()->first();
 
-            // Límite de ítems por lista (F3-01): vale para las listas editoriales y las de usuario.
+            // Límite de ítems por lista: vale para las listas editoriales y las de usuario.
             $max = (int) config('kudos.lists.max_items', 100);
             if (ListItem::query()->where('list_id', $list->id)->count() >= $max) {
                 throw ValidationException::withMessages(['item_id' => "La lista ya tiene el máximo de {$max} ítems."]);

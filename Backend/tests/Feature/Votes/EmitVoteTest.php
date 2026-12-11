@@ -69,7 +69,7 @@ class EmitVoteTest extends TestCase
 
         $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip']);
 
-        // Desde la F2-01, skip se guarda como not_interested.
+        // Skip se guarda como not_interested.
         $response->assertCreated()
             ->assertJsonPath('meta.vote_type', 'not_interested')
             ->assertJsonPath('meta.kudos_awarded', 0);

@@ -90,7 +90,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Límites con nombre: importación bajo demanda (F1-07, por minuto) y reportes (F3-04, por hora), por usuario.
+     * Límites con nombre: importación bajo demanda (por minuto) y reportes (por hora), por usuario.
      * Registro y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
      */
     private function configureRateLimiting(): void

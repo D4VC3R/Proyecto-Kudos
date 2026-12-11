@@ -12,7 +12,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Campos nuevos del catálogo en items, item_sources y categories (F1-01).
+ * Campos nuevos del catálogo en items, item_sources y categories.
  */
 class ItemCatalogFieldsTest extends TestCase
 {

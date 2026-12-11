@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * Reporte de un contenido (comentario, lista o perfil) hecho por un usuario (F3-04, DSA).
+ * Reporte de un contenido (comentario, lista o perfil) hecho por un usuario (DSA).
  * `reportable_type` guarda el nombre completo de la clase (sin morph map: Spatie y las notificaciones
  * también guardan el FQCN); la API usa los alias de REPORTABLE_TYPES.
  */

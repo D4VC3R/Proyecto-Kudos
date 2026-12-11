@@ -5,7 +5,7 @@ namespace App\Notifications;
 use App\Models\Item;
 
 /**
- * Aviso de que un ítem de la wishlist del usuario ya está disponible (lo dispara la F3-06).
+ * Aviso de que un ítem de la wishlist del usuario ya está disponible (lo dispara NotifyWishlistReleasesCommand).
  */
 class WishlistReleasedNotification extends InAppNotification
 {

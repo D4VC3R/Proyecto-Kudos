@@ -19,7 +19,7 @@ use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 /**
- * F1-07: POST /api/catalog/import (importación bajo demanda de un título de la fuente externa).
+ * POST /api/catalog/import (importación bajo demanda de un título de la fuente externa).
  */
 class CatalogImportApiTest extends TestCase
 {

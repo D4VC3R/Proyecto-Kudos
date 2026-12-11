@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // "Me gusta" de listas (F3-01). Sin modelo propio: la clave primaria es compuesta.
+        // "Me gusta" de listas. Sin modelo propio: la clave primaria es compuesta.
         Schema::create('list_likes', function (Blueprint $table) {
             $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
             $table->foreignUuid('list_id')->constrained('lists')->cascadeOnDelete();

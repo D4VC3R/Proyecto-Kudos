@@ -11,7 +11,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Recomendaciones "Porque te gustó X" (F2-08): GET /api/recommendations.
+ * Recomendaciones "Porque te gustó X": GET /api/recommendations.
  */
 class RecommendationsTest extends TestCase
 {

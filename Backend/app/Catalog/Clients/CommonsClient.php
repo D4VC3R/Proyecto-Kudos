@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Cliente de Wikimedia Commons (F4-02, fuentes-externas §4): licencia, autor y página de un archivo, con el límite
+ * Cliente de Wikimedia Commons (fuentes-externas §4): licencia, autor y página de un archivo, con el límite
  * compartido de Wikimedia. Las fotos se descargan desde Special:FilePath (DownloadItemImagesJob).
  */
 final class CommonsClient

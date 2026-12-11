@@ -10,7 +10,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * F1-06: CategoryResource y CategoryWithItemsResource exponen attribute_schema, icon y sort_order.
+ * CategoryResource y CategoryWithItemsResource exponen attribute_schema, icon y sort_order.
  */
 class CategoryResourceTest extends TestCase
 {

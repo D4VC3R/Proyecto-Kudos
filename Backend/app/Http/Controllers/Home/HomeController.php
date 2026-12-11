@@ -11,12 +11,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Portada (F2-09).
+ * Portada.
  */
 class HomeController extends Controller
 {
     /**
-     * GET /api/home: público. Con sesión, "Para ti" sale de las recomendaciones (F2-08) y los ítems llevan
+     * GET /api/home: público. Con sesión, "Para ti" sale de las recomendaciones y los ítems llevan
      * el voto del usuario; sin ella, "Para ti" son los populares de las categorías activas.
      */
     public function index(Request $request, HomeFeedService $feed): JsonResponse

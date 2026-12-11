@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): recompensa diaria (POST /api/profile/daily-claim).
+ * Caracterización: recompensa diaria (POST /api/profile/daily-claim).
  * La cuantía tiene un bonus aleatorio (random_int, no se puede sembrar), así que se comprueba
  * que sea uno de los valores posibles.
  */

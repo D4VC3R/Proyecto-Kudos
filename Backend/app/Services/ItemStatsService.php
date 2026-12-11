@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Recalcula las estadísticas de votos de un ítem (vote_count, vote_avg y bayes_score) a partir de la tabla votes.
  * Sustituye a los cálculos incrementales, que truncaban los medios puntos y acumulaban error.
- * bayes_score es la puntuación bayesiana del ranking (F0-04); la media de la categoría (C) se cachea 1 h.
+ * bayes_score es la puntuación bayesiana del ranking; la media de la categoría (C) se cachea 1 h.
  */
 class ItemStatsService
 {

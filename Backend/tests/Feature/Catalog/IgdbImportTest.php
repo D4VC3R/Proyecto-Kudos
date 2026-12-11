@@ -19,7 +19,7 @@ use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 /**
- * F4-01: importación de un videojuego de punta a punta (IGDB + descripción de Steam + Wikipedia/Wikidata).
+ * Importación de un videojuego de punta a punta (IGDB + descripción de Steam + Wikipedia/Wikidata).
  */
 class IgdbImportTest extends TestCase
 {

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('profiles', function (Blueprint $table) {
-            // Perfil público en /u/{username} (F3-03). Privado por defecto (RGPD, docs/legal/cumplimiento.md §4).
+            // Perfil público en /u/{username}. Privado por defecto (RGPD, docs/legal/cumplimiento.md §4).
             $table->boolean('is_public')->default(false);
         });
     }

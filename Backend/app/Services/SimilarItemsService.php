@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Ítems similares por contenido (F2-08): misma categoría y coincidencia de géneros, dirección/creación y década.
+ * Ítems similares por contenido: misma categoría y coincidencia de géneros, dirección/creación y década.
  * La lista de IDs de cada ítem se calcula al vuelo en PostgreSQL y se cachea (no hay tabla item_similarities).
  */
 class SimilarItemsService

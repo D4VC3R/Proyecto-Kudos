@@ -6,7 +6,7 @@ use App\Models\Report;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Gestiona y valida las peticiones de listado de la cola de reportes por parte de administradores (F3-04).
+ * Gestiona y valida las peticiones de listado de la cola de reportes por parte de administradores.
  */
 class ListAdminReportsRequest extends FormRequest
 {

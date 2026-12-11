@@ -10,9 +10,9 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): edición, borrado y moderación de comentarios.
- * No se fija la ausencia de aviso ni de registro al ocultar o borrar (BE-B2, F5-03),
- * ni `can_edit`/`can_delete` (BE-R13, F5-05).
+ * Caracterización: edición, borrado y moderación de comentarios.
+ * No se fija la ausencia de aviso ni de registro al ocultar o borrar,
+ * ni `can_edit`/`can_delete`.
  */
 class CommentModerationTest extends TestCase
 {

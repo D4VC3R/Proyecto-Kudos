@@ -11,7 +11,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Métricas de uso de Kudos (F2-11, producto/vision.md §4) para el comando `kudos:metrics`.
+ * Métricas de uso de Kudos (producto/vision.md §4) para el comando `kudos:metrics`.
  * Solo lecturas sobre la base de datos; sin analítica externa.
  */
 class UsageMetricsService
@@ -143,7 +143,7 @@ class UsageMetricsService
 
     /**
      * "Creadas" cuenta también las borradas después (mide la actividad del periodo); "con al menos un me gusta"
-     * es una foto actual de las listas no borradas y usa likes_count, que mantiene la F3-01 con los "me gusta".
+     * es una foto actual de las listas no borradas y usa likes_count, que se mantiene con los "me gusta".
      *
      * @return array{user_created: int, editorial_created: int, liked: int}
      */

@@ -5,7 +5,7 @@ namespace App\Http\Requests\Lists;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida la consulta de una lista propia en la edición (F3-01).
+ * Valida la consulta de una lista propia en la edición.
  */
 class ShowOwnListRequest extends FormRequest
 {

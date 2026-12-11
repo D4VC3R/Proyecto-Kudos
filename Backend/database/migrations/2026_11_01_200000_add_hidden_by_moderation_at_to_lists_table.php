@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('lists', function (Blueprint $table) {
-            // F3-01: fecha en que la moderación ocultó la lista (reporte resuelto con hide). Con valor,
+            // Fecha en que la moderación ocultó la lista (reporte resuelto con hide). Con valor,
             // el dueño no puede volver a hacerla pública ni no listada.
             $table->timestamp('hidden_by_moderation_at')->nullable()->after('likes_count');
         });

@@ -11,7 +11,7 @@ use App\Models\Report;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Cola de revisión de reportes de contenido por parte del administrador (F3-04).
+ * Cola de revisión de reportes de contenido por parte del administrador.
  */
 class AdminReportController extends Controller
 {

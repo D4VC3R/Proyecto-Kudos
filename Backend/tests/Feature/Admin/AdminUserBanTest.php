@@ -8,7 +8,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): baneos, revocación de sesiones, listado y detalle de usuarios del panel de administración.
+ * Caracterización: baneos, revocación de sesiones, listado y detalle de usuarios del panel de administración.
  */
 class AdminUserBanTest extends TestCase
 {

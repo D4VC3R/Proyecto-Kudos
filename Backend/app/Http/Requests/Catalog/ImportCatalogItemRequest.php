@@ -9,7 +9,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida la importación bajo demanda de un título del catálogo externo (F1-07).
+ * Valida la importación bajo demanda de un título del catálogo externo.
  */
 class ImportCatalogItemRequest extends FormRequest
 {

@@ -7,7 +7,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * El slug del ítem se genera al crearlo (F1-01): nombre en slug + año, con sufijo si colisiona.
+ * El slug del ítem se genera al crearlo: nombre en slug + año, con sufijo si colisiona.
  */
 class ItemSlugTest extends TestCase
 {

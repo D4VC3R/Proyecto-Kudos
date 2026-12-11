@@ -64,7 +64,7 @@ Schedule::command('items:recalculate-stats')->dailyAt('03:00')->withoutOverlappi
 Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOverlapping();
 
 /**
- * Catálogo (F1-05, pipeline-catalogo §6). Los tres comandos solo encolan jobs en 'catalog': el scheduler tiene 128M.
+ * Catálogo (pipeline-catalogo §6). Los tres comandos solo encolan jobs en 'catalog': el scheduler tiene 128M.
  * Novedades de todas las categorías con proveedor (CATALOG_IMPORT_LIMIT por categoría).
  */
 Schedule::command('catalog:fetch-new --all')->dailyAt('04:00')->withoutOverlapping();
@@ -80,7 +80,7 @@ Schedule::command('catalog:refresh')->dailyAt('05:00')->withoutOverlapping();
 Schedule::command('catalog:purge-stale')->weeklyOn(0, '05:30')->withoutOverlapping();
 
 /**
- * Aviso de estreno de la wishlist (F3-06): después del refresco del catálogo, que puede fijar o mover released_at.
+ * Aviso de estreno de la wishlist: después del refresco del catálogo, que puede fijar o mover released_at.
  * Solo encola en 'default'; el job no repite avisos.
  */
 Schedule::command('wishlist:notify-releases')->dailyAt('06:00')->withoutOverlapping();

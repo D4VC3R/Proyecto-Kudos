@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida el reporte de un contenido (F3-04, DSA): comentario, lista pública o perfil.
+ * Valida el reporte de un contenido (DSA): comentario, lista pública o perfil.
  */
 class StoreReportRequest extends FormRequest
 {

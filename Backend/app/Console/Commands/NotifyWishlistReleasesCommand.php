@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Aviso diario de estreno de la wishlist (F3-06). Busca los ítems visibles con released_at posterior a la
+ * Aviso diario de estreno de la wishlist. Busca los ítems visibles con released_at posterior a la
  * última ejecución (marca en la caché) y hasta hoy que alguien tenga en 'want', y encola un
  * NotifyWishlistReleasesJob por bloque en la cola 'default' (el scheduler tiene 128M: solo encola).
  * Sin marca, revisa los últimos kudos.wishlist.release_lookback_days días. El job no repite avisos.

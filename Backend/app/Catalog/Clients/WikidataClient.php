@@ -66,7 +66,7 @@ final class WikidataClient
 
     /**
      * QID del único ítem de Wikidata con la declaración $property = $value (haswbstatement de CirrusSearch,
-     * F4-01: P5794 = slug de IGDB, P1733 = appid de Steam), o null si no hay ninguno o hay varios (ambiguo).
+     * P5794 = slug de IGDB, P1733 = appid de Steam), o null si no hay ninguno o hay varios (ambiguo).
      * Un valor con caracteres fuera de [A-Za-z0-9._-] devuelve null sin hacer peticiones.
      *
      * @throws InvalidArgumentException si la propiedad está mal formada

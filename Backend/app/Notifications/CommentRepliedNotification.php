@@ -6,7 +6,7 @@ use App\Models\ItemComment;
 use Illuminate\Support\Str;
 
 /**
- * Aviso de que alguien ha respondido a un comentario del usuario (la dispara la F3-02).
+ * Aviso de que alguien ha respondido a un comentario del usuario (la dispara CreateItemCommentAction).
  */
 class CommentRepliedNotification extends InAppNotification
 {
@@ -20,7 +20,7 @@ class CommentRepliedNotification extends InAppNotification
         $this->reply->loadMissing(['user:id,name', 'item:id,name,category_id', 'item.category:id,slug']);
 
         $item = $this->reply->item;
-        // Si el autor es null (la F3-08 anonimiza) no hay nombre que mostrar.
+        // Si el autor es null (la cuenta se borró y el comentario se anonimizó) no hay nombre que mostrar.
         $replierName = $this->reply->user?->name ?? 'Alguien';
         $excerpt = Str::limit((string) $this->reply->content, 100);
 

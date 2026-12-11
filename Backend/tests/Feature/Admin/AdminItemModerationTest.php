@@ -8,8 +8,8 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): edición y moderación de ítems desde el panel (admin/items).
- * No se envía `images`: lo retira F5-06 (BE-R10).
+ * Caracterización: edición y moderación de ítems desde el panel (admin/items).
+ * No se envía `images`.
  */
 class AdminItemModerationTest extends TestCase
 {

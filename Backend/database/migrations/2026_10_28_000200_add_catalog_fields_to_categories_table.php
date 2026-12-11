@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('categories', function (Blueprint $table) {
-            // Formato en docs/backend/base-de-datos.md §3 (Fase 1).
+            // Formato en docs/backend/base-de-datos.md §3.
             $table->jsonb('attribute_schema')->default('[]');
-            // Las inactivas no salen en la portada ni en la API pública (F1-06).
+            // Las inactivas no salen en la portada ni en la API pública.
             $table->boolean('is_active')->default(true);
             $table->smallInteger('sort_order')->default(0);
             // Icono lucide (clapperboard, gamepad-2, map-pin) para los placeholders.

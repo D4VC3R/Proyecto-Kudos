@@ -108,7 +108,7 @@ class RemoteImageDownloaderTest extends TestCase
 
     public function test_acepta_cabeceras_en_minusculas_como_las_de_http2(): void
     {
-        // upload.wikimedia.org (fotos de Commons, F4-02) responde por HTTP/2 con las cabeceras en minúsculas.
+        // upload.wikimedia.org (fotos de Commons) responde por HTTP/2 con las cabeceras en minúsculas.
         $this->fakeHostResolver('8.8.8.8');
         Http::fake(['upload.wikimedia.org/*' => Http::response($this->fakePng(), 200, ['content-type' => 'image/png', 'content-length' => '1024'])]);
 

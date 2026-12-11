@@ -29,7 +29,7 @@ class RegisteredUserController extends Controller
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
             ]);
-            // Constancia de la aceptación de la privacidad (F3-07). No es asignable en masa: solo se escribe aquí.
+            // Constancia de la aceptación de la privacidad. No es asignable en masa: solo se escribe aquí.
             $newUser->privacy_accepted_at = now();
             $newUser->save();
 

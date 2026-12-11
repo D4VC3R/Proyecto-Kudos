@@ -12,7 +12,7 @@ return [
         ],
     ],
 
-    // Recompensa por votar un ítem por primera vez (F2-03). Valores bajos a propósito: los kudos no deben
+    // Recompensa por votar un ítem por primera vez. Valores bajos a propósito: los kudos no deben
     // premiar el voto masivo, sino valorar lo que de verdad se conoce. Hasta 'threshold' votos al día se
     // da 'reward'; por encima, 'new_reward'; a partir del voto daily_cap + 1 el voto ya no da kudos.
     // Con threshold = daily_cap (20 y 20) el tramo de 'new_reward' no se alcanza: el voto 21 supera el tope.
@@ -25,7 +25,7 @@ return [
         'daily_cap' => 20,
     ],
 
-    // Ranking bayesiano (F0-04): bayes = (v·R + m·C) / (v + m) si v > 0; 0 si v = 0.
+    // Ranking bayesiano: bayes = (v·R + m·C) / (v + m) si v > 0; 0 si v = 0.
     // v = vote_count, R = vote_avg, C = media de los votos de la categoría (cacheada 1 h en category-mean:{id}).
     'ranking' => [
         // m: votos "virtuales" con la media de la categoría que se suman a cada ítem.
@@ -35,18 +35,18 @@ return [
         'category_mean_fallback' => 5.0,
     ],
 
-    // Métricas de uso (F2-11, comando kudos:metrics; producto/vision.md §4).
+    // Métricas de uso (comando kudos:metrics; producto/vision.md §4).
     'metrics' => [
         // Valoraciones (votos de tipo 'vote') que necesita un ítem para contar como "bien valorado".
         'min_ratings' => 5,
     ],
 
-    // Reportes de contenido (F3-04, DSA): máximo de reportes por usuario y hora.
+    // Reportes de contenido (DSA): máximo de reportes por usuario y hora.
     'reports' => [
         'per_hour' => 10,
     ],
 
-    // Listas de usuario (F3-01): máximo de listas vivas por usuario (sin contar editoriales ni borradas)
+    // Listas de usuario: máximo de listas vivas por usuario (sin contar editoriales ni borradas)
     // y de ítems por lista (este también vale para las listas editoriales).
     // preview_items: entradas que trae cada lista en los índices (Mis listas, perfil público) para el collage de su
     // tarjeta; el frontend pinta 4.
@@ -56,7 +56,7 @@ return [
         'preview_items' => 4,
     ],
 
-    // Perfil público (F3-03, GET /api/users/{username}).
+    // Perfil público (GET /api/users/{username}).
     // reserved_usernames: nombres que nadie puede elegir, además de config('catalog.reserved_slugs'), para no suplantar
     // a la plataforma ni al equipo. Se comparan sin distinguir mayúsculas.
     // top_per_category: ítems mejor valorados por categoría; lists_limit y reviews_limit: cuántas listas públicas y
@@ -79,14 +79,14 @@ return [
         'contact_email' => env('LEGAL_CONTACT_EMAIL') ?: null,
     ],
 
-    // Aviso de estreno de la wishlist (F3-06, comando wishlist:notify-releases). Si falta la marca de la
+    // Aviso de estreno de la wishlist (comando wishlist:notify-releases). Si falta la marca de la
     // última ejecución en la caché (primera ejecución o desalojo de Redis), se revisan los estrenos de los
     // últimos N días. No duplica avisos: antes de enviar comprueba si el usuario ya tiene el de ese ítem.
     'wishlist' => [
         'release_lookback_days' => 7,
     ],
 
-    // Borrado de cuenta y exportación de datos (F3-08): peticiones por usuario y minuto a DELETE /api/profile y
+    // Borrado de cuenta y exportación de datos: peticiones por usuario y minuto a DELETE /api/profile y
     // GET /api/profile/export (comparten el límite). Frena los intentos de adivinar la contraseña.
     'account' => [
         'per_minute' => 5,

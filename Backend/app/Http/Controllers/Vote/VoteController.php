@@ -32,7 +32,7 @@ class VoteController extends Controller
             ->with(['item:id,name,images,category_id,status,released_at', 'item.category:id,name,slug'])
             ->applyFilters($validated)
             ->latest()
-            // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas (F2-05)
+            // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
             ->orderByDesc('id')
             ->paginate($perPage);
 

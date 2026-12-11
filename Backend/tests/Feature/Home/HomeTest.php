@@ -13,7 +13,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Portada (F2-09): GET /api/home, con y sin sesión.
+ * Portada: GET /api/home, con y sin sesión.
  */
 class HomeTest extends TestCase
 {

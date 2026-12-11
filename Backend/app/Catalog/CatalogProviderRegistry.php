@@ -27,7 +27,7 @@ final class CatalogProviderRegistry
     }
 
     /**
-     * La categoría admite la búsqueda y la importación bajo demanda de /buscar (F1-07). Destinos no (F4-02):
+     * La categoría admite la búsqueda y la importación bajo demanda de /buscar. Destinos no:
      * es una lista cerrada (catalog.categories.{slug}.on_demand = false).
      */
     public function supportsOnDemand(string $categorySlug): bool

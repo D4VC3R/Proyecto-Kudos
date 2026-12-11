@@ -33,7 +33,7 @@ final class CatalogImporter
 
     /**
      * Crea o actualiza el ítem del DTO y sus fuentes (la del proveedor, primaria; la de Wikidata si hay QID, salvo
-     * que Wikidata sea el propio proveedor, F4-02; y las secundarias del proveedor, como la página de Steam de un
+     * que Wikidata sea el propio proveedor; y las secundarias del proveedor, como la página de Steam de un
      * juego de IGDB, nunca primarias; las que el proveedor declara y ya no vienen se borran).
      *
      * @throws ModelNotFoundException si la categoría del DTO no existe
@@ -73,7 +73,7 @@ final class CatalogImporter
 
             [$item, $wikidataId] = $this->matchWikidata($data, $category, $item);
 
-            // Solo los ítems nuevos nacen activos; al refrescar, el status no se toca (decisión del humano, F1-04).
+            // Solo los ítems nuevos nacen activos; al refrescar, el status no se toca (decisión del humano).
             $item ??= new Item([
                 'category_id' => $category->id,
                 'creator_id' => null,
@@ -230,7 +230,7 @@ final class CatalogImporter
             ->where(fn ($q) => $q->where('provider', '!=', $data->provider)->orWhere('external_id', '!=', $data->externalId))
             ->update(['is_primary' => false]);
 
-        // F4-02: si el proveedor es Wikidata (destinos), su fuente ya es la principal; no se duplica como secundaria
+        // Si el proveedor es Wikidata (destinos), su fuente ya es la principal; no se duplica como secundaria
         // (por el índice único (provider, external_id) sería la misma fila y quedaría is_primary = false) ni se borra.
         if ($data->provider !== self::WIKIDATA_PROVIDER) {
             $qid = $item->wikidata_id;
@@ -253,7 +253,7 @@ final class CatalogImporter
     }
 
     /**
-     * Fuentes secundarias del proveedor (F4-01: la página de Steam de un juego de IGDB), nunca primarias.
+     * Fuentes secundarias del proveedor (la página de Steam de un juego de IGDB), nunca primarias.
      * Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el
      * mismo proveedor secundario, se sustituye. Las secundarias que el proveedor declara y que ya no vienen en el
      * DTO se borran.

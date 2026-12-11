@@ -54,10 +54,8 @@ class AdminItemController extends Controller
         // Guardar estado previo para la auditoría
         $before = $item->only(['name', 'description', 'images', 'status', 'category_id']);
 
-        // Actualizar directamente usando Eloquent
         $item->update($payload);
 
-        // Guardar estado posterior
         $after = $item->only(['name', 'description', 'images', 'status', 'category_id']);
         $this->moderationAuditLogger->logItemModeration(
             $item, $admin, 'admin_update_item', ['before' => $before, 'after' => $after], $reason

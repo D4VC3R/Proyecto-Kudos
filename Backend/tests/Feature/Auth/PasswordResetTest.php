@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 /**
- * Caracterización (F5-01): forgot-password y reset-password de la API heredada.
+ * Caracterización: forgot-password y reset-password de la API heredada.
  */
 class PasswordResetTest extends TestCase
 {

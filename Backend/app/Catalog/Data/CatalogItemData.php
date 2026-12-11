@@ -27,13 +27,13 @@ final readonly class CatalogItemData
         public ?string $wikidataId,
         public ?string $sourceUrl,         // ficha pública en la fuente
         public array $images,            // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
-        public array $secondarySources = [],          // F4-01: [['provider' => 'steam', 'external_id' => '1145360', 'url' => '…']], nunca primarias
-        public ?string $fallbackDescription = null,   // F4-01: último recurso de la cadena (Steam en inglés)
+        public array $secondarySources = [],          // [['provider' => 'steam', 'external_id' => '1145360', 'url' => '…']], nunca primarias
+        public ?string $fallbackDescription = null,   // Último recurso de la cadena (Steam en inglés)
         public ?string $fallbackDescriptionSource = null,
         public ?string $fallbackDescriptionUrl = null,
     ) {}
 
-    /** Copia del DTO con otra descripción (DescriptionResolver, F1-04); el resto de campos no cambia. */
+    /** Copia del DTO con otra descripción (DescriptionResolver); el resto de campos no cambia. */
     public function withDescription(?string $description, ?string $descriptionSource, ?string $descriptionUrl): self
     {
         return new self(

@@ -15,7 +15,7 @@ class CategoryRankingTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
 
-        // Datos elegidos para que el orden no cambie con el ranking bayesiano de la F0-04 (m = 5, C = 5 de fallback):
+        // Datos elegidos para que el orden no cambie con el ranking bayesiano (m = 5, C = 5 de fallback):
         // A y B tienen la misma media, pero A tiene más votos; C tiene menos media; D no tiene votos.
         $d = $this->createItem($peliculas, ['name' => 'D', 'vote_avg' => 0, 'vote_count' => 0]);
         $c = $this->createItem($peliculas, ['name' => 'C', 'vote_avg' => 7, 'vote_count' => 10]);

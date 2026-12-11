@@ -62,7 +62,7 @@ class RefreshCommand extends Command
 
         $categories = Category::query()->whereIn('slug', $slugs)->pluck('slug', 'id');
 
-        // Umbral por categoría (F4-02: destinos, trimestral); --older-than lo fija para todas.
+        // Umbral por categoría (destinos, por ejemplo, trimestral); --older-than lo fija para todas.
         $thresholds = $categories->map(fn (string $slug) => $olderThanOption === null
             ? max(1, (int) config("catalog.categories.{$slug}.refresh_older_than_days", $olderThan))
             : $olderThan);

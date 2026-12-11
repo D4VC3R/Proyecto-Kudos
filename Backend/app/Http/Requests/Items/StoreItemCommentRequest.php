@@ -8,7 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 /**
- * Valida la creación de comentarios, respuestas y reseñas (F3-02).
+ * Valida la creación de comentarios, respuestas y reseñas.
  */
 class StoreItemCommentRequest extends FormRequest
 {
@@ -54,7 +54,7 @@ class StoreItemCommentRequest extends FormRequest
     }
 
     /**
-     * Comprobaciones con base de datos (F3-02):
+     * Comprobaciones con base de datos:
      * - parent_id: el padre existe (sin borrar), es del mismo ítem, no está oculto y no es a su vez una respuesta (un solo nivel).
      * - is_review: el usuario tiene un voto "vote" en el ítem y aún no tiene una reseña viva de ese ítem. Una respuesta no puede ser reseña.
      */

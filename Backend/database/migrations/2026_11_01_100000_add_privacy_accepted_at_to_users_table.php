@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Constancia de la aceptación de la política de privacidad en el registro (RGPD, F3-07).
-            // Nullable: las cuentas creadas antes de la F3-07 no la tienen.
+            // Constancia de la aceptación de la política de privacidad en el registro (RGPD).
+            // Nullable: las cuentas creadas antes de añadir la columna no la tienen.
             $table->timestampTz('privacy_accepted_at')->nullable();
         });
     }

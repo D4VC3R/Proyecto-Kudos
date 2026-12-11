@@ -28,7 +28,7 @@ class Vote extends Model
 
     public const TYPE_NOT_INTERESTED = 'not_interested';
 
-    // Tipos que llevan nota y cuentan para las medias y los kudos (F2-01)
+    // Tipos que llevan nota y cuentan para las medias y los kudos
     public const RATED_TYPES = [self::TYPE_VOTE];
 
     /** Niveles de nota de la votación (los botones de VOTE_LEVELS en el frontend): cada nota se agrupa en el más cercano. Van de 2 en 2: el reparto lo calcula con ROUND(score / 2). */
@@ -57,7 +57,7 @@ class Vote extends Model
     {
         return $query
             ->when(! empty($filters['type']), function ($q) use ($filters) {
-                // skip es el valor heredado de not_interested: filtrar por cualquiera de los dos devuelve ambos (F2-01)
+                // skip es el valor heredado de not_interested: filtrar por cualquiera de los dos devuelve ambos
                 if (in_array($filters['type'], self::NOT_INTERESTED_TYPES, true)) {
                     $q->whereIn('type', self::NOT_INTERESTED_TYPES);
                 } else {

@@ -9,7 +9,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Límites de listas por usuario y de ítems por lista (F3-01), configurables en kudos.lists.*.
+ * Límites de listas por usuario y de ítems por lista, configurables en kudos.lists.*.
  */
 class UserListLimitsTest extends TestCase
 {

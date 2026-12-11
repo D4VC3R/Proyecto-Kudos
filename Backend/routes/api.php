@@ -47,14 +47,14 @@ Route::middleware('auth.optional')->group(function () {
     Route::get('/items/{item}/similar', [ItemController::class, 'similar']);
     Route::get('/items/{item}/comments', [ItemCommentController::class, 'index']);
     Route::get('/users/ranking', [UserRankingController::class, 'index']);
-    // Perfil público por nombre de usuario (F3-03). Va después de /users/ranking ("ranking" además está reservado).
+    // Perfil público por nombre de usuario. Va después de /users/ranking ("ranking" además está reservado).
     Route::get('/users/{username}', [PublicProfileController::class, 'show'])->where('username', '[A-Za-z0-9_]{1,30}');
 
-    // Portada (F2-09) y listas públicas por slug.
+    // Portada y listas públicas por slug.
     Route::get('/home', [HomeController::class, 'index']);
     Route::get('/lists/{list:slug}', [ListController::class, 'show']);
 
-    // Datos de las páginas legales (F3-07): correo de contacto legal.
+    // Datos de las páginas legales: correo de contacto legal.
     Route::get('/legal', LegalInfoController::class);
 });
 
@@ -67,7 +67,7 @@ Route::middleware('auth.optional')->group(function () {
 Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function () {
     Route::get('/categories/{category}/next-item', [CategoryController::class, 'nextItem']);
 
-    // Importación bajo demanda desde /buscar (F1-07): límites con nombre en AppServiceProvider.
+    // Importación bajo demanda desde /buscar: límites con nombre en AppServiceProvider.
     Route::prefix('catalog')->group(function () {
         Route::get('/search', [CatalogController::class, 'search'])->middleware('throttle:catalog-search');
         Route::post('/import', [CatalogController::class, 'import'])->middleware('throttle:catalog-import');
@@ -78,20 +78,20 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
         Route::get('/statistics', [ProfileController::class, 'statistics']);
         Route::get('/', [ProfileController::class, 'show']);
         Route::put('/', [ProfileController::class, 'update']);
-        // Exportación de datos y borrado de la cuenta (F3-08, RGPD). Límite compartido en AppServiceProvider.
+        // Exportación de datos y borrado de la cuenta (RGPD). Límite compartido en AppServiceProvider.
         Route::get('/export', [ProfileController::class, 'export'])->middleware('throttle:account');
         Route::delete('/', [ProfileController::class, 'destroy'])->middleware('throttle:account');
         Route::post('/daily-claim', [DailyRewardController::class, 'claim']);
     });
 
-    // Notificaciones dentro de la app (F3-05): solo canal database, sin correo.
+    // Notificaciones dentro de la app: solo canal database, sin correo.
     Route::prefix('notifications')->group(function () {
         Route::get('/', [NotificationController::class, 'index']);
         Route::post('/read-all', [NotificationController::class, 'readAll']);
         Route::post('/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
     });
 
-    // Listas propias (F3-01). Bajo /profile para no chocar con GET /lists/{slug}, que es pública.
+    // Listas propias. Bajo /profile para no chocar con GET /lists/{slug}, que es pública.
     Route::prefix('profile/lists')->group(function () {
         Route::get('/', [OwnListController::class, 'index']);
         Route::post('/', [OwnListController::class, 'store']);
@@ -104,17 +104,17 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
         Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem'])->whereUuid(['list', 'itemId']);
     });
 
-    // "Me gusta" de listas (F3-01).
+    // "Me gusta" de listas.
     Route::post('/lists/{list}/like', [ListLikeController::class, 'store'])->whereUuid('list');
     Route::delete('/lists/{list}/like', [ListLikeController::class, 'destroy'])->whereUuid('list');
 
-    // Reportes de contenido (F3-04, DSA): límite por usuario y hora en AppServiceProvider.
+    // Reportes de contenido (DSA): límite por usuario y hora en AppServiceProvider.
     Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:reports');
 
-    // Onboarding (F2-07): ítems populares de las categorías elegidas para el speed-rating.
+    // Onboarding: ítems populares de las categorías elegidas para el speed-rating.
     Route::get('/onboarding/items', [OnboardingController::class, 'items']);
 
-    // Recomendaciones por contenido (F2-08): "Porque te gustó X" o populares de sus intereses.
+    // Recomendaciones por contenido: "Porque te gustó X" o populares de sus intereses.
     Route::get('/recommendations', [RecommendationController::class, 'index']);
 
     // Proposals de usuario
@@ -184,13 +184,13 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned', 'admin'])->group(fu
         Route::patch('/{comment}/unhide', [ItemCommentController::class, 'unhide']);
     });
 
-    // Cola de reportes (F3-04).
+    // Cola de reportes.
     Route::prefix('admin/reports')->group(function () {
         Route::get('/', [AdminReportController::class, 'index']);
         Route::post('/{report}/resolve', [AdminReportController::class, 'resolve'])->whereUuid('report');
     });
 
-    // Listas editoriales (F2-09).
+    // Listas editoriales.
     Route::prefix('admin/lists')->group(function () {
         Route::get('/', [AdminListController::class, 'index']);
         Route::post('/', [AdminListController::class, 'store']);

@@ -22,7 +22,7 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Password::defaults()],
-            // RGPD (F3-07): casilla sin marcar de aceptación de la política de privacidad y declaración de edad
+            // RGPD: casilla sin marcar de aceptación de la política de privacidad y declaración de edad
             // (14 años: edad de consentimiento digital en España). "accepted" admite true, 1, "1", "yes", "on".
             'accept_privacy' => ['required', 'accepted'],
             'age_confirmation' => ['required', 'accepted'],

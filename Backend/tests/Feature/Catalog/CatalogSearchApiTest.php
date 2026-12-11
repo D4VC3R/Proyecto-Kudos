@@ -15,7 +15,7 @@ use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 /**
- * F1-07: GET /api/catalog/search (candidatos de la fuente externa, marcados con exists e item_id).
+ * GET /api/catalog/search (candidatos de la fuente externa, marcados con exists e item_id).
  */
 class CatalogSearchApiTest extends TestCase
 {

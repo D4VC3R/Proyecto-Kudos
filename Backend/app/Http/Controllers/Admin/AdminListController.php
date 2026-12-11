@@ -21,7 +21,7 @@ use App\Services\HomeFeedService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Gestión de las listas editoriales por parte del administrador (F2-09).
+ * Gestión de las listas editoriales por parte del administrador.
  * Cada escritura borra la caché de la portada (HomeFeedService::forgetCache).
  */
 class AdminListController extends Controller

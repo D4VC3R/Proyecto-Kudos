@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Reporte de contenido (F3-04) tal y como lo ve quien lo envía.
+ * Reporte de contenido tal y como lo ve quien lo envía.
  *
  * @mixin Report
  */

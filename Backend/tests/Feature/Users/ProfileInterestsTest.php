@@ -8,7 +8,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Intereses del perfil (F2-07): PUT /api/profile con "interests", GET /api/profile y login.
+ * Intereses del perfil: PUT /api/profile con "interests", GET /api/profile y login.
  */
 class ProfileInterestsTest extends TestCase
 {

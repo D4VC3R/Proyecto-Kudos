@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Registro de usuarios (F3-07): casilla de privacidad y declaración de 14 años obligatorias.
+ * Registro de usuarios: casilla de privacidad y declaración de 14 años obligatorias.
  */
 class RegisterTest extends TestCase
 {

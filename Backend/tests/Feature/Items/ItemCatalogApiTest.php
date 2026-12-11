@@ -10,7 +10,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * F1-06: la API de ítems expone los campos del catálogo y la atribución de las fuentes.
+ * La API de ítems expone los campos del catálogo y la atribución de las fuentes.
  */
 class ItemCatalogApiTest extends TestCase
 {
@@ -255,7 +255,7 @@ class ItemCatalogApiTest extends TestCase
     }
 
     /**
-     * Imagen de Commons tal como la guarda DownloadItemImagesJob (F4-02): con licencia, autor y página del archivo.
+     * Imagen de Commons tal como la guarda DownloadItemImagesJob: con licencia, autor y página del archivo.
      */
     private function commonsImage(int $order, string $license, array $overrides = []): array
     {

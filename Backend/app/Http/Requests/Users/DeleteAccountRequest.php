@@ -5,7 +5,7 @@ namespace App\Http\Requests\Users;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Valida el borrado de la propia cuenta (F3-08): exige la contraseña actual.
+ * Valida el borrado de la propia cuenta: exige la contraseña actual.
  */
 class DeleteAccountRequest extends FormRequest
 {

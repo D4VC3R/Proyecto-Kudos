@@ -17,7 +17,7 @@ use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Exportación de los datos del usuario (F3-08): GET /api/profile/export.
+ * Exportación de los datos del usuario: GET /api/profile/export.
  */
 class AccountExportTest extends TestCase
 {

@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Construye patrones LIKE/ILIKE de PostgreSQL a partir de texto del usuario (F0-15).
+ * Construye patrones LIKE/ILIKE de PostgreSQL a partir de texto del usuario.
  * PostgreSQL usa '\' como carácter de escape por defecto en LIKE/ILIKE: basta con escapar
  * '\', '%' y '_' para que se busquen de forma literal.
  */

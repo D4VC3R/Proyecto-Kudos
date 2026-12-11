@@ -32,7 +32,7 @@ class CategoryController extends Controller
     public function index(): JsonResponse
     {
         // Usamos withItemCount() a nivel de BD para evitar el problema N+1 al iterar sobre las categorías.
-        // Solo las categorías activas, por sort_order y después por nombre (F1-06).
+        // Solo las categorías activas, por sort_order y después por nombre.
         $categories = Category::withItemCount()
             ->active()
             ->orderBy('sort_order')
@@ -118,7 +118,7 @@ class CategoryController extends Controller
     }
 
     /**
-     * Una categoría inactiva no existe para las rutas públicas (F1-06): 404 con el mismo formato que un slug inexistente.
+     * Una categoría inactiva no existe para las rutas públicas: 404 con el mismo formato que un slug inexistente.
      * Las rutas de administración (update, destroy) no la llaman: el admin sigue pudiendo editarla o borrarla.
      */
     private function ensureActive(Category $category): void

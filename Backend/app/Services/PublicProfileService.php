@@ -11,7 +11,7 @@ use App\Models\Vote;
 use Illuminate\Support\Collection;
 
 /**
- * Datos del perfil público (F3-03): los mejores ítems por categoría, las listas públicas y las reseñas recientes
+ * Datos del perfil público: los mejores ítems por categoría, las listas públicas y las reseñas recientes
  * de un usuario. Los límites salen de config('kudos.profiles').
  */
 class PublicProfileService

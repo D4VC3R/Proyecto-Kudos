@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('items', function (Blueprint $table) {
-            // Puntuación bayesiana para el ranking (F0-04). La calcula ItemStatsService.
+            // Puntuación bayesiana para el ranking. La calcula ItemStatsService.
             $table->float('bayes_score')->default(0);
             $table->index(['category_id', 'status', 'bayes_score']);
         });

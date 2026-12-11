@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 class UpdateVoteRequest extends FormRequest
 {
     /**
-     * Normaliza el tipo destino antes de validar (F2-02): skip pasa a not_interested y, si no se envía,
+     * Normaliza el tipo destino antes de validar: skip pasa a not_interested y, si no se envía,
      * el destino es el tipo actual del voto (también normalizado).
      */
     protected function prepareForValidation(): void
@@ -78,7 +78,7 @@ class UpdateVoteRequest extends FormRequest
             $vote = $this->route('vote');
 
             if ($vote) {
-                // Un ítem borrado (soft delete) no admite cambios, igual que al emitir (F0-21)
+                // Un ítem borrado (soft delete) no admite cambios, igual que al emitir
                 if (! $vote->item) {
                     $validator->errors()->add('vote', 'No se puede actualizar el voto porque el ítem ya no está disponible.');
                 }
@@ -87,7 +87,7 @@ class UpdateVoteRequest extends FormRequest
                     $validator->errors()->add('vote', 'No se puede actualizar el voto porque el item está inactivo.');
                 }
 
-                // Una valoración no vuelve a want/not_interested: hay que borrarla y crear el voto de nuevo (F2-02)
+                // Una valoración no vuelve a want/not_interested: hay que borrarla y crear el voto de nuevo
                 if ($vote->type === Vote::TYPE_VOTE && $this->input('type') !== Vote::TYPE_VOTE) {
                     $validator->errors()->add('vote', 'Una valoración no se puede convertir en "me interesa" ni en "no me interesa": bórrala y vuelve a crearla.');
                 }

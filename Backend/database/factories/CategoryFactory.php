@@ -59,7 +59,6 @@ class CategoryFactory extends Factory
      */
     public function definition(): array
     {
-        // Obtener categorías disponibles
         $available = array_diff_key(self::$categories, array_flip(self::$usedCategories));
 
         if (empty($available)) {

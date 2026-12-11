@@ -12,7 +12,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Transiciones entre tipos de voto por PUT /api/votes/{id} (F2-02).
+ * Transiciones entre tipos de voto por PUT /api/votes/{id}.
  */
 class VoteTransitionsTest extends TestCase
 {

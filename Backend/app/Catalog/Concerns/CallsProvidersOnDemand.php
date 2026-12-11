@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Llamadas a los proveedores desde una petición del usuario (F1-07, pipeline-catalogo §7).
+ * Llamadas a los proveedores desde una petición del usuario (pipeline-catalogo §7).
  *
  * La macro Http::catalog() lee catalog.http.timeout_seconds y catalog.http.retry_times en cada llamada, y
  * ThrottlesRequests lee catalog.http.max_throttle_wait_seconds, así que basta con sustituirlos durante la
