@@ -32,10 +32,11 @@ class LoginRequest extends FormRequest
 
     /**
      * Autentica de forma "Stateless", validando el hash directamente.
+     * Devuelve el usuario ya leído para que el controlador no lo vuelva a buscar.
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): User
     {
         $this->ensureIsNotRateLimited();
 
@@ -51,6 +52,8 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        return $user;
     }
 
     /**

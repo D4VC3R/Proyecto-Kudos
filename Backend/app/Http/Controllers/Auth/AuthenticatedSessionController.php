@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\MeResource;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +25,7 @@ class AuthenticatedSessionController extends Controller
     {
         try {
             // Si supera el Rate Limit, el propio Request lanzará un HTTP 429 automáticamente.
-            $request->authenticate();
+            $user = $request->authenticate();
         } catch (ValidationException $e) {
             return $this->respondError(
                 code: 'unauthenticated',
@@ -34,9 +33,6 @@ class AuthenticatedSessionController extends Controller
                 status: 401,
             );
         }
-
-        // Como la autenticación es stateless, buscamos al usuario ya validado.
-        $user = User::where('email', $request->email)->first();
 
         if ($user->isCurrentlyBanned()) {
             return $this->respondError(
@@ -50,7 +46,6 @@ class AuthenticatedSessionController extends Controller
             );
         }
 
-        $user->refresh();
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return $this->respondData([
