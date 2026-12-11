@@ -290,7 +290,8 @@ antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 El servicio `scheduler` ejecuta `php artisan schedule:work` (128M) y lanza las tareas de
 `Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo la purga de
 tokens, que es un `DELETE` directo. El `worker` (512M)
-escucha `--queue=default,catalog` y atiende siempre antes `default` (correos, avatares).
+escucha `--queue=default,catalog` y atiende siempre antes `default` (correos y avisos de estreno de la
+wishlist). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app`.
 
 Tareas actuales, en UTC:
 
