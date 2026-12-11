@@ -102,8 +102,9 @@ return [
     // /api/forgot-password y /api/reset-password (comparten el límite, y cuenta también los logins correctos).
     // Frena las altas masivas, el envío de correos en bucle y probar contraseñas contra muchos correos.
     // Se puede subir sin desplegar código (KUDOS_AUTH_PER_MINUTE) si muchos usuarios comparten IP, como en un aula.
+    // Un valor vacío, no entero o menor que 1 vale 6: con (int) "seis" daría 0 y las cuatro rutas responderían siempre 429.
     'auth' => [
-        'per_minute' => (int) (env('KUDOS_AUTH_PER_MINUTE') ?: 6),
+        'per_minute' => filter_var(env('KUDOS_AUTH_PER_MINUTE'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 6,
     ],
 
     'rules' => [

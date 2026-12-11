@@ -11,6 +11,13 @@ class KudosConfigTest extends TestCase
         $this->assertSame(6, $this->loadWithEnv('KUDOS_AUTH_PER_MINUTE', '')['auth']['per_minute']);
     }
 
+    public function test_el_limite_auth_vale_6_si_la_variable_no_es_un_entero_positivo(): void
+    {
+        foreach (['seis', '6x', '0', '-3', '2.5'] as $value) {
+            $this->assertSame(6, $this->loadWithEnv('KUDOS_AUTH_PER_MINUTE', $value)['auth']['per_minute'], $value);
+        }
+    }
+
     public function test_el_limite_auth_se_lee_de_la_variable_de_entorno(): void
     {
         $this->assertSame(30, $this->loadWithEnv('KUDOS_AUTH_PER_MINUTE', '30')['auth']['per_minute']);
