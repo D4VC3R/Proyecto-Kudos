@@ -3,7 +3,7 @@ import {Link, useLocation} from 'react-router-dom';
 import Button from '../ui/Button.jsx';
 import {buildAuthLinkState} from '../../lib/authRedirect.js';
 
-// Cabecera sin sesión: solo "Entrar" y "Regístrate" (F0-24). Los dos guardan la página actual
+// Cabecera sin sesión: solo "Entrar" y "Regístrate". Los dos guardan la página actual
 // para volver a ella tras el login.
 const HeaderLogin = () => {
   const location = useLocation();

@@ -55,7 +55,7 @@ export const useAdminCategoryActions = () => {
 };
 
 
-// --- LISTAS EDITORIALES (F2-09) ---
+// --- LISTAS EDITORIALES ---
 const EMPTY_LIST_FORM = { title: '', description: '', is_ranked: false };
 
 export const useAdminListActions = () => {
@@ -166,7 +166,7 @@ export const useAdminProposalActions = () => {
   };
 };
 
-// --- REPORT ACTIONS (F3-04) ---
+// --- REPORT ACTIONS ---
 export const useAdminReportActions = () => {
   const { isOpen, modalType: actionType, modalData: selectedReport, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
   const [note, setNote] = useState('');

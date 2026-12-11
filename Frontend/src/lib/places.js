@@ -1,11 +1,11 @@
 import { hasText } from './text.js';
 
-// Zoom inicial del mapa de un destino (F4-03): un país se ve entero y una ciudad, de cerca.
+// Zoom inicial del mapa de un destino: un país se ve entero y una ciudad, de cerca.
 export const PLACE_MAP_ZOOM = { country: 5, city: 11 };
 
 const toCoordinate = (value) => (typeof value === 'number' || hasText(value) ? Number(value) : Number.NaN);
 
-// Coordenadas { lat, lng } de attributes.coordinates (P625 de Wikidata, F4-02) si son válidas; si no, null.
+// Coordenadas { lat, lng } de attributes.coordinates (P625 de Wikidata) si son válidas; si no, null.
 export const getPlaceCoordinates = (attributes) => {
   const coordinates = attributes?.coordinates;
   if (!coordinates || typeof coordinates !== 'object' || Array.isArray(coordinates)) return null;

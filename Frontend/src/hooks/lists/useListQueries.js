@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore, selectIsAuthenticated } from '../../store/useSessionStore.js';
 
-// Listas públicas (F2-09). La clave lleva el usuario: user_vote depende de la sesión.
+// Listas públicas. La clave lleva el usuario: user_vote depende de la sesión.
 export const LIST_KEYS = {
   all: ['lists'],
   detail: (slug, viewerId) => ['lists', slug, viewerId ?? 'guest'],
@@ -19,7 +19,7 @@ export const useList = (slug) => {
   });
 };
 
-// Listas propias (F3-01). Raíz distinta de LIST_KEYS: un slug como "mine" chocaría con ['lists', slug].
+// Listas propias. Raíz distinta de LIST_KEYS: un slug como "mine" chocaría con ['lists', slug].
 export const MY_LIST_KEYS = {
   all: ['my-lists'],
   index: (viewerId, itemId) => ['my-lists', viewerId ?? 'guest', 'index', itemId ?? 'all'],

@@ -1,4 +1,4 @@
-// Reportes de contenido (F3-04, DSA). Las etiquetas coinciden con Report::REASON_LABELS del backend.
+// Reportes de contenido (DSA). Las etiquetas coinciden con Report::REASON_LABELS del backend.
 export const REPORT_REASONS = [
   { value: 'spam', label: 'Spam o publicidad' },
   { value: 'odio', label: 'Discurso de odio' },

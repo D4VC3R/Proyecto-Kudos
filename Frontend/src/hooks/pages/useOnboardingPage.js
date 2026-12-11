@@ -11,10 +11,10 @@ import { ONBOARDING_STEPS } from '../../lib/onboarding.js';
 const NO_ITEMS = [];
 
 /**
- * Lógica de la página de onboarding (F2-07): paso 1, elegir intereses (categorías); paso 2, speed-rating de
+ * Lógica de la página de onboarding: paso 1, elegir intereses (categorías); paso 2, speed-rating de
  * los ítems populares de esas categorías con los mismos niveles que la votación.
  *
- * - Terminar lleva a la portada; saltar, a la página de origen del login (F0-24). En ambos casos el aviso
+ * - Terminar lleva a la portada; saltar, a la página de origen del login. En ambos casos el aviso
  *   se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
  * - "No lo conozco" no envía nada: solo pasa al siguiente.
  *

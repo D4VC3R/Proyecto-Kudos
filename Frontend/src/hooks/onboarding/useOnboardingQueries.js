@@ -7,7 +7,7 @@ export const ONBOARDING_KEYS = {
   items: (slugs) => ['onboarding', 'items', slugs.join(',')],
 };
 
-// Ítems populares de las categorías elegidas para el speed-rating (F2-07).
+// Ítems populares de las categorías elegidas para el speed-rating.
 export const useOnboardingItems = (slugs, enabled = true) => {
   return useQuery({
     queryKey: ONBOARDING_KEYS.items(slugs),

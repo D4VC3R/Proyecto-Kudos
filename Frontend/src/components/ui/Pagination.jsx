@@ -13,7 +13,6 @@ const Pagination = ({ meta, onPageChange }) => {
 
   const { current_page, last_page, total } = meta;
 
-  // Comprobaciones de límite del paginado.
   const goTo = (page) => {
     if (page >= 1 && page <= last_page && page !== current_page) {
       onPageChange(page);

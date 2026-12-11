@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import SectionHead from '../ui/SectionHead.jsx';
 
-// Leaflet y react-leaflet solo se descargan en las fichas con coordenadas (destinos, F4-03): van en un chunk aparte.
+// Leaflet y react-leaflet solo se descargan en las fichas con coordenadas (destinos): van en un chunk aparte.
 const PlaceMap = lazy(() => import('./PlaceMap.jsx'));
 
 const MAP_HEIGHT = 'h-64 sm:h-80';

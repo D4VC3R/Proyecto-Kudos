@@ -22,7 +22,7 @@ export const useSessionStore = create(
     (set) => ({ // Actualizar el estado. Los componentes dependientes de token o user se vuelven a renderizar si cambia.
       token: null,
       user: null,
-      // Onboarding (F2-07): el aviso dura lo que la sesión. Saltar o terminar lo apaga y no vuelve hasta el siguiente login.
+      // Onboarding: el aviso dura lo que la sesión. Saltar o terminar lo apaga y no vuelve hasta el siguiente login.
       onboardingPending: false,
       setOnboardingPending: (value) => set({ onboardingPending: Boolean(value) }),
       setSession: ({ token, user }) => { // Iniciar sesión.

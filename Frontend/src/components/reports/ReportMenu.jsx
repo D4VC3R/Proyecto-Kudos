@@ -6,7 +6,7 @@ import ReportModal from './ReportModal.jsx';
 import { MENU_ITEM } from '../layout/headerStyles.js';
 import { useReportMenu } from '../../hooks/reports/useReportMenu.js';
 
-// Menú "⋯ → Reportar" de un contenido (F3-04). `type`: comment | list | user. El contenedor padre debe ser `relative`.
+// Menú "⋯ → Reportar" de un contenido. `type`: comment | list | user. El contenedor padre debe ser `relative`.
 const ReportMenu = ({ type, id, label }) => {
   const { state, actions, refs } = useReportMenu({ type, id });
 

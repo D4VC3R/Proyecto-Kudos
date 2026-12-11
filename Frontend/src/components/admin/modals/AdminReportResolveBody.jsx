@@ -7,7 +7,7 @@ const ACTION_TEXT = {
   dismiss: 'Descartar',
 };
 
-// Cuerpo del modal para resolver un reporte (F3-04): ocultar, eliminar o descartar.
+// Cuerpo del modal para resolver un reporte: ocultar, eliminar o descartar.
 const AdminReportResolveBody = ({ actionType, report, note, setNote }) => {
   const isDismiss = actionType === 'dismiss';
   const isUser = report?.reportable_type === 'user';

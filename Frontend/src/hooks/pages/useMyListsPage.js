@@ -6,7 +6,7 @@ import { useCreateMyList, useDeleteMyList } from '../lists/useListMutations';
 const EMPTY_FORM = { title: '', description: '', visibility: 'private', is_ranked: false };
 
 /**
- * Hook para la página "Mis listas" (/mis-listas, F3-01): listado, creación y borrado con confirmación.
+ * Hook para la página "Mis listas" (/mis-listas): listado, creación y borrado con confirmación.
  *
  * @returns {object} `state` (listas, contadores y modal) y `actions`.
  */

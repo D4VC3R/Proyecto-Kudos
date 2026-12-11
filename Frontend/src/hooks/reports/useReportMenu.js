@@ -15,7 +15,7 @@ const getClippingBounds = (element) => {
 
 const DEFAULT_PLACEMENT = { alignLeft: false, openUp: false };
 
-// Lógica del menú "⋯" de un contenido y del modal de reporte (F3-04).
+// Lógica del menú "⋯" de un contenido y del modal de reporte.
 export const useReportMenu = ({ type, id }) => {
   const createReport = useCreateReport();
 

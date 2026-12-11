@@ -10,7 +10,7 @@ const WISHLIST_FILTERS = { type: 'want' };
 const WISHLIST_PAGE_SIZE = 50;
 
 /**
- * Hook personalizado para manejar la lógica de la página "Wishlist" (F2-05).
+ * Hook personalizado para manejar la lógica de la página "Wishlist".
  *
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
  * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, estados de carga y de actualización, y el voto que se está valorando.

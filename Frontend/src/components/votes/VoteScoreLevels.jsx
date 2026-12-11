@@ -6,7 +6,7 @@ import VoteStepTitle from './VoteStepTitle.jsx';
 import { KBD } from './voteStyles.js';
 import { VOTE_LEVELS } from '../../lib/constants.js';
 
-// Paso 2a de la votación (F2-04): cinco niveles de valoración. Reutilizable fuera de la página de votar (F2-05):
+// Paso 2a de la votación: cinco niveles de valoración. Reutilizable fuera de la página de votar:
 // `showKeys` oculta las teclas donde no hay atajos y `stacked` mantiene la columna también en escritorio (p. ej. dentro de un modal).
 const VoteScoreLevels = ({ onRate, onBack, isPending, showKeys = true, stacked = false, autoFocus = false }) => {
   return (

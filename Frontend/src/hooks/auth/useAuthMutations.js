@@ -22,7 +22,7 @@ export const useLogin = () => {
     successMessage: 'Sesión iniciada correctamente',
     onSuccessExtra: (response) => {
       const { access_token, user } = response.data;
-      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el token (F2-07).
+      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el token.
       useSessionStore.getState().setOnboardingPending(needsOnboarding(user));
       setSession({ token: access_token, user });
       queryClient.clear();

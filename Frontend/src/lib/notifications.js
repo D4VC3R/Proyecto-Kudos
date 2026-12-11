@@ -1,4 +1,4 @@
-// Notificaciones dentro de la app (F3-05).
+// Notificaciones dentro de la app.
 export const NOTIFICATIONS_PER_PAGE = 10;           // las que caben en el desplegable de la campana
 export const NOTIFICATIONS_REFETCH_MS = 60 * 1000;  // sondeo cada 60 s, solo con la pestaña visible
 

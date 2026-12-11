@@ -20,7 +20,7 @@ export const useAdminItems = (filters = {}, options = {}) => {
   });
 };
 
-// --- LISTAS EDITORIALES (F2-09) ---
+// --- LISTAS EDITORIALES ---
 export const ADMIN_LIST_KEYS = {
   all: ['admin-lists'],
   lists: () => [...ADMIN_LIST_KEYS.all, 'list'],
@@ -60,7 +60,7 @@ export const useAdminProposals = (filters = {}) => {
   });
 };
 
-// --- REPORTES (F3-04) ---
+// --- REPORTES ---
 export const ADMIN_REPORT_KEYS = {
   all: ['admin-reports'],
   lists: () => [...ADMIN_REPORT_KEYS.all, 'list'],

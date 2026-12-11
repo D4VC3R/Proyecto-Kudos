@@ -8,7 +8,7 @@ import ListCollage from './ListCollage.jsx';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from '../../lib/lists.js';
 
-// Tarjeta de una lista propia en "Mis listas" (F3-01).
+// Tarjeta de una lista propia en "Mis listas".
 // Con el collage de sus primeros ítems (el índice trae una vista previa).
 const MyListCard = ({ list, onDelete }) => {
   const items = (list.items ?? []).map((entry) => entry.item).filter(Boolean);

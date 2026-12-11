@@ -4,7 +4,7 @@ import { useMyLists } from './useListQueries';
 import { useAddMyListItem, useCreateMyList, useRemoveMyListItem } from './useListMutations';
 
 /**
- * Lógica del modal "Añadir a una lista" (F3-01): lista las listas propias marcando cuáles contienen el ítem,
+ * Lógica del modal "Añadir a una lista": lista las listas propias marcando cuáles contienen el ítem,
  * añade o quita con un clic y permite crear una lista nueva y añadir el ítem a la vez.
  *
  * @returns {object} `state` y `actions`.

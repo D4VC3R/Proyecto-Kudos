@@ -1,4 +1,4 @@
-// Listas de usuario (F3-01). Los límites de longitud coinciden con los del backend.
+// Listas de usuario. Los límites de longitud coinciden con los del backend.
 export const LIST_TITLE_MAX_LENGTH = 120;
 export const LIST_DESCRIPTION_MAX_LENGTH = 2000;
 export const LIST_NOTE_MAX_LENGTH = 280;

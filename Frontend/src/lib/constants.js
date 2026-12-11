@@ -11,8 +11,6 @@ import {
   BarChart3, MapPin, BookmarkPlus, EyeOff, ListOrdered, Flag, ShieldCheck
 } from 'lucide-react';
 
-
- // Configuración para los estados de las propuestas, incluyendo iconos y etiquetas.
 export const PROPOSAL_STATUS_CONFIG = {
   pending: {
     icon: Clock,
@@ -83,14 +81,14 @@ export const profileTabs = [
   { id: 'privacy', name: 'Privacidad', icon: ShieldCheck },
 ];
 
-// Pasos de la votación en dos pasos (F2-04): "¿Lo conoces?", valorar o interés.
+// Pasos de la votación en dos pasos: "¿Lo conoces?", valorar o interés.
 export const VOTE_STEPS = {
   KNOW: 'know',
   RATE: 'rate',
   INTEREST: 'interest',
 };
 
-// Niveles de valoración (F2-04): texto, nota que se envía y tecla. De peor a mejor, para que 1–5 sigan la fila de números.
+// Niveles de valoración: texto, nota que se envía y tecla. De peor a mejor, para que 1–5 sigan la fila de números.
 export const VOTE_LEVELS = [
   { key: '1', score: 2, label: 'No me gustó' },
   { key: '2', score: 4, label: 'Flojo' },
@@ -99,7 +97,7 @@ export const VOTE_LEVELS = [
   { key: '5', score: 10, label: 'Me encantó' },
 ];
 
-// Etiqueta e icono de cada tipo de voto del usuario (F2-04). `skip` es el nombre heredado de `not_interested`.
+// Etiqueta e icono de cada tipo de voto del usuario. `skip` es el nombre heredado de `not_interested`.
 export const VOTE_TYPE_BADGES = {
   vote: { label: 'Votado', icon: CheckCircle },
   want: { label: 'En tu wishlist', icon: BookmarkPlus },

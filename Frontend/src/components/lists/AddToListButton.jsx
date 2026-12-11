@@ -5,7 +5,7 @@ import { FOCUS_RING } from '../layout/headerStyles.js';
 import { useAddToListStore } from '../../store/useAddToListStore.js';
 import { selectIsAuthenticated, selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
 
-// Botón "Añadir a lista" (F3-01): abre el modal global. Solo se pinta con sesión verificada.
+// Botón "Añadir a lista": abre el modal global. Solo se pinta con sesión verificada.
 // variant: 'card' (botón de icono bajo la tarjeta) o 'detail' (botón con texto en la ficha).
 const AddToListButton = ({ item, variant = 'card' }) => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);

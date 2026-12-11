@@ -47,7 +47,7 @@ export const useUserRanking = (page = 1) => {
   });
 };
 
-// Perfil público (F3-03). La clave lleva el usuario: is_owner y user_vote dependen de la sesión. 404 = privado o inexistente.
+// Perfil público. La clave lleva el usuario: is_owner y user_vote dependen de la sesión. 404 = privado o inexistente.
 export const usePublicProfile = (username) => {
   const viewerId = useSessionStore((state) => state.user?.id ?? null);
   return useQuery({

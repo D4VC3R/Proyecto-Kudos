@@ -1,6 +1,6 @@
 import { hasText } from './text.js';
 
-// Duración en minutos → "2 h 16 min", "45 min" o "2 h" (attribute_schema tipo minutes, F1-09).
+// Duración en minutos → "2 h 16 min", "45 min" o "2 h" (attribute_schema tipo minutes).
 export const formatMinutes = (value) => {
   if (typeof value !== 'number' && !hasText(value)) return null;
   const total = Math.round(Number(value));
@@ -22,7 +22,7 @@ export const formatAttributeDate = (value) => {
   return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-// Población con separador de miles en español ("3.305.408"), F4-03. En es-ES los números de 4 cifras no se agrupan ("1234").
+// Población con separador de miles en español ("3.305.408"). En es-ES los números de 4 cifras no se agrupan ("1234").
 export const formatPopulation = (value) => {
   if (typeof value !== 'number' && !hasText(value)) return null;
   const total = Math.round(Number(value));
@@ -35,7 +35,7 @@ const toText = (value) => {
   return hasText(value) ? value.trim() : null;
 };
 
-// Cada tipo devuelve la lista de textos que se pintan como chips. coordinates se pinta como mapa en la ficha (PlaceMap, F4-03) y url no se pinta todavía.
+// Cada tipo devuelve la lista de textos que se pintan como chips. coordinates se pinta como mapa en la ficha (PlaceMap) y url no se pinta todavía.
 const VALUE_FORMATTERS = {
   string: (value) => [toText(value)],
   integer: (value) => [toText(value)],

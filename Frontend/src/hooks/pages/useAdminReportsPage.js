@@ -3,7 +3,7 @@ import { useAdminReports } from '../admin/useAdminQueries';
 import { useAdminReportActions } from '../admin/useAdminActions';
 
 /**
- * Maneja los filtros, la paginación y las acciones de la cola de reportes (F3-04).
+ * Maneja los filtros, la paginación y las acciones de la cola de reportes.
  *
  * @returns Un objeto con `state` (filtros, respuesta de la API y estado del modal) y `actions`.
  * */

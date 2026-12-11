@@ -7,15 +7,15 @@ import * as z from 'zod';
  * - biography: Máximo 500 caracteres, puede ser nulo.
  * - city: Máximo 100 caracteres, puede ser nulo.
  * - birthdate: Puede ser nulo (se valida en el backend).
- * - username: Vacío (sin nombre) o 3–30 caracteres [a-z0-9_]; se pasa a minúsculas antes de validar (F3-03).
- * - is_public: Perfil público; exige un nombre de usuario (F3-03).
+ * - username: Vacío (sin nombre) o 3–30 caracteres [a-z0-9_]; se pasa a minúsculas antes de validar.
+ * - is_public: Perfil público; exige un nombre de usuario.
  * */
 export const profileSchema = z.object({
   avatar: z.string().url('Debe ser una URL válida').or(z.literal('')).nullable(),
   biography: z.string().max(500, 'Máximo 500 caracteres').nullable(),
   city: z.string().max(100, 'Máximo 100 caracteres').nullable(),
   birthdate: z.string().nullable(),
-  // Perfil público (F3-03): vacío = sin nombre de usuario. Se pasa a minúsculas antes de validar.
+  // Perfil público: vacío = sin nombre de usuario. Se pasa a minúsculas antes de validar.
   username: z.union([
     z.literal(''),
     z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo'),
@@ -46,8 +46,8 @@ export const loginSchema = z.object({
  * - email: Requerido, debe ser un email válido.
  * - password: Requerido, mínimo 8 caracteres.
  * - password_confirmation: Requerido, debe coincidir con password.
- * - accept_privacy: Debe estar marcada (política de privacidad, F3-07).
- * - age_confirmation: Debe estar marcada (14 años o más, F3-07).
+ * - accept_privacy: Debe estar marcada (política de privacidad).
+ * - age_confirmation: Debe estar marcada (14 años o más).
  * */
 export const registerSchema = z.object({
   name: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),

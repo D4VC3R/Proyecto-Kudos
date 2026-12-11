@@ -5,7 +5,7 @@ import Checkbox from '../ui/Checkbox.jsx';
 import ListVisibilityField from './ListVisibilityField.jsx';
 import { LIST_DESCRIPTION_MAX_LENGTH, LIST_TITLE_MAX_LENGTH } from '../../lib/lists.js';
 
-// Campos de datos de una lista propia (F3-01): título, descripción, visibilidad y numeración.
+// Campos de datos de una lista propia: título, descripción, visibilidad y numeración.
 // Se usan en el modal de creación y en la página de edición. `visibilityDisabled` bloquea la visibilidad (moderación).
 const MyListFormFields = ({ formData, setFormData, disabled = false, visibilityDisabled = false, idPrefix = 'my-list' }) => (
   <div className="flex flex-col gap-4">

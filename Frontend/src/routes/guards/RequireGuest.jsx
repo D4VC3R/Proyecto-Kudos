@@ -6,7 +6,7 @@ import { ONBOARDING_PATH } from '../../lib/onboarding.js';
 /**
  * Componente de guardia que protege las rutas que solo deben ser accesibles para usuarios no autenticados (invitados).
  * Si el usuario está autenticado, se redirige a la página de inicio o a la página desde la que intentó acceder.
- * Si tiene el onboarding pendiente (F2-07), va primero a él.
+ * Si tiene el onboarding pendiente, va primero a él.
  * Útil para páginas como login o registro, donde no tiene sentido que un usuario autenticado acceda.
  * */
 const RequireGuest = () => {

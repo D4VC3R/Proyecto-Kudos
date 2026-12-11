@@ -5,7 +5,7 @@ import Button from '../ui/Button.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';
 import { KBD } from './voteStyles.js';
 
-// Paso 2b de la votación (F2-04): si no lo conoces, ¿te interesa? (wishlist o "no me interesa").
+// Paso 2b de la votación: si no lo conoces, ¿te interesa? (wishlist o "no me interesa").
 const VoteInterestStep = ({ onWant, onNotInterested, onBack, isPending, autoFocus = false }) => {
   return (
     <div className="animate-rise">

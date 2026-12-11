@@ -1,4 +1,4 @@
-// Agrupación de la wishlist por fecha de lanzamiento (F2-05).
+// Agrupación de la wishlist por fecha de lanzamiento.
 
 // Fecha local de hoy en formato YYYY-MM-DD, comparable como texto con `released_at`.
 export const getTodayDateString = (date = new Date()) => {

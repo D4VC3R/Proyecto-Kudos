@@ -10,7 +10,6 @@ const DailyRewardModal = ({ isOpen, onClose, data }) => {
   const [displayedKudos, setDisplayedKudos] = useState(0);
   const [isMultiplierActive, setIsMultiplierActive] = useState(false);
 
-  // Reiniciar estado al abrir el modal
   useEffect(() => {
     if (isOpen) {
       setIsRevealed(false);
@@ -18,7 +17,6 @@ const DailyRewardModal = ({ isOpen, onClose, data }) => {
     }
   }, [isOpen]);
 
-  // Orquestador de la animación
   useEffect(() => {
     if (isRevealed && data) {
       if (data.isCritical) {

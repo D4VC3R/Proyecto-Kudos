@@ -39,7 +39,6 @@ export const useFilters = ({ initialSort = '', initialFilters = {}, debounceDela
         setPage(1); // Volvemos a la pag 1 al reordenar
     };
 
-    // Manejador genérico para cualquier Select (Categorías, Estado, etc.)
     const handleFilterChange = (filterKey, value) => {
         setFilters(prev => ({ ...prev, [filterKey]: value }));
         setPage(1);

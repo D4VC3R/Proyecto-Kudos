@@ -58,7 +58,7 @@ export const useGlobalSearch = ({ onNavigate } = {}) => {
   const isLoading = isFetching && results.length === 0;
   // El listbox solo existe cuando hay resultados que mostrar (no en carga, error ni vacío).
   const isListboxOpen = isDropdownOpen && !isLoading && !isError && results.length > 0;
-  // Las opciones antiguas (debounce en curso o resultados nuevos en camino) no se pueden activar (F0-21).
+  // Las opciones antiguas (debounce en curso o resultados nuevos en camino) no se pueden activar.
   const optionsAreCurrent = areOptionsCurrent({
     isFetching,
     inputTerm: normalizeSearchTerm(searchInput),
@@ -104,7 +104,7 @@ export const useGlobalSearch = ({ onNavigate } = {}) => {
       if (!debouncedSearch) return;
       e.preventDefault(); // que la flecha no mueva el cursor del input
       setIsOpen(true);
-      if (!optionsAreCurrent) return; // mientras sean de un término anterior no se activa ninguna (F0-21)
+      if (!optionsAreCurrent) return; // mientras sean de un término anterior no se activa ninguna
       setActiveIndex((prev) => getNextActiveIndex(key, prev, results.length));
       return;
     }
@@ -125,7 +125,7 @@ export const useGlobalSearch = ({ onNavigate } = {}) => {
   };
 
   // Escape con el foco en "Ver todos los resultados": cierra y devuelve el foco al input (el botón desaparece
-  // con el desplegable). Primero el foco y después close(): handleFocus reabre y close() tiene que ir lo último (F0-21).
+  // con el desplegable). Primero el foco y después close(): handleFocus reabre y close() tiene que ir lo último.
   const handleSeeAllKeyDown = (e) => {
     if (e.key !== 'Escape') return;
     e.preventDefault();

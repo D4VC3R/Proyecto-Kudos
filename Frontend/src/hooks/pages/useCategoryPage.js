@@ -24,7 +24,7 @@ export const useCategoryPage = () => {
   );
 
   // La ruta reutiliza el componente al cambiar de categoría, así que la página va ligada al slug:
-  // otra categoría empieza en la 1. Llevarla a la URL es cosa de otra tarea.
+  // otra categoría empieza en la 1. Llevarla a la URL queda pendiente.
   // Sin categoría (cargando o inexistente) no se toca el `<head>`: el título de la 404 lo fija ErrorPage.
   useDocumentMeta(category ? {
     title: `${category.name} · Kudos`,
@@ -55,7 +55,7 @@ export const useCategoryPage = () => {
       sort_by: 'vote_avg',
       sort_order: 'desc',
       per_page: 20,
-      // Destacados: solo fichas con calidad suficiente (F0-05)
+      // Destacados: solo fichas con calidad suficiente
       discoverable: 1
     },
     { enabled: !!category }

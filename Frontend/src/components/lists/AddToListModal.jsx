@@ -8,7 +8,7 @@ import ListVisibilityField from './ListVisibilityField.jsx';
 import { useAddToListModal } from '../../hooks/lists/useAddToListModal.js';
 import { LIST_TITLE_MAX_LENGTH, LIST_VISIBILITY_LABELS } from '../../lib/lists.js';
 
-// Modal global "Añadir a una lista" (F3-01). Se monta una sola vez en App.jsx y solo pinta algo si hay un ítem elegido.
+// Modal global "Añadir a una lista". Se monta una sola vez en App.jsx y solo pinta algo si hay un ítem elegido.
 const AddToListModal = () => {
   const { state, actions } = useAddToListModal();
 

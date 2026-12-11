@@ -66,7 +66,7 @@ export const useAdminDeleteItem = () => {
   });
 };
 
-// --- REPORTES (F3-04) ---
+// --- REPORTES ---
 // Ocultar o borrar cambia el contenido: se refrescan fichas, listas y portada además de la cola.
 export const useResolveReport = () => {
   return useBaseMutation({

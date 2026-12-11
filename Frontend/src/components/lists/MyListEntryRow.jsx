@@ -8,7 +8,7 @@ import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 import { LIST_NOTE_MAX_LENGTH } from '../../lib/lists.js';
 
-// Fila de una entrada en la edición de una lista propia (F3-01). El asa arrastra (framer-motion Reorder);
+// Fila de una entrada en la edición de una lista propia. El asa arrastra (framer-motion Reorder);
 // los botones ↑/↓ sirven para teclado y móvil. Solo el asa inicia el arrastre, para no bloquear el scroll táctil.
 const MyListEntryRow = ({ entry, index, total, isRanked, isBusy, onMove, onRemove, onSaveNote, onDragEnd }) => {
   const controls = useDragControls();

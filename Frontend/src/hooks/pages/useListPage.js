@@ -4,7 +4,7 @@ import { useList } from '../lists/useListQueries';
 import { useLikeList, useUnlikeList } from '../lists/useListMutations';
 
 /**
- * Hook para la página pública de una lista (/listas/:slug, F2-09; "me gusta" y dueño, F3-01).
+ * Hook para la página pública de una lista (/listas/:slug), con "me gusta" y dueño.
  *
  * @returns {object} `state` con la lista, sus entradas, `canReport` y los datos del "me gusta", y `actions`
  * con `handleGoHome` y `handleToggleLike`.
@@ -41,7 +41,7 @@ export const useListPage = () => {
       entries: list?.items ?? [],
       isLoading,
       isError,
-      // "⋯ → Reportar" (F3-04): solo usuarios verificados que no sean admin ni el dueño de la lista.
+      // "⋯ → Reportar": solo usuarios verificados que no sean admin ni el dueño de la lista.
       canReport: isVerified && !isAdmin && !isOwner,
       isOwner,
       liked,

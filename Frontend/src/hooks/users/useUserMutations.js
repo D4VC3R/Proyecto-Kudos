@@ -21,7 +21,7 @@ export const useUpdateProfile = ({ setError } = {}) => {
   });
 };
 
-// Guarda los intereses del onboarding (F2-07) sin toast y los copia a la sesión.
+// Guarda los intereses del onboarding sin toast y los copia a la sesión.
 export const useUpdateInterests = () => {
   return useBaseMutation({
     mutationFn: (interests) => axiosClient.put('/profile', { interests }),
@@ -58,7 +58,7 @@ export const useClaimDailyReward = () => {
   });
 };
 
-// Exportación de datos (F3-08): GET /profile/export y descarga del JSON.
+// Exportación de datos: GET /profile/export y descarga del JSON.
 export const useExportAccountData = () => {
   return useBaseMutation({
     mutationFn: () => axiosClient.get('/profile/export'),
@@ -69,7 +69,7 @@ export const useExportAccountData = () => {
   });
 };
 
-// Borrado de la cuenta (F3-08): DELETE /profile con la contraseña. Al terminar se sale de /profile y se cierra la sesión.
+// Borrado de la cuenta: DELETE /profile con la contraseña. Al terminar se sale de /profile y se cierra la sesión.
 export const useDeleteAccount = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
