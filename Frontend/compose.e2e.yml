@@ -26,11 +26,17 @@ x-api-env: &api-env
   # Cada test hace dos peticiones al limitador "auth" (alta e inicio de sesión); con 6 por minuto no caben.
   KUDOS_AUTH_PER_MINUTE: '60'
   # Vacías a propósito para que no se lean las del .env de desarrollo. El proxy inexistente hace fallar
-  # cualquier petición HTTPS que se escape hacia una API externa.
+  # cualquier petición HTTP o HTTPS que se escape hacia una API externa; va en mayúsculas y en minúsculas
+  # porque hay clientes que solo leen unas u otras. NO_PROXY deja pasar las de la propia API (el healthcheck).
   TMDB_API_TOKEN: ''
   IGDB_CLIENT_ID: ''
   IGDB_CLIENT_SECRET: ''
   HTTPS_PROXY: http://127.0.0.1:9
+  HTTP_PROXY: http://127.0.0.1:9
+  https_proxy: http://127.0.0.1:9
+  http_proxy: http://127.0.0.1:9
+  NO_PROXY: 127.0.0.1,localhost
+  no_proxy: 127.0.0.1,localhost
 
 services:
   db:

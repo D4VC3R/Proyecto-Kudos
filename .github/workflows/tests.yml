@@ -1,4 +1,4 @@
-# CI de tests (F0-13): formato, migraciones y tests del backend contra PostgreSQL, compilación del frontend, los tests E2E de Playwright y los scripts de despliegue.
+# CI de tests: formato, migraciones y tests del backend contra PostgreSQL, compilación del frontend, los tests E2E de Playwright y los scripts de despliegue.
 # Las credenciales de la base de datos son de usar y tirar: solo existen dentro del job (no son secretos).
 name: Tests
 
@@ -172,9 +172,14 @@ jobs:
       - name: Sembrar la base de datos y levantar la API
         # Sin .env: todo llega por las variables del job. El servidor sigue en segundo plano en los pasos siguientes.
         # El proxy va solo en este paso: en el job también lo usarían Composer, pnpm y la descarga de Chromium.
+        # NO_PROXY deja pasar las peticiones a la propia API (la espera a /up de este paso). Las versiones en
+        # minúsculas, con los mismos valores, se exportan en el script: las claves de `env` no distinguen mayúsculas.
         env:
           HTTPS_PROXY: http://127.0.0.1:9
+          HTTP_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
         run: |
+          export https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy=127.0.0.1,localhost
           bash Backend/scripts/e2e-api.sh > "$RUNNER_TEMP/api.log" 2>&1 &
           curl --silent --show-error --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/up > /dev/null
 
