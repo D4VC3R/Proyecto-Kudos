@@ -52,6 +52,11 @@ export default defineConfig(() => {
       strictPort: true,
     },
     build: {
+      // Baseline Widely available a 2025-05-01: el mismo objetivo que Vite 7 trae por defecto
+      // ('baseline-widely-available'), escrito a mano porque Vite 6 no conoce esa palabra clave. Va fijado a una
+      // fecha para que el resultado no cambie al actualizar dependencias; debe coincidir con `browserslist` de
+      // `package.json`, que es lo que lee autoprefixer.
+      target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
       rollupOptions: {
         output: {
           manualChunks: {
