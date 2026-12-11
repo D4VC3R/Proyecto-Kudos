@@ -20,6 +20,15 @@ if [ -z "${APP_KEY:-}" ]; then
     export APP_KEY
 fi
 
+# Segunda comprobación, con lo que Laravel usa de verdad (variables, .env, config/ y un DB_URL, que manda
+# sobre DB_DATABASE): la base de datos de la conexión por defecto, que es la que migrate:fresh vacía. Crear
+# la conexión no abre todavía la conexión con PostgreSQL.
+CONFIGURED_DB="$(php artisan tinker --no-interaction --execute 'echo DB::connection()->getDatabaseName();' | tail -n 1)"
+if [ "$CONFIGURED_DB" != "kudos_e2e" ]; then
+    echo "e2e-api.sh: Laravel apunta a la base de datos '${CONFIGURED_DB}', no a kudos_e2e. No se migra nada." >&2
+    exit 1
+fi
+
 php artisan migrate:fresh --seed --seeder=E2eSeeder --force --no-interaction
 
 # Servidor integrado de PHP y no `artisan serve`: este último arranca el servidor con solo unas pocas
