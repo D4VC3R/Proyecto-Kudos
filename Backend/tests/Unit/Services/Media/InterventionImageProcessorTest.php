@@ -40,13 +40,11 @@ class InterventionImageProcessorTest extends TestCase
         $result = (new InterventionImageProcessor)->convertToWebp($this->source, 80, 200);
         $this->target = $result['path'];
 
-        $this->assertSame([
-            'width' => 600,
-            'height' => 300,
-            'orientation' => 'landscape',
-            'aspect_ratio' => 2.0,
-            'color' => 'c81e3c',
-        ], $result['meta']);
+        $this->assertSame(
+            ['width' => 600, 'height' => 300, 'orientation' => 'landscape', 'aspect_ratio' => 2.0],
+            array_diff_key($result['meta'], ['color' => true]),
+        );
+        $this->assertColorClose($result['meta']['color']);
         $this->assertSame([200, 100], array_slice(getimagesize($this->target), 0, 2));
     }
 
@@ -55,7 +53,7 @@ class InterventionImageProcessorTest extends TestCase
         $result = (new InterventionImageProcessor)->convertToWebp($this->source, 80, 64, null, true);
         $this->target = $result['path'];
 
-        $this->assertSame('c81e3c', $result['meta']['color']);
+        $this->assertColorClose($result['meta']['color']);
         $this->assertSame([64, 64], array_slice(getimagesize($this->target), 0, 2));
     }
 
@@ -64,6 +62,19 @@ class InterventionImageProcessorTest extends TestCase
         $meta = (new InterventionImageProcessor)->extractMeta($this->source);
 
         $this->assertSame(600, $meta['width']);
-        $this->assertSame('c81e3c', $meta['color']);
+        $this->assertColorClose($meta['color']);
+    }
+
+    /**
+     * El color de la imagen de prueba (200, 30, 60), con un margen por canal: el redondeo al reducir cambia según la
+     * libgd (la que trae PHP en Sail da c81e3c; la del sistema en el CI, c71e3c).
+     */
+    private function assertColorClose(string $hex): void
+    {
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{6}$/', $hex);
+
+        foreach ([200, 30, 60] as $i => $expected) {
+            $this->assertEqualsWithDelta($expected, hexdec(substr($hex, $i * 2, 2)), 2, "Canal {$i} del color {$hex}");
+        }
     }
 }
