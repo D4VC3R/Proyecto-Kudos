@@ -57,7 +57,7 @@ Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se 
 
 ## 4. Copia de seguridad de imágenes (F0-11, hecha)
 
-`deploy/backup-storage.sh` hace un `tar.gz` del volumen `kudos_storage-public` en `~/backups/kudos`, con la misma rotación que los volcados (`RETENTION_DAYS`, 7 días). El `tar` corre en un contenedor efímero de `kudos-api:latest` (`--pull never`, `--network none`, volumen `:ro`, `--entrypoint tar`). Antes de copiar comprueba que el volumen existe, y después que el gzip está entero. La instalación, la línea de cron (03:45, después de `backup-db.sh`) y la restauración están en `deploy/README.md` §8; en el VPS lo instala el humano.
+`deploy/backup-storage.sh` hace un `tar.gz` en `~/backups/kudos`, con la misma rotación que los volcados (`RETENTION_DAYS`, 7 días). Desde el 11-12-2026 copia solo lo que suben las personas: `avatars/`, `proposals/`, `categories/` y las imágenes de las fichas sin fuente de catálogo. Las del catálogo ocupaban ya 2,3 GB y se pueden volver a descargar (`deploy/README.md` §8). Con `STORAGE_SCOPE=all` copia el volumen entero. El `tar` corre en un contenedor efímero de `kudos-api:latest` (`--pull never`, `--network none`, volumen `:ro`). Antes de copiar comprueba que el volumen existe, y después que el gzip está entero. La instalación, la línea de cron (03:45, después de `backup-db.sh`) y la restauración están en `deploy/README.md` §8; en el VPS lo instala el humano.
 
 ## 5. *Runbook*: paso a Kudos 2.0 (fases 0–4; lo ejecuta el humano en la F5-16)
 

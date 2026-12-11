@@ -24,7 +24,7 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | `deploy/tests/` | Pruebas de `deploy.sh` y de `deploy-entry.sh` con `docker`, `git`, `curl` y la copia falsos (las ejecuta el CI) |
 | `deploy/nginx/api.kudos.dcerdan.es.conf` | Bloque del Nginx del host (se copia a `/etc/nginx`) |
 | `deploy/backup-db.sh` | Volcado diario de PostgreSQL con rotación |
-| `deploy/backup-storage.sh` | Copia diaria del volumen de imágenes con rotación |
+| `deploy/backup-storage.sh` | Copia diaria de las imágenes que suben las personas, con rotación (las del catálogo se vuelven a descargar) |
 
 Todas las órdenes de Compose llevan `-f compose.prod.yml --env-file .env.production`. Para no
 escribirlo cada vez, añade esta función a `~/.bashrc` en el servidor (y `source ~/.bashrc`). Lee
@@ -163,10 +163,22 @@ encima.
 Hay dos scripts y los dos dejan las copias en `~/backups/kudos`, con 7 días de rotación:
 
 - `backup-db.sh`: volcado de PostgreSQL (`kudos-AAAAMMDD-HHMMSS.dump`).
-- `backup-storage.sh`: `tar.gz` del volumen `kudos_storage-public`, es decir, los avatares y las
-  imágenes de ítems y propuestas (`kudos-storage-AAAAMMDD-HHMMSS.tar.gz`). Usa la imagen
-  `kudos-api:latest` que deja `deploy.sh`, monta el volumen en solo lectura y no necesita el
-  stack levantado.
+- `backup-storage.sh`: `tar.gz` de lo que suben las personas al volumen `kudos_storage-public`
+  (`kudos-storage-AAAAMMDD-HHMMSS.tar.gz`):
+  - `avatars/`, `proposals/` y `categories/`, enteras;
+  - las imágenes de las fichas que no vienen del catálogo (propuestas aprobadas y fichas creadas a
+    mano). Las saca de la columna `images` de las fichas sin fila en `item_sources`, así que
+    necesita PostgreSQL en marcha.
+
+  Usa la imagen `kudos-api:latest` que deja `deploy.sh` y monta el volumen en solo lectura.
+
+  Las imágenes del catálogo **no se copian**. Son casi todo el volumen: 2,3 GB el 11-12-2026,
+  unos 6 GB previstos al llegar a las ~26.000 fichas, y gzip apenas las reduce. Siete copias
+  diarias llenarían el disco. Si se pierden, se vuelven a descargar de los proveedores (ver
+  «Recuperar las imágenes del catálogo», más abajo). Para una copia puntual del volumen entero,
+  por ejemplo antes de una operación arriesgada:
+  `STORAGE_SCOPE=all ~/apps/kudos/deploy/backup-storage.sh`. Antes, comprueba que hay sitio
+  (`df -h /`).
 
 ```bash
 mkdir -p ~/backups/kudos
@@ -182,10 +194,12 @@ Añade estas líneas (cada día a las 03:30 y a las 03:45; se conservan 7 días)
 45 3 * * * $HOME/apps/kudos/deploy/backup-storage.sh >> $HOME/backups/kudos/backup.log 2>&1
 ```
 
-Espacio: con unos 200 MB de imágenes (medido tras la siembra antigua, ver "Duración de la siembra";
-el tamaño tras la importación nueva se anotará en la F5-16) son
-unos 1,6 GB para unas 8 copias, porque gzip apenas reduce. Si el disco va justo, se baja la
-retención solo en esa línea: `45 3 * * * RETENTION_DAYS=3 $HOME/apps/kudos/deploy/backup-storage.sh >> …`.
+Espacio: cada volcado ocupa unos 4 MB, y cada copia de las subidas lo que hayan subido las
+personas (12 KB el 11-12-2026). Cada línea del log ocupa menos de 200 bytes.
+
+Las copias se quedan en el disco del VPS: protegen de un error (una migración, un borrado), pero
+no de perder el servidor. Para eso hay que llevarlas fuera, por ejemplo desde tu equipo con
+`rsync -a vps:backups/kudos/ <carpeta local>/`.
 
 Restaurar un volcado (borra y recrea las tablas que contiene):
 
@@ -199,6 +213,14 @@ ficheros quedan con el dueño correcto:
 
 ```bash
 docker run --rm -i --pull never --network none -v kudos_storage-public:/data --entrypoint tar kudos-api:latest -xzf - -C /data < ~/backups/kudos/kudos-storage-AAAAMMDD-HHMMSS.tar.gz
+```
+
+Recuperar las imágenes del catálogo: se reimporta cada categoría, que vuelve a descargar sus
+imágenes. Solo encola; el worker trabaja en la cola `catalog` respetando los límites de cada
+proveedor, así que tarda horas:
+
+```bash
+for c in peliculas series videojuegos destinos; do kudos-dc exec app php artisan catalog:refresh --older-than=0 --category=$c --batch=100000; done
 ```
 
 ### 9. Vercel
