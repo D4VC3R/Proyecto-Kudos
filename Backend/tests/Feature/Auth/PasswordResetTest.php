@@ -105,6 +105,14 @@ class PasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
     }
 
+    public function test_reset_password_sin_campos_da_422_con_cada_campo_obligatorio(): void
+    {
+        $this->postJson('/api/reset-password', [])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonStructure(['error' => ['details' => ['token', 'email', 'password']]]);
+    }
+
     public function test_reset_password_sin_confirmar_la_contrasena_da_422(): void
     {
         $user = User::factory()->create();

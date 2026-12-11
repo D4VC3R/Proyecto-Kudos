@@ -30,6 +30,22 @@ class LoginLogoutTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
     }
 
+    public function test_login_lee_el_usuario_una_sola_vez(): void
+    {
+        User::factory()->create(['email' => 'ana@kudos.test']);
+
+        $userQueries = 0;
+        DB::listen(function ($query) use (&$userQueries) {
+            if (preg_match('/^select .* from "users"/i', $query->sql)) {
+                $userQueries++;
+            }
+        });
+
+        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+
+        $this->assertSame(1, $userQueries);
+    }
+
     public function test_login_de_un_admin_devuelve_el_rol_admin(): void
     {
         $this->seedRolesAndPermissions();
@@ -134,6 +150,16 @@ class LoginLogoutTest extends TestCase
 
         $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])
             ->assertOk();
+    }
+
+    public function test_una_peticion_autenticada_no_escribe_last_used_at(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/profile')->assertOk();
+
+        $this->assertNull($user->tokens()->value('last_used_at'));
     }
 
     public function test_logout_revoca_solo_el_token_actual(): void

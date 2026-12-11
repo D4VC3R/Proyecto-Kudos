@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Limitador `auth` (por IP, compartido) de POST /api/register y POST /api/forgot-password.
+ * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password y /api/reset-password.
  */
 class AuthRateLimitTest extends TestCase
 {
@@ -42,6 +42,42 @@ class AuthRateLimitTest extends TestCase
         $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])->assertOk();
 
         $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])
+            ->assertStatus(429)
+            ->assertJsonPath('error.code', 'too_many_requests')
+            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_login_responde_429_al_superar_el_limite_auth_aunque_cambie_el_correo(): void
+    {
+        config(['kudos.auth.per_minute' => 2]);
+
+        // Cada intento usa un correo distinto: el límite por correo e IP de LoginRequest no salta, el de la IP sí.
+        $this->postJson('/api/login', ['email' => 'uno@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
+        $this->postJson('/api/login', ['email' => 'dos@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
+
+        $this->postJson('/api/login', ['email' => 'tres@kudos.test', 'password' => 'incorrecta'])
+            ->assertStatus(429)
+            ->assertJsonPath('error.code', 'too_many_requests')
+            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_reset_password_responde_429_al_superar_el_limite_auth(): void
+    {
+        config(['kudos.auth.per_minute' => 2]);
+
+        $payload = [
+            'token' => 'token-falso',
+            'email' => 'nadie@kudos.test',
+            'password' => 'NuevaClave123!',
+            'password_confirmation' => 'NuevaClave123!',
+        ];
+
+        $this->postJson('/api/reset-password', $payload)->assertStatus(422);
+        $this->postJson('/api/reset-password', $payload)->assertStatus(422);
+
+        $this->postJson('/api/reset-password', $payload)
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')

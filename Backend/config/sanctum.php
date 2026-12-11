@@ -54,6 +54,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Last Used At
+    |--------------------------------------------------------------------------
+    |
+    | Sanctum lee esta clave en SanctumServiceProvider::createGuard() (valor
+    | por defecto true). Kudos no consulta last_used_at en ningún sitio, así
+    | que se desactiva para ahorrar un UPDATE en cada petición autenticada.
+    |
+    */
+
+    'last_used_at' => false,
+
+    /*
+    |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------
     |

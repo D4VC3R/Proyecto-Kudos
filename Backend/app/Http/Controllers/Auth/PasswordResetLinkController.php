@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Controlador API encargado de despachar los correos de recuperación de contraseña.
@@ -14,16 +13,10 @@ use Illuminate\Validation\ValidationException;
 class PasswordResetLinkController extends Controller
 {
     /**
-     * Valida el email y envía un enlace de recuperación si el usuario existe.
-     *
-     * @throws ValidationException
+     * Envía un enlace de recuperación si el usuario existe.
      */
-    public function store(Request $request): JsonResponse
+    public function store(ForgotPasswordRequest $request): JsonResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
-        ]);
-
         // La respuesta no depende del resultado: si cambiara con un correo inexistente o con una petición
         // repetida enseguida (throttled), cualquiera podría averiguar qué correos tienen cuenta.
         Password::sendResetLink(
