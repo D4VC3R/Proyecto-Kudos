@@ -25,7 +25,7 @@ Desde la raíz del repo:
 
 1. `gh issue list --state open --limit 200 --json number,title,labels` y quédate con las que tienen etiqueta `etapa-N`. La **etapa actual** es la N más baja que tenga issues abiertas.
 2. Candidatas: las de la etapa actual sin las etiquetas `humano` ni `epica`, por número ascendente.
-3. Para cada candidata, `gh issue view <n> --json body --jq .body | grep -m1 '^Depende de:'`. Vale la primera cuyas issues citadas están todas cerradas (`gh issue view <m> --json state --jq .state` da `CLOSED`), o que dice `Depende de: —`.
+3. Para cada candidata, sus dependencias nativas de GitHub ("bloqueada por"): `gh api repos/D4VC3R/Proyecto-Kudos/issues/<n>/dependencies/blocked_by --jq '[.[] | select(.state == "open") | .number]'`. Vale la primera que devuelve `[]`.
 
 Si en la etapa actual solo quedan épicas o issues de `humano`, o ninguna tiene sus dependencias cerradas, para (§5): toca dividir la épica o que decida el humano. Pasar a la etapa siguiente con issues abiertas en la actual requiere que el humano lo pida.
 

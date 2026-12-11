@@ -47,7 +47,6 @@
       "Bash(git push * --mirror*)",
       "Bash(git push * --delete*)",
       "Bash(gh pr merge * --admin*)",
-      "Bash(gh api *)",
       "Bash(gh repo *)"
     ]
   },

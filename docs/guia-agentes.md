@@ -28,14 +28,14 @@ La skill [`/ciclo-tareas`](../.claude/skills/ciclo-tareas/SKILL.md) lo automatiz
 
 | Paso | Quién | Qué hace |
 |---|---|---|
-| Elegir | Sesión principal | La primera issue abierta de la etapa más baja con issues abiertas, sin las etiquetas `humano` ni `epica`, y con todo lo de su línea `Depende de:` cerrado. Crea la rama y se asigna la issue. |
+| Elegir | Sesión principal | La primera issue abierta de la etapa más baja con issues abiertas, sin las etiquetas `humano` ni `epica`, y sin dependencias abiertas (la relación "bloqueada por" de GitHub). Crea la rama y se asigna la issue. |
 | Implementar | `kudos-implementador` (Opus; Sonnet si la issue lleva `mecanica`) | Lee la issue, explora el código, implementa, verifica (§3), actualiza la documentación afectada y hace los commits (§4). Deja la descripción del PR. |
 | Revisar | `kudos-revisor` (Opus, solo lectura) | Con el contexto limpio revisa el diff contra los criterios de la issue y estas reglas. Aprueba o devuelve una lista de correcciones al mismo implementador (3 rondas como máximo). |
 | Integrar | Sesión principal | Sube la rama, abre el PR con `Closes #N`, publica la revisión, espera al CI y fusiona. Si el CI falla, el implementador lo corrige y el revisor mira solo lo nuevo. |
 
 **Por qué así:** cada subagente nuevo empieza de cero y vuelve a leer lo que necesita. Explorar e implementar son pasos dependientes, así que los hace un solo agente; la revisión sí gana con un contexto limpio, y le basta con leer el diff.
 
-**Épicas:** las etapas lejanas tienen una sola issue con la etiqueta `epica`. Antes de empezar una etapa, el humano y la sesión principal la dividen en issues concretas; los agentes no lo hacen por su cuenta.
+**Épicas:** las etapas lejanas tienen una sola issue con la etiqueta `epica`. Antes de empezar una etapa, el humano y la sesión principal la dividen en issues concretas, que pasan a ser *sub-issues* de la épica; los agentes no lo hacen por su cuenta.
 
 ## 3. Definición de "hecho"
 
@@ -51,7 +51,7 @@ La skill [`/ciclo-tareas`](../.claude/skills/ciclo-tareas/SKILL.md) lo automatiz
 - **PR:** el título es como un commit. La descripción sigue [`.github/pull_request_template.md`](../.github/pull_request_template.md) y termina con `Closes #N`, así que la issue se cierra al fusionar. Lleva las etiquetas de su issue.
 - **Revisión:** antes de fusionar, el PR recibe un comentario `## Revisión independiente` con cada criterio y su evidencia. GitHub no deja aprobar un PR propio; el comentario deja constancia.
 - **Fusión:** solo con el workflow `Tests` en verde, con `gh pr merge --merge` (nunca *squash*, *rebase* ni `--admin`). Los arreglos van en commits nuevos en la misma rama, sin reescribir el historial.
-- **Issues nuevas:** con la plantilla [`.github/ISSUE_TEMPLATE/tarea.md`](../.github/ISSUE_TEMPLATE/tarea.md). Las dependencias van en la línea `Depende de: #a, #b` (o `—`).
+- **Issues nuevas:** con la plantilla [`.github/ISSUE_TEMPLATE/tarea.md`](../.github/ISSUE_TEMPLATE/tarea.md). Las dependencias se marcan con la relación nativa "bloqueada por" de GitHub, y las issues de una épica son sus *sub-issues*.
 - **Bloqueos:** si una issue necesita al humano, recibe un comentario con el motivo y la pregunta, y la etiqueta `humano`. No hace falta ningún PR.
 
 ## 5. Convenciones

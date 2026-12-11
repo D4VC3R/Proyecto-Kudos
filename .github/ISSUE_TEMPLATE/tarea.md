@@ -25,4 +25,4 @@ labels: []
 
 - 
 
-Depende de: —
+<!-- Las dependencias se marcan con la relación "bloqueada por" de GitHub, no aquí. -->
