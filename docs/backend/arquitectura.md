@@ -15,7 +15,7 @@ Stack: Laravel 12, PHP 8.5 (mínimo 8.5 en `composer.json`), PostgreSQL 18, Redi
 | Model | `app/Models/` | Relaciones, *scopes* (`scopeApplyFilters`, `scopeApplySorting`, `scopeAdminApply*`) y *casts* |
 | Resource | `app/Http/Resources/` | Toda respuesta JSON |
 | Policy | `app/Policies/` | Autorización por modelo: `ItemPolicy`, `ItemCommentPolicy`, `CategoryPolicy`, `ProposalPolicy`, `VotePolicy`, `UserListPolicy`, `UserPolicy` y `ReportPolicy` |
-| Job | `app/Jobs/` | `ProcessProposalImagesJob` y `ProcessUserAvatarJob` (no fijan cola: `default`), `NotifyWishlistReleasesJob` (cola `default`), `RecalculateItemStatsJob` y `RecalculateItemQualityJob` (cola `catalog`) y `Jobs/Catalog/` (`FetchNewCatalogItemsJob`, `ImportCatalogItemJob`, `DownloadItemImagesJob` y `PurgeStaleCatalogItemsJob`, cola `catalog`) |
+| Job | `app/Jobs/` | `ProcessProposalImagesJob` y `ProcessUserAvatarJob` (se despachan con `dispatchSync`: se ejecutan en la propia petición, no en el *worker*), `NotifyWishlistReleasesJob` (cola `default`), `RecalculateItemStatsJob` y `RecalculateItemQualityJob` (cola `catalog`) y `Jobs/Catalog/` (`FetchNewCatalogItemsJob`, `ImportCatalogItemJob`, `DownloadItemImagesJob` y `PurgeStaleCatalogItemsJob`, cola `catalog`) |
 | Support | `app/Support/` | Utilidades sin estado: `Like` (escapa los comodines de `LIKE`/`ILIKE`) |
 | Catálogo | `app/Catalog/` | Proveedores, enriquecimiento e importación: ver [../integraciones/pipeline-catalogo.md](../integraciones/pipeline-catalogo.md) |
 
