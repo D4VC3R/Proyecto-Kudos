@@ -208,7 +208,7 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 
 ### 4.2 Vite 7
 
-- **Cambios que afectan a Kudos:** exige Node `^20.19.0 || >=22.12.0`; el contenedor usa Node 22.23.3 (`node:22-alpine`) y el CI `node-version: 22`, así que basta con comprobar que la imagen del CI no es anterior a 22.12. El objetivo de compilación por defecto pasa a `baseline-widely-available` (Chrome 107, Safari 16, Firefox 104), lo que deja fuera navegadores que hoy funcionan. `@vitejs/plugin-react` 4.7.0, la instalada, ya declara `vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0` (`pnpm-lock.yaml`), así que no hace falta cambiarla; pasar a la 5 es opcional y puede esperar a Vite 8, que sí exige la 6. El *plugin* propio `spaAsAppHtml` (`vite.config.js:11-35`) solo usa *hooks* estables (`configResolved`, `closeBundle`, `configurePreviewServer`).
+- **Cambios que afectan a Kudos:** exige Node `^20.19.0 || >=22.12.0`; el contenedor usa Node 22.23.3 (`node:22-alpine`) y el CI `node-version: 22`, así que basta con comprobar que la imagen del CI no es anterior a 22.12. El objetivo de compilación por defecto pasa a `baseline-widely-available` (Chrome 107, Safari 16, Firefox 104), lo que deja fuera navegadores que hoy funcionan. `@vitejs/plugin-react` 4.7.0, la instalada, ya declara `vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0` (`pnpm-lock.yaml`), así que no hace falta cambiarla; pasar a la 5 es opcional (la 5.2 admite también Vite 8). El *plugin* propio `spaAsAppHtml` (`vite.config.js:11-35`) solo usa *hooks* estables (`configResolved`, `closeBundle`, `configurePreviewServer`).
 - **Riesgos:** bajos. Comprobar `pnpm build`, `pnpm preview` (la reescritura a `app.html`) y el despliegue en Vercel.
 
 ### 4.3 React 19 y react-leaflet 5
