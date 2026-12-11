@@ -1,6 +1,6 @@
 # Backend: arquitectura
 
-Stack: Laravel 12, PHP 8.5 (mínimo 8.5 en `composer.json`), PostgreSQL 18, Redis, Sanctum (tokens Bearer), spatie/laravel-permission e intervention/image v3. Las rutas son relativas a `Backend/`.
+Stack: Laravel 13, PHP 8.5 (mínimo 8.5 en `composer.json`), PostgreSQL 18, Redis, Sanctum 4 (tokens Bearer), spatie/laravel-permission 7, intervention/image v3, Guzzle 7 (fijado en `composer.json`) y PHPUnit 12. Las rutas son relativas a `Backend/`.
 
 ## 1. Capas
 
@@ -148,6 +148,7 @@ Stack: Laravel 12, PHP 8.5 (mínimo 8.5 en `composer.json`), PostgreSQL 18, Redi
 | `users.name` no es único | Migración de `users` | El identificador público es `users.username` |
 | La búsqueda (`ilike '%…%'`) depende del índice GIN trigram `items_name_trgm_idx`. Cada campo de búsqueda nuevo necesita su propio índice trigram | `Item`, `Vote::scopeApplyFilters` | `original_title` ya tiene el suyo |
 | `DatabaseSeeder` usa `WithoutModelEvents`: los hooks de `Item` (`saving`, `creating`) no se ejecutan al sembrar | `database/seeders/` | Los seeders no crean ítems: el catálogo entra por el importador, que sí dispara los hooks. Un seeder que cree ítems tiene que calcular `slug`, `quality_score` y `bayes_score` por su cuenta |
+| La caché no deserializa objetos (`serializable_classes => false` en `config/cache.php`): un objeto guardado se lee como `__PHP_Incomplete_Class` | `config/cache.php` | Se cachean solo arrays, cadenas y números (por ejemplo, IDs en vez de modelos). Si hace falta cachear un objeto, su clase se añade a esa clave como lista. `tests/Feature/CacheSerializationTest.php` lo comprueba |
 | `.github/workflows/docs.yml` genera con phpDocumentor `Backend/app`, `routes` y `database` en `Backend/docs/api` (ignorado por git) y lo publica en GitHub Pages en cada *push* a `main` | — | No tiene nada que ver con `docs/`; `Backend/docs/api-contract.md` sí se versiona |
 
 ## 4. Patrones

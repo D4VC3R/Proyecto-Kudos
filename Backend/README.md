@@ -4,7 +4,7 @@
 
 <img src="https://skillicons.dev/icons?i=laravel,php,postgres,redis,docker" alt="Backend Stack" />
 
-> Backend API de Kudos construido con Laravel 12 (PHP 8.5) sobre PostgreSQL 18 y Redis. Gestiona la autenticación por token (Sanctum), autorización por roles (Spatie), verificación de email, votación, creación de ítems, el catálogo importado de fuentes abiertas, listas, reportes y notificaciones, el sistema de puntos (Kudos) y el panel de administración con moderación y baneos.
+> Backend API de Kudos construido con Laravel 13 (PHP 8.5) sobre PostgreSQL 18 y Redis. Gestiona la autenticación por token (Sanctum), autorización por roles (Spatie), verificación de email, votación, creación de ítems, el catálogo importado de fuentes abiertas, listas, reportes y notificaciones, el sistema de puntos (Kudos) y el panel de administración con moderación y baneos.
 
 ## Arquitectura
 
