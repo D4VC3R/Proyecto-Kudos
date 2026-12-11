@@ -17,7 +17,7 @@ El catálogo se importa de APIs gratuitas (TMDB, IGDB, Steam, Wikidata, Wikipedi
 
 | Parte | Tecnologías |
 |---|---|
-| API | Laravel 12, PHP 8.5, PostgreSQL 18, Redis, Sanctum, spatie/laravel-permission, Intervention Image |
+| API | Laravel 13, PHP 8.5, PostgreSQL 18, Redis, Sanctum, spatie/laravel-permission, Intervention Image |
 | Web | React 18, Vite 6, React Router 7, TanStack Query, Zustand, React Hook Form + Zod, Tailwind CSS 3, Framer Motion, Leaflet |
 | Infraestructura | Docker (Laravel Sail en desarrollo), VPS con Docker Compose para la API, Vercel para la web, imágenes en GHCR, GitHub Actions |
 
