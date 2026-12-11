@@ -1,6 +1,6 @@
 # Guía de trabajo
 
-Reglas y flujo para cualquiera que cambie el código, persona o agente. Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues), con una etiqueta `etapa-N` por etapa. El tablero de [roadmap/](roadmap/README.md) es el histórico de Kudos 2.0 y ya no recibe tareas.
+Reglas y flujo para cualquiera que cambie el código, persona o agente. Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues), con una etiqueta `etapa-N` por etapa. El histórico de Kudos 2.0 (las fichas de las fases 0–5 y del rediseño) ya no está en el repositorio: lo conserva la etiqueta `roadmap-2.0`.
 
 ## 1. Reglas
 

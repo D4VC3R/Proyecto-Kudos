@@ -107,7 +107,7 @@ SKIP_BACKUP=1 ./deploy.sh
 `SKIP_BACKUP=1` omite la copia previa de la base de datos y es solo para este primer despliegue,
 cuando PostgreSQL aún no está en marcha y no hay nada que copiar. Los siguientes la hacen siempre.
 
-Desde la F1-10 la siembra ya no crea ítems y es rápida: solo categorías, permisos, roles y el
+La siembra no crea ítems y es rápida: solo categorías, permisos, roles y el
 admin (los 50 usuarios de prueba y los votos solo se siembran en local). Después de `./deploy.sh`
 (sin `nohup`):
 
@@ -311,8 +311,8 @@ kudos-dc logs scheduler                             # una línea por tarea lanza
 kudos-dc logs -f worker                             # los jobs de catalog procesándose
 ```
 
-Recálculo manual. Tras desplegar la Fase 0 por primera vez, `bayes_score` y `quality_score`
-están a 0, y hasta el primer recálculo las colas de votación y los destacados quedan vacíos:
+Recálculo manual. Si `bayes_score` o `quality_score` quedan a 0 (por ejemplo, tras cargar ítems
+sin pasar por el importador), las colas de votación y los destacados quedan vacíos hasta el primer recálculo:
 
 ```bash
 kudos-dc exec app php artisan items:recalculate-stats
@@ -324,15 +324,11 @@ Los dos comandos solo encolan; el worker hace el trabajo.
 Ojo con las horas: el `crontab` del host lanza `backup-db.sh` a las 03:30 y `backup-storage.sh` a las 03:45,
 en la hora del host, mientras que las tareas de Laravel van en UTC.
 
-## Duración de la siembra
+## Duración de la siembra y la importación
 
-Esta medición es de la siembra antigua (anterior a la F1-10); la duración de la importación nueva se anotará en la F5-16.
-
-Medido en local (2026-10-03) con el stack de producción: **unos 17 minutos**. Crea 51 usuarios,
-4.349 ítems, 54.558 votos y 30 propuestas, y deja unos 200 MB de imágenes en el volumen
-`kudos_storage-public`. Casi todo el tiempo se va en `ItemSeeder`: descarga cada imagen y genera
-sus variantes con GD (el `ItemSeeder` y las portadas sembradas se retiraron en la F5-08: la medición
-queda como histórica). En el VPS (2 vCores) puede tardar algo más.
+La siembra tarda segundos: no crea ítems. Lo que tarda es la importación inicial del catálogo, que
+hace el worker y limita Wikimedia; las cifras están en el paso 8 del *runbook* de
+[../docs/infra/produccion.md](../docs/infra/produccion.md) §5.
 
 Consumo en reposo medido con `docker stats`: unos 170 MB en total (nginx 10, app 29, worker 33,
 postgres 90, redis 7). Los límites de `compose.prod.yml` son techos, no reservas.

@@ -2,11 +2,11 @@
 
 **Los agentes no ejecutan nada en producción (R10).** Preparan los cambios en el repositorio y redactan *runbooks* que ejecuta el humano. La guía de despliegue existente está en [../../deploy/README.md](../../deploy/README.md).
 
-## 1. Situación actual
+## 1. Infraestructura
 
 - VPS (OVH) de 4 GB compartido; Kudos dispone de ~2–2,5 GB, 2 vCores y 40 GB de disco.
 - Frontend en Vercel (`kudos.dcerdan.es`); API en el VPS (`api.kudos.dcerdan.es`).
-- La función `Frontend/api/meta.js` (F2-10) lee `VITE_API_URL` y `VITE_STORAGE_URL` en tiempo de ejecución: deben estar definidas en los entornos *Production* y *Preview* de Vercel.
+- La función `Frontend/api/meta.js` lee `VITE_API_URL` y `VITE_STORAGE_URL` en tiempo de ejecución: deben estar definidas en los entornos *Production* y *Preview* de Vercel.
 - `Backend/compose.prod.yml` (proyecto `kudos`; ancla `x-laravel: &laravel` compartida por `app`, `worker` y `scheduler`):
 
 | Servicio | Función | Memoria |
@@ -18,15 +18,11 @@
 | `postgres` | Base de datos | 512M |
 | `redis` | Caché y sesiones; `maxmemory 64mb`, `allkeys-lru` | 128M |
 
-- **Problemas:**
-  - ~~no hay scheduler~~ (resuelto en F0-10);
-  - ~~el worker (256M) se queda corto para jobs de imagen con 512M de `memory_limit`~~ (resuelto en F0-10: 512M);
-  - ~~`deploy/backup-db.sh` no copia el volumen de imágenes~~ (resuelto en F0-11: `deploy/backup-storage.sh`).
-- **Redis con LRU:** la caché de Wikidata y Wikipedia (7 días, F1-04) puede expulsarse. Es aceptable, porque solo es caché.
+- **Redis con LRU:** la caché de Wikidata y Wikipedia (7 días) puede expulsarse. Es aceptable, porque solo es caché.
 
-## 2. Cambios en `compose.prod.yml` (F0-10)
+## 2. Servicios de `compose.prod.yml`
 
-- **Servicio `scheduler` nuevo:**
+- **Servicio `scheduler`:**
   - `<<: *laravel`;
   - `command: ["php", "artisan", "schedule:work"]`;
   - 128M y `stop_grace_period: 30s`.
@@ -34,34 +30,34 @@
   `schedule:work` ejecuta cada tarea **dentro de este contenedor**, así que las tareas programadas solo encolan jobs (`Schedule::job(...)`, o comandos que recorren IDs y despachan). El trabajo va al worker.
 - **Worker:**
   - `command: ["php", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (correos, avatares) tiene prioridad sobre `catalog` (importaciones y recálculos);
-  - los jobs del catálogo declaran `$tries`, `$backoff` y `$timeout` (120 s), que prevalecen sobre las opciones del comando; `retry_after` de la cola es 180 (F5-07);
+  - los jobs del catálogo declaran `$tries`, `$backoff` y `$timeout` (120 s), que prevalecen sobre las opciones del comando; `retry_after` de la cola es 180;
   - 512M.
-- **Comentario de presupuesto en la cabecera:** postgres 512M + app 1G + worker 512M + scheduler 128M + redis 128M + nginx 64M ≈ 2,3 GB. Si el humano dice que no cabe, se propone bajar `app` a 768M y `pm.max_children` (`docker/prod/`) en proporción, pero **se consulta**, no se decide.
-- **Rotación de logs (F5-27):** el ancla `x-logging: &default-logging` (`json-file`, `max-size` 10m, `max-file` 3) se aplica a los 6 servicios (`app`, `worker` y `scheduler` la heredan de `x-laravel`), sin depender del `daemon.json` del VPS. Cumple lo que promete `/privacidad` (los logs llevan IP). Se aplica al recrear los contenedores (`docker compose up -d`, que ya hace `deploy.sh`); los agentes no tocan el VPS.
+- **Presupuesto de memoria** (comentado en la cabecera): postgres 512M + app 1G + worker 512M + scheduler 128M + redis 128M + nginx 64M ≈ 2,3 GB. Si el humano dice que no cabe, se propone bajar `app` a 768M y `pm.max_children` (`docker/prod/`) en proporción, pero **se consulta**, no se decide.
+- **Rotación de logs:** el ancla `x-logging: &default-logging` (`json-file`, `max-size` 10m, `max-file` 3) se aplica a los 6 servicios (`app`, `worker` y `scheduler` la heredan de `x-laravel`), sin depender del `daemon.json` del VPS. Cumple lo que promete `/privacidad` (los logs llevan IP). Se aplica al recrear los contenedores (`docker compose up -d`, que ya hace `deploy.sh`); los agentes no tocan el VPS.
 - Nada de LibreTranslate ni de otros servicios pesados.
 
-## 3. Variables de entorno nuevas
+## 3. Variables de entorno
 
-Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se leen en `config/catalog.php` y `config/kudos.php`.
+Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se leen en `config/catalog.php` y `config/kudos.php`.
 
-| Variable | Fase | Uso |
-|---|---|---|
-| `CATALOG_USER_AGENT` | 1 | User-Agent identificativo (Wikimedia, OSM). Por ejemplo, `KudosBot/1.0 (+https://kudos.dcerdan.es; contacto@dominio)` |
-| `TMDB_API_TOKEN` | 1 | Token v4 (Bearer); lo da de alta el humano |
-| `CATALOG_IMPORT_LIMIT` | 1 | Máximo de ítems **nuevos** por categoría en `catalog:fetch-new` (50 en local, 300 en producción); los que ya existen no cuentan |
-| `CATALOG_REFRESH_BATCH` | 5 | Ítems que encola cada `catalog:refresh` diario; vacía = 1000. `fetch-new` solo trae nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de ~30 días: el pico llega a ~900 refrescos al día. A largo plazo bastan ~170 |
-| `LEGAL_CONTACT_EMAIL` | 3 | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad` (F3-07), y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido (F3-04). **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
-| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | 4 | Twitch/IGDB (proveedor de videojuegos, F4-00). La Steam Store API no lleva clave |
-| `KUDOS_TAG` | 5 | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
-| `SKIP_BACKUP`, `HEALTH_URL`, `HEALTH_RETRIES`, `HEALTH_DELAY` | 5 | Variables opcionales de `deploy.sh` (por defecto: sin definir, `http://127.0.0.1:8001/up`, 24 y 5 s). `SKIP_BACKUP=1` omite la copia previa y es solo para el primer despliegue; las otras tres ajustan la comprobación de `/up`. Son del script: **no van en los `.env`** ni en sus plantillas (§6) |
+| Variable | Uso |
+|---|---|
+| `CATALOG_USER_AGENT` | User-Agent identificativo (Wikimedia, OSM). Por ejemplo, `KudosBot/1.0 (+https://kudos.dcerdan.es; contacto@dominio)` |
+| `TMDB_API_TOKEN` | Token v4 (Bearer); lo da de alta el humano |
+| `CATALOG_IMPORT_LIMIT` | Máximo de ítems **nuevos** por categoría en `catalog:fetch-new` (50 en local, 300 en producción); los que ya existen no cuentan |
+| `CATALOG_REFRESH_BATCH` | Ítems que encola cada `catalog:refresh` diario; vacía = 1000. `fetch-new` solo trae nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de ~30 días: el pico llega a ~900 refrescos al día. A largo plazo bastan ~170 |
+| `LEGAL_CONTACT_EMAIL` | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad`, y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido. **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
+| `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Twitch/IGDB (proveedor de videojuegos). La Steam Store API no lleva clave |
+| `KUDOS_TAG` | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
+| `SKIP_BACKUP`, `HEALTH_URL`, `HEALTH_RETRIES`, `HEALTH_DELAY` | Variables opcionales de `deploy.sh` (por defecto: sin definir, `http://127.0.0.1:8001/up`, 24 y 5 s). `SKIP_BACKUP=1` omite la copia previa y es solo para el primer despliegue; las otras tres ajustan la comprobación de `/up`. Son del script: **no van en los `.env`** ni en sus plantillas (§6) |
 
-## 4. Copia de seguridad de imágenes (F0-11, hecha)
+## 4. Copia de seguridad de imágenes
 
 `deploy/backup-storage.sh` hace un `tar.gz` en `~/backups/kudos`, con la misma rotación que los volcados (`RETENTION_DAYS`, 7 días). Desde el 11-12-2026 copia solo lo que suben las personas: `avatars/`, `proposals/`, `categories/` y las imágenes de las fichas sin fuente de catálogo. Las del catálogo ocupaban ya 2,3 GB y se pueden volver a descargar (`deploy/README.md` §8). Con `STORAGE_SCOPE=all` copia el volumen entero. El `tar` corre en un contenedor efímero de `kudos-api:latest` (`--pull never`, `--network none`, volumen `:ro`). Antes de copiar comprueba que el volumen existe, y después que el gzip está entero. La instalación, la línea de cron (03:45, después de `backup-db.sh`) y la restauración están en `deploy/README.md` §8; en el VPS lo instala el humano.
 
-## 5. *Runbook*: paso a Kudos 2.0 (fases 0–4; lo ejecuta el humano en la F5-16)
+## 5. *Runbook*: puesta en marcha desde cero
 
-Ningún agente lo ejecuta (R10). Funde en un solo procedimiento el reset de producción y la activación de videojuegos y destinos. Los datos actuales son de prueba, y eso está confirmado: `migrate:fresh` los borra y, con ellos, cierra todas las sesiones y revoca los tokens.
+Rehace producción con el esquema limpio y el catálogo importado de nuevo (es como se puso en marcha Kudos 2.0, el 03-12-2026). Lo ejecuta el humano; ningún agente (R10). **Borra todos los datos:** `migrate:fresh` vacía la base de datos y, con ella, cierra todas las sesiones y revoca los tokens. Solo tiene sentido si los datos son de prueba o hay una copia que se va a restaurar.
 
 **Ventana:** fuera de 02:30–06:00 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
 
@@ -73,7 +69,7 @@ diff <(grep -o '^[A-Z_]*=' .env.production.example | sort) <(grep -o '^[A-Z_]*='
 
 En Vercel, `VITE_API_URL` y `VITE_STORAGE_URL` en *Production* y *Preview* (§1 y `deploy/README.md` §9).
 
-**2. Pausar el despliegue de Vercel (solo si hay usuarios).** Sirve para que nadie vea el frontend nuevo contra la API antigua durante la ventana; sin usuarios activos se puede omitir (en la F5-16 se omitió). El ajuste "Auto-assign Custom Production Domains" no está en Settings → Environments → Production, donde lo buscó el humano en la F5-16: búscalo en Settings → Git o en el menú ⋯ del despliegue. Al desactivarlo, el *push* a `main` construye el despliegue, pero no lo asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el "Ignored Build Step" del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, antes del *push* anota el *bundle* servido:
+**2. Pausar el despliegue de Vercel (solo si hay usuarios).** Sirve para que nadie vea el frontend nuevo contra la API antigua durante la ventana; sin usuarios activos se puede omitir. El ajuste "Auto-assign Custom Production Domains" no está en Settings → Environments → Production: búscalo en Settings → Git o en el menú ⋯ del despliegue. Al desactivarlo, el *push* a `main` construye el despliegue, pero no lo asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el "Ignored Build Step" del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, antes del *push* anota el *bundle* servido:
 
 ```bash
 curl -s https://kudos.dcerdan.es/ | grep -o 'assets/index-[^"]*\.js'
@@ -88,7 +84,7 @@ Tras el *push*, el despliegue nuevo aparece en Deployments sin el dominio asigna
 ~/apps/kudos/deploy/backup-storage.sh
 ```
 
-**4. *Push* a `main`.** Lo hace el humano desde su equipo, tras fusionar `rediseno-fase-0` en `main` (F5-16).
+**4. Código en `main`.** Lo que se va a desplegar está fusionado en `main` por su PR.
 
 **5. Despliegue.** En el VPS: `cd ~/apps/kudos && ./deploy.sh` (*pull*, *build*, `migrate --force` y `up -d`). Si falla en `migrate` por los datos heredados, la imagen ya está construida: sigue con el paso 6 y, al acabar el paso 7, ejecuta `dc up -d --remove-orphans`.
 
@@ -127,9 +123,9 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 - Duración: el trabajo lo hace el worker y lo limita Wikimedia (150 peticiones por minuto). Steam va a 1 petición cada 2 s, así que 300 juegos tardan al menos 10 minutos. El listado de destinos (unas 200 consultas SPARQL, una por país, con una pausa entre ellas) tarda unos 25 minutos; encola unos 2.100 jobs, y el worker tarda más de 1 hora en procesarlos.
 - Si al final sale "no se pudieron listar las ciudades de algunos países de destinos", vuelve a lanzar el mismo comando: reimporta sin duplicar.
 - Los fallos se reintentan con `dc exec app php artisan queue:retry all`.
-- Las fotos llegan con retraso: cada importación encola su `DownloadItemImagesJob` al final de la misma cola `catalog`, y el worker la procesa en orden. En la F5-16, los videojuegos salieron sin portada durante horas, hasta que el worker llegó a sus descargas.
+- Las fotos llegan con retraso: cada importación encola su `DownloadItemImagesJob` al final de la misma cola `catalog`, y el worker la procesa en orden. Tras una importación grande, las fichas pueden pasar horas sin portada hasta que el worker llega a sus descargas.
 
-**9. Comprobaciones** (los resultados se anotan en la ficha de la F5-16):
+**9. Comprobaciones:**
 - `curl -s https://api.kudos.dcerdan.es/api/categories` devuelve 4 categorías, en este orden: `peliculas`, `series`, `videojuegos` y `destinos`. Todas con `image: null` y `attribute_schema`, y `destinos` con `has_catalog_provider: false`. Para verlo de un vistazo (`Controller::respondData` envuelve la lista en `data`): `| python3 -c 'import json,sys; [print(c["slug"], c["image"]) for c in json.load(sys.stdin)["data"]]'`.
 - `dc exec app php artisan schedule:list` muestra 7 tareas (la cifra sale de `grep -c "Schedule::" Backend/routes/console.php`): `sanctum:prune-expired --hours=24` (02:30), `items:recalculate-stats` (03:00), `items:recalculate-quality` (lunes, 03:30), `catalog:fetch-new --all` (04:00), `catalog:refresh` (05:00), `catalog:purge-stale` (domingos, 05:30) y `wishlist:notify-releases` (06:00).
 - La cola está vacía y sin fallos: `dc exec app php artisan queue:failed` y `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT queue, count(*) FROM jobs GROUP BY queue;"'`.
@@ -149,7 +145,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 
 `VoteSeeder` se niega a ejecutarse fuera de local (falla con "VoteSeeder solo se ejecuta en local…"), y `UserSeeder` solo crea los 50 usuarios de prueba en local: en producción la base queda con el admin como único usuario.
 
-## 6. Imágenes en GHCR (F5-39)
+## 6. Imágenes en GHCR
 
 El VPS ya no compila: descarga las imágenes que el CI construyó y probó.
 
@@ -160,16 +156,16 @@ El VPS ya no compila: descarga las imágenes que el CI construyó y probó.
   gh api /users/D4VC3R/packages/container/kudos-api/versions --jq '.[] | {created_at, tags: .metadata.container.tags}'
   ```
 
-- **Despliegue** (`deploy.sh`, desde `~/apps/kudos`; lo ejecuta el humano o, desde la F5-40, el *workflow* de despliegue, §7; R10):
+- **Despliegue** (`deploy.sh`, desde `~/apps/kudos`; lo ejecuta el humano o el *workflow* de despliegue, §7; R10):
   - `./deploy.sh <etiqueta>`: `git pull`, copia de la base de datos (`deploy/backup-db.sh`; si falla, no se sigue), `docker compose pull app nginx` con esa etiqueta, migraciones, arranque y comprobación de `/up`. Acepta el SHA corto, el SHA completo (lo acorta a 7) o `main`.
-  - `./deploy.sh` sin etiqueta: construye las imágenes en el servidor, como antes (primer despliegue del *runbook* §5), y las etiqueta `main`. En ese primer despliegue aún no hay base de datos que copiar: `SKIP_BACKUP=1 ./deploy.sh`.
+  - `./deploy.sh` sin etiqueta: construye las imágenes en el servidor (primer despliegue del *runbook* §5), y las etiqueta `main`. En ese primer despliegue aún no hay base de datos que copiar: `SKIP_BACKUP=1 ./deploy.sh`.
   - Tras arrancar, comprueba `http://127.0.0.1:8001/up` con reintentos (24 de 5 s por defecto, porque el *entrypoint* genera las cachés al arrancar). Si no responde, o si `docker compose up -d` falla (con etiqueta), vuelve a la etiqueta que estaba en `.deployed-tag`, avisa de que **las migraciones no se han deshecho** y sale con error. Si no hay una versión anterior distinta, solo avisa y sale con error.
   - Guarda en `~/apps/kudos/.deployed-tag` la etiqueta desplegada (`current=`) y la anterior (`previous=`), solo después de que `/up` responda. Para volver atrás a mano: `./deploy.sh <anterior>`. La función `kudos-dc` (`deploy/README.md`) lee ese fichero para usar siempre la versión en marcha.
   - Antes de migrar comprueba que están las dos imágenes; tras migrar con éxito, deja `kudos-api:latest` apuntando a la desplegada (lo usa `backup-storage.sh`, §4): si las migraciones fallan, sigue apuntando a la versión en marcha. Al terminar borra las etiquetas descargadas que no sean la desplegada, la anterior ni `main`.
-- **Paquete privado.** Si los paquetes de GHCR son privados, el VPS necesita `docker login ghcr.io` con un token personal de solo lectura (`read:packages`). Si son públicos, no hace falta nada: lo son desde la F5-41.
+- **Paquete privado.** Si los paquetes de GHCR son privados, el VPS necesita `docker login ghcr.io` con un token personal de solo lectura (`read:packages`). Si son públicos (como ahora), no hace falta nada.
 - **Scripts en el CI.** El job «Scripts (shellcheck y deploy.sh)» de `tests.yml` pasa `shellcheck` sobre `deploy.sh`, `deploy/*.sh` y `deploy/tests/*.bash`, y ejecuta `deploy/tests/run-deploy-script-test.bash`, que prueba `deploy.sh` con `docker`, `git`, `curl` y la copia de la base de datos falsos (con y sin etiqueta, SHA completo, etiqueta inválida, `.deployed-tag`, el orden del `git pull`, la copia antes de migrar, que no se migra si la copia falla o la etiqueta no existe, los reintentos de `/up`, la vuelta atrás y `SKIP_BACKUP`), y `deploy/tests/run-deploy-entry-test.bash`, que prueba el script de entrada SSH (§7). Como `images.yml` espera a `Tests`, un fallo ahí también bloquea la publicación.
 
-## 7. Despliegue automatizado (F5-40)
+## 7. Despliegue automatizado
 
 Desplegar es decisión del humano: no hay despliegue en cada fusión a `main`, y los agentes no lanzan el *workflow* ni crean *releases* (R10).
 
@@ -196,17 +192,17 @@ Despliega esa versión del backend (con copia previa y comprobación de `/up`, c
 
 **Si una migración rompe.** Volver a la imagen anterior no deshace las migraciones. Si el esquema queda a medias o la versión anterior falla con el esquema nuevo, restaura la copia que `deploy.sh` hizo justo antes de migrar (la última de `~/backups/kudos`; orden en `deploy/README.md` §8). Por eso las migraciones han de ser compatibles hacia atrás (*expand/contract*, `docs/guia-agentes.md` R5).
 
-**Qué hizo el humano para activarlo (F5-41, hecha el 07-12-2026):**
+**Configuración** (la hace el humano):
 
 - En `~/.ssh/authorized_keys` del VPS, la clave de despliegue solo puede lanzar el script de entrada: `command="/home/<usuario>/apps/kudos/deploy/deploy-entry.sh",restrict ssh-ed25519 AAAA… kudos-deploy`.
 - En GitHub, el entorno `production` con aprobación obligatoria y limitado a la rama `main` y a las etiquetas `v*`, y en él los *secrets* `DEPLOY_SSH_KEY` (clave privada), `DEPLOY_HOST` (`usuario@servidor`), `DEPLOY_KNOWN_HOSTS` (la línea del servidor para `known_hosts`) y `VERCEL_DEPLOY_HOOK_URL`.
 - En Vercel, un *deploy hook* para la rama `main`, cuya URL va en el *secret* anterior.
 
-**Cambios en `Frontend/vercel.json`.** `git.deploymentEnabled.main: false` impide que cada push a `main` publique producción (solo afecta a los despliegues por commit; las vistas previas de los PR siguen igual). El *deploy hook* sí construye, pero el `ignoreCommand` se ejecuta también en sus builds y lo cancelaría si el último commit no toca `Frontend/`: por eso ahora solo salta el build fuera de producción (`[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .`). Desde la F5-41, el frontend de producción solo se publica con el *deploy hook*, al final de un despliegue.
+**Cambios en `Frontend/vercel.json`.** `git.deploymentEnabled.main: false` impide que cada push a `main` publique producción (solo afecta a los despliegues por commit; las vistas previas de los PR siguen igual). El *deploy hook* sí construye, pero el `ignoreCommand` se ejecuta también en sus builds y lo cancelaría si el último commit no toca `Frontend/`: por eso solo salta el build fuera de producción (`[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .`). El frontend de producción solo se publica con el *deploy hook*, al final de un despliegue.
 
-## 8. Reparación de destinos (F5-42)
+## 8. Reparación de destinos
 
-Tras el despliegue que trae `catalog:repair-places`, el humano limpia los destinos ya cargados (R10: los agentes no lo ejecutan contra producción). Es un comando de un solo uso:
+`catalog:repair-places` limpia los destinos ya cargados. Lo ejecuta el humano (R10: los agentes no lo ejecutan contra producción), y solo hace falta cuando cambian las reglas del alcance de los destinos:
 
 - retira (pasan a `inactive`, como `catalog:purge-stale`) los destinos que no son destinos (condados, provincias, áreas metropolitanas y municipios de México) y los duplicados (una ciudad y su municipio, con el mismo nombre, el mismo país y a menos de 25 km);
 - encola un `ImportCatalogItemJob` por cada destino activo que no tiene foto o, si es una ciudad, no tiene `region`: al reimportar recupera la foto y la región. Lo retirado no se reimporta y sigue inactivo.
@@ -218,11 +214,11 @@ dc exec app php artisan catalog:repair-places --dry-run   # lista lo que haría 
 dc exec app php artisan catalog:repair-places
 ```
 
-Tras desplegar la F5-44 (el alcance conserva Filadelfia, Esmirna y Halifax), repite primero el `--dry-run` y revisa la tabla de retiradas: **no** deben salir Filadelfia (Q1345), Esmirna (Q35997) ni Halifax (Q2141), y **sí** los distritos de Nueva York, los condados y Waukesha (Q370654). Solo después lo ejecutas de verdad.
+Antes de ejecutarlo de verdad, revisa la tabla de retiradas del `--dry-run`. Casos de control: **no** deben salir Filadelfia (Q1345), Esmirna (Q35997) ni Halifax (Q2141), que el alcance conserva a propósito, y **sí** los distritos de Nueva York, los condados y Waukesha (Q370654).
 
-Después, el worker va reimportando (cola `catalog`). Anota en la ficha F5-42 cuántos destinos se retiraron y cuántas fotos se recuperaron; para contar los destinos sin foto: `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM items i JOIN categories c ON c.id = i.category_id WHERE c.slug = '"'"'destinos'"'"' AND i.status = '"'"'active'"'"' AND jsonb_array_length(i.images) = 0;"'`.
+Después, el worker va reimportando (cola `catalog`). Para contar los destinos activos que siguen sin foto: `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM items i JOIN categories c ON c.id = i.category_id WHERE c.slug = '"'"'destinos'"'"' AND i.status = '"'"'active'"'"' AND jsonb_array_length(i.images) = 0;"'`.
 
-## 9. SEO e indexación (F5-43)
+## 9. SEO e indexación
 
 Qué sirve cada cosa en `kudos.dcerdan.es`:
 - `/robots.txt`: archivo estático de `Frontend/public/`. Bloquea la API y las rutas privadas de la SPA (cuenta, administración, `/buscar`, propuestas y votación) y termina con `Sitemap: https://kudos.dcerdan.es/sitemap.xml`. No bloquea `/404`: Google debe poder ver su `noindex`.
@@ -242,7 +238,7 @@ curl -sI -A Googlebot https://kudos.dcerdan.es/ | grep -iE 'HTTP|cache-control' 
 curl -s https://kudos.dcerdan.es/ | grep -c '<h1>Kudos</h1>'               # navegador: 0, recibe la SPA vacía
 ```
 
-Después del despliegue (lo hace el humano; no bloquea la tarea):
+Alta en los buscadores (la hace el humano, una vez):
 1. Da de alta `kudos.dcerdan.es` en Google Search Console como propiedad de dominio, con un registro TXT en OVH.
 2. Envía `https://kudos.dcerdan.es/sitemap.xml`.
 3. Pide la indexación de la portada.
