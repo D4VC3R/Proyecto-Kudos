@@ -98,10 +98,12 @@ return [
         'per_minute' => 10,
     ],
 
-    // Registro y recuperación de contraseña: peticiones por IP y minuto a POST /api/register y
-    // POST /api/forgot-password (comparten el límite). Frena las altas masivas y el envío de correos en bucle.
+    // Registro, login y recuperación de contraseña: peticiones por IP y minuto a POST /api/register, /api/login,
+    // /api/forgot-password y /api/reset-password (comparten el límite, y cuenta también los logins correctos).
+    // Frena las altas masivas, el envío de correos en bucle y probar contraseñas contra muchos correos.
+    // Se puede subir sin desplegar código (KUDOS_AUTH_PER_MINUTE) si muchos usuarios comparten IP, como en un aula.
     'auth' => [
-        'per_minute' => 6,
+        'per_minute' => (int) (env('KUDOS_AUTH_PER_MINUTE') ?: 6),
     ],
 
     'rules' => [
