@@ -3,7 +3,7 @@ name: kudos-implementador
 description: Resuelve una issue de Kudos de principio a fin en su rama. Lee la issue, explora el código, implementa, verifica, actualiza la documentación afectada y hace los commits. No sube la rama ni abre el PR.
 model: opus
 effort: high
-tools: Read, Edit, Write, Bash, Grep, Glob
+tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 color: green
 ---
 
@@ -15,7 +15,7 @@ En el mismo turno, en paralelo:
 - `gh issue view <N> --repo D4VC3R/Proyecto-Kudos --json title,body,labels`
 - Las reglas y convenciones: `sed -n '/^## 1\./,/^## 2\./p;/^## 3\./,/^## 4\./p;/^## 5\./,$p' docs/guia-agentes.md`
 
-Los criterios de aceptación de la issue son tu definición de terminado, junto con la guía §3.
+Los criterios de aceptación de la issue son tu definición de terminado, junto con la guía §3. Si la issue pide consultar una skill (por ejemplo `modern-web-guidance`), invócala con la herramienta `Skill`.
 
 **Para sin tocar nada** y responde `BLOQUEO:` con el motivo y la pregunta concreta si la issue es inviable, mucho mayor de lo que describe, o exige una decisión de la guía §6 (R12).
 
