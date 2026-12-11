@@ -3,7 +3,7 @@
 ## 1. Configuración
 
 - PostgreSQL, base de datos `testing`, en el mismo servicio `pgsql` de Sail. **Nunca SQLite**: las migraciones usan `CREATE EXTENSION`, `jsonb` y GIN.
-- `phpunit.xml` (lo deja así la F0-01):
+- `phpunit.xml`:
   ```xml
   <env name="DB_CONNECTION" value="pgsql" force="true"/>
   <env name="DB_DATABASE" value="testing" force="true"/>
@@ -23,7 +23,7 @@ Backend/tests/
 ├── Concerns/        # helpers: seedRolesAndPermissions, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
 ├── Feature/         # Votes/, Ranking/, Items/, Kudos/, Catalog/…
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
-└── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB de la F1-03, escritas a mano con la forma de la API)
+└── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
 ```
 
 ## 3. `tests/TestCase.php` (obligatorio, R3)
@@ -107,20 +107,20 @@ Http::fake([
 - **Imágenes:** `Storage::fake('public')` y `Storage::fake('local')`. `RemoteImageDownloader` hace primero un `HEAD` y luego un `GET`; el *fake* responde a ambos.
 - **DNS:** `RemoteImageDownloader` resuelve el host con `App\Contracts\Media\HostResolverInterface` (por defecto `DnsHostResolver`, con `gethostbyname()`); en los tests, `FakesRemoteImages::fakeHostResolver()`. Si no, los tests dependen de la red.
 
-## 6. Cobertura mínima por fase
+## 6. Cobertura mínima por área
 
-| Fase | Cubierto |
+| Área | Cubierto |
 |---|---|
-| 0 | Emitir, cambiar y borrar voto con medias exactas con medios puntos; duplicado; `skip`; kudos del primer voto e idempotencia; tope diario; ranking bayesiano; cola sin baja calidad; búsqueda global; `kudos:audit-consistency` limpio |
-| 1 | Importar de TMDB (ficha es-ES, `item_sources`, reimportar sin duplicar); cadena de la descripción; `quality_score`; refresco (`last_synced_at`; un 404 desactiva); búsqueda e importación bajo demanda (autorización y *throttle*) |
-| 2 | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
-| 3 | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
-| 4 | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
-| 5 | Caracterización de la API heredada (F5-01): login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking (F5-02); visibilidad de ítems de categorías inactivas, sesión opcional con token real, `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel (F5-05) |
+| Votos y ranking | Emitir, cambiar y borrar voto con medias exactas con medios puntos; duplicado; `skip`; kudos del primer voto e idempotencia; tope diario; ranking bayesiano; cola sin baja calidad; búsqueda global; `kudos:audit-consistency` limpio |
+| Catálogo | Importar de TMDB (ficha es-ES, `item_sources`, reimportar sin duplicar); cadena de la descripción; `quality_score`; refresco (`last_synced_at`; un 404 desactiva); búsqueda e importación bajo demanda (autorización y *throttle*) |
+| Descubrimiento | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
+| Comunidad | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
+| Videojuegos y destinos | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
+| API heredada | Caracterización: login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real, `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
 
 ## 7. CI (GitHub Actions)
 
-`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1); antes cada commit de un PR lo ejecutaba dos veces. Tiene dos jobs:
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1). Tiene dos jobs:
 
 - **`backend`:**
   - Servicio `postgres:18-alpine` con la base de datos `testing` (usuario `sail` y contraseña `password`, solo del CI).
@@ -131,7 +131,6 @@ Http::fake([
   - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
   - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
   - Ejecuta `php artisan test`.
-  - `composer install` ya no avisa de que `composer.lock` esté desfasado (F0-19).
 - **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint), `pnpm build` y `pnpm test` (tests de Node de `tests/seo` y `tests/lib`).
 
 Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.
