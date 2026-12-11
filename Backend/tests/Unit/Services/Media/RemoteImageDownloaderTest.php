@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Media;
 
 use App\Contracts\Media\HostResolverInterface;
 use App\Services\Media\DnsHostResolver;
+use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageRateLimitedException;
 use Illuminate\Support\Facades\Http;
@@ -30,6 +31,30 @@ class RemoteImageDownloaderTest extends TestCase
         Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
 
         $path = app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg');
+
+        Storage::disk('local')->assertExists($path);
+    }
+
+    public function test_rechaza_por_la_cabecera_una_imagen_con_demasiados_pixeles_y_borra_el_temporal(): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['image.tmdb.org/*' => Http::response($this->fakeFlatPng(8000, 8000), 200, ['Content-Type' => 'image/png'])]);
+
+        $this->assertThrows(
+            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.png'),
+            ImageTooLargeException::class,
+            'La imagen tiene demasiados píxeles: el máximo es de 25 megapíxeles.',
+        );
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_acepta_una_imagen_justo_en_el_tope_de_pixeles(): void
+    {
+        config(['media.max_pixels' => 40 * 60]);
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(40, 60), 200, ['Content-Type' => 'image/png'])]);
+
+        $path = app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.png');
 
         Storage::disk('local')->assertExists($path);
     }

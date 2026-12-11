@@ -44,7 +44,8 @@ class InterventionImageProcessor implements ImageProcessorInterface
         try {
             $image = $this->imageManager->read($sourcePath);
 
-            $meta = $this->extractMetaFromInstance($image);
+            // Las dimensiones son las de la original; el color, de la ya reducida y una vez guardada (ver dominantColor).
+            $meta = $this->dimensionsOf($image);
 
             if ($cropToSquare && $width !== null) {
                 $image->cover($width, $width);
@@ -55,6 +56,8 @@ class InterventionImageProcessor implements ImageProcessorInterface
             }
 
             $image->toWebp($quality)->save($targetPath);
+
+            $meta['color'] = $this->dominantColor($image);
         } catch (Throwable $exception) {
             throw new RuntimeException('Falló la conversión de imagen a WebP.', 0, $exception);
         }
@@ -86,19 +89,19 @@ class InterventionImageProcessor implements ImageProcessorInterface
         try {
             $image = $this->imageManager->read($sourcePath);
 
-            return $this->extractMetaFromInstance($image);
+            return [...$this->dimensionsOf($image), 'color' => $this->dominantColor($image)];
         } catch (Throwable $exception) {
             throw new RuntimeException('Falló la extracción de metadatos.', 0, $exception);
         }
     }
 
     /**
-     * Extrae metadatos de una instancia de imagen de Intervention.
+     * Dimensiones de una imagen de Intervention.
      *
      * @param  ImageInterface  $image  La instancia de imagen de la cual extraer los metadatos.
-     * @return array Contiene 'width', 'height', 'orientation', 'aspect_ratio' y 'color' (dominante en hexadecimal).
+     * @return array Contiene 'width', 'height', 'orientation' y 'aspect_ratio'.
      */
-    private function extractMetaFromInstance(ImageInterface $image): array
+    private function dimensionsOf(ImageInterface $image): array
     {
         $width = $image->width();
         $height = $image->height();
@@ -111,16 +114,21 @@ class InterventionImageProcessor implements ImageProcessorInterface
 
         $aspectRatio = $height > 0 ? round($width / $height, 4) : 1;
 
-        $colorClone = clone $image;
-        $dominantColor = $colorClone->resize(1, 1)->pickColor(0, 0)->toHex();
-        unset($colorClone);
-
         return [
             'width' => $width,
             'height' => $height,
             'orientation' => $orientation,
             'aspect_ratio' => $aspectRatio,
-            'color' => $dominantColor,
         ];
+    }
+
+    /**
+     * Color dominante en hexadecimal: la media que deja reducir la imagen a 1×1 píxel.
+     * Reduce la propia instancia, así que se llama cuando ya no hace falta. Clonarla para no tocarla copiaba el mapa
+     * de bits entero y duplicaba el pico de memoria.
+     */
+    private function dominantColor(ImageInterface $image): string
+    {
+        return $image->resize(1, 1)->pickColor(0, 0)->toHex();
     }
 }

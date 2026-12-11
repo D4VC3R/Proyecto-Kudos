@@ -90,7 +90,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Límites con nombre: importación bajo demanda (por minuto) y reportes (por hora), por usuario.
+     * Límites con nombre: importación bajo demanda, cuenta y subidas de imágenes (por minuto) y reportes (por hora), por usuario.
      * Registro y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
      */
     private function configureRateLimiting(): void
@@ -110,6 +110,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('account', fn (Request $request) => Limit::perMinute((int) config('kudos.account.per_minute', 5))
             ->by((string) ($request->user()?->id ?? $request->ip()))
             ->response($this->tooManyRequests('Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')));
+
+        RateLimiter::for('image-uploads', fn (Request $request) => Limit::perMinute((int) config('kudos.image_uploads.per_minute', 10))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->response($this->tooManyRequests('Has guardado demasiados cambios seguidos. Espera un minuto y vuelve a intentarlo.')));
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute((int) config('kudos.auth.per_minute', 6))
             ->by((string) $request->ip())

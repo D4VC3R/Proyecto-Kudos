@@ -22,7 +22,7 @@ class RemoteImageDownloader
     public function __construct(private readonly HostResolverInterface $hostResolver) {}
 
     /**
-     * Descarga una imagen desde una URL remota a un almacenamiento temporal, validando su formato y tamaño.
+     * Descarga una imagen desde una URL remota a un almacenamiento temporal, validando su formato, su tamaño y sus píxeles.
      * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
      *
      * @param  string  $url  La URL de la imagen remota a descargar.
@@ -31,6 +31,7 @@ class RemoteImageDownloader
      * @return string La ruta relativa dentro del disco temporal donde se guardó la imagen descargada.
      *
      * @throws RemoteImageRateLimitedException Si el servidor responde 429 (es una RuntimeException con el Retry-After).
+     * @throws ImageTooLargeException Si la imagen supera el tope de píxeles de `media.max_pixels`.
      * @throws RuntimeException Si la URL es inválida, el recurso no es una imagen permitida, o si ocurre un error durante la descarga o validación.
      */
     public function downloadToTemp(string $url, string $tempDisk = 'local', string $tempDir = 'temp_uploads'): string
@@ -84,6 +85,12 @@ class RemoteImageDownloader
             fwrite($handle, $chunk);
         }
         fclose($handle);
+
+        // Antes de que nadie la decodifique: el peso no acota los píxeles (un PNG plano enorme pesa muy poco).
+        if (ImagePixelLimit::exceeds($absolutePath)) {
+            @unlink($absolutePath);
+            throw new ImageTooLargeException;
+        }
 
         return $tempPath;
     }
