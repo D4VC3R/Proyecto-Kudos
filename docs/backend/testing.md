@@ -105,6 +105,7 @@ Http::fake([
 - **Casos de error en cada proveedor:** 404, 429, campo vacío (por ejemplo, sinopsis es-ES vacía) y *timeout*.
 - **Reintentos y límites:** los clientes de `app/Catalog/Clients` reintentan con esperas y limitan con `RateLimiter`; en sus tests usa `Sleep::fake()` (o `Sleep::fake(syncWithCarbon: true)` con `freezeTime()` para probar el límite) y `Http::sequence()` para encadenar 429/5xx.
 - **Imágenes:** `Storage::fake('public')` y `Storage::fake('local')`. `RemoteImageDownloader` hace primero un `HEAD` y luego un `GET`; el *fake* responde a ambos.
+- **Imágenes con demasiados píxeles:** `FakesRemoteImages::fakeFlatPng(8000, 8000)` escribe a mano un PNG plano de 64 MP que pesa unos KB, sin pedirle a GD la memoria que costaría crearlo.
 - **DNS:** `RemoteImageDownloader` resuelve el host con `App\Contracts\Media\HostResolverInterface` (por defecto `DnsHostResolver`, con `gethostbyname()`); en los tests, `FakesRemoteImages::fakeHostResolver()`. Si no, los tests dependen de la red.
 
 ## 6. Cobertura mínima por área
