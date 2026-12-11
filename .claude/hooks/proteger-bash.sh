@@ -11,13 +11,13 @@ block() {
   exit 2
 }
 
-if grep -qiE 'DB_CONNECTION=sqlite' <<<"$cmd"; then
-  block "los tests van sobre PostgreSQL (testing), nunca sobre SQLite (R3)."
-fi
-
-# Tras un heredoc vienen datos (un mensaje de commit, un archivo), no comandos: solo se mira la primera línea.
+# Tras un heredoc vienen datos (un mensaje de commit, la descripción de un PR), no comandos: solo se mira la primera línea.
 if grep -q '<<' <<<"$cmd"; then
   cmd=$(head -n 1 <<<"$cmd")
+fi
+
+if grep -qiE 'DB_CONNECTION=sqlite' <<<"$cmd"; then
+  block "los tests van sobre PostgreSQL (testing), nunca sobre SQLite (R3)."
 fi
 
 while IFS= read -r segment; do
