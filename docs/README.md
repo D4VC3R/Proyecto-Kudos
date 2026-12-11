@@ -37,5 +37,6 @@ Diagnósticos fechados del estado del proyecto; de cada uno salen issues.
 
 - [auditorias/frontend.md](auditorias/frontend.md): estándares web (diálogos, menús, formularios, imágenes, transiciones, accesibilidad y tema oscuro), tamaño del bundle y plan de actualización de dependencias.
 - [auditorias/backend.md](auditorias/backend.md): actualización a Laravel 13, autenticación (tokens frente a cookie `httpOnly`), patrones heredados, índices y documentación de la API.
+- [auditorias/rendimiento.md](auditorias/rendimiento.md): transición tarjeta → ficha (grabada y medida), consultas de la API por página con datos de volumen y métricas web (LCP, CLS e INP) en local.
 
 Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues). El histórico de Kudos 2.0 (fichas de las fases 0–5 y del rediseño) está en la etiqueta `roadmap-2.0` del repositorio.
