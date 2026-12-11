@@ -28,7 +28,8 @@
       "Bash(gh pr checks *)",
       "Bash(gh pr merge *)",
       "Bash(gh run view *)",
-      "Bash(gh pr edit *)"
+      "Bash(gh pr edit *)",
+      "Bash(docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest *)"
     ],
     "deny": [
       "Bash(*deploy.sh*)",
@@ -47,7 +48,10 @@
       "Bash(git push * --mirror*)",
       "Bash(git push * --delete*)",
       "Bash(gh pr merge * --admin*)",
-      "Bash(gh repo *)"
+      "Bash(gh repo *)",
+      "Read(./Backend/.env)",
+      "Read(./Backend/.env.production)",
+      "Read(./Frontend/.env)"
     ]
   },
   "hooks": {
