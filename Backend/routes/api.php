@@ -77,7 +77,8 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
         Route::get('/minimal', [ProfileController::class, 'minimal']);
         Route::get('/statistics', [ProfileController::class, 'statistics']);
         Route::get('/', [ProfileController::class, 'show']);
-        Route::put('/', [ProfileController::class, 'update']);
+        // Puede traer un avatar que se procesa durante la petición. Límite compartido en AppServiceProvider.
+        Route::put('/', [ProfileController::class, 'update'])->middleware('throttle:image-uploads');
         // Exportación de datos y borrado de la cuenta (RGPD). Límite compartido en AppServiceProvider.
         Route::get('/export', [ProfileController::class, 'export'])->middleware('throttle:account');
         Route::delete('/', [ProfileController::class, 'destroy'])->middleware('throttle:account');
@@ -119,7 +120,7 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
 
     // Proposals de usuario
     Route::prefix('proposals')->group(function () {
-        Route::post('/', [ProposalController::class, 'store']);
+        Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:image-uploads');
         Route::get('/my-proposals', [ProposalController::class, 'myProposals']);
         Route::get('/{proposal}', [ProposalController::class, 'show']);
         Route::put('/{proposal}', [ProposalController::class, 'update']);

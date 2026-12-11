@@ -32,4 +32,26 @@ trait FakesRemoteImages
 
         return (string) file_get_contents($file->getRealPath());
     }
+
+    /**
+     * PNG válido de un solo color con muchos píxeles y muy poco peso (1 bit por píxel, comprimido): el caso que agota
+     * la memoria al decodificarlo. Se escribe a mano, fila a fila, porque GD necesitaría esa memoria para crearlo.
+     */
+    protected function fakeFlatPng(int $width, int $height): string
+    {
+        $chunk = fn (string $type, string $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+
+        // Cabecera: ancho, alto, profundidad 1, escala de grises, compresión, filtro y entrelazado por defecto.
+        $header = pack('NNCCCCC', $width, $height, 1, 0, 0, 0, 0);
+
+        $row = "\0".str_repeat("\0", intdiv($width + 7, 8));
+        $deflate = deflate_init(ZLIB_ENCODING_DEFLATE, ['level' => 9]);
+        $data = '';
+        for ($y = 0; $y < $height; $y++) {
+            $data .= deflate_add($deflate, $row, ZLIB_NO_FLUSH);
+        }
+        $data .= deflate_add($deflate, '', ZLIB_FINISH);
+
+        return "\x89PNG\r\n\x1a\n".$chunk('IHDR', $header).$chunk('IDAT', $data).$chunk('IEND', '');
+    }
 }

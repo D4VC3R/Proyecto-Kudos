@@ -2,13 +2,15 @@
 
 namespace App\Rules;
 
+use App\Services\Media\ImagePixelLimit;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
 
 /**
  * Regla de validación personalizada que acepta tanto archivos subidos como URLs.
- * Valida que el valor sea una URL válida o un archivo subido que cumpla con los requisitos de tamaño y tipo.
+ * Valida que el valor sea una URL válida o un archivo subido que cumpla con los requisitos de tamaño, tipo y píxeles.
+ * Las URL se comprueban al descargarlas (RemoteImageDownloader).
  */
 class FileOrUrlRule implements ValidationRule
 {
@@ -33,6 +35,12 @@ class FileOrUrlRule implements ValidationRule
 
             if (! in_array(strtolower((string) $value->getMimeType()), config('media.allowed_mimes'), true)) {
                 $fail('La imagen debe ser jpeg, png o webp.');
+
+                return;
+            }
+
+            if (ImagePixelLimit::exceeds($value->getRealPath())) {
+                $fail(ImagePixelLimit::message());
             }
 
             return;

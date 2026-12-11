@@ -4,10 +4,13 @@ namespace Tests\Feature\Proposals;
 
 use App\Models\Category;
 use App\Models\Proposal;
-use App\Services\Media\RemoteImageDownloader;
+use App\Services\Media\MediaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
 
 /**
@@ -15,7 +18,7 @@ use Tests\TestCase;
  */
 class ProposalStoreImagesTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, FakesRemoteImages, RefreshDatabase;
 
     private Category $category;
 
@@ -23,6 +26,10 @@ class ProposalStoreImagesTest extends TestCase
     {
         parent::setUp();
 
+        Storage::fake('local');
+        Storage::fake('public');
+        $this->fakeHostResolver();
+        Http::preventStrayRequests();
         $this->category = $this->createCategory();
     }
 
@@ -38,8 +45,9 @@ class ProposalStoreImagesTest extends TestCase
     public function test_store_con_el_procesado_de_imagenes_fallando_responde_201_con_images_failed(): void
     {
         Exceptions::fake();
-        // El job falla al resolver sus dependencias, así que no se hace ninguna petición HTTP.
-        $this->app->bind(RemoteImageDownloader::class, function () {
+        // La imagen se descarga bien; el job falla al resolver sus dependencias.
+        Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
+        $this->app->bind(MediaManager::class, function () {
             throw new \RuntimeException('Fallo simulado al procesar las imágenes.');
         });
         $this->actingAsUser();
@@ -50,6 +58,20 @@ class ProposalStoreImagesTest extends TestCase
 
         $proposal = Proposal::where('name', 'Película propuesta')->firstOrFail();
         $this->assertSame([], $proposal->images);
+        Exceptions::assertReported(\RuntimeException::class);
+    }
+
+    public function test_store_con_la_descarga_de_la_url_fallando_responde_201_con_images_failed(): void
+    {
+        Exceptions::fake();
+        Http::fake(['image.tmdb.org/*' => Http::response('', 404)]);
+        $this->actingAsUser();
+
+        $this->postJson('/api/proposals', $this->validPayload(['image_path' => 'https://image.tmdb.org/t/p/w780/a.jpg']))
+            ->assertCreated()
+            ->assertJsonPath('meta.images_failed', true);
+
+        $this->assertSame([], Proposal::where('name', 'Película propuesta')->firstOrFail()->images);
         Exceptions::assertReported(\RuntimeException::class);
     }
 

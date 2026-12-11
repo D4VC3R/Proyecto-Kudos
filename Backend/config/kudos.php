@@ -92,6 +92,12 @@ return [
         'per_minute' => 5,
     ],
 
+    // Edición del perfil y envío de propuestas: peticiones por usuario y minuto a PUT /api/profile y
+    // POST /api/proposals (comparten el límite). Las dos pueden traer una imagen que se procesa durante la petición.
+    'image_uploads' => [
+        'per_minute' => 10,
+    ],
+
     // Registro y recuperación de contraseña: peticiones por IP y minuto a POST /api/register y
     // POST /api/forgot-password (comparten el límite). Frena las altas masivas y el envío de correos en bucle.
     'auth' => [
