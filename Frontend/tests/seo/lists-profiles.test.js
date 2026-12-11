@@ -236,8 +236,9 @@ test('build_list_meta_builds_title_url_image_and_json_ld', () => {
 
   const unranked = buildListMeta(makeList({ is_ranked: false }), { origin: ORIGIN });
   assert.equal(unranked.jsonLd.itemListOrder, 'https://schema.org/ItemListUnordered');
-  assert.equal(unranked.twitterCard, 'summary');
-  assert.equal(unranked.image, null);
+  // Sin imagen de la lista, la del sitio.
+  assert.equal(unranked.twitterCard, 'summary_large_image');
+  assert.equal(unranked.image, `${ORIGIN}/og.png`);
 });
 
 test('build_list_meta_uses_fallback_descriptions', () => {

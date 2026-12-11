@@ -104,7 +104,11 @@ test('home_returns_meta_jsonld_and_links_for_crawlers', async () => {
   assert.match(res.body, new RegExp(`<title>${HOME_TITLE}</title>`));
   assert.match(res.body, new RegExp(`<link rel="canonical" href="${ORIGIN}/">`));
   assert.match(res.body, /<meta property="og:title" content="Kudos">/);
-  assert.match(res.body, /<meta name="twitter:card" content="summary">/);
+  assert.match(res.body, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.ok(res.body.includes(`<meta property="og:image" content="${ORIGIN}/og.png">`));
+  assert.ok(res.body.includes(`<meta name="twitter:image" content="${ORIGIN}/og.png">`));
+  assert.ok(res.body.includes('<meta property="og:image:width" content="1200">'));
+  assert.ok(res.body.includes('<meta property="og:image:height" content="630">'));
   assert.match(res.body, /<div id="root"><main><h1>Kudos<\/h1>/);
   assert.ok(res.body.includes(`<a href="/peliculas/item/${MOVIE_ID}">Alien</a>`));
   assert.ok(res.body.includes(`<a href="/series/item/${SERIES_ID}">Dark</a>`));
@@ -147,6 +151,8 @@ test('category_returns_meta_itemlist_and_links', async () => {
   assert.equal(jsonLd.itemListOrder, 'https://schema.org/ItemListOrderDescending');
   assert.equal(jsonLd.itemListElement[0].url, `${ORIGIN}/series/item/${SERIES_ID}`);
   assert.ok(res.body.includes('<h1>Series</h1>'));
+  assert.ok(res.body.includes(`<meta property="og:image" content="${ORIGIN}/og.png">`));
+  assert.match(res.body, /<meta name="twitter:card" content="summary_large_image">/);
   assert.ok(res.body.includes(`<a href="/series/item/${SERIES_ID}">Dark</a>`));
 });
 
@@ -162,6 +168,8 @@ test('category_not_found_in_api_returns_404', async () => {
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
   assert.match(res.body, /<title>Kudos<\/title>/);
   assert.ok(res.body.includes(DEFAULT_DESCRIPTION));
+  // Las metas genéricas también llevan la imagen del sitio.
+  assert.ok(res.body.includes(`<meta property="og:image" content="${ORIGIN}/og.png">`));
 });
 
 test('category_with_invalid_slug_does_not_call_the_api', async () => {

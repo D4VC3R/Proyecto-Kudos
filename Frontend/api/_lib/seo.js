@@ -18,6 +18,14 @@ export const HOME_TITLE = 'Kudos · Vota y descubre las mejores películas, seri
 /** Descripción genérica para cuando no hay datos de la ficha. */
 export const DEFAULT_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
 
+/** Imagen del sitio (`public/og.png`, generada con `scripts/og-image/`) para las páginas sin imagen propia. */
+export const SITE_IMAGE = {
+  path: '/og.png',
+  width: 1200,
+  height: 630,
+  alt: 'Kudos: puntúa pelis, series, videojuegos y destinos',
+};
+
 /** Fichas que se enlazan por categoría en el cuerpo de la portada para los rastreadores. */
 export const HOME_LINKS_PER_CATEGORY = 5;
 
@@ -142,6 +150,17 @@ export function resolveStorageUrl(path, env = {}) {
   return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
+/** Campos de meta de la imagen del sitio: apaisada, así que va con la tarjeta grande. */
+export function siteImageMeta(origin) {
+  return {
+    image: `${origin}${SITE_IMAGE.path}`,
+    imageAlt: SITE_IMAGE.alt,
+    imageWidth: SITE_IMAGE.width,
+    imageHeight: SITE_IMAGE.height,
+    twitterCard: 'summary_large_image',
+  };
+}
+
 /** Imagen para OG: la variante `banner` de la primera imagen apaisada o, si no hay, de la primera con variantes. */
 export function getItemImage(item, env = {}) {
   const images = Array.isArray(item?.images) ? item.images : [];
@@ -210,10 +229,9 @@ export function buildItemMeta(item, { origin, env = {} }) {
     ogTitle,
     description,
     url,
-    image: image?.url ?? null,
-    imageAlt: image?.alt ?? item.name,
+    // Sin imagen propia, la del sitio.
+    ...(image ? { image: image.url, imageAlt: image.alt ?? item.name, twitterCard: 'summary_large_image' } : siteImageMeta(origin)),
     ogType: OG_TYPES[schemaType] ?? 'website',
-    twitterCard: image ? 'summary_large_image' : 'summary',
     jsonLd,
   };
 }
@@ -279,10 +297,9 @@ export function buildListMeta(list, { origin, image = null }) {
     ogTitle: list.title,
     description,
     url,
-    image: image?.url ?? null,
-    imageAlt: image?.alt ?? list.title,
+    // Sin portada ni ítems con imagen, la del sitio.
+    ...(image ? { image: image.url, imageAlt: image.alt ?? list.title, twitterCard: 'summary_large_image' } : siteImageMeta(origin)),
     ogType: 'website',
-    twitterCard: image ? 'summary_large_image' : 'summary',
     jsonLd,
     robots: list.visibility === 'unlisted' ? ROBOTS_NOINDEX : null,
   };
@@ -332,10 +349,8 @@ export function buildDefaultMeta({ origin }) {
     ogTitle: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     url: `${origin}/`,
-    image: null,
-    imageAlt: null,
+    ...siteImageMeta(origin),
     ogType: 'website',
-    twitterCard: 'summary',
     jsonLd: null,
   };
 }
@@ -383,10 +398,8 @@ export function buildHomeMeta({ origin, sections = [] }) {
     ogTitle: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     url: `${origin}/`,
-    image: null,
-    imageAlt: null,
+    ...siteImageMeta(origin),
     ogType: 'website',
-    twitterCard: 'summary',
     jsonLd,
     robots: null,
     bodyHtml: `<main><h1>${SITE_NAME}</h1><p>${escapeHtml(DEFAULT_DESCRIPTION)}</p>${sectionsHtml}</main>`,
@@ -425,10 +438,8 @@ export function buildCategoryMeta(category, ranking, { origin }) {
     ogTitle: name,
     description,
     url,
-    image: null,
-    imageAlt: null,
+    ...siteImageMeta(origin),
     ogType: 'website',
-    twitterCard: 'summary',
     jsonLd,
     robots: null,
     bodyHtml: `<main><h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><ol>${links}</ol><p><a href="/">${SITE_NAME}</a></p></main>`,
@@ -453,7 +464,12 @@ export function renderMetaTags(meta) {
   ];
 
   if (meta.image) {
-    tags.push(property('og:image', meta.image), property('og:image:alt', meta.imageAlt));
+    tags.push(property('og:image', meta.image));
+    // Solo cuando se conocen (la imagen del sitio): así el rastreador puede pintar la tarjeta sin descargarla antes.
+    if (meta.imageWidth && meta.imageHeight) {
+      tags.push(property('og:image:width', meta.imageWidth), property('og:image:height', meta.imageHeight));
+    }
+    tags.push(property('og:image:alt', meta.imageAlt));
   }
 
   tags.push(

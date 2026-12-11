@@ -10,6 +10,7 @@ import {
   getItemImage,
   injectMeta,
   isUuid,
+  renderMetaTags,
   resolveStorageUrl,
   truncateText,
 } from '../../api/_lib/seo.js';
@@ -200,7 +201,26 @@ test('build_item_meta_uses_fallback_description_without_description', () => {
   const meta = buildItemMeta(makeItem({ description: null, images: [] }), { origin, env: ENV });
   assert.equal(meta.description, 'Street Fighter en Kudos: mira su nota media y deja tu valoración.');
   assert.equal(meta.jsonLd.description, undefined);
-  assert.equal(meta.twitterCard, 'summary');
+});
+
+test('build_item_meta_without_images_uses_the_site_image', () => {
+  const origin = 'https://kudos.example.test';
+  const meta = buildItemMeta(makeItem({ images: [] }), { origin, env: ENV });
+  assert.equal(meta.image, `${origin}/og.png`);
+  assert.equal(meta.twitterCard, 'summary_large_image');
+  assert.equal(meta.jsonLd.image, undefined, 'el JSON-LD solo lleva imágenes del propio ítem');
+});
+
+test('render_meta_tags_adds_dimensions_only_to_the_site_image', () => {
+  const origin = 'https://kudos.example.test';
+  const site = renderMetaTags(buildItemMeta(makeItem({ images: [] }), { origin, env: ENV }));
+  assert.ok(site.includes('<meta property="og:image:width" content="1200">'));
+  assert.ok(site.includes('<meta property="og:image:height" content="630">'));
+  assert.ok(site.includes('<meta property="og:image:alt" content="Kudos: puntúa pelis, series, videojuegos y destinos">'));
+
+  const own = renderMetaTags(buildItemMeta(makeItem(), { origin, env: ENV }));
+  assert.ok(own.some((tag) => tag.startsWith('<meta property="og:image" ')));
+  assert.ok(!own.some((tag) => tag.includes('og:image:width')), 'las medidas del banner no se conocen');
 });
 
 test('inject_meta_replaces_title_and_inserts_tags_before_head_end', () => {
