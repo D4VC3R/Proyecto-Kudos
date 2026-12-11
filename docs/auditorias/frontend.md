@@ -57,7 +57,7 @@ Estado en la plataforma según la guía: Popover es Baseline desde enero de 2025
 | # | Dónde | Patrón actual | Recomendado | Impacto | Esfuerzo |
 |---|---|---|---|---|---|
 | M1 | `hooks/common/useDismiss.js:10-28` | Oyentes globales de `mousedown` y `keydown` en `document` para cerrar al pulsar fuera y con `Esc` | `popover="auto"`: el *light dismiss* y el `Esc` son nativos, y pulsar el botón de nuevo lo cierra | Mantenimiento, accesibilidad (el `mousedown` no cubre el foco que sale con Tab: cada desplegable tiene que cerrarse a mano, como hace `UserMenu.jsx:65`) | M (junto con M2-M4) |
-| M2 | `components/layout/UserMenu.jsx:54-75`, `:113`, `:125` | Menú con `role="menu"` y navegación con flechas propia; el panel es `absolute z-50` | Panel en `popover`; se puede mantener la navegación con flechas propia como alternativa a `focusgroup`. El `ThemePicker` incrustado debe quedar abierto al cambiar de tema, como pide la guía para los *pickers* de visualización | Accesibilidad, mantenimiento | Incluido en M1 |
+| M2 | `components/layout/UserMenu.jsx:54-87`, `:113`, `:125` | Menú con `role="menu"` y navegación con flechas propia; el panel es `absolute z-50` | Panel en `popover`; se puede mantener la navegación con flechas propia como alternativa a `focusgroup`. El `ThemePicker` incrustado debe quedar abierto al cambiar de tema, como pide la guía para los *pickers* de visualización | Accesibilidad, mantenimiento | Incluido en M1 |
 | M3 | `components/reports/ReportMenu.jsx:31-33` | Menú `absolute z-20` dentro de tarjetas y comentarios | `popover`: al estar en la capa superior no lo recorta el `overflow` de la tarjeta ni compite por `z-index` | Accesibilidad, mantenimiento | Incluido en M1 |
 | M4 | `components/layout/NotificationBell.jsx:42` | Panel `fixed` en móvil y `absolute` en escritorio, sin `role` de menú (correcto: es un panel, no un menú) | `popover` no modal con `aria-expanded` en el botón | Mantenimiento | Incluido en M1 |
 | M5 | `components/layout/NavBarMobile.jsx:28-29`, `:48`, `hooks/common/useFocusTrap.js` | Menú móvil con trampa de foco propia y cierre con `useDismiss` | La guía `navbar` lo resuelve con un `popover` de navegación; no pide atrapar el foco (es navegación, no un modal) | Accesibilidad (atrapar el Tab en una navegación no modal sorprende), mantenimiento | S |
@@ -87,7 +87,7 @@ Lo que recomiendan: `fetchpriority="high"` en la imagen candidata a LCP (una o d
 
 | # | Dónde | Patrón actual | Recomendado | Impacto | Esfuerzo |
 |---|---|---|---|---|---|
-| I1 | `components/ui/StorageImage.jsx:4`, `components/items/ItemCard.jsx:26-30` | Todas las imágenes son `loading="lazy"` por defecto, incluidas las tarjetas de la primera fila de la portada, de la categoría y de la exploración | Las primeras tarjetas visibles (las 4-6 primeras de la primera fila) con `loading="eager"`, y la primera con `fetchpriority="high"` | Rendimiento (LCP de la portada y de las páginas de catálogo) | S |
+| I1 | `components/ui/StorageImage.jsx:5`, `components/items/ItemCard.jsx:26-30` | Todas las imágenes son `loading="lazy"` por defecto, incluidas las tarjetas de la primera fila de la portada, de la categoría y de la exploración | Las primeras tarjetas visibles (las 4-6 primeras de la primera fila) con `loading="eager"`, y la primera con `fetchpriority="high"` | Rendimiento (LCP de la portada y de las páginas de catálogo) | S |
 | I2 | `components/items/ItemDetailPoster.jsx:43-47` | El póster de la ficha es `loading="eager"` pero sin `fetchpriority` | `fetchpriority="high"`: es el LCP de la ficha | Rendimiento (LCP de la ficha) | S |
 | I3 | `components/items/ItemCard.jsx:18`, `Backend/app/Services/Media/MediaManager.php:33-34` | Las tarjetas piden siempre la variante `thumb` (400 px) y la ficha una sola URL; el backend ya genera `thumb` (400 px) y `banner` (1280 px) en WebP | `srcset="…-thumb.webp 400w, …-banner.webp 1280w"` con `sizes` según la rejilla; el contrato ya expone las dos rutas en la ficha, pero el listado solo expone `thumb`, así que ampliarlo sería un cambio de contrato (solo se añade un campo) | Rendimiento (nitidez en pantallas de alta densidad sin bajar la versión grande en móvil) | M |
 | I4 | `components/items/ItemDetailPoster.jsx:43-47` | La imagen de la ficha no declara `width`/`height`; el hueco lo reserva el contenedor con `aspect-poster` | Correcto en la práctica; añadir las dimensiones de `meta` cuando lleguen del backend | CLS (bajo) | S |
@@ -100,8 +100,8 @@ Lo que recomiendan: envolver el cambio de estado en `document.startViewTransitio
 
 | # | Dónde | Patrón actual | Recomendado | Impacto | Esfuerzo |
 |---|---|---|---|---|---|
-| T1 | `hooks/common/posterTransition.js:99-124`, `main.jsx:13` | Como `BrowserRouter` no admite `viewTransition`, la transición del póster se abre a mano: se cancela el clic, se navega dentro de `startViewTransition` y se espera al póster nuevo con un `MutationObserver` y un tope de 800 ms | Con el router de datos, `<Link viewTransition>` y `useViewTransitionState`; el *loader* de la ficha puede tener los datos antes de la captura y sobra la espera | Mantenimiento, rendimiento (de esto se ocupa la auditoría de rendimiento; aquí solo se anota que depende del router) | Incluido en la migración del router (§4.4) |
-| T2 | `hooks/common/themeTransition.js:24-62`, `index.css:209-219` | Cambio de tema con `startViewTransition`, `flushSync` y círculo animado con la API de animaciones web; respeta `prefers-reduced-motion` y quita los atributos temporales al acabar | Ya sigue la guía | — | — |
+| T1 | `hooks/common/posterTransition.js:12-35` (espera al póster) y `:44-62` (apertura de la transición), `main.jsx:13` | Como `BrowserRouter` no admite `viewTransition`, la transición del póster se abre a mano: se cancela el clic, se navega dentro de `startViewTransition` y se espera al póster nuevo con un `MutationObserver` y un tope de 800 ms | Con el router de datos, `<Link viewTransition>` y `useViewTransitionState`; el *loader* de la ficha puede tener los datos antes de la captura y sobra la espera | Mantenimiento, rendimiento (de esto se ocupa la auditoría de rendimiento; aquí solo se anota que depende del router) | Incluido en la migración del router (§4.4) |
+| T2 | `hooks/common/themeTransition.js:24-62`, `index.css:207-212` | Cambio de tema con `startViewTransition`, `flushSync` y círculo animado con la API de animaciones web; respeta `prefers-reduced-motion` y quita los atributos temporales al acabar | Ya sigue la guía | — | — |
 | T3 | `App.jsx:45`, `pages/ItemDetailPage.jsx:27` | Tras navegar, el foco se queda en el enlace pulsado y el scroll solo vuelve arriba en la ficha | Restaurar el scroll en todas las rutas (`<ScrollRestoration>` del router de datos) y llevar el foco a `#contenido` o al `h1` de la página nueva | Accesibilidad (un lector de pantalla no se entera del cambio de página), usabilidad | S |
 
 ### 2.6 `content-visibility`
@@ -176,7 +176,7 @@ Salida de `docker compose run --rm kudos-frontend pnpm build` (Vite 6.4.6, 2635 
 Conclusiones:
 
 - **framer-motion (unos 137 KiB)** es la dependencia más pesada del camino crítico. Lo que necesita JavaScript de verdad es poco (§4.6); el resto se hace en CSS, y lo que quede puede cargarse con `LazyMotion`.
-- **Zod (82,5 KiB)** está en el chunk principal porque los esquemas (`lib/schemas.js`) se importan desde *hooks* de páginas que no son perezosas (comentarios de la ficha, propuestas). Zod 4 ofrece `zod/mini`, con la misma validación y mucho menos peso; o bien los esquemas pueden cargarse solo con los formularios.
+- **Zod (82,5 KiB)** está en el chunk principal por un solo camino: `routes/routes.jsx:17` importa `NewProposalPage` de forma directa, y su formulario (`components/proposals/NewProposalForm.jsx:4`) importa `lib/schemas.js`, que trae Zod entero (`lib/schemas.js:1`). El resto de formularios con esquema (inicio de sesión, registro, perfil y recuperación de contraseña) ya van en páginas perezosas. La salida más barata es cargar `NewProposalPage` con `lazy`, como las demás páginas que solo usa quien ha iniciado sesión; no depende del router de datos. Además, Zod 4 ofrece `zod/mini`, con la misma validación y mucho menos peso, para los chunks de los formularios.
 - **Páginas no perezosas.** `routes/routes.jsx:9-20` importa de forma directa once páginas (portada, votación, categoría, ranking, búsqueda, lista, perfil público, deseados, nueva propuesta, exploración y ficha): son la mayor parte de los 172 KiB de código propio del chunk principal. Con el router de datos, la propiedad `lazy` de cada ruta las separa sin `Suspense` manual.
 - **`manualChunks`** (`vite.config.js:57-61`) fuerza `framer-motion`, `axios` y React Query a un chunk que se descarga siempre, aunque la página no anime nada. Al quitar framer-motion del camino crítico conviene revisar esta agrupación.
 - **axios (58 KiB)** solo se usa como cliente HTTP con interceptores (`core/axiosClient.js`); `fetch` con un envoltorio propio lo sustituiría. Se anota, pero no se propone ahora: el ahorro es real y el riesgo (gestión de errores y CSRF) también.
@@ -189,7 +189,7 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 | Paquete | Actual | Objetivo propuesto | Última |
 |---|---|---|---|
 | `vite` | 6.4.6 | 7.3.8 | 8.4.2 |
-| `@vitejs/plugin-react` | 4.7.0 | 5.2.0 | 6.3.1 (requiere Vite 8) |
+| `@vitejs/plugin-react` | 4.7.0 | 4.7.0 (ya admite Vite 7; la 5.2.0 es opcional) | 6.3.1 (requiere Vite 8) |
 | `react`, `react-dom` | 18.3.1 | 19.3.1 | 19.3.1 |
 | `react-leaflet` | 4.2.1 | 5.0.0 | 5.0.0 |
 | `react-router-dom` | 7.18.7 | `react-router` 7.x en modo datos | 8.5.4 |
@@ -199,7 +199,7 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 ### 4.1 Orden recomendado
 
 1. **Política de navegadores** (X1). Sin ella no se puede decidir si Tailwind 4 o el popover necesitan alternativas.
-2. **Vite 7** con `@vitejs/plugin-react` 5. Es solo herramienta y no toca el código de la aplicación.
+2. **Vite 7**. Es solo herramienta y no toca el código de la aplicación; `@vitejs/plugin-react` puede quedarse en la 4.7.
 3. **React 19 y react-leaflet 5**, juntos: react-leaflet 5 exige React 19 y react-leaflet 4 no lo admite.
 4. **framer-motion → `motion`** con la misma versión mayor (cambio de importaciones), y después sustituir por CSS las animaciones simples.
 5. **Router de datos.** Mejor después de React 19, para no depurar dos cambios de comportamiento a la vez; coordinarlo con la auditoría de rendimiento por la transición a la ficha.
@@ -208,7 +208,7 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 
 ### 4.2 Vite 7
 
-- **Cambios que afectan a Kudos:** exige Node `^20.19.0 || >=22.12.0`; el contenedor usa Node 22.23.3 (`node:22-alpine`) y el CI `node-version: 22`, así que basta con comprobar que la imagen del CI no es anterior a 22.12. El objetivo de compilación por defecto pasa a `baseline-widely-available` (Chrome 107, Safari 16, Firefox 104), lo que deja fuera navegadores que hoy funcionan. `@vitejs/plugin-react` 4 no declara Vite 7: hay que subir a la 5. El *plugin* propio `spaAsAppHtml` (`vite.config.js:11-35`) solo usa *hooks* estables (`configResolved`, `closeBundle`, `configurePreviewServer`).
+- **Cambios que afectan a Kudos:** exige Node `^20.19.0 || >=22.12.0`; el contenedor usa Node 22.23.3 (`node:22-alpine`) y el CI `node-version: 22`, así que basta con comprobar que la imagen del CI no es anterior a 22.12. El objetivo de compilación por defecto pasa a `baseline-widely-available` (Chrome 107, Safari 16, Firefox 104), lo que deja fuera navegadores que hoy funcionan. `@vitejs/plugin-react` 4.7.0, la instalada, ya declara `vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0` (`pnpm-lock.yaml`), así que no hace falta cambiarla; pasar a la 5 es opcional y puede esperar a Vite 8, que sí exige la 6. El *plugin* propio `spaAsAppHtml` (`vite.config.js:11-35`) solo usa *hooks* estables (`configResolved`, `closeBundle`, `configurePreviewServer`).
 - **Riesgos:** bajos. Comprobar `pnpm build`, `pnpm preview` (la reescritura a `app.html`) y el despliegue en Vercel.
 
 ### 4.3 React 19 y react-leaflet 5
@@ -260,13 +260,13 @@ Ordenadas por prioridad: primero lo que desbloquea a las demás y lo que da más
 | 2 | **Frontend: autocompletado y validación coherente en los formularios de cuenta.** `autocomplete`, `autocorrect`, `enterkeyhint`, una sola fuente de mensajes de error, no desactivar los campos al enviar y una región `aria-live` para los errores | F1-F6 | S | — |
 | 3 | **Frontend: prioridad de carga de imágenes.** `fetchpriority="high"` en el póster de la ficha y en la primera tarjeta, `loading="eager"` en la primera fila | I1, I2 | S | — |
 | 4 | **Frontend: `Modal` sobre `<dialog>` nativo.** `showModal()`, `closedby`, contención del scroll con `overscroll-behavior`, animación en CSS y título `h1`; se retiran `useDialogFocus` y `react-remove-scroll` | D1-D5, A3 | M | 1 |
-| 5 | **Frontend: Vite 7** con `@vitejs/plugin-react` 5 | §4.2 | S | 1 |
+| 5 | **Frontend: Vite 7** (sin cambiar `@vitejs/plugin-react`, que ya lo admite) | §4.2 | S | 1 |
 | 6 | **Frontend: React 19 y react-leaflet 5** | §4.3 | M | 5 |
 | 7 | **Frontend: scroll y foco al cambiar de página.** Volver arriba en cada navegación y llevar el foco al contenido; si se hace después de la 9, con `<ScrollRestoration>` | T3 | S | — |
 | 8 | **Frontend: de framer-motion a `motion` y CSS.** Cambio de paquete, animaciones simples en CSS y `LazyMotion` para el arrastre y las recompensas; revisar `manualChunks` | §4.6, §3 | M | 4 |
 | 9 | **Frontend: router de datos.** `createBrowserRouter`, rutas perezosas, *loaders* con React Query, `<Link viewTransition>` en lugar de `posterTransition.js` | T1, §4.4, §3 | L | 6; coordinar con la auditoría de rendimiento |
 | 10 | **Frontend: desplegables sobre `popover`.** Menú de usuario, menú de denuncias, notificaciones y menú móvil, con la navegación con flechas propia como alternativa a `focusgroup` | M1-M5 | M | 1 |
-| 11 | **Frontend: chunk inicial más ligero.** `zod/mini` o esquemas cargados con los formularios, y revisar qué páginas siguen fuera de `lazy` | §3 | S | 9 |
+| 11 | **Frontend: chunk inicial más ligero.** Cargar `NewProposalPage` con `lazy` (saca Zod del chunk inicial), `zod/mini` en los esquemas y revisar qué otras páginas pueden pasar a `lazy` con el router actual | §3 | S | — |
 | 12 | **Frontend: imágenes adaptables con `srcset`.** Exponer `banner` en los listados (ampliación del contrato) y servir `thumb`/`banner` según el ancho | I3, I4 | M | — |
 | 13 | **Frontend: movimiento reducido por componente.** Sustituir la regla global por decisiones por componente | A1 | M | 8 |
 | 14 | **Frontend: `color-scheme` en el HTML y `content-visibility` en la portada y las rejillas largas**, tras medirlo | O1, C1, C2 | S | Medición de la auditoría de rendimiento |
