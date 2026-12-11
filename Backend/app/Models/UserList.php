@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Lista de ítems (tabla `lists`; `List` es palabra reservada de PHP).
- * Hay listas editoriales (creadas por el admin y mostradas en la portada); con la
- * Los usuarios crean también las suyas (privadas por defecto) y pueden darles "me gusta".
+ * Hay listas editoriales (creadas por el admin y mostradas en la portada); los usuarios crean
+ * también las suyas (privadas por defecto) y pueden darles "me gusta".
  */
 class UserList extends Model
 {
