@@ -31,4 +31,10 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 
 - [legal/cumplimiento.md](legal/cumplimiento.md): atribuciones, contenido de terceros, DSA y RGPD.
 
+## Auditorías
+
+Diagnósticos fechados del estado del proyecto; de cada uno salen issues.
+
+- [auditorias/frontend.md](auditorias/frontend.md): estándares web (diálogos, menús, formularios, imágenes, transiciones, accesibilidad y tema oscuro), tamaño del bundle y plan de actualización de dependencias.
+
 Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues). El histórico de Kudos 2.0 (fichas de las fases 0–5 y del rediseño) está en la etiqueta `roadmap-2.0` del repositorio.
