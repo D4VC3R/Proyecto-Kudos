@@ -136,6 +136,16 @@ class LoginLogoutTest extends TestCase
             ->assertOk();
     }
 
+    public function test_una_peticion_autenticada_no_escribe_last_used_at(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/profile')->assertOk();
+
+        $this->assertNull($user->tokens()->value('last_used_at'));
+    }
+
     public function test_logout_revoca_solo_el_token_actual(): void
     {
         $user = User::factory()->create();
