@@ -1,42 +1,34 @@
 # Documentación de Kudos
 
-**Objetivo:** *"Encuentra a gente con tus gustos y descubre lo próximo que te va a gustar: pelis, series, juegos y destinos, en español."* Cuatro categorías vivas (Películas, Series, Videojuegos y Destinos) alimentadas por APIs gratuitas; cada valoración construye un perfil de gustos que sirve para descubrir contenido y personas afines ([producto/vision.md](producto/vision.md)).
+Kudos es una comunidad para valorar películas, series, videojuegos y destinos, en español, con un catálogo importado de APIs gratuitas. Restricciones de partida: coste cero y sin ánimo de lucro, un VPS de 4 GB compartido y un solo desarrollador.
 
-**Restricciones:** coste cero y sin ánimo de lucro; contenido en español; un VPS de 4 GB compartido; un solo desarrollador; los datos actuales son de prueba y se pueden resetear.
+## Empezar
+
+- [infra/entorno-local.md](infra/entorno-local.md): levantar la API y la web con Docker, tests y problemas frecuentes.
+- [guia-agentes.md](guia-agentes.md): reglas de trabajo, definición de "hecho", commits y PR (resumen en [../CONTRIBUTING.md](../CONTRIBUTING.md)).
+- [producto/vision.md](producto/vision.md): qué es Kudos, decisiones de producto, funciones aplazadas y métricas.
 
 ## Arquitectura
 
-Cómo está hecho el código y qué contrato expone la API.
-
+- [adr/](adr/README.md): decisiones de arquitectura y su porqué.
 - [backend/arquitectura.md](backend/arquitectura.md): capas, mapa por dominio, trampas conocidas y patrones.
-- [backend/base-de-datos.md](backend/base-de-datos.md): esquema actual y migraciones de cada fase.
-- [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, convenciones y APIs falseadas.
-- [frontend/arquitectura.md](frontend/arquitectura.md): stack, estructura, rutas, estilos y decisiones de UI.
-- [../Backend/docs/api-contract.md](../Backend/docs/api-contract.md): contrato JSON de la API (respuestas, errores y reglas de votación).
+- [backend/base-de-datos.md](backend/base-de-datos.md): esquema y detalle de las tablas.
+- [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, APIs falseadas y CI.
+- [frontend/arquitectura.md](frontend/arquitectura.md): estructura, rutas, estilos, temas y decisiones de UI.
+- [../Backend/docs/api-contract.md](../Backend/docs/api-contract.md): contrato JSON de la API.
 
-## Puesta en marcha
+## Catálogo e integraciones
 
-- [infra/entorno-local.md](infra/entorno-local.md): Sail, base de datos de tests, frontend, comandos y problemas frecuentes.
+- [integraciones/fuentes-externas.md](integraciones/fuentes-externas.md): APIs permitidas, sus reglas, endpoints y cobertura en español.
+- [integraciones/pipeline-catalogo.md](integraciones/pipeline-catalogo.md): módulo `app/Catalog`: contratos, importación, refresco y tareas programadas.
 
 ## Producción
 
-- [infra/produccion.md](infra/produccion.md): `compose.prod.yml`, variables, copias de seguridad y el *runbook* único del paso a Kudos 2.0 (§5).
-- [../deploy/README.md](../deploy/README.md): Nginx del host y copias de seguridad del VPS.
+- [infra/produccion.md](infra/produccion.md): servicios, variables de entorno, copias, imágenes, despliegue y *runbooks*.
+- [../deploy/README.md](../deploy/README.md): puesta en marcha del VPS, Nginx del host y copias de seguridad.
 
-## Integraciones
+## Legal
 
-- [integraciones/fuentes-externas.md](integraciones/fuentes-externas.md): reglas y APIs permitidas, endpoints y cobertura.
-- [integraciones/pipeline-catalogo.md](integraciones/pipeline-catalogo.md): módulo `app/Catalog`: contratos, importación y refresco.
+- [legal/cumplimiento.md](legal/cumplimiento.md): atribuciones, contenido de terceros, DSA y RGPD.
 
-## Producto y legal
-
-- [producto/vision.md](producto/vision.md): decisiones de producto, funciones aplazadas y métricas.
-- [legal/cumplimiento.md](legal/cumplimiento.md): atribuciones, datos de terceros, DSA y RGPD.
-- [redesign/](redesign/plan.md): rediseño visual del frontend: [auditoría](redesign/auditoria.md) con capturas, [direcciones de diseño](redesign/direcciones.md) y [plan](redesign/plan.md) con las decisiones del humano.
-
-## Proceso de desarrollo
-
-- [guia-agentes.md](guia-agentes.md): reglas R1–R13, definición de "hecho", commits, PR y el ciclo de issues con agentes.
-- [Issues de GitHub](https://github.com/D4VC3R/Proyecto-Kudos/issues): las tareas, con una etiqueta `etapa-N` por etapa.
-- [roadmap/README.md](roadmap/README.md): histórico de Kudos 2.0 (fases 0–5 y rediseño).
-- [../AGENTS.md](../AGENTS.md): instrucciones para agentes de IA.
+Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues). El histórico de Kudos 2.0 (fichas de las fases 0–5 y del rediseño) está en la etiqueta `roadmap-2.0` del repositorio.
