@@ -3,7 +3,7 @@ import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { NOTIFICATIONS_PER_PAGE, NOTIFICATIONS_REFETCH_MS } from '../../lib/notifications.js';
 
-// Notificaciones dentro de la app (F3-05). La clave lleva el usuario para no mezclar sesiones.
+// Notificaciones dentro de la app. La clave lleva el usuario para no mezclar sesiones.
 export const NOTIFICATION_KEYS = {
   all: ['notifications'],
   list: (userId) => ['notifications', 'list', userId ?? 'guest'],

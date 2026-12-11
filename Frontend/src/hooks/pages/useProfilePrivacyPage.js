@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useExportAccountData, useDeleteAccount } from '../users/useUserMutations';
 
 /**
- * Hook para la pestaña "Privacidad" del perfil (F3-08): exportación de datos y borrado de la cuenta
+ * Hook para la pestaña "Privacidad" del perfil: exportación de datos y borrado de la cuenta
  * con doble confirmación (aviso y contraseña).
  *
  * @returns {object} `state` (paso del modal, contraseña y estados de carga) y `actions`.

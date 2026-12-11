@@ -10,7 +10,7 @@ const OSM_MAX_ZOOM = 19;
 // Círculo en lugar del marcador por defecto: no depende de las imágenes de Leaflet, que el bundler no resuelve.
 const MARKER_STYLE = { color: '#2563eb', fillColor: '#2563eb', fillOpacity: 0.5, weight: 2 };
 
-// Mapa de un destino (F4-03). Se carga con React.lazy desde ItemPlaceMap: Leaflet va en su propio chunk.
+// Mapa de un destino. Se carga con React.lazy desde ItemPlaceMap: Leaflet va en su propio chunk.
 // isolate encierra los z-index de Leaflet (400–1000) para que no tapen la cabecera ni los modales (z-50).
 const PlaceMap = ({ coordinates, zoom, className = '' }) => {
   const center = [coordinates.lat, coordinates.lng];

@@ -5,7 +5,7 @@ import Radio from '../ui/Radio.jsx';
 import TextAreaField from '../ui/TextAreaField.jsx';
 import { REPORT_REASONS, REPORT_DETAILS_MAX_LENGTH } from '../../lib/reports.js';
 
-// Modal para reportar un contenido (F3-04): motivo obligatorio y detalles opcionales ("Otro" los exige).
+// Modal para reportar un contenido: motivo obligatorio y detalles opcionales ("Otro" los exige).
 const ReportModal = ({ isOpen, onClose, onSubmit, isPending, reason, details, error, onReasonChange, onDetailsChange, returnFocusRef }) => (
   <Modal
     isOpen={isOpen}

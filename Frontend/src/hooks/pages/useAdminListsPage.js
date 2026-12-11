@@ -4,7 +4,7 @@ import { useAdminLists } from '../admin/useAdminQueries';
 import { useAdminListActions } from '../admin/useAdminActions';
 
 /**
- * Hook para la página de administración de listas editoriales (F2-09).
+ * Hook para la página de administración de listas editoriales.
  * Búsqueda local por título y acciones de crear, editar y borrar.
  *
  * @returns {object} `state` (búsqueda, listas filtradas, carga y modal) y `actions`.

@@ -1,4 +1,4 @@
-// Onboarding (F2-07): ruta, pasos y cuándo mostrarlo.
+// Onboarding: ruta, pasos y cuándo mostrarlo.
 export const ONBOARDING_PATH = '/onboarding';
 
 export const ONBOARDING_STEPS = {

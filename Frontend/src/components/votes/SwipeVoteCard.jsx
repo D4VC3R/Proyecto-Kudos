@@ -5,7 +5,7 @@ import { motion, useMotionValue, useTransform } from 'framer-motion';
 const SWIPE_OFFSET = 100;
 const SWIPE_VELOCITY = 500;
 
-// Tarjeta del ítem en el paso "¿Lo conoces?" (F2-04): derecha = Sí, izquierda = No. Con `enabled` a false no se arrastra.
+// Tarjeta del ítem en el paso "¿Lo conoces?": derecha = Sí, izquierda = No. Con `enabled` a false no se arrastra.
 const SwipeVoteCard = ({ enabled, onSwipeRight, onSwipeLeft, children }) => {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-200, 200], [-12, 12]);

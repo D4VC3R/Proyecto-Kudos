@@ -16,7 +16,6 @@ export const ITEM_KEYS = {
 export const useItems = (filters = {}, options = {}) => {
   return useQuery({
     queryKey: ITEM_KEYS.list(filters),
-    // Pasamos los filtros como query params
     queryFn: () => axiosClient.get('/items', { params: filters }),
     ...options,
   });
@@ -60,7 +59,7 @@ export const useItemComments = (id) => {
   });
 };
 
-// Similares de la ficha (F2-08). El backend los cachea 24 h; aquí basta con 10 minutos.
+// Similares de la ficha. El backend los cachea 24 h; aquí basta con 10 minutos.
 export const useSimilarItems = (id) => {
   return useQuery({
     queryKey: ITEM_KEYS.similar(id),

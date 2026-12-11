@@ -31,7 +31,6 @@ export const useVotePage = () => {
   const [hasInteracted, setHasInteracted] = useState(false);
   const kudos = useSessionStore((s) => s.user?.total_kudos ?? 0);
 
-  // Peticiones de red
   const { data, isLoading, isFetching, error } = useNextCategoryItem(categorySlug);
   const { mutate: submitVote, isPending } = useCreateVote();
 

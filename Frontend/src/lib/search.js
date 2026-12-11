@@ -1,4 +1,4 @@
-// Longitud mínima de una búsqueda: el backend valida `search` con min:2 (F0-09).
+// Longitud mínima de una búsqueda: el backend valida `search` con min:2.
 export const MIN_SEARCH_LENGTH = 2;
 
 // Devuelve el término recortado si tiene al menos `minLength` caracteres; si no, undefined (no se envía).
@@ -27,7 +27,7 @@ export const groupItemsByCategory = (items = []) => {
   return [...groups.values()];
 };
 
-// Con menos resultados locales que este número, /buscar ofrece buscar en el catálogo externo (F1-07).
+// Con menos resultados locales que este número, /buscar ofrece buscar en el catálogo externo.
 export const MIN_LOCAL_RESULTS_FOR_CATALOG = 5;
 
 // Id del ítem tras POST /catalog/import: 201 devuelve la ficha (data.id); 200, { item_id }.

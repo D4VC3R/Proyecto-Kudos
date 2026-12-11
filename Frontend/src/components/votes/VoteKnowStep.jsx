@@ -5,7 +5,7 @@ import Button from '../ui/Button.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';
 import { KBD } from './voteStyles.js';
 
-// Paso 1 de la votación (F2-04): "¿Lo conoces?". Sí lleva a valorar; No, a preguntar por el interés.
+// Paso 1 de la votación: "¿Lo conoces?". Sí lleva a valorar; No, a preguntar por el interés.
 const VoteKnowStep = ({ onYes, onNo, isPending, autoFocus = false }) => {
   return (
     <div className="animate-rise">

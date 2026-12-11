@@ -4,11 +4,9 @@ import { getStorageUrl } from '../../lib/formatters.js';
 
 const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', ...props}) => {
   const initialSrc = getStorageUrl(src);
-  // Si de entrada no hay un src válido, marcamos el error como true directamente
   const [hasError, setHasError] = useState(!initialSrc);
   const [imgSrc, setImgSrc] = useState(initialSrc);
 
-  // Escuchamos si el src cambia desde fuera
   useEffect(() => {
     const newSrc = getStorageUrl(src);
     setImgSrc(newSrc);

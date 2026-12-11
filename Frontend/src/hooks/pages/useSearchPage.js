@@ -20,7 +20,7 @@ import {
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
  * - `state`: término buscado (`term`, `undefined` si no llega al mínimo), si había texto en la URL, carga, error,
  *   resultados agrupados por categoría (`groups`) y si se están cargando más.
- * - `state.catalog` (F1-07): importación bajo demanda. `isVisible` es true con pocos resultados locales;
+ * - `state.catalog`: importación bajo demanda. `isVisible` es true con pocos resultados locales;
  *   incluye el permiso (`canImport`, `isAuthenticated`, `isVerified`), las categorías con proveedor
  *   y la elegida, los candidatos de la fuente externa (`results`), y el estado de la búsqueda y de la importación.
  * - `actions`: las del bloque de catálogo: cambiar de categoría,
@@ -53,7 +53,6 @@ export const useSearchPage = () => {
   const items = useMemo(() => data?.pages.flatMap((page) => page.data) || [], [data]);
   const groups = useMemo(() => groupItemsByCategory(items), [items]);
 
-  // Importación bajo demanda (F1-07).
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isVerified = useSessionStore(selectIsVerified);
   const { data: categories = [] } = useCategories();

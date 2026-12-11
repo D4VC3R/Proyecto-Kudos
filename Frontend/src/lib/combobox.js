@@ -1,4 +1,4 @@
-// Lógica pura del patrón combobox de ARIA (buscador global, F0-20). Sin React, para probarla con node.
+// Lógica pura del patrón combobox de ARIA (buscador global). Sin React, para probarla con node.
 
 // Índice cuando no hay ninguna opción activa.
 export const NO_ACTIVE_OPTION = -1;
@@ -27,11 +27,11 @@ export const getOptionId = (listboxId, index) => `${listboxId}-option-${index}`;
 
 // Indica si las opciones del desplegable son del texto escrito y se pueden activar con ↑/↓ (y abrir con Enter).
 // No lo son mientras llegan las de un término nuevo (isFetching: con keepPreviousData se siguen viendo las antiguas)
-// ni mientras el texto escrito no ha pasado el debounce. Así Enter no abre un resultado antiguo (F0-21).
+// ni mientras el texto escrito no ha pasado el debounce. Así Enter no abre un resultado antiguo.
 export const areOptionsCurrent = ({ isFetching, inputTerm, resultsTerm }) =>
   !isFetching && resultsTerm !== undefined && inputTerm === resultsTerm;
 
-// Texto de la región aria-live del buscador (F0-21). Vacío con el desplegable cerrado.
+// Texto de la región aria-live del buscador. Vacío con el desplegable cerrado.
 export const getSearchStatusMessage = ({ isOpen, isFetching, isError, resultCount }) => {
   if (!isOpen) return '';
   if (isFetching) return 'Buscando…';

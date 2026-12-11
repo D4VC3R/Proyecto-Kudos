@@ -4,7 +4,7 @@ import { useAdminItems, useAdminList } from '../admin/useAdminQueries';
 import { useAdminAddListItem, useAdminRemoveListItem, useAdminReorderListItems } from '../admin/useAdminMutations';
 
 /**
- * Hook para la gestión de los ítems de una lista editorial (F2-09): buscar y añadir, quitar y reordenar.
+ * Hook para la gestión de los ítems de una lista editorial: buscar y añadir, quitar y reordenar.
  *
  * @returns {object} `state` (lista, entradas, resultados de búsqueda) y `actions`.
  */

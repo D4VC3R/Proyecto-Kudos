@@ -16,7 +16,7 @@ const toFormData = (list) => ({
 });
 
 /**
- * Hook para la edición de una lista propia (/mis-listas/:listId, F3-01): datos, notas, quitar y reordenar.
+ * Hook para la edición de una lista propia (/mis-listas/:listId): datos, notas, quitar y reordenar.
  * `order` es el orden local (ids de ítem) que usa el arrastre de framer-motion; se sincroniza con el servidor.
  *
  * @returns {object} `state` y `actions`.
@@ -74,7 +74,6 @@ export const useMyListEditPage = () => {
     );
   };
 
-  // Al soltar tras arrastrar.
   const handleDragEnd = () => sendOrder(orderRef.current);
 
   // direction: -1 sube, +1 baja (botones ↑/↓, para teclado y móvil).

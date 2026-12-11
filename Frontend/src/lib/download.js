@@ -1,4 +1,4 @@
-// Descarga un objeto como archivo JSON desde el navegador (exportación de datos, F3-08).
+// Descarga un objeto como archivo JSON desde el navegador (exportación de datos).
 export const downloadJson = (data, filename) => {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

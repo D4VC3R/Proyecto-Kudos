@@ -2,7 +2,7 @@ import axiosClient from '../../core/axiosClient.js';
 import { useBaseMutation } from '../common/useBaseMutation';
 import { LIST_KEYS, MY_LIST_KEYS } from './useListQueries';
 
-// Mutaciones de las listas propias y del "me gusta" (F3-01). Invalidan "Mis listas" y las páginas públicas.
+// Mutaciones de las listas propias y del "me gusta". Invalidan "Mis listas" y las páginas públicas.
 const INVALIDATE_KEYS = [MY_LIST_KEYS.all, LIST_KEYS.all];
 
 export const useCreateMyList = () => {

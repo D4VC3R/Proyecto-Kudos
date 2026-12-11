@@ -35,7 +35,7 @@ const GlobalSearch = ({ className = '', onNavigate }) => {
         enterKeyHint="search"
         className={`h-10 w-full rounded-sm border border-line-strong bg-surface pl-9 pr-3 text-small text-ink placeholder:text-ink-muted ${FOCUS_RING}`}
       />
-      {/* Región viva: anuncia "Buscando…", "Sin resultados" o el número de resultados al lector de pantalla (F0-21). */}
+      {/* Región viva: anuncia "Buscando…", "Sin resultados" o el número de resultados al lector de pantalla. */}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{state.statusMessage}</p>
 
       {state.isOpen && (

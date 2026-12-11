@@ -5,7 +5,7 @@ import { FOCUS_RING, ICON_BUTTON } from './headerStyles.js';
 import { formatDate } from '../../lib/formatters.js';
 import { useNotificationBell } from '../../hooks/notifications/useNotificationBell.js';
 
-// Campana de notificaciones de la cabecera (F3-05): contador de no leídas y desplegable con las últimas.
+// Campana de notificaciones de la cabecera: contador de no leídas y desplegable con las últimas.
 const NotificationBell = () => {
   const { state, actions, refs } = useNotificationBell();
   const { isOpen, notifications, unreadCount, badgeLabel, isLoading, isError, isMarkingAll, panelId } = state;

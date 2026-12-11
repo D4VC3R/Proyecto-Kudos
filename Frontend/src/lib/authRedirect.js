@@ -1,4 +1,4 @@
-// Rutas solo para invitados (RequireGuest): tras el login nunca se vuelve a ellas (F0-24).
+// Rutas solo para invitados (RequireGuest): tras el login nunca se vuelve a ellas.
 export const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password'];
 export const AUTH_PATH_PREFIXES = ['/password-reset/'];
 

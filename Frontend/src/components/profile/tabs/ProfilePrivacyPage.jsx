@@ -10,7 +10,7 @@ import ModalButtons from '../../ui/ModalButtons.jsx';
 // Hooks
 import { useProfilePrivacyPage } from '../../../hooks/pages/useProfilePrivacyPage.js';
 
-// Pestaña "Privacidad" del perfil (F3-08): descarga de datos y borrado de la cuenta (RGPD).
+// Pestaña "Privacidad" del perfil: descarga de datos y borrado de la cuenta (RGPD).
 const ProfilePrivacyPage = () => {
   const { state, actions } = useProfilePrivacyPage();
 

@@ -14,7 +14,6 @@ export const useAdminUsersPage = () => {
   const { page, setPage, searchInput, debouncedSearch, handleSearchChange, filters, handleFilterChange } =
     useFilters({ initialFilters: { isBanned: '', role: '', isVerified: '' } });
 
-  // Transformación de los filtros para la API
   const queryFilters = useMemo(() => {
     const params = { page, search: debouncedSearch, per_page: 24 };
     if (filters.isBanned !== '') {

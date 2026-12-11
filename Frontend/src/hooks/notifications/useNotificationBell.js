@@ -6,7 +6,7 @@ import { useDismiss } from '../common/useDismiss.js';
 import { useNotifications } from './useNotificationQueries.js';
 import { useMarkNotificationRead, useMarkAllNotificationsRead } from './useNotificationMutations.js';
 
-// Lógica de la campana de la cabecera (F3-05): desplegable con las últimas notificaciones.
+// Lógica de la campana de la cabecera: desplegable con las últimas notificaciones.
 export const useNotificationBell = () => {
   const navigate = useNavigate();
   const isVerified = useSessionStore(selectIsVerified);

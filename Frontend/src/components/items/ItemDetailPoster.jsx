@@ -12,7 +12,6 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
   const image = item.images?.[0];
   const src = pickImageVariant(image);
 
-  // Si no hay imagen o falla su carga, se muestra el placeholder generativo.
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     setFailed(false);

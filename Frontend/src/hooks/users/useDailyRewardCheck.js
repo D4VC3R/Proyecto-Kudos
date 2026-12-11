@@ -5,7 +5,6 @@ import { selectIsVerified, useSessionStore } from '../../store/useSessionStore.j
 const useDailyRewardCheck = () => {
   const [rewardData, setRewardData] = useState(null);
 
-  // Extraemos solo lo necesario del store para evitar re-renderizados
   const user = useSessionStore((state) => state.user);
   const isVerified = useSessionStore(selectIsVerified);
   const { mutateAsync: claimDailyReward } = useClaimDailyReward();
@@ -23,7 +22,6 @@ const useDailyRewardCheck = () => {
 
     if (isAlreadyCheckedInSession || hasClaimedToday) return;
 
-    // Se bloquean las futuras ejecuciones para este ID
     checkedUserId.current = user.id;
 
     // La respuesta se trata en la promesa de mutateAsync y no en los callbacks de mutate: esos solo se ejecutan si el

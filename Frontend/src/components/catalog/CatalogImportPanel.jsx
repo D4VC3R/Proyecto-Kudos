@@ -8,7 +8,7 @@ import Select from '../ui/Select.jsx';
 // Fuente externa de cada categoría importable, para nombrarla en los textos (la de videojuegos no es TMDB).
 const SOURCE_NAMES = { peliculas: 'TMDB', series: 'TMDB', videojuegos: 'IGDB' };
 
-// Panel de /buscar para añadir a Kudos un título que aún no está (F1-07): busca en la fuente externa (TMDB o IGDB)
+// Panel de /buscar para añadir a Kudos un título que aún no está: busca en la fuente externa (TMDB o IGDB)
 // y permite importar un candidato. Solo presenta: la lógica está en useSearchPage. Los resultados son solo texto.
 const CatalogImportPanel = ({ catalog, term, actions }) => {
   const { results } = catalog;
