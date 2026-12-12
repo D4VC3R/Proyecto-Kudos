@@ -229,7 +229,8 @@ for c in peliculas series videojuegos destinos; do kudos-dc exec app php artisan
 ### 9. Vercel
 
 1. **Settings → General → Root Directory**: `Frontend`. `Frontend/vercel.json` incluye un
-   `ignoreCommand` que, en las vistas previas, salta el build cuando un commit no toca `Frontend/`.
+   `ignoreCommand` que, en las vistas previas, salta el build cuando la rama no cambia `Frontend/`
+   respecto a `main` (`docs/frontend/arquitectura.md`, *Vistas previas*).
    Un push a `main` ya no publica producción: lo hace el workflow de despliegue con el *deploy hook*
    (`docs/infra/produccion.md` §7).
 2. **Settings → Environment Variables** (Production):

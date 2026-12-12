@@ -226,7 +226,9 @@ jobs:
           persist-credentials: false
 
       - name: Comprobar los scripts con shellcheck
-        run: docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 deploy.sh deploy/*.sh deploy/tests/*.bash
+        run: |
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 deploy.sh deploy/*.sh deploy/tests/*.bash \
+            Frontend/scripts/vercel-ignore-build.sh Frontend/scripts/tests/*.bash
 
       - name: Probar el script de despliegue con docker y git falsos
         run: bash deploy/tests/run-deploy-script-test.bash
@@ -236,3 +238,6 @@ jobs:
 
       - name: Probar el script de vigilancia con docker y curl falsos
         run: bash deploy/tests/run-monitor-test.bash
+
+      - name: Probar el Ignored Build Step de Vercel con clones superficiales
+        run: bash Frontend/scripts/tests/run-vercel-ignore-test.bash

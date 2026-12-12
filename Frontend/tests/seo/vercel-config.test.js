@@ -21,31 +21,60 @@ const CRAWLER_AGENTS = [
 ];
 
 test('vercel_json_keeps_ignore_command_and_spa_fallback', () => {
-  // En producción (el deploy hook) siempre construye; en las vistas previas salta el build si el commit no toca el frontend.
-  assert.equal(config.ignoreCommand, '[ "$VERCEL_ENV" != production ] && git diff --quiet HEAD^ HEAD -- .');
+  // El script decide si se construye: siempre en producción y, en las vistas previas, si la rama cambia el frontend.
+  assert.equal(config.ignoreCommand, 'bash scripts/vercel-ignore-build.sh');
   // Un push a main no publica producción: la publica el workflow de despliegue con el deploy hook.
   assert.deepEqual(config.git, { deploymentEnabled: { main: false } });
   assert.deepEqual(config.rewrites.at(-1), { source: '/(.*)', destination: '/app.html' });
 });
 
-test('vercel_ignore_command_always_builds_in_production_and_diffs_in_previews', () => {
-  // git falso: sale con FAKE_GIT_EXIT y deja constancia de que se ha llamado.
+// La imagen de desarrollo (Alpine) no trae bash; el CI sí. El comportamiento con git de verdad y clones
+// superficiales lo prueba scripts/tests/run-vercel-ignore-test.bash.
+const hasBash = spawnSync('bash', ['-c', 'exit 0']).status === 0;
+
+test('vercel_ignore_command_always_builds_in_production_and_diffs_previews_against_main', { skip: !hasBash && 'sin bash' }, () => {
+  // git falso: anota cada llamada; fetch y diff salen con FAKE_FETCH_EXIT y FAKE_DIFF_EXIT, y merge-base da un SHA fijo.
   const dir = mkdtempSync(join(tmpdir(), 'vercel-ignore-'));
-  const marker = join(dir, 'called');
-  writeFileSync(join(dir, 'git'), `#!/bin/sh\n: > "${marker}"\nexit "$FAKE_GIT_EXIT"\n`, { mode: 0o755 });
-  const run = (vercelEnv, gitExit) => {
-    rmSync(marker, { force: true });
+  const log = join(dir, 'calls');
+  writeFileSync(
+    join(dir, 'git'),
+    `#!/bin/sh
+echo "$*" >> "${log}"
+case "$1" in
+  fetch) exit "$FAKE_FETCH_EXIT" ;;
+  diff) exit "$FAKE_DIFF_EXIT" ;;
+  rev-parse|merge-base) echo 0123456789abcdef ;;
+esac
+exit 0
+`,
+    { mode: 0o755 },
+  );
+  const run = (vercelEnv, { fetchExit = 0, diffExit = 0 } = {}) => {
+    rmSync(log, { force: true });
     const { status } = spawnSync('sh', ['-c', config.ignoreCommand], {
-      env: { PATH: `${dir}:${process.env.PATH}`, VERCEL_ENV: vercelEnv, FAKE_GIT_EXIT: String(gitExit) },
+      cwd: new URL('../..', import.meta.url),
+      env: {
+        PATH: `${dir}:${process.env.PATH}`,
+        VERCEL_ENV: vercelEnv,
+        FAKE_FETCH_EXIT: String(fetchExit),
+        FAKE_DIFF_EXIT: String(diffExit),
+      },
     });
-    return { status, gitCalled: existsSync(marker) };
+    return { status, calls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [] };
   };
   try {
     // Producción: construye (salida distinta de 0) aunque el frontend no haya cambiado, y sin mirar git.
-    assert.deepEqual(run('production', 0), { status: 1, gitCalled: false });
-    // Vista previa sin cambios en el frontend: se salta el build (0). Con cambios, construye (1).
-    assert.deepEqual(run('preview', 0), { status: 0, gitCalled: true });
-    assert.deepEqual(run('preview', 1), { status: 1, gitCalled: true });
+    assert.deepEqual(run('production'), { status: 1, calls: [] });
+    // Vista previa: trae main y compara el frontend desde el punto de partida de la rama, no desde HEAD^.
+    const unchanged = run('preview');
+    assert.equal(unchanged.status, 0);
+    assert.ok(unchanged.calls.some((call) => call.startsWith('fetch ') && call.endsWith(' origin main')), unchanged.calls.join('; '));
+    assert.ok(unchanged.calls.includes('diff --quiet 0123456789abcdef HEAD -- .'), unchanged.calls.join('; '));
+    assert.equal(run('preview', { diffExit: 1 }).status, 1);
+    // Si no puede traer main, construye en vez de arriesgarse a dejar el PR sin vista previa.
+    const noMain = run('preview', { fetchExit: 128 });
+    assert.equal(noMain.status, 1);
+    assert.ok(!noMain.calls.some((call) => call.startsWith('diff')), noMain.calls.join('; '));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
