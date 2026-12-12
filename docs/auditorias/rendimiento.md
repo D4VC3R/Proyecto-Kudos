@@ -153,7 +153,7 @@ Mediana de cinco cargas en frío. LCP en ms. En el escritorio local, sin limitar
 | Página | LCP móvil | Elemento LCP | CLS escritorio | CLS móvil | Origen del CLS |
 |---|---|---|---|---|---|
 | Portada | 4.328 | Miniatura de la primera tarjeta | 0,0008 | 0,0003 | — |
-| Categoría | 2.132 | Texto de la cabecera | 0,070 | 0,318 | El esqueleto del ranking no mide lo mismo que el ranking |
+| Categoría | 2.132 | Texto de la cabecera | 0,070 | 0,318 | Los esqueletos no miden lo mismo que el contenido. Al resolver W1 se vio que no era el del ranking: el de la cabecera no incluía las tarjetas de acciones y el de la fila de destacados era más bajo que la fila |
 | Explorar | 3.472 | Miniatura de la primera tarjeta | 0,437 | 0,378 | Pie de página |
 | Ficha | 3.624 | Póster (`banner`) | 0,145 | 0,214 | Pie de página |
 | Ranking | 1.852 | Texto | 0,011 | 0,001 | — |
