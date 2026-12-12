@@ -153,12 +153,14 @@ Mediana de cinco cargas en frío. LCP en ms. En el escritorio local, sin limitar
 | Página | LCP móvil | Elemento LCP | CLS escritorio | CLS móvil | Origen del CLS |
 |---|---|---|---|---|---|
 | Portada | 4.328 | Miniatura de la primera tarjeta | 0,0008 | 0,0003 | — |
-| Categoría | 2.132 | Texto de la cabecera | 0,070 | 0,318 | Los esqueletos no miden lo mismo que el contenido. Al resolver W1 se vio que no era el del ranking: el de la cabecera no incluía las tarjetas de acciones y el de la fila de destacados era más bajo que la fila |
+| Categoría | 2.132 | Texto de la cabecera | 0,070 | 0,318 | El esqueleto del ranking no mide lo mismo que el ranking |
 | Explorar | 3.472 | Miniatura de la primera tarjeta | 0,437 | 0,378 | Pie de página |
 | Ficha | 3.624 | Póster (`banner`) | 0,145 | 0,214 | Pie de página |
 | Ranking | 1.852 | Texto | 0,011 | 0,001 | — |
 | Perfil público | 3.416 | Miniatura de una tarjeta | 0,268 | 0,236 | Pie de página |
 | Perfil propio | 2.076 | Texto | 0,050 | 0,450 | Pie de página |
+
+**Nota (12-12-2026, al resolver W1):** en la categoría, el origen no era el esqueleto del ranking (por debajo de la primera pantalla), sino el de la cabecera, sin las tarjetas de `ActionMenu`, y el de la fila de destacados, más bajo que la fila.
 
 Umbrales de Core Web Vitals: LCP bueno hasta 2,5 s; CLS bueno hasta 0,1 y malo por encima de 0,25.
 
