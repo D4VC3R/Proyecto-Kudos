@@ -5,6 +5,7 @@ namespace Tests\Feature\Categories;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -32,6 +33,28 @@ class CategoryItemsCountTest extends TestCase
         $this->getJson('/api/categories')
             ->assertOk()
             ->assertJsonPath('data.0.items_count', 2);
+    }
+
+    public function test_el_listado_de_categorias_no_cuenta_los_items_borrados(): void
+    {
+        $category = $this->createCategoryWithItems();
+        $this->createItem($category)->delete();
+
+        $this->getJson('/api/categories')
+            ->assertOk()
+            ->assertJsonPath('data.0.items_count', 2);
+    }
+
+    public function test_el_recuento_tiene_un_indice_parcial_sobre_los_items_no_borrados(): void
+    {
+        $definition = DB::table('pg_indexes')
+            ->where('tablename', 'items')
+            ->where('indexname', 'items_live_category_id_status_index')
+            ->value('indexdef');
+
+        $this->assertNotNull($definition);
+        $this->assertStringContainsString('(category_id, status)', $definition);
+        $this->assertStringContainsString('WHERE (deleted_at IS NULL)', $definition);
     }
 
     public function test_crear_una_categoria_devuelve_items_count_a_cero(): void

@@ -131,7 +131,9 @@ class Item extends Model
     {
         return $query
             ->when(! empty($filters['category_id']), fn ($q) => $q->where('category_id', $filters['category_id']))
-            ->when(! empty($filters['category_slug']), fn ($q) => $q->whereHas('category', fn ($qCat) => $qCat->where('slug', $filters['category_slug'])))
+            // El slug se resuelve antes a su id: con whereHas el planificador no conoce category_id y no puede
+            // recorrer el índice (category_id, status, bayes_score) ya ordenado; un slug inexistente no devuelve nada.
+            ->when(! empty($filters['category_slug']), fn ($q) => $q->whereIn('category_id', Category::where('slug', $filters['category_slug'])->pluck('id')))
             ->when(! empty($filters['search']), function ($q) use ($filters) {
                 $pattern = Like::contains($filters['search']);
                 $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
