@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Category\CategoryController;
+use App\Http\Controllers\Health\HealthController;
 use App\Http\Controllers\Home\HomeController;
 use App\Http\Controllers\Item\ItemCommentController;
 use App\Http\Controllers\Item\ItemController;
@@ -33,6 +34,9 @@ use Illuminate\Support\Facades\Route;
  */
 // Sitemap para los buscadores: no necesita sesión y se cachea en el servicio.
 Route::get('/sitemap.xml', SitemapController::class);
+
+// Salud completa (base de datos, Redis y cola) para la vigilancia externa: sin sesión y sin detalles en la respuesta.
+Route::get('/health', HealthController::class);
 
 // Sesión opcional: con token, los Resources y las policies conocen al usuario; sin él, es un invitado.
 Route::middleware('auth.optional')->group(function () {

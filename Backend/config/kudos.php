@@ -117,6 +117,16 @@ return [
         'per_minute' => filter_var(env('KUDOS_AUTH_PER_MINUTE'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 6,
     ],
 
+    // GET /api/health: minutos que puede esperar el job listo más viejo de cada cola antes de dar la API por
+    // enferma (503). El worker atiende siempre antes 'default'; en 'catalog' son normales horas de cola tras las
+    // importaciones nocturnas. Los mismos valores que JOB_MAX_AGE_*_MIN de deploy/monitor.sh.
+    'health' => [
+        'queue_max_age_minutes' => [
+            'default' => 15,
+            'catalog' => 720,
+        ],
+    ],
+
     'rules' => [
         'daily_login_streak_cap' => 5,
     ],
