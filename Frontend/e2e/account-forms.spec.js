@@ -1,4 +1,4 @@
-import { test, expect, newUserData, registerUser } from './support/fixtures.js';
+import { test, expect, login, newUserData, registerUser } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
 // La región aria-live de cada formulario (FormErrorAnnouncer).
@@ -35,7 +35,7 @@ test('el login valida solo con Zod, lleva el foco al primer error y anuncia los 
   // Un error que cambia al corregir el campo sí se anuncia, y se retira cuando el campo es válido.
   await email.fill('');
   await expect(email).toHaveAccessibleDescription('El email es obligatorio');
-  await expect(errorRegion(form)).toHaveText('El email es obligatorio');
+  await expect(errorRegion(form)).toHaveText('Email: El email es obligatorio');
 
   await email.fill('alguien@kudos.test');
   await expect(email).not.toHaveAttribute('aria-invalid', 'true');
@@ -99,7 +99,7 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
 
   // El 422 marca el campo sin llevarle el foco: la región lo anuncia.
   await expect(email).toHaveAttribute('aria-invalid', 'true');
-  await expect(errorRegion(form)).toHaveText(/ya está en uso/);
+  await expect(errorRegion(form)).toHaveText(/^Email: .*ya está en uso/);
   await expect(page).toHaveURL(/\/register$/);
 });
 
@@ -122,4 +122,30 @@ test('recuperar y restablecer la contraseña autocompletan bien y validan solo c
   await confirmation.press('Enter');
   await expect(newPassword).toBeFocused();
   await expect(newPassword).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async ({ page, request }) => {
+  const user = await registerUser(request);
+  await login(page, user);
+  await page.goto('/profile');
+
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Guardar cambios' }) });
+  const birthdate = form.locator('input[type="date"]');
+  await expect(birthdate).toHaveAccessibleName('Fecha de nacimiento');
+  await birthdate.fill('2000-01-02');
+  // Borrar un trozo deja el valor vacío con `validity.badInput`: Zod lo aceptaría como «sin fecha».
+  await birthdate.click();
+  await page.keyboard.press('Backspace');
+  expect(await birthdate.evaluate((input) => input.validity.badInput)).toBe(true);
+
+  const updates = [];
+  page.on('request', (sent) => {
+    if (sent.method() === 'PUT' && sent.url() === `${API_URL}/api/profile`) updates.push(sent);
+  });
+  await form.getByRole('button', { name: 'Guardar cambios' }).click();
+
+  // La validación nativa para el envío y deja el foco en la fecha.
+  await expect(birthdate).toBeFocused();
+  await page.waitForTimeout(500);
+  expect(updates).toHaveLength(0);
 });

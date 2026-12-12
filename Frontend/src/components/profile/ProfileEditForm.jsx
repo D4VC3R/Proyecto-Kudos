@@ -57,7 +57,9 @@ const ProfileEditForm = ({profile}) => {
         Editar perfil
       </h2>
 
-      <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+      {/* Sin `noValidate`: una fecha a medio borrar llega vacía con `validity.badInput`, Zod la acepta como
+          «sin fecha» y se borraría la guardada; la validación nativa para el envío. */}
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <Input
           label="URL del avatar"
           type="url"
