@@ -27,6 +27,8 @@ Luego, el diff por áreas (`git diff main...HEAD -- <carpetas>`): primero el có
 4. **Alcance:** el diff contiene solo lo que la issue justifica (R6), sin restos de depuración.
 5. **Reglas que se comprueban con grep:** R4 (ninguna petición real en los tests nuevos), R9 (secretos y variables nuevas) y R13 (`git diff main...HEAD -- . ':!docs' | grep -nE '^\+.*\b(F[0-9]-[0-9]{2}|R[0-9A-D]-[0-9]{2})\b'` no da nada).
 
+Para comprobar una medida de CLS, LCP o alturas, usa `Frontend/scripts/perf/measure.sh --compare main` en vez de escribir un script ([docs/frontend/rendimiento.md](../../docs/frontend/rendimiento.md)).
+
 Para contrastar una cita de `modern-web-guidance`, desde `Frontend/`: `docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest retrieve "<id>"` (nunca `npx` en el host).
 
 Lo que es una preferencia de estilo y no un error no es una corrección: como mucho, una sugerencia en la revisión.
