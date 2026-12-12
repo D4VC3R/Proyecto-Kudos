@@ -1,4 +1,5 @@
-import {useQuery, useInfiniteQuery, keepPreviousData} from '@tanstack/react-query';
+import {useCallback} from 'react';
+import {useQuery, useInfiniteQuery, useQueryClient, keepPreviousData} from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 
 // Query Key Factory: Única fuente de la verdad para las cachés de items
@@ -11,6 +12,21 @@ export const ITEM_KEYS = {
   details: () => [...ITEM_KEYS.all, 'detail'],
   detail: (id) => [...ITEM_KEYS.details(), id],
   similar: (id) => [...ITEM_KEYS.detail(id), 'similar'],
+  // El ítem tal como venía en un listado: fuera de `detail` para no tomarlo nunca por la ficha completa.
+  preview: (id) => [...ITEM_KEYS.all, 'preview', id],
+};
+
+/**
+ * Devuelve una función que guarda el ítem de una tarjeta para que su ficha pinte el póster (con la miniatura ya
+ * descargada) y el nombre en el primer render, sin esperar a la API. Va envuelto como la respuesta de
+ * `GET /items/{id}`, que es lo que espera el `select` de `useItem`.
+ */
+export const useRememberItemPreview = () => {
+  const queryClient = useQueryClient();
+  return useCallback((item) => {
+    if (!item?.id) return;
+    queryClient.setQueryData(ITEM_KEYS.preview(String(item.id)), {data: item});
+  }, [queryClient]);
 };
 
 export const useItems = (filters = {}, options = {}) => {
@@ -39,11 +55,14 @@ export const useInfiniteItems = (filters = {}, options = {}) => {
   });
 };
 
-export const useItem = (id) => {
+// Con `preview`, mientras llega la ficha devuelve el ítem del listado que guardó la tarjeta (`isPlaceholderData`).
+export const useItem = (id, {preview = false} = {}) => {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ITEM_KEYS.detail(id),
     queryFn: () => axiosClient.get(`/items/${id}`),
     enabled: !!id, // No ejecuta la petición si no hay ID
+    placeholderData: preview ? () => queryClient.getQueryData(ITEM_KEYS.preview(id)) : undefined,
     select: (response) => response.data,
     // Un ítem inexistente no aparece al reintentar; el resto conserva el reintento global.
     retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,

@@ -1,22 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import StorageImage from '../ui/StorageImage.jsx';
 import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
 import { getCommonsImageCredit } from '../../lib/attribution.js';
 
-// Variante pedida de una imagen; si no existe, la grande de la ficha y, si tampoco, la miniatura.
-const pickImageVariant = (image, preferred = 'banner') => image?.variants?.[preferred] || image?.variants?.banner || image?.variants?.thumb || null;
+const IMAGE_CLASS = 'h-full w-full object-cover';
 
 // Póster de la ficha: se queda fijo mientras se desplaza el texto y nunca se amplía por encima de su tamaño natural.
 const ItemDetailPoster = ({ item, showCredit = true }) => {
   const image = item.images?.[0];
-  const src = pickImageVariant(image);
+  const variants = image?.variants ?? {};
+  // La imagen grande de la ficha y, si no existe, la miniatura.
+  const main = variants.banner || variants.thumb || null;
 
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-  const showPlaceholder = !src || failed;
+  // Si el póster se monta con el ítem de la tarjeta (solo trae la miniatura, ya descargada), esa miniatura se queda
+  // debajo y la imagen grande se pinta encima cuando carga: quitarla antes dejaría el póster vacío un instante. Solo
+  // vale para ese ítem: en /votar el póster no se vuelve a montar al pasar al siguiente.
+  const [mounted] = useState(() => ({ id: item.id, thumb: variants.banner ? null : variants.thumb ?? null }));
+  const underlay = mounted.id === item.id ? mounted.thumb : null;
+  const [loaded, setLoaded] = useState(() => new Set());
+  const [failed, setFailed] = useState(() => new Set());
+  const markLoaded = (src) => setLoaded((prev) => new Set(prev).add(src));
+  const markFailed = (src) => setFailed((prev) => new Set(prev).add(src));
+
+  const layers = [underlay, main].filter((src, index, all) => src && all.indexOf(src) === index && !failed.has(src));
+  const showPlaceholder = layers.length === 0;
 
   // La proporción de la imagen (2/3 si no se conoce) hace que se vea entera; el ancho natural evita ampliarla.
   const aspectRatio = image?.meta?.aspect_ratio || '2 / 3';
@@ -27,7 +35,7 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
     <figure className="mx-auto w-full max-w-64 lg:sticky lg:top-sticky-offset lg:max-w-none">
       <div
         data-detail-poster
-        className="mx-auto overflow-hidden rounded-md border border-line bg-surface"
+        className="relative mx-auto overflow-hidden rounded-md border border-line bg-surface"
         style={{ aspectRatio, maxWidth }}
       >
         {showPlaceholder ? (
@@ -40,13 +48,24 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
             className="h-full w-full"
           />
         ) : (
-          <StorageImage
-            src={src}
-            alt={item.name || 'Imagen del ítem'}
-            loading="eager"
-            className="h-full w-full object-cover"
-            onError={() => setFailed(true)}
-          />
+          layers.map((src, index) => {
+            const isTop = index === layers.length - 1;
+            // La de encima no se ve hasta que carga entera, para que no se dibuje a trozos sobre la de debajo.
+            const overlayClass = index > 0
+              ? `absolute inset-0 transition-opacity duration-250 ease-soft ${loaded.has(src) ? 'opacity-100' : 'opacity-0'}`
+              : '';
+            return (
+              <StorageImage
+                key={src}
+                src={src}
+                alt={isTop ? item.name || 'Imagen del ítem' : ''}
+                loading="eager"
+                className={`${IMAGE_CLASS} ${overlayClass}`}
+                onLoad={() => markLoaded(src)}
+                onError={() => markFailed(src)}
+              />
+            );
+          })
         )}
       </div>
       {showCredit && !showPlaceholder && getCommonsImageCredit(image) && (
