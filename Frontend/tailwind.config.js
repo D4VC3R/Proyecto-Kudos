@@ -154,12 +154,16 @@ export default {
         reading: '48rem',
         content: '75rem',
         panel: '80rem',
+        // El `Modal`: 32 rem, con 1 rem de aire a cada lado en pantallas estrechas.
+        modal: 'min(32rem, calc(100% - 2rem))',
       },
       // Alto máximo de un panel que se abre bajo la cabecera (64 px): así no se sale de la pantalla y su final se ve al desplazarlo.
       maxHeight: {
         'below-header': 'calc(100dvh - 4rem)',
         // Alto máximo de una tabla: sus filas se desplazan por dentro y la cabecera queda fija.
         table: '70vh',
+        // El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro.
+        modal: 'calc(100% - 2rem)',
       },
       // Alto mínimo de los estados de carga, vacío o error.
       minHeight: {

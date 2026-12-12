@@ -202,6 +202,11 @@ body {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+  /* `*` no alcanza a `::backdrop` (el fondo del `Modal`); va en una regla aparte para no invalidar la de arriba. */
+  ::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 /* Cambio de tema: el modo nuevo se abre en círculo desde el botón pulsado (lo anima `themeTransition.js`). Durante el
@@ -238,6 +243,36 @@ html[data-vt="screen"]::view-transition-new(root) { animation: vt-in .38s cubic-
 [data-place-map] a:focus-visible {
   outline: 2px solid rgb(var(--color-accent));
   outline-offset: 2px;
+}
+
+/* `Modal`: el desplazamiento no pasa a la página ni desde el diálogo ni desde el fondo, sin tocar el scroll de
+   `<html>`. `::backdrop` no es un contenedor de desplazamiento: sin `overflow: hidden` ignoraría `overscroll-behavior`.
+   Donde no se aplica a un contenedor que no se desplaza (Safari), la página sigue inerte. */
+dialog.modal:modal { overscroll-behavior: contain; }
+dialog.modal::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* Entrada y salida del `Modal`. La salida necesita la transición de `overlay` y de `display` (Chrome y Edge): en el
+   resto, el diálogo se cierra sin animar. `transition-behavior` va aparte para que no invalide el `transition`
+   entero donde no se entiende. Con `prefers-reduced-motion: reduce`, la regla de arriba (con la suya de `::backdrop`) lo deja sin transición. */
+dialog.modal, dialog.modal::backdrop {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: .2s;
+  transition-timing-function: ease-in;
+  transition-behavior: allow-discrete;
+}
+dialog.modal { transform: translateY(10px) scale(.95); }
+/* Durante la salida ya está cerrado: lo que se ve es una imagen de lo último que mostró, y no se puede pulsar. */
+dialog.modal:not([open]) { pointer-events: none; }
+dialog.modal[open], dialog.modal[open]::backdrop {
+  opacity: 1;
+  transform: none;
+  transition-duration: .25s;
+  transition-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
+@starting-style {
+  dialog.modal[open], dialog.modal[open]::backdrop { opacity: 0; }
+  dialog.modal[open] { transform: translateY(10px) scale(.95); }
 }
 
 /* Pista fina de las filas horizontales de la portada. */
