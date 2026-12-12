@@ -70,8 +70,8 @@ const PublicProfilePage = () => {
       {state.topByCategory.length > 0 && (
         <section aria-labelledby="profile-favorites" className="flex flex-col gap-4">
           <SectionHead id="profile-favorites" title="Sus favoritos" />
-          {state.topByCategory.map((group) => (
-            <PublicTopCategoryRow key={group.category.id} group={group} />
+          {state.topByCategory.map((group, index) => (
+            <PublicTopCategoryRow key={group.category.id} group={group} priority={index === 0} />
           ))}
         </section>
       )}

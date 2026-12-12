@@ -51,18 +51,19 @@ const HomePage = () => {
       ) : (
         <>
           {state.forYouRows.length === 1 && !state.forYouRows[0].because && (
-            <HomeRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} />
+            <HomeRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} priority />
           )}
           {(state.forYouRows.length > 1 || (state.forYouRows.length === 1 && state.forYouRows[0].because)) && (
             <HomeSection id="home-for-you" title={state.forYouTitle}>
               <div className="flex flex-col gap-7">
-                {state.forYouRows.map((row) => (
+                {state.forYouRows.map((row, index) => (
                   <HomeRowGroup
                     key={row.key}
                     id={`home-for-you-${row.key}`}
                     because={row.because}
                     items={row.items}
                     labelledBy="home-for-you"
+                    priority={index === 0}
                   />
                 ))}
               </div>
@@ -72,7 +73,7 @@ const HomePage = () => {
           <HomeRankingBand ranking={state.ranking} isAuthenticated={state.isAuthenticated} />
 
           {state.newReleases.length > 0 && (
-            <HomeRowSection id="home-new-releases" title="Novedades" items={state.newReleases} />
+            <HomeRowSection id="home-new-releases" title="Novedades" items={state.newReleases} priority={state.forYouRows.length === 0} />
           )}
 
           {state.topRated.length > 0 && (

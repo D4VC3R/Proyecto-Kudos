@@ -4,7 +4,7 @@ import RowArrows from './RowArrows.jsx';
 import { useScrollRow } from '../../hooks/common/useScrollRow.js';
 
 // Una fila de "Para ti": con `because` lleva su título "Porque te gustó X" y sus flechas; sin él, solo las flechas.
-const HomeRowGroup = ({ id, because, items, labelledBy }) => {
+const HomeRowGroup = ({ id, because, items, labelledBy, priority = false }) => {
   // `ref` no puede ir en el spread de las flechas: React lo trataría como el ref del componente.
   const { ref, ...arrows } = useScrollRow(items?.length ?? 0);
   if (!items?.length) return null;
@@ -19,7 +19,7 @@ const HomeRowGroup = ({ id, because, items, labelledBy }) => {
         )}
         <RowArrows controls={`${id}-row`} {...arrows} />
       </div>
-      <HomeItemRow id={`${id}-row`} labelledBy={because ? `${id}-title` : labelledBy} rowRef={ref} items={items} />
+      <HomeItemRow id={`${id}-row`} labelledBy={because ? `${id}-title` : labelledBy} rowRef={ref} items={items} priority={priority} />
     </div>
   );
 };

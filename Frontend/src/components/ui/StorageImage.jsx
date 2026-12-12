@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { ImageOff } from 'lucide-react';
 import { getStorageUrl } from '../../lib/formatters.js';
 
-const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', ...props}) => {
+const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', fetchPriority, ...props}) => {
   const initialSrc = getStorageUrl(src);
   const [hasError, setHasError] = useState(!initialSrc);
   const [imgSrc, setImgSrc] = useState(initialSrc);
@@ -34,6 +34,9 @@ const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: Fallba
       className={`object-cover ${className}`}
       loading={loading}
       decoding={decoding}
+      // React 18 no reconoce `fetchPriority` y solo pasa el atributo tal cual si va en minúsculas. Es una mejora
+      // progresiva: el navegador que no lo admite lo ignora y aplica su prioridad de siempre.
+      fetchpriority={fetchPriority}
       onError={(event) => {
         setHasError(true);
         onError?.(event);

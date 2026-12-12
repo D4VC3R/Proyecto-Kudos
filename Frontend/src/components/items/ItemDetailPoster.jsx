@@ -60,6 +60,8 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
                 src={src}
                 alt={isTop ? item.name || 'Imagen del ítem' : ''}
                 loading="eager"
+                // Es el LCP de la ficha. La de debajo es la miniatura de la tarjeta, que ya está en la caché.
+                fetchPriority={isTop ? 'high' : undefined}
                 className={`${IMAGE_CLASS} ${overlayClass}`}
                 onLoad={() => markLoaded(src)}
                 onError={() => markFailed(src)}
