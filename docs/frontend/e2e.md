@@ -28,7 +28,7 @@ La primera orden levanta la base de datos y la API, instala las dependencias en 
 
 - **`db`:** `postgres:18-alpine` con la base de datos `kudos_e2e` en memoria (`tmpfs`). No toca las bases de datos de Sail (`kudos_db`, `testing`…).
 - **`api`:** la imagen de Sail (`sail-8.5/app`, que existe si Sail se ha levantado alguna vez) con `Backend/` montado, como el usuario del host. Ejecuta `Backend/scripts/e2e-api.sh`.
-- **`playwright`:** la imagen oficial `mcr.microsoft.com/playwright` con pnpm, en la red de la API (`network_mode: service:api`), así que usa las mismas direcciones que el CI. Su `node_modules` va en un volumen aparte del de `compose.yml`: los binarios de Alpine no sirven en Ubuntu.
+- **`playwright`:** la imagen oficial `mcr.microsoft.com/playwright` con pnpm, en la red de la API (`network_mode: service:api`), así que usa las mismas direcciones que el CI. Su `node_modules` va en un volumen aparte del de `compose.yml`: los binarios de Alpine no sirven en Ubuntu. Usa el Node que trae la imagen (el 26 en la v1.66.0), no el 22 de `engines`: pnpm no lo rechaza porque `engine-strict` está desactivado (si se activa, este servicio tiene que instalar con `--config.engine-strict=false`). En el CI, los E2E corren con Node 22.
 
 ## 3. Piezas
 
