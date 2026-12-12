@@ -35,6 +35,7 @@ const PublicProfilePage = () => {
         description="Puede que sea privado o que no exista."
         actionText="Volver al inicio"
         onAction={actions.handleGoHome}
+        customLayoutClass="min-h-loading"
       />
     );
   }
@@ -42,7 +43,7 @@ const PublicProfilePage = () => {
   const { profile } = state;
 
   return (
-    <div className="flex w-full flex-col gap-8">
+    <div className="flex min-h-loading w-full flex-col gap-8">
       <ProfileIdentityCard
         headingAs="h1"
         name={profile.name}

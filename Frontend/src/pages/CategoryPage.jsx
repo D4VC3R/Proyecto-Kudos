@@ -25,7 +25,8 @@ const CategoryPage = () => {
     );
   }
 
-  if (state.showNotFound) return <ErrorPage />;
+  // El 404 sustituye a la carga, que ocupa toda la ventana: reserva lo mismo para que el pie no suba.
+  if (state.showNotFound) return <div className="min-h-loading"><ErrorPage /></div>;
 
   return (
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
