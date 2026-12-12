@@ -8,7 +8,7 @@ import { resetPasswordSchema } from '../../lib/schemas';
 /**
  * Hook de la página "Nueva contraseña": lee el token y el correo del enlace y gestiona el formulario.
  *
- * @returns {object} `state` (correo, validez del enlace, éxito, pendiente y errores) y `actions`.
+ * @returns {object} `state` (correo, validez del enlace, éxito, pendiente, errores y número de envíos) y `actions`.
  */
 export const useResetPasswordPage = () => {
   const { token } = useParams();
@@ -19,7 +19,7 @@ export const useResetPasswordPage = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const { mutate: resetPassword, isPending } = useResetPassword();
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors, submitCount } } = useForm({
     resolver: zodResolver(resetPasswordSchema),
   });
 
@@ -30,7 +30,7 @@ export const useResetPasswordPage = () => {
   };
 
   return {
-    state: { email, hasValidLink: Boolean(token && email), isSuccess, isPending, errors },
+    state: { email, hasValidLink: Boolean(token && email), isSuccess, isPending, errors, submitCount },
     actions: {
       register,
       submit: handleSubmit(onSubmit),

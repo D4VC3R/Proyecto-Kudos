@@ -49,7 +49,7 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <Input
         label="Título / Nombre"
         icon={Type}

@@ -7,6 +7,7 @@ import {registerSchema} from '../../lib/schemas';
 import Input from '../ui/Input.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Button from '../ui/Button.jsx';
+import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 
 import {useForm} from 'react-hook-form';
 import {requiresEmailVerification, useRegister} from '../../hooks/auth/useAuthMutations';
@@ -15,7 +16,7 @@ const RegisterForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const {register, handleSubmit, setError, formState: {errors}} = useForm({
+  const {register, handleSubmit, setError, formState: {errors, submitCount}} = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {accept_privacy: false, age_confirmation: false}
   });
@@ -34,16 +35,21 @@ const RegisterForm = () => {
     });
   };
 
+  // Igual que el login: `noValidate` (solo los mensajes de Zod) y los campos activos mientras se envía.
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <Input
         label="Nombre de usuario"
         type="text"
         icon={User}
         placeholder=""
+        autoComplete="nickname"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="next"
         registration={register('name')}
         error={errors.name}
-        disabled={isPending}
       />
 
       <Input
@@ -51,9 +57,11 @@ const RegisterForm = () => {
         type="email"
         icon={Mail}
         placeholder="tu@email.com"
+        autoComplete="email"
+        spellCheck={false}
+        enterKeyHint="next"
         registration={register('email')}
         error={errors.email}
-        disabled={isPending}
       />
 
       <Input
@@ -61,9 +69,10 @@ const RegisterForm = () => {
         type="password"
         icon={Lock}
         placeholder="••••••••"
+        autoComplete="new-password"
+        enterKeyHint="next"
         registration={register('password')}
         error={errors.password}
-        disabled={isPending}
       />
 
       <Input
@@ -71,15 +80,15 @@ const RegisterForm = () => {
         type="password"
         icon={Lock}
         placeholder="••••••••"
+        autoComplete="new-password"
+        enterKeyHint="done"
         registration={register('password_confirmation')}
         error={errors.password_confirmation}
-        disabled={isPending}
       />
 
       <Checkbox
         registration={register('accept_privacy')}
         error={errors.accept_privacy}
-        disabled={isPending}
         label={
           <>
             He leído y acepto la{' '}
@@ -98,7 +107,6 @@ const RegisterForm = () => {
       <Checkbox
         registration={register('age_confirmation')}
         error={errors.age_confirmation}
-        disabled={isPending}
         label="Tengo 14 años o más"
       />
 
@@ -109,6 +117,8 @@ const RegisterForm = () => {
       >
         Registrarse
       </Button>
+
+      <FormErrorAnnouncer errors={errors} submitCount={submitCount} />
     </form>
   );
 };
