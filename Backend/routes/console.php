@@ -91,3 +91,15 @@ Schedule::command('wishlist:notify-releases')->dailyAt('06:00')->withoutOverlapp
  * las tareas del catálogo (03:00–06:00) y de las copias del host (03:30 y 03:45).
  */
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:30')->withoutOverlapping();
+
+/**
+ * Purga diaria de las notificaciones con los plazos de config/kudos.php (notifications), que nunca bajan
+ * de la ventana de la wishlist. DELETE directos en el scheduler, como la de los tokens.
+ */
+Schedule::command('notifications:prune')->dailyAt('02:40')->withoutOverlapping();
+
+/**
+ * Purga diaria de los jobs fallidos con más de 30 días: guardan el payload y la traza entera, y un proveedor
+ * caído puede hacer fallar los refrescos de todo un día. 30 días dejan margen para revisarlos y reintentarlos.
+ */
+Schedule::command('queue:prune-failed --hours=720')->dailyAt('02:50')->withoutOverlapping();

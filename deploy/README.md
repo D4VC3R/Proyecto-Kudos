@@ -288,14 +288,16 @@ antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 ## Tareas programadas y colas
 
 El servicio `scheduler` ejecuta `php artisan schedule:work` (128M) y lanza las tareas de
-`Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo la purga de
-tokens, que es un `DELETE` directo. El `worker` (512M)
+`Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo las purgas de
+tokens, notificaciones y jobs fallidos, que son `DELETE` directos. El `worker` (512M)
 escucha `--queue=default,catalog` y atiende siempre antes `default` (correos y avisos de estreno de la
 wishlist). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app`.
 
 Tareas actuales, en UTC:
 
 - `sanctum:prune-expired --hours=24`: cada día a las 02:30.
+- `notifications:prune`: cada día a las 02:40.
+- `queue:prune-failed --hours=720`: cada día a las 02:50.
 - `items:recalculate-stats`: cada día a las 03:00.
 - `items:recalculate-quality`: los lunes a las 03:30.
 - `catalog:fetch-new --all`: cada día a las 04:00.
@@ -307,7 +309,7 @@ Cómo comprobarlo:
 
 ```bash
 kudos-dc ps                                         # scheduler y worker "Up"
-kudos-dc exec app php artisan schedule:list         # las siete tareas con su próxima ejecución
+kudos-dc exec app php artisan schedule:list         # las nueve tareas con su próxima ejecución
 kudos-dc logs scheduler                             # una línea por tarea lanzada
 kudos-dc logs -f worker                             # los jobs de catalog procesándose
 ```
