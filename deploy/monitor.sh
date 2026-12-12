@@ -26,9 +26,12 @@ DISK_WARN_PCT="${DISK_WARN_PCT:-80}"
 DISK_ALARM_PCT="${DISK_ALARM_PCT:-90}"
 MEM_WARN_MB="${MEM_WARN_MB:-512}"
 MEM_ALARM_MB="${MEM_ALARM_MB:-256}"
-# Un minuto más que el intervalo del cron para no perder eventos entre dos ejecuciones; un evento
-# visto dos veces no avisa dos veces porque el estado no cambia.
+# Ventana de docker events: un minuto más que el intervalo del cron; un evento visto dos veces no
+# avisa dos veces porque el estado no cambia.
 OOM_WINDOW_SECONDS="${OOM_WINDOW_SECONDS:-360}"
+CGROUP_ROOT="${CGROUP_ROOT:-/sys/fs/cgroup}"
+# Tope de cada llamada a Docker: si el daemon se cuelga, el script termina antes del siguiente cron.
+DOCKER_TIMEOUT="${DOCKER_TIMEOUT:-30}"
 JOB_MAX_AGE_DEFAULT_MIN="${JOB_MAX_AGE_DEFAULT_MIN:-15}"
 JOB_MAX_AGE_CATALOG_MIN="${JOB_MAX_AGE_CATALOG_MIN:-720}"
 MEMINFO_FILE="${MEMINFO_FILE:-/proc/meminfo}"
@@ -40,6 +43,13 @@ fi
 
 mkdir -p "$MONITOR_STATE_DIR"
 chmod 700 "$MONITOR_STATE_DIR"
+
+# Que dos ejecuciones no se solapen si Docker tarda en responder: avisarían dos veces.
+exec 9> "$MONITOR_STATE_DIR/.lock"
+if ! flock -n 9; then
+    echo "$(date -Is) la ejecución anterior sigue en marcha; se salta esta" >&2
+    exit 0
+fi
 
 host="$(hostname)"
 
@@ -75,21 +85,18 @@ report() {
     previous="$(cat "$state_file" 2>/dev/null || echo ok)"
     [[ "$level" == "$previous" ]] && return 0
 
-    # Un OOM es un suceso, no un estado: que deje de verse en la ventana no significa nada nuevo.
-    if [[ "$level" != "ok" || "$key" != "oom" ]]; then
-        if ! notify "$level" "$message"; then
-            echo "$(date -Is) ERROR no se ha podido enviar el aviso de $key ($level)" >&2
-            return 0
-        fi
-        echo "$(date -Is) $key: $previous -> $level: $message"
+    if ! notify "$level" "$message"; then
+        echo "$(date -Is) ERROR no se ha podido enviar el aviso de $key ($level)" >&2
+        return 0
     fi
+    echo "$(date -Is) $key: $previous -> $level: $message"
     # La prueba en seco no guarda nada: así la primera ejecución real avisa de lo que haya.
     [[ "$MONITOR_DRY_RUN" == "1" ]] || echo "$level" > "$state_file"
 }
 
 check_disk() {
     local docker_root paths=(/) path line mount pct level seen=" "
-    if docker_root="$(docker info --format '{{.DockerRootDir}}' 2>/dev/null)" && [[ -n "$docker_root" ]]; then
+    if docker_root="$(timeout "$DOCKER_TIMEOUT" docker info --format '{{.DockerRootDir}}' 2>/dev/null)" && [[ -n "$docker_root" ]]; then
         paths+=("$docker_root")
     fi
 
@@ -127,31 +134,84 @@ check_memory() {
     report memory "$level" "memoria disponible: $mb MB"
 }
 
-# Docker solo guarda los últimos 256 eventos, así que se miran los de la ventana del cron.
+# Procesos matados por falta de memoria en los contenedores del proyecto. La fuente principal es el
+# contador oom_kill del cgroup de cada contenedor (memory.events, cgroup v2): se lee sin root y no
+# se pierde por mucho tiempo que pase. Cuando el que muere es el proceso principal, Docker reinicia
+# el contenedor con un cgroup nuevo y el contador vuelve a cero; para ese caso queda docker events.
+# Pero Docker solo guarda en memoria los últimos 256 eventos de todos los tipos, contados antes del
+# filtro, y cada healthcheck genera tres (exec_create, exec_start y exec_die): con los de
+# producción son unos 42 por minuto, así que el búfer cubre unos 6 minutos, y menos con otros
+# contenedores en el VPS o durante un despliegue. Por eso es solo un respaldo.
+#
+# Un OOM es un suceso, no un estado: avisa de cada aumento del contador y de los eventos la primera
+# vez que se ven, pero nunca manda «resuelto».
 check_oom() {
-    local now names
-    now="$(date +%s)"
-    if ! names="$(docker events --since "$((now - OOM_WINDOW_SECONDS))" --until "$now" \
-        --filter event=oom --format '{{.Actor.Attributes.name}}' 2>/dev/null)"; then
-        report oom unknown ""
-        return
-    fi
-    names="$(sort -u <<< "$names" | sed '/^$/d' | paste -sd ',' - | sed 's/,/, /g')"
+    local containers id name file count previous now events events_ok=1 names state_file previous_state
+    local -a new=()
+    local -A counts=()
 
-    if [[ -n "$names" ]]; then
-        report oom alarm "contenedor matado por falta de memoria: $names"
-    else
-        report oom ok ""
+    # Si Docker no responde, ya avisará la comprobación de salud.
+    containers="$(timeout "$DOCKER_TIMEOUT" docker ps --no-trunc --filter "name=^$COMPOSE_PROJECT-" \
+        --format '{{.ID}} {{.Names}}' 2>/dev/null)" || return 0
+
+    while read -r id name; do
+        [[ -n "$id" ]] || continue
+        # Con el driver systemd (el de Docker con cgroup v2) o con cgroupfs.
+        for file in "$CGROUP_ROOT/system.slice/docker-$id.scope/memory.events" "$CGROUP_ROOT/docker/$id/memory.events"; do
+            [[ -r "$file" ]] || continue
+            count="$(awk '$1 == "oom_kill" { print $2 }' "$file")"
+            count="${count:-0}"
+            previous="$(cat "$MONITOR_STATE_DIR/oom_kill/$id" 2>/dev/null || echo 0)"
+            # Menor que el guardado: el contenedor se ha reiniciado y su contador ha vuelto a cero.
+            if ((count > previous || (count < previous && count > 0))); then
+                new+=("$name")
+            fi
+            counts[$id]="$count"
+            break
+        done
+    done <<< "$containers"
+
+    now="$(date +%s)"
+    events="$(timeout "$DOCKER_TIMEOUT" docker events --since "$((now - OOM_WINDOW_SECONDS))" --until "$now" \
+        --filter event=oom --format '{{.Actor.Attributes.name}}' 2>/dev/null)" || events_ok=0
+
+    state_file="$MONITOR_STATE_DIR/oom"
+    previous_state="$(cat "$state_file" 2>/dev/null || echo ok)"
+    if ((${#new[@]} > 0)) || [[ -n "$events" && "$previous_state" != "alarm" ]]; then
+        names="$(printf '%s\n' "${new[@]}" "$events" | sed '/^$/d' | sort -u | paste -sd ',' - | sed 's/,/, /g')"
+        if ! notify alarm "proceso matado por falta de memoria en $names"; then
+            echo "$(date -Is) ERROR no se ha podido enviar el aviso de oom" >&2
+            return 0
+        fi
+        echo "$(date -Is) oom: $names"
+    fi
+
+    [[ "$MONITOR_DRY_RUN" == "1" ]] && return 0
+    mkdir -p "$MONITOR_STATE_DIR/oom_kill"
+    for id in "${!counts[@]}"; do
+        echo "${counts[$id]}" > "$MONITOR_STATE_DIR/oom_kill/$id"
+    done
+    # Los contadores de los contenedores que ya no existen (recreados en un despliegue) sobran.
+    for file in "$MONITOR_STATE_DIR/oom_kill"/*; do
+        [[ -e "$file" && -z "${counts[$(basename "$file")]+x}" ]] && rm -f "$file"
+    done
+    if ((events_ok)); then
+        if [[ -n "$events" ]]; then echo alarm > "$state_file"; else echo ok > "$state_file"; fi
     fi
 }
 
 check_health() {
-    local service container status
+    local service container status rc
     for service in nginx postgres redis; do
         container="$COMPOSE_PROJECT-$service-1"
-        if ! status="$(docker inspect --format \
+        rc=0
+        status="$(timeout "$DOCKER_TIMEOUT" docker inspect --format \
             '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' \
-            "$container" 2>/dev/null)"; then
+            "$container" 2>/dev/null)" || rc=$?
+        if ((rc == 124)); then
+            report "health_$service" alarm "Docker no responde"
+            continue
+        elif ((rc != 0)); then
             report "health_$service" alarm "$container no existe"
             continue
         fi
@@ -159,7 +219,7 @@ check_health() {
         case "$status" in
             "running healthy") report "health_$service" ok "$container vuelve a estar sano" ;;
             # Recién recreado (por ejemplo, en un despliegue): aún no se sabe.
-            "running starting") report "health_$service" unknown "" ;;
+            "running starting" | "created "*) report "health_$service" unknown "" ;;
             *) report "health_$service" alarm "$container: $status" ;;
         esac
     done
@@ -170,7 +230,9 @@ check_health() {
 # En catalog son normales horas de cola tras las importaciones nocturnas.
 check_jobs() {
     local output queue age max_min level
-    if ! output="$(docker exec -i "$COMPOSE_PROJECT-postgres-1" \
+    # Las variables van entre comillas simples porque son las del contenedor de postgres.
+    # shellcheck disable=SC2016
+    if ! output="$(timeout "$DOCKER_TIMEOUT" docker exec -i "$COMPOSE_PROJECT-postgres-1" \
         sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -XqtA -F " " -v ON_ERROR_STOP=1' 2>/dev/null <<'SQL'
 SELECT queue, EXTRACT(EPOCH FROM now())::bigint - MIN(available_at)
 FROM jobs
