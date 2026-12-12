@@ -60,6 +60,10 @@ class ReviewProposalAction
                 $this->handleAcceptedProposal($lockedProposal);
             }
 
+            if ($status === Proposal::STATUS_REJECTED) {
+                $this->handleRejectedProposal($lockedProposal);
+            }
+
             return $lockedProposal->fresh(['creator:id,name', 'category:id,name,slug', 'reviewer:id,name']);
         });
     }
@@ -130,5 +134,47 @@ class ReviewProposalAction
         $creator = User::lockForUpdate()->findOrFail($proposal->creator_id);
         $this->kudosService->processProposalAccepted($creator, $proposal->id);
         $creator->increment('creations_accepted');
+    }
+
+    /**
+     * Borra las imágenes de una propuesta rechazada: ya no se pueden editar ni convertir en ítem,
+     * y si se quedaran en el disco entrarían en cada copia de seguridad.
+     *
+     * @param  Proposal  $proposal  La propuesta que ha sido rechazada.
+     */
+    private function handleRejectedProposal(Proposal $proposal): void
+    {
+        $paths = [];
+
+        foreach ($proposal->images ?? [] as $image) {
+            if (! is_array($image) || ($image['disk'] ?? 'public') !== 'public' || ! is_array($image['variants'] ?? null)) {
+                continue;
+            }
+
+            foreach ($image['variants'] as $path) {
+                // Solo lo que guarda el pipeline de propuestas: nunca la imagen de un ítem.
+                if (is_string($path) && str_starts_with($path, 'proposals/')) {
+                    $paths[] = $path;
+                }
+            }
+        }
+
+        if ($paths === []) {
+            return;
+        }
+
+        // Sin las referencias, la propuesta no apunta a ficheros que ya no existen.
+        $proposal->update(['images' => []]);
+
+        // Después del commit, como al aceptar: si la transacción se deshace, la propuesta conserva sus imágenes.
+        DB::afterCommit(function () use ($paths) {
+            foreach ($paths as $path) {
+                try {
+                    $this->mediaStorage->delete('public', $path);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        });
     }
 }
