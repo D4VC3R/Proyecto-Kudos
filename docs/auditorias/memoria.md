@@ -151,6 +151,8 @@ Hoy nadie se entera de nada de esto: Docker reinicia un contenedor muerto sin av
 
 **Recomendación:** V1 y V2 primero, porque cubren la caída, el disco, la memoria y los contenedores matados sin gastar memoria. V3 es un buen añadido si el humano prefiere no instalar un canal en el VPS.
 
+**Estado:** V1 y V2 están hechas, con avisos por [ntfy](https://ntfy.sh): el *workflow* `.github/workflows/uptime.yml` y `deploy/monitor.sh`. Cómo se instala el script: [deploy/README.md](../../deploy/README.md) §11.
+
 ## 6. Comprobaciones para el humano
 
 Desde `~/apps/kudos/Backend` en el VPS (la ruta de `deploy/backup-db.sh:5`). Son comandos de solo lectura. Con `dc` se abrevia `docker compose -f compose.prod.yml --env-file .env.production`. Conviene repetirlos al cabo de una semana para tener el ritmo real. `memory.peak` solo existe con *cgroup* v2 en núcleos recientes; si da error, basta con `docker stats`. `journalctl -k` puede necesitar `sudo`.
