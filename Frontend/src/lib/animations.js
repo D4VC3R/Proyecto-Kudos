@@ -41,18 +41,6 @@ export const staggerItemVariants = {
  * TRANSICIONES GENÉRICAS DE LAYOUT
  * ----------------------------------------------------------------- */
 
-export const fadeVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: { duration: 0.3, ease: EASING.smooth }
-    },
-    exit: {
-        opacity: 0,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
 export const fadeUpVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -92,22 +80,6 @@ export const depthTransitionVariants = {
         opacity: 0,
         scale: 0.6,
         transition: { duration: 0.3, ease: EASING.smooth }
-    }
-};
-
-export const modalPanelVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: 10 },
-    visible: {
-        opacity: 1,
-        scale: 1,
-        y: 0,
-        transition: { type: 'spring', damping: 25, stiffness: 300 }
-    },
-    exit: {
-        opacity: 0,
-        scale: 0.95,
-        y: 10,
-        transition: { duration: 0.2, ease: "easeIn" }
     }
 };
 
