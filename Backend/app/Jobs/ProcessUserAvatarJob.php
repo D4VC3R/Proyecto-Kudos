@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -37,6 +38,7 @@ class ProcessUserAvatarJob implements ShouldQueue
      * - Verifica si el input del avatar no está vacío, si es una URL remota, intenta descargarla a un directorio temporal.
      * - Procesa la imagen del avatar utilizando el MediaManager y almacena el resultado en el sistema de archivos.
      * - Actualiza el perfil del usuario con la ruta del avatar procesado, creando un perfil si no existe (no deberia de pasar).
+     * - Borra el avatar anterior, solo cuando el nuevo ya está guardado.
      */
     public function handle(
         RemoteImageDownloader $downloader,
@@ -68,12 +70,32 @@ class ProcessUserAvatarJob implements ShouldQueue
 
         $storedPath = $avatarData['path'];
 
-        if ($user->profile) {
-            $user->profile->update(['avatar' => $storedPath]);
+        // El perfil se bloquea para leer el avatar anterior y sustituirlo de una vez: con dos cambios
+        // a la vez, cada job borra solo el avatar que ha sustituido él.
+        DB::transaction(function () use ($user, $storedPath, $storage) {
+            $profile = $user->profile()->lockForUpdate()->first();
 
-            return;
-        }
+            if (! $profile) {
+                $user->profile()->create(['avatar' => $storedPath]);
 
-        $user->profile()->create(['avatar' => $storedPath]);
+                return;
+            }
+
+            $previousPath = $profile->avatar;
+            $profile->update(['avatar' => $storedPath]);
+
+            if ($this->isOwnStoredAvatar($user, $previousPath) && $previousPath !== $storedPath) {
+                // Después del commit: si la transacción se deshiciera, el perfil seguiría apuntando al anterior.
+                DB::afterCommit(fn () => $storage->delete('public', $previousPath));
+            }
+        });
+    }
+
+    /**
+     * Solo se borra lo que este job guarda (`avatars/{id}/…` en el disco `public`): nunca una URL ni el fichero de otra cuenta.
+     */
+    private function isOwnStoredAvatar(User $user, ?string $path): bool
+    {
+        return is_string($path) && str_starts_with($path, 'avatars/'.$user->id.'/');
     }
 }
