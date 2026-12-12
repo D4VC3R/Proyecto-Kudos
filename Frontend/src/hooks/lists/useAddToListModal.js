@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAddToListStore } from '../../store/useAddToListStore.js';
 import { useMyLists } from './useListQueries';
 import { useAddMyListItem, useCreateMyList, useRemoveMyListItem } from './useListMutations';
@@ -10,8 +11,13 @@ import { useAddMyListItem, useCreateMyList, useRemoveMyListItem } from './useLis
  * @returns {object} `state` y `actions`.
  */
 export const useAddToListModal = () => {
-  const item = useAddToListStore((state) => state.item);
+  const { pathname } = useLocation();
+  const openItem = useAddToListStore((state) => state.item);
+  const openedAt = useAddToListStore((state) => state.pathname);
   const closeAddToList = useAddToListStore((state) => state.closeAddToList);
+  // Al cambiar de página (atrás, adelante) se cierra: el ítem era de la anterior y el diálogo dejaría inerte la
+  // nueva. Deja de pintarse en el mismo render que la página nueva, antes de que el foco pase a ella.
+  const item = openedAt === pathname ? openItem : null;
 
   const { data: response, isLoading, isError } = useMyLists({ itemId: item?.id, enabled: Boolean(item) });
   const lists = response?.data ?? [];
@@ -38,6 +44,15 @@ export const useAddToListModal = () => {
     resetForm();
     closeAddToList();
   };
+
+  // Y se vacía, para que no se vuelva a abrir al regresar a la página.
+  useEffect(() => {
+    if (!openItem || item) return;
+    setActionError(null);
+    setTitle('');
+    setVisibility('private');
+    closeAddToList();
+  }, [openItem, item, closeAddToList]);
 
   const handleToggle = (list) => {
     if (!item) return;
