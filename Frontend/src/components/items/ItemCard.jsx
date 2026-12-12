@@ -7,6 +7,7 @@ import AttributeChips from './AttributeChips.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 import { startPosterTransition } from '../../hooks/common/posterTransition.js';
+import { useRememberItemPreview } from '../../hooks/items/useItemQueries.js';
 import { buildItemUrl } from '../../lib/search.js';
 import { formatScore } from '../../lib/formatters.js';
 
@@ -49,11 +50,18 @@ const ItemCard = ({ item, index = 0 }) => {
 
   // Es un enlace real para el teclado, la pestaña nueva y los buscadores; sin categoría no hay URL.
   const url = buildItemUrl(item);
+  const rememberItemPreview = useRememberItemPreview();
+
+  // La ficha arranca con lo que ya tiene la tarjeta (póster y nombre) mientras llega el resto.
+  const openItem = (event) => {
+    rememberItemPreview(item);
+    startPosterTransition(event, navigate, url);
+  };
 
   return (
     <article data-item-card className="relative min-w-0 animate-rise" style={{ '--i': Math.min(index, MAX_CASCADE_STEP) }}>
       {url ? (
-        <Link to={url} onClick={(event) => startPosterTransition(event, navigate, url)} className={`group block rounded-md ${FOCUS_RING}`}>
+        <Link to={url} onClick={openItem} className={`group block rounded-md ${FOCUS_RING}`}>
           {body}
         </Link>
       ) : (

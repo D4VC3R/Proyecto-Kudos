@@ -1,9 +1,10 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Loader2, AlertTriangle} from 'lucide-react';
 // Componentes
 import FeedbackState from "../components/ui/FeedbackState.jsx";
 import ItemDetailColumn from '../components/items/ItemDetailColumn.jsx';
 import ItemDetailPoster from '../components/items/ItemDetailPoster.jsx';
+import ItemDetailColumnSkeleton from '../components/ui/skeletons/ItemDetailColumnSkeleton.jsx';
 import ItemAttribution from '../components/items/ItemAttribution.jsx';
 import SimilarItemsRow from '../components/items/SimilarItemsRow.jsx';
 import {FOCUS_RING} from '../components/layout/headerStyles.js';
@@ -11,6 +12,7 @@ import {hasAttribution} from '../lib/attribution.js';
 // Hooks
 import {useParams, useNavigate, Link} from 'react-router-dom';
 import {useItem, useSimilarItems} from '../hooks/items/useItemQueries';
+import {isPosterTransitionActive} from '../hooks/common/posterTransition.js';
 
 const CRUMB_LINK = 'rounded-sm underline-offset-3 hover:text-ink hover:underline';
 
@@ -18,9 +20,12 @@ const ItemDetailPage = () => {
   const {itemId} = useParams();
   const navigate = useNavigate();
 
-  const {data: item, isLoading, isError, error} = useItem(itemId);
+  // Desde una tarjeta, `item` es primero el del listado (`isPlaceholderData`): el póster y el nombre salen ya.
+  const {data: item, isLoading, isError, error, isPlaceholderData} = useItem(itemId, {preview: true});
   const {data: similarItems = []} = useSimilarItems(itemId);
   const isNotFound = error?.status === 404;
+  // Si se llega con la transición del póster, la entrada ya está animada: el fundido de la página la retrasaría.
+  const [fadeIn] = useState(() => !isPosterTransitionActive());
 
   // Al abrir otro ítem desde la fila de similares la ruta es la misma y el componente no se desmonta: vuelve arriba.
   useEffect(() => {
@@ -29,7 +34,7 @@ const ItemDetailPage = () => {
 
   return (
     <>
-      <div className="animate-fade-in pb-6">
+      <div className={fadeIn ? 'animate-fade-in pb-6' : 'pb-6'}>
         {item && (
           <nav aria-label="Migas de pan" className="mb-5 text-small text-ink-muted">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -70,7 +75,11 @@ const ItemDetailPage = () => {
           <>
             <div className="grid gap-6 lg:grid-cols-detail lg:items-start lg:gap-14">
               <ItemDetailPoster key={`poster-${item.id}`} item={item}/>
-              <ItemDetailColumn key={`detail-${item.id}`} item={item}/>
+              {isPlaceholderData ? (
+                <ItemDetailColumnSkeleton key={`detail-${item.id}`} item={item}/>
+              ) : (
+                <ItemDetailColumn key={`detail-${item.id}`} item={item}/>
+              )}
             </div>
             {similarItems.length > 0 && (
               <div className="mt-12">
