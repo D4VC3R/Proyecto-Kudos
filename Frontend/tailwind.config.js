@@ -164,8 +164,10 @@ export default {
       // Alto mínimo de los estados de carga, vacío o error.
       minHeight: {
         state: '60vh',
-        // El panel de una pestaña del perfil, para que la página no salte al cambiar.
-        tabpanel: '50vh',
+        // Una página que carga sus datos, en todos sus estados (carga, error y contenido): toda la ventana, para que el pie
+        // quede fuera de la primera pantalla y no salte al cambiar de uno a otro. También el panel de las pestañas del
+        // perfil. `vh` y no `dvh`, que pide Chrome 108 (docs/frontend/arquitectura.md §6).
+        loading: '100vh',
         // Las páginas de una sola caja centrada: recuperar y restablecer la contraseña y verificar el correo.
         box: '70vh',
       },

@@ -14,7 +14,8 @@ import { useExplorePage } from '../hooks/pages/useExplorePage.js';
 const ExplorePage = () => {
   const { state, actions, refs } = useExplorePage();
 
-  if (state.showNotFound) return <ErrorPage />;
+  // El 404 sustituye a la carga, que ocupa toda la ventana: reserva lo mismo para que el pie no suba.
+  if (state.showNotFound) return <div className="min-h-loading"><ErrorPage /></div>;
 
   return (
     <>
@@ -45,26 +46,29 @@ const ExplorePage = () => {
           />
         </PageHeader>
 
-        {state.isLoading ? (
-          <FeedbackState icon={Telescope} isLoading titleAs="h2" title={`Explorando ${state.displayCategoryName}...`} />
-        ) : state.isError ? (
-          <FeedbackState
-            icon={Compass}
-            titleAs="h2"
-            title="Problemas de conexión"
-            description="Algo no ha ido bien, inténtalo de nuevo más tarde."
-            iconColorClass="bg-danger text-canvas"
-          />
-        ) : state.flattenedItems.length === 0 ? (
-          <FeedbackState
-            icon={Telescope}
-            titleAs="h2"
-            title="Buscas cosas muy raras, ¿no?"
-            description="No se encontraron resultados con los filtros actuales."
-          />
-        ) : (
-          <ItemGrid data-explore-grid items={state.flattenedItems} />
-        )}
+        {/* Toda la ventana en cualquier estado: si lo que llega es más bajo, el pie no entra en la primera pantalla. */}
+        <div className="min-h-loading">
+          {state.isLoading ? (
+            <FeedbackState icon={Telescope} isLoading titleAs="h2" title={`Explorando ${state.displayCategoryName}...`} />
+          ) : state.isError ? (
+            <FeedbackState
+              icon={Compass}
+              titleAs="h2"
+              title="Problemas de conexión"
+              description="Algo no ha ido bien, inténtalo de nuevo más tarde."
+              iconColorClass="bg-danger text-canvas"
+            />
+          ) : state.flattenedItems.length === 0 ? (
+            <FeedbackState
+              icon={Telescope}
+              titleAs="h2"
+              title="Buscas cosas muy raras, ¿no?"
+              description="No se encontraron resultados con los filtros actuales."
+            />
+          ) : (
+            <ItemGrid data-explore-grid items={state.flattenedItems} />
+          )}
+        </div>
 
         {state.isFetchingNextPage && (
           <FeedbackState icon={Telescope} isLoading titleAs="h2" title="Cargando más resultados..." />

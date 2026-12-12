@@ -34,7 +34,8 @@ const ItemDetailPage = () => {
 
   return (
     <>
-      <div className={fadeIn ? 'animate-fade-in pb-6' : 'pb-6'}>
+      {/* Toda la ventana en cualquier estado (carga, error o ficha): el pie no entra en la primera pantalla al cambiar. */}
+      <div className={fadeIn ? 'animate-fade-in min-h-loading pb-6' : 'min-h-loading pb-6'}>
         {item && (
           <nav aria-label="Migas de pan" className="mb-5 text-small text-ink-muted">
             <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">

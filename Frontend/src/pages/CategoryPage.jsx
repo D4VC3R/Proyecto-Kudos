@@ -2,7 +2,7 @@ import React from 'react';
 // Componentes
 import Ranking from '../components/ui/ranking/Ranking.jsx';
 import SliderSkeleton from "../components/ui/skeletons/SliderSkeleton.jsx";
-import HeaderSkeleton from "../components/ui/skeletons/HeaderSkeleton.jsx";
+import CategoryHeaderSkeleton from "../components/ui/skeletons/CategoryHeaderSkeleton.jsx";
 import RankingSkeleton from "../components/ui/skeletons/RankingSkeleton.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 import Card from "../components/ui/Card.jsx";
@@ -17,15 +17,16 @@ const CategoryPage = () => {
 
   if (state.isLoadingCategory) {
     return (
-      <div className="flex w-full flex-col gap-12" aria-busy="true">
-        <HeaderSkeleton title="Cargando la categoría" />
+      <div className="flex min-h-loading w-full flex-col gap-12" aria-busy="true">
+        <CategoryHeaderSkeleton title="Cargando la categoría" />
         <SliderSkeleton />
-        <RankingSkeleton />
+        <RankingSkeleton rows={state.itemsPerPage} />
       </div>
     );
   }
 
-  if (state.showNotFound) return <ErrorPage />;
+  // El 404 sustituye a la carga, que ocupa toda la ventana: reserva lo mismo para que el pie no suba.
+  if (state.showNotFound) return <div className="min-h-loading"><ErrorPage /></div>;
 
   return (
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
@@ -43,7 +44,7 @@ const CategoryPage = () => {
       )}
 
       {state.isLoadingRanking || (state.isFetchingRanking && !state.hasRankingData) ? (
-        <RankingSkeleton />
+        <RankingSkeleton rows={state.itemsPerPage} />
       ) : state.isErrorRanking && !state.hasRankingData ? (
         <Card><p className="text-small text-ink-muted">Error al cargar el ranking: {state.rankingError?.message}</p></Card>
       ) : (

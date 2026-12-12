@@ -160,6 +160,8 @@ Mediana de cinco cargas en frío. LCP en ms. En el escritorio local, sin limitar
 | Perfil público | 3.416 | Miniatura de una tarjeta | 0,268 | 0,236 | Pie de página |
 | Perfil propio | 2.076 | Texto | 0,050 | 0,450 | Pie de página |
 
+**Nota (12-12-2026, al resolver W1):** en la categoría, el origen no era el esqueleto del ranking (por debajo de la primera pantalla), sino el de la cabecera, sin las tarjetas de `ActionMenu`, y el de la fila de destacados, más bajo que la fila.
+
 Umbrales de Core Web Vitals: LCP bueno hasta 2,5 s; CLS bueno hasta 0,1 y malo por encima de 0,25.
 
 **INP aproximado.** Escribir en el buscador de la cabecera (solo en escritorio, donde está a la vista) da 16 ms en todas las páginas. El clic en una tarjeta da 40-48 ms en escritorio y 32-40 ms en móvil, pero la pantalla no cambia hasta 65-285 ms después (§3.3, C1).

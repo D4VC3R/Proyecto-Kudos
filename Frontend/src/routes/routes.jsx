@@ -43,7 +43,7 @@ const ForbiddenPage = lazy(() => import('../pages/auth/ForbiddenPage.jsx'));
 const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage.jsx'));
 const LegalNoticePage = lazy(() => import('../pages/legal/LegalNoticePage.jsx'));
 
-const RouteFallback = () => <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…"/>;
+const RouteFallback = () => <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
 
 const AppRoutes = () => {
   return (
