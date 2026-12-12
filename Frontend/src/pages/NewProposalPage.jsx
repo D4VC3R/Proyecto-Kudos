@@ -15,18 +15,18 @@ const NewProposalPage = ({isEdit = false}) => {
 
   if (state.isLoading) {
     return (
-      <div className="flex justify-center py-20">
+      <div className="flex min-h-loading justify-center py-20">
         <Loader2 aria-hidden="true" className="animate-spin text-accent" size={48}/>
       </div>
     );
   }
 
-  if (state.isNotFound) return <ErrorPage/>;
+  if (state.isNotFound) return <div className="min-h-loading"><ErrorPage/></div>;
 
   if (state.redirectTo) return <Navigate to={state.redirectTo} replace/>;
 
   return (
-    <>
+    <div className="min-h-loading">
       <BackButton/>
       <div className="mx-auto flex w-full max-w-3xl flex-col items-center py-8 px-4 sm:px-6 lg:px-8">
         <Card className="w-full p-6 sm:p-10">
@@ -44,7 +44,7 @@ const NewProposalPage = ({isEdit = false}) => {
           {!isEdit && <NewProposalInfoBanner/>}
         </Card>
       </div>
-    </>
+    </div>
   );
 };
 
