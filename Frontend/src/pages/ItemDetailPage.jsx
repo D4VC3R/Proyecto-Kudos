@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {Loader2, AlertTriangle} from 'lucide-react';
 // Componentes
 import FeedbackState from "../components/ui/FeedbackState.jsx";
@@ -26,11 +26,6 @@ const ItemDetailPage = () => {
   const isNotFound = error?.status === 404;
   // Si se llega con la transición del póster, la entrada ya está animada: el fundido de la página la retrasaría.
   const [fadeIn] = useState(() => !isPosterTransitionActive());
-
-  // Al abrir otro ítem desde la fila de similares la ruta es la misma y el componente no se desmonta: vuelve arriba.
-  useEffect(() => {
-    window.scrollTo({top: 0});
-  }, [itemId]);
 
   return (
     <>

@@ -17,8 +17,8 @@ export const useProfilePage = () => {
   const activeTab = resolveProfileTab(tab, PROFILE_TAB_IDS);
   const { data: profile, isLoading, isError } = useProfile();
 
-  // Es un push para que "atrás" vuelva a la pestaña anterior.
-  const changeTab = (tabId) => navigate(getProfileTabPath(tabId));
+  // Es un push para que "atrás" vuelva a la pestaña anterior. Sin volver arriba: es la misma página.
+  const changeTab = (tabId) => navigate(getProfileTabPath(tabId), { state: { preventScrollReset: true } });
 
   return {
     state: {
