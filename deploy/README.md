@@ -275,10 +275,19 @@ Hay dos piezas, y ninguna gasta memoria fija en el VPS:
 - **Desde dentro:** `deploy/monitor.sh`, con cron cada 5 minutos. Comprueba:
   - el uso de `/` y de la raíz de Docker (aviso al 80 %, alarma al 90 %);
   - `MemAvailable` de `/proc/meminfo` (aviso por debajo de 512 MB, alarma por debajo de 256 MB);
-  - los contenedores matados por falta de memoria (`docker events --filter event=oom` de los últimos
-    6 minutos);
-  - la salud de `kudos-nginx-1`, `kudos-postgres-1` y `kudos-redis-1` (uno recién arrancado, en
-    `starting`, no cuenta);
+  - los procesos matados por falta de memoria. La fuente principal es el contador `oom_kill` de
+    `memory.events` en el cgroup de cada contenedor `kudos-*`
+    (`/sys/fs/cgroup/system.slice/docker-<id>.scope/`, con cgroup v2 y el driver systemd; se lee sin
+    root): avisa cada vez que sube. Si el que muere es el proceso principal, Docker reinicia el
+    contenedor con un cgroup nuevo y el contador vuelve a cero, así que el script también mira
+    `docker events --filter event=oom` de los últimos 6 minutos. Ese respaldo tiene un límite:
+    Docker solo guarda en memoria los últimos 256 eventos de **todos** los tipos (se cuentan antes
+    del filtro), y cada *healthcheck* genera tres (`exec_create`, `exec_start` y `exec_die`). Con
+    los de producción (postgres y redis cada 10 s, nginx cada 30 s) son unos 42 eventos por minuto:
+    el búfer cubre unos 6 minutos, y menos si hay otros contenedores en el VPS o durante un
+    despliegue. En ese caso, un OOM del proceso principal puede perderse sin aviso;
+  - la salud de `kudos-nginx-1`, `kudos-postgres-1` y `kudos-redis-1` (uno recién creado, en
+    `created` o `starting`, no cuenta);
   - la antigüedad del job listo más viejo de cada cola: más de 15 minutos en `default` indica que el
     worker está parado o atascado; en `catalog` el margen es de 12 horas, porque tras las
     importaciones nocturnas es normal que haya horas de cola.
@@ -315,15 +324,30 @@ Instalación de `monitor.sh` (una vez):
    . ~/.config/kudos/monitor.env && curl -fsS -H "Title: Kudos: prueba" -d "Prueba de la vigilancia" "${NTFY_SERVER:-https://ntfy.sh}/$NTFY_TOPIC"
    ```
 
-5. `crontab -e` y añade esta línea:
+5. Comprueba lo que alcanzan el cgroup y el búfer de eventos de este VPS. La primera orden debe
+   imprimir `cgroup2fs` y la segunda, `oom_kill 0` (o el número de OOM desde que arrancó el
+   worker); si falla, solo queda `docker events`. La tercera imprime la fecha del evento más
+   antiguo que Docker recuerda de los últimos 15 minutos: si es posterior a hace 6 minutos, el
+   búfer no cubre el intervalo del cron.
+
+   ```bash
+   stat -fc %T /sys/fs/cgroup
+   grep oom_kill "/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' kudos-worker-1).scope/memory.events"
+   date -d @"$(docker events --since 15m --until "$(date +%s)" --format '{{.Time}}' | head -1)"
+   ```
+
+   `--until` no admite `now`: hace falta una fecha, y `$(date +%s)` es la actual. Sin `--until`,
+   la orden se queda esperando eventos nuevos.
+6. `crontab -e` y añade esta línea:
 
    ```
    */5 * * * * $HOME/apps/kudos/deploy/monitor.sh >> $HOME/backups/kudos/monitor.log 2>&1
    ```
 
 El log solo crece cuando cambia un estado (una línea por cambio). El estado se guarda en
-`~/.local/state/kudos-monitor/`, un fichero por comprobación: si lo borras, la siguiente ejecución
-vuelve a avisar de todo lo que siga mal.
+`~/.local/state/kudos-monitor/`, un fichero por comprobación y otro por contenedor en `oom_kill/`:
+si lo borras, la siguiente ejecución vuelve a avisar de todo lo que siga mal. Un bloqueo (`flock`)
+impide que dos ejecuciones se solapen, y cada llamada a Docker se corta a los 30 s.
 
 ---
 
