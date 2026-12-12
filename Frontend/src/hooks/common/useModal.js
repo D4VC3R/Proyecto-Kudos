@@ -36,8 +36,8 @@ export const useModal = (initialState = false) => {
     }, 200);
   }, []);
 
-  // Con `aria-modal`, el toast queda fuera del diálogo y un lector de pantalla puede no anunciarlo:
-  // el error se repite dentro.
+  // El `Modal` se abre con `showModal()`: el toast queda detrás del fondo, en una zona inerte, donde no se ve
+  // bien y un lector de pantalla puede no anunciarlo; por eso el error se repite dentro.
   const handleModalError = useCallback(
     (error) => setModalError(error?.message || 'No se ha podido completar la acción.'),
     [],

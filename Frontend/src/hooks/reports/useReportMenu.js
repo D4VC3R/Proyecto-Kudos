@@ -65,7 +65,11 @@ export const useReportMenu = ({ type, id }) => {
     }
     createReport.mutate(
       { type, id, reason, details: details.trim() },
-      { onSuccess: closeModal }
+      {
+        onSuccess: closeModal,
+        // El toast queda detrás del fondo del modal, en una zona inerte: el error se repite dentro.
+        onError: (requestError) => setError(requestError?.message || 'No se ha podido enviar el reporte.'),
+      }
     );
   };
 
