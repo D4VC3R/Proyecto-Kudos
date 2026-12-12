@@ -40,4 +40,10 @@ class IndexesTest extends TestCase
             (string) $this->indexDefinition('items', 'items_category_id_status_created_at_index'),
         );
     }
+
+    public function test_el_indice_no_parcial_de_categoria_y_estado_ya_no_existe(): void
+    {
+        $this->assertNull($this->indexDefinition('items', 'items_category_id_status_index'));
+        $this->assertNotNull($this->indexDefinition('items', 'items_live_category_id_status_index'));
+    }
 }
