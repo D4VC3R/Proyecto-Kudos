@@ -13,10 +13,12 @@
 |---|---|---|
 | `nginx` | Servidor web interno | 64M |
 | `app` | PHP-FPM (`memory_limit` 512M, hasta 5 procesos) | 1G |
-| `worker` | `queue:work --queue=default,catalog` (cola en la **base de datos**: `QUEUE_CONNECTION=database`) | 512M |
+| `worker` | `queue:work --queue=default,catalog` (cola en la **base de datos**: `QUEUE_CONNECTION=database`; `memory_limit` 384M) | 512M |
 | `scheduler` | `schedule:work` (solo encola) | 128M |
 | `postgres` | Base de datos | 512M |
 | `redis` | Caché y sesiones; `maxmemory 64mb`, `allkeys-lru` | 128M |
+
+Cada servicio tiene `memswap_limit` igual a su límite de memoria, así que no puede usar *swap* aunque el VPS la tenga (dentro del contenedor, `memory.swap.max` vale 0). Sin él, Docker le dejaría usar además otro tanto de *swap*, y el presupuesto de 2,3 GB podría llegar a 4,6 GB entre memoria y *swap*. Así, un servicio que se pasa falla rápido y deja rastro (`docker events --filter event=oom`) en vez de volver lento todo el VPS. Si se cambia un límite, `memswap_limit` cambia con él.
 
 - **Redis con LRU:** la caché de Wikidata y Wikipedia (7 días) puede expulsarse. Es aceptable, porque solo es caché.
 - **Compresión gzip:** la hace el Nginx interno (`Backend/docker/prod/nginx.conf`) para `application/json` y los demás tipos de texto (`text/html` siempre), con nivel 5, `gzip_proxied any` y `Vary: Accept-Encoding`. Las imágenes no se comprimen: son WebP. El JSON pesa unas 6 veces menos (`GET /home`, de 79,5 a 12,9 kB; [auditoría de rendimiento](../auditorias/rendimiento.md), W5). El mínimo de 1 kB (`gzip_min_length`) solo se aplica a los ficheros de `public/`: las respuestas de PHP llegan sin `Content-Length` y se comprimen todas. El Nginx del host no necesita cambios: con `proxy_http_version 1.1` reenvía `Accept-Encoding` al interno y deja pasar la respuesta ya comprimida sin volver a comprimirla (comprobado en local con un proxy delante). Entra en producción con el siguiente despliegue de `kudos-web`. Después, **el humano lo comprueba** (R10):
@@ -43,8 +45,9 @@
 
   `schedule:work` ejecuta cada tarea **dentro de este contenedor**, así que las tareas programadas solo encolan jobs (`Schedule::job(...)`, o comandos que recorren IDs y despachan). El trabajo va al worker. Las únicas excepciones son las purgas (`sanctum:prune-expired`, `notifications:prune` y `queue:prune-failed`): son `DELETE` directos que no cargan filas en memoria.
 - **Worker:**
-  - `command: ["php", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (correos y avisos de estreno de la wishlist) tiene prioridad sobre `catalog` (importaciones, imágenes del catálogo y recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app` durante la petición (`dispatchSync`);
+  - `command: ["php", "-d", "memory_limit=384M", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (correos y avisos de estreno de la wishlist) tiene prioridad sobre `catalog` (importaciones, imágenes del catálogo y recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app` durante la petición (`dispatchSync`);
   - los jobs del catálogo declaran `$tries`, `$backoff` y `$timeout` (120 s), que prevalecen sobre las opciones del comando; `retry_after` de la cola es 180;
+  - `memory_limit` de 384M solo en el worker (el de la imagen es 512M, el que usa `app`), por debajo de los 512M del contenedor: con una imagen enorme aborta PHP y deja *Allowed memory size … exhausted* en el log. Con 512M en los dos, el sistema mataba el proceso (`OOMKilled`) antes de que PHP escribiera nada ([auditoría de memoria](../auditorias/memoria.md), M3). En los dos casos el proceso termina, Docker lo reinicia y el job se reintenta hasta agotar sus intentos;
   - 512M.
 - **Presupuesto de memoria** (comentado en la cabecera): postgres 512M + app 1G + worker 512M + scheduler 128M + redis 128M + nginx 64M ≈ 2,3 GB. Si el humano dice que no cabe, se propone bajar `app` a 768M y `pm.max_children` (`docker/prod/`) en proporción, pero **se consulta**, no se decide.
 - **Rotación de logs:** el ancla `x-logging: &default-logging` (`json-file`, `max-size` 10m, `max-file` 3) se aplica a los 6 servicios (`app`, `worker` y `scheduler` la heredan de `x-laravel`), sin depender del `daemon.json` del VPS. Cumple lo que promete `/privacidad` (los logs llevan IP). Se aplica al recrear los contenedores (`docker compose up -d`, que ya hace `deploy.sh`); los agentes no tocan el VPS.
