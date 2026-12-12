@@ -37,6 +37,11 @@ function spaAsAppHtml() {
 export default defineConfig(() => {
   return {
     plugins: [react(), spaAsAppHtml()],
+    // Vite 7 quita al minificar los comentarios de licencia (`@license`, `/*!`) de las dependencias; Vite 6 los
+    // dejaba en el bundle, y son el aviso que piden las licencias MIT e ISC (React, lucide-react…).
+    esbuild: {
+      legalComments: 'inline',
+    },
     server: {
       host: '0.0.0.0',
       port: 5174,
@@ -52,10 +57,9 @@ export default defineConfig(() => {
       strictPort: true,
     },
     build: {
-      // Baseline Widely available a 2025-05-01: el mismo objetivo que Vite 7 trae por defecto
-      // ('baseline-widely-available'), escrito a mano porque Vite 6 no conoce esa palabra clave. Va fijado a una
-      // fecha para que el resultado no cambie al actualizar dependencias; debe coincidir con `browserslist` de
-      // `package.json`, que es lo que lee autoprefixer.
+      // Baseline Widely available a 2025-05-01: hoy es lo mismo que el valor por defecto de Vite 7
+      // ('baseline-widely-available'), pero va escrito a mano porque una versión mayor de Vite puede mover esa
+      // constante sin avisar. Debe coincidir con `browserslist` de `package.json`, que es lo que lee autoprefixer.
       target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
       rollupOptions: {
         output: {
