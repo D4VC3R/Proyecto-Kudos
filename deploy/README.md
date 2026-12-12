@@ -27,7 +27,7 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | `deploy/backup-storage.sh` | Copia diaria de las imágenes que suben las personas, con rotación (las del catálogo se vuelven a descargar) |
 | `deploy/monitor.sh` | Vigilancia cada 5 minutos (disco, memoria, OOM, salud de los contenedores y colas) con avisos por ntfy |
 | `deploy/monitor.env.example` | Plantilla de la configuración de `monitor.sh` (el *topic* de ntfy); la real va en `~/.config/kudos/monitor.env` |
-| `.github/workflows/uptime.yml` | Comprueba desde GitHub cada 15 minutos que `/up` y la portada responden |
+| `.github/workflows/uptime.yml` | Comprueba desde GitHub cada 15 minutos que `/api/health` (la API con su base de datos, Redis y la cola) y la portada responden |
 
 Todas las órdenes de Compose llevan `-f compose.prod.yml --env-file .env.production`. Para no
 escribirlo cada vez, añade esta función a `~/.bashrc` en el servidor (y `source ~/.bashrc`). Lee
@@ -251,6 +251,7 @@ kudos-dc ps                       # todo arriba, nada reiniciándose
 docker stats --no-stream          # dentro del presupuesto (~2,3 GB de límites)
 free -h
 curl -I https://api.kudos.dcerdan.es/up
+curl -s https://api.kudos.dcerdan.es/api/health  # {"data":{"status":"ok"}}
 curl -I https://api.kudos.dcerdan.es/.env       # 404
 ```
 
@@ -265,11 +266,16 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 Hay dos piezas, y ninguna gasta memoria fija en el VPS:
 
 - **Desde fuera:** el workflow `Vigilancia` (`.github/workflows/uptime.yml`) hace `curl` a
-  `https://api.kudos.dcerdan.es/up` y a `https://kudos.dcerdan.es/` en los minutos 7, 22, 37 y 52 de
-  cada hora. Si alguna falla tras dos reintentos, el workflow acaba en rojo y GitHub avisa por correo
-  a quien modificó por última vez su línea `cron` (comprueba en *Settings → Notifications → Actions*
-  de tu cuenta de GitHub que tienes activados los avisos de los workflows fallidos). No hay que
-  instalar nada. Limitaciones de GitHub: las ejecuciones programadas pueden retrasarse en horas de
+  `https://api.kudos.dcerdan.es/api/health` y a `https://kudos.dcerdan.es/` en los minutos 7, 22, 37
+  y 52 de cada hora. `/api/health` responde 200 solo si la base de datos y Redis contestan y el job
+  listo más viejo de la cola no pasa del margen de `monitor.sh` (15 minutos en `default`, 12 horas
+  en `catalog`); si no, 503 sin más detalle, y el motivo queda en el log de la API
+  (`kudos-dc logs app | grep 'Comprobación de salud'`). `/up` no cambia: solo dice que Laravel
+  arranca y es lo que miran `deploy.sh` y el *healthcheck* de nginx, para que una cola atrasada no
+  haga fallar un despliegue. Si alguna de las dos falla tras dos reintentos, el workflow acaba en
+  rojo y GitHub avisa por correo a quien modificó por última vez su línea `cron` (comprueba en
+  *Settings → Notifications → Actions* de tu cuenta de GitHub que tienes activados los avisos de
+  los workflows fallidos). No hay que instalar nada. Limitaciones de GitHub: las ejecuciones programadas pueden retrasarse en horas de
   carga y, en un repositorio público, el `schedule` se desactiva tras 60 días sin actividad; se
   reactiva en *Actions → Vigilancia → Enable workflow*. Para lanzarlo a mano: *Run workflow*.
 - **Desde dentro:** `deploy/monitor.sh`, con cron cada 5 minutos. Comprueba:

@@ -32,6 +32,8 @@ OOM_WINDOW_SECONDS="${OOM_WINDOW_SECONDS:-360}"
 CGROUP_ROOT="${CGROUP_ROOT:-/sys/fs/cgroup}"
 # Tope de cada llamada a Docker: si el daemon se cuelga, el script termina antes del siguiente cron.
 DOCKER_TIMEOUT="${DOCKER_TIMEOUT:-30}"
+# Los mismos márgenes que kudos.health.queue_max_age_minutes (Backend/config/kudos.php), con los que
+# GET /api/health responde 503: si cambias uno, cambia el otro.
 JOB_MAX_AGE_DEFAULT_MIN="${JOB_MAX_AGE_DEFAULT_MIN:-15}"
 JOB_MAX_AGE_CATALOG_MIN="${JOB_MAX_AGE_CATALOG_MIN:-720}"
 MEMINFO_FILE="${MEMINFO_FILE:-/proc/meminfo}"
