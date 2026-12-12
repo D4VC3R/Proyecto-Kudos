@@ -1,5 +1,6 @@
-# Comprueba cada 15 minutos que la API y la portada responden. Si alguna falla, el workflow termina
-# en rojo y GitHub avisa por correo a quien modificó por última vez el cron de este fichero.
+# Comprueba cada 15 minutos que la API (con su base de datos, Redis y la cola) y la portada responden.
+# Si alguna falla, el workflow termina en rojo y GitHub avisa por correo a quien modificó por
+# última vez el cron de este fichero.
 # Lo que pasa dentro del VPS (disco, memoria, contenedores) lo vigila deploy/monitor.sh.
 name: Vigilancia
 
@@ -21,8 +22,21 @@ jobs:
     timeout-minutes: 3
     steps:
       # Dos reintentos separados 10 s para que un corte de un instante no dé una falsa alarma.
-      - name: API (/up)
-        run: curl -fsS --max-time 10 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null https://api.kudos.dcerdan.es/up
+      # /api/health y no /up: /up solo dice que Laravel arranca. Un 503 indica que falla la base de
+      # datos, Redis o la cola; el motivo está en el log del contenedor app.
+      # Fusionar no despliega: hasta que la versión en marcha tenga /api/health, la ruta da 404. En ese
+      # caso se comprueba /up y queda un aviso, para no mandar un correo en cada ejecución que tape una
+      # caída real. Cualquier otro código distinto de 200 (incluido 000, sin conexión) falla.
+      - name: API (/api/health)
+        run: |
+          code=$(curl -sS --max-time 10 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' https://api.kudos.dcerdan.es/api/health) || code=000
+          if [ "$code" = 404 ]; then
+            echo "::warning::/api/health aún no está desplegado; se comprueba /up"
+            curl -fsS --max-time 10 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null https://api.kudos.dcerdan.es/up
+          elif [ "$code" != 200 ]; then
+            echo "::error::/api/health respondió $code"
+            exit 1
+          fi
 
       - name: Portada
         if: ${{ !cancelled() }}
