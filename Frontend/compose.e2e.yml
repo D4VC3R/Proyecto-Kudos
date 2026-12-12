@@ -74,6 +74,8 @@ services:
     build:
       context: .
       # La versión de la imagen debe ser la de @playwright/test en package.json (trae esos navegadores).
+      # Trae su propio Node (26), fuera de engines (22.x): pnpm solo lo rechaza con engine-strict, que va
+      # desactivado. Si se activa, este servicio necesita --config.engine-strict=false en el pnpm install.
       dockerfile_inline: |
         FROM mcr.microsoft.com/playwright:v1.66.0-noble
         COPY package.json /tmp/package.json
