@@ -10,6 +10,8 @@
 #
 # Presupuesto de memoria (VPS de 4 GB compartido; Kudos dispone de 2-2,5 GB):
 #   postgres 512M + app 1G + worker 512M + scheduler 128M + redis 128M + nginx 64M = ~2,3 GB
+# Cada servicio lleva memswap_limit igual a su límite: sin él, Docker le deja usar además otro tanto
+# de swap (si el VPS la tiene) y un exceso volvería lento todo el VPS en vez de fallar y verse.
 # Si no cabe, la propuesta es bajar app a 768M y pm.max_children (docker/prod/php-fpm.conf) en
 # proporción, pero lo decide el humano (docs/infra/produccion.md §2).
 
@@ -54,20 +56,25 @@ services:
       resources:
         limits:
           memory: 1G
+    memswap_limit: 1G
 
-  # Procesa las colas (tabla jobs de PostgreSQL) por orden de prioridad: primero default (correos,
-  # avatares) y después catalog (recálculos de medias y de quality_score; importaciones en la Fase 1).
+  # Procesa las colas (tabla jobs de PostgreSQL) por orden de prioridad: primero default (correos y
+  # avisos de estreno de la wishlist) y después catalog (importaciones, imágenes del catálogo y
+  # recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: los procesa app.
   # --max-time recicla el proceso cada hora (restart lo vuelve a levantar) para no acumular memoria.
   worker:
     <<: *laravel
-    command: ["php", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]
+    # memory_limit de 384M, por debajo del límite del contenedor (512M): con una imagen enorme aborta
+    # PHP y deja el error en el log; con 512M el sistema mataba el proceso antes, sin dejar rastro.
+    command: ["php", "-d", "memory_limit=384M", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]
     # Tiempo para terminar el job en curso antes de que Docker mate el proceso al desplegar.
     stop_grace_period: 60s
-    # 512M: el memory_limit de PHP es 512M y los jobs de imagen pueden necesitarlo entero.
+    # 512M: los 384M de PHP más el resto del proceso, con margen.
     deploy:
       resources:
         limits:
           memory: 512M
+    memswap_limit: 512M
 
   # Lanza las tareas de routes/console.php a su hora (schedule:work comprueba cada minuto). Cada tarea
   # se ejecuta DENTRO de este contenedor, así que solo debe encolar jobs: el trabajo lo hace el worker.
@@ -81,6 +88,7 @@ services:
       resources:
         limits:
           memory: 128M
+    memswap_limit: 128M
 
   # Nginx interno. ÚNICO puerto publicado, y solo en 127.0.0.1: Docker escribe sus propias reglas
   # de iptables y se salta ufw, así que "8001:80" quedaría abierto a internet.
@@ -107,6 +115,7 @@ services:
       resources:
         limits:
           memory: 64M
+    memswap_limit: 64M
 
   postgres:
     image: postgres:18-alpine
@@ -145,6 +154,7 @@ services:
       resources:
         limits:
           memory: 512M
+    memswap_limit: 512M
 
   # Caché (límites diarios y rendimiento decreciente de votos) y sesiones.
   # La cola NO va aquí: con maxmemory + allkeys-lru, Redis podría expulsar jobs pendientes.
@@ -164,6 +174,7 @@ services:
       resources:
         limits:
           memory: 128M
+    memswap_limit: 128M
 
 volumes:
   pgdata:
