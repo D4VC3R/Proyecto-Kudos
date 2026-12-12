@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import AppRoutes from './routes/routes.jsx';
 import MainHeader from "./components/layout/MainHeader.jsx";
@@ -6,6 +7,7 @@ import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
 import AddToListModal from "./components/lists/AddToListModal.jsx";
 import useSessionSync from "./hooks/users/useSessionSync.js";
+import { useRouteScrollAndFocus } from "./hooks/common/useRouteScrollAndFocus.js";
 
 // Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
 // mejor con líneas cortas (lectura) y el resto va al ancho de la maqueta (contenido).
@@ -27,7 +29,10 @@ const pageWidthFor = (pathname) => {
  * */
 const App = () => {
   const { pathname } = useLocation();
+  const mainRef = useRef(null);
   useSessionSync();
+  // Al cambiar de página: arriba (o donde estaba, al volver atrás) y el foco en `main`.
+  useRouteScrollAndFocus(mainRef);
 
   return (
     <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">
@@ -42,7 +47,7 @@ const App = () => {
       <DailyRewardChecker />
       <AddToListModal />
 
-      <main id="contenido" tabIndex={-1} className={`mx-auto w-full flex-grow scroll-mt-16 px-4 py-8 outline-none md:px-6 ${pageWidthFor(pathname)}`}>
+      <main ref={mainRef} id="contenido" tabIndex={-1} className={`mx-auto w-full flex-grow scroll-mt-16 px-4 py-8 outline-none md:px-6 ${pageWidthFor(pathname)}`}>
         <AppRoutes />
       </main>
 
