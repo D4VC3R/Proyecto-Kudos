@@ -2,7 +2,7 @@
 
 <img src="https://skillicons.dev/icons?i=react,vite,tailwind" alt="Frontend Stack" />
 
-> SPA de Kudos (React 18 + Vite 6) que consume la API de `Backend/`; se despliega en Vercel.
+> SPA de Kudos (React 18 + Vite 7) que consume la API de `Backend/`; se despliega en Vercel.
 
 ---
 
