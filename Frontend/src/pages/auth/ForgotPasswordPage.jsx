@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/animations/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import FormErrorAnnouncer from '../../components/ui/FormErrorAnnouncer.jsx';
 // Hooks
 import {useForgotPasswordPage} from '../../hooks/pages/useForgotPasswordPage.js';
 
@@ -38,15 +39,17 @@ const ForgotPasswordPage = () => {
               </p>
             </div>
 
-            <form onSubmit={actions.submit} className="flex flex-col gap-5">
+            <form noValidate onSubmit={actions.submit} className="flex flex-col gap-5">
               <Input
                 label="Correo electrónico"
                 type="email"
                 icon={Mail}
                 placeholder="tu@email.com"
+                autoComplete="email"
+                spellCheck={false}
+                enterKeyHint="send"
                 registration={actions.register('email')}
                 error={state.errors.email}
-                disabled={state.isPending}
               />
 
               <Button
@@ -56,6 +59,8 @@ const ForgotPasswordPage = () => {
               >
                 Enviar enlace
               </Button>
+
+              <FormErrorAnnouncer errors={state.errors} submitCount={state.submitCount} />
             </form>
 
             <div className="mt-8 text-center">

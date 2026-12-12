@@ -5,6 +5,7 @@ import {  Mail, Lock } from 'lucide-react';
 
 import Input from '../ui/Input.jsx';
 import Button from '../ui/Button.jsx';
+import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -18,7 +19,7 @@ const LoginForm = () => {
   const location = useLocation();
   const { mutate: login, isPending } = useLogin();
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors, submitCount } } = useForm({
     resolver: zodResolver(loginSchema)
   });
 
@@ -36,16 +37,20 @@ const LoginForm = () => {
     });
   };
 
+  // `noValidate`: los mensajes son solo los de Zod (sin la burbuja del navegador) y react-hook-form lleva el
+  // foco al primer campo con error. Los campos no se desactivan al enviar para no sacarlos del orden de Tab.
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <Input
         label="Email"
         type="email"
         icon={Mail}
         placeholder="tu@email.com"
+        autoComplete="username"
+        spellCheck={false}
+        enterKeyHint="next"
         registration={register('email')}
         error={errors.email}
-        disabled={isPending}
       />
 
       <Input
@@ -53,9 +58,10 @@ const LoginForm = () => {
         type="password"
         icon={Lock}
         placeholder="••••••••"
+        autoComplete="current-password"
+        enterKeyHint="done"
         registration={register('password')}
         error={errors.password}
-        disabled={isPending}
         labelEnd={
           <Link
             to="/forgot-password"
@@ -73,6 +79,8 @@ const LoginForm = () => {
       >
         Iniciar sesión
       </Button>
+
+      <FormErrorAnnouncer errors={errors} submitCount={submitCount} />
     </form>
   );
 };

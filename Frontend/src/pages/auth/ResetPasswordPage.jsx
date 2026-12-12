@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/animations/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import FormErrorAnnouncer from '../../components/ui/FormErrorAnnouncer.jsx';
 // Hooks
 import {useResetPasswordPage} from '../../hooks/pages/useResetPasswordPage.js';
 
@@ -56,15 +57,16 @@ const ResetPasswordPage = () => {
               </p>
             </div>
 
-            <form onSubmit={actions.submit} className="flex flex-col gap-5">
+            <form noValidate onSubmit={actions.submit} className="flex flex-col gap-5">
               <Input
                 label="Nueva contraseña"
                 type="password"
                 icon={Lock}
                 placeholder="••••••••"
+                autoComplete="new-password"
+                enterKeyHint="next"
                 registration={actions.register('password')}
                 error={state.errors.password}
-                disabled={state.isPending}
               />
 
               <Input
@@ -72,9 +74,10 @@ const ResetPasswordPage = () => {
                 type="password"
                 icon={Lock}
                 placeholder="••••••••"
+                autoComplete="new-password"
+                enterKeyHint="done"
                 registration={actions.register('password_confirmation')}
                 error={state.errors.password_confirmation}
-                disabled={state.isPending}
               />
 
               <Button
@@ -84,6 +87,8 @@ const ResetPasswordPage = () => {
               >
                 Actualizar contraseña
               </Button>
+
+              <FormErrorAnnouncer errors={state.errors} submitCount={state.submitCount} />
             </form>
           </>
         )}

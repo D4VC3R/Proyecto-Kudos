@@ -8,14 +8,14 @@ import { forgotPasswordSchema } from '../../lib/schemas';
 /**
  * Hook de la página "Recuperar contraseña": formulario del correo y estado de envío.
  *
- * @returns {object} `state` (enviado, pendiente y errores) y `actions` (registro, envío y navegación).
+ * @returns {object} `state` (enviado, pendiente, errores y número de envíos) y `actions` (registro, envío y navegación).
  */
 export const useForgotPasswordPage = () => {
   const navigate = useNavigate();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { mutate: sendResetLink, isPending } = useForgotPassword();
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, handleSubmit, formState: { errors, submitCount } } = useForm({
     resolver: zodResolver(forgotPasswordSchema),
   });
 
@@ -28,7 +28,7 @@ export const useForgotPasswordPage = () => {
   const goToLogin = () => navigate('/login');
 
   return {
-    state: { isSubmitted, isPending, errors },
+    state: { isSubmitted, isPending, errors, submitCount },
     actions: { register, submit: handleSubmit(onSubmit), goToLogin },
   };
 };

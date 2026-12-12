@@ -8,6 +8,7 @@ import Input from '../ui/Input.jsx';
 import Textarea from '../ui/Textarea.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Button from '../ui/Button.jsx';
+import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 // Hooks
 import {useForm} from 'react-hook-form';
 import {useUpdateProfile} from '../../hooks/users/useUserMutations';
@@ -21,7 +22,7 @@ const formatBirthdate = (value) => {
 };
 
 const ProfileEditForm = ({profile}) => {
-  const {register, handleSubmit, setError, watch, formState: {errors}} = useForm({
+  const {register, handleSubmit, setError, watch, formState: {errors, submitCount}} = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       avatar: '',
@@ -56,6 +57,8 @@ const ProfileEditForm = ({profile}) => {
         Editar perfil
       </h2>
 
+      {/* Sin `noValidate`: una fecha a medio borrar llega vacía con `validity.badInput`, Zod la acepta como
+          «sin fecha» y se borraría la guardada; la validación nativa para el envío. */}
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <Input
           label="URL del avatar"
@@ -109,7 +112,10 @@ const ProfileEditForm = ({profile}) => {
           type="text"
           icon={AtSign}
           placeholder="tu_nombre"
-          autoComplete="off"
+          autoComplete="nickname"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
           registration={register('username')}
           error={errors.username}
           disabled={isPending}
@@ -133,6 +139,8 @@ const ProfileEditForm = ({profile}) => {
             Guardar cambios
           </Button>
         </div>
+
+        <FormErrorAnnouncer errors={errors} submitCount={submitCount} />
       </form>
     </Card>
   );
