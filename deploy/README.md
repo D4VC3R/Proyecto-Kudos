@@ -269,15 +269,17 @@ Hay dos piezas, y ninguna gasta memoria fija en el VPS:
   `https://api.kudos.dcerdan.es/api/health` y a `https://kudos.dcerdan.es/` en los minutos 7, 22, 37
   y 52 de cada hora. `/api/health` responde 200 solo si la base de datos y Redis contestan y el job
   listo más viejo de la cola no pasa del margen de `monitor.sh` (15 minutos en `default`, 12 horas
-  en `catalog`); si no, 503 sin más detalle, y el motivo queda en el log de la API
-  (`kudos-dc logs app | grep 'Comprobación de salud'`). `/up` no cambia: solo dice que Laravel
-  arranca y es lo que miran `deploy.sh` y el *healthcheck* de nginx, para que una cola atrasada no
-  haga fallar un despliegue. Si alguna de las dos falla tras dos reintentos, el workflow acaba en
-  rojo y GitHub avisa por correo a quien modificó por última vez su línea `cron` (comprueba en
-  *Settings → Notifications → Actions* de tu cuenta de GitHub que tienes activados los avisos de
-  los workflows fallidos). No hay que instalar nada. Limitaciones de GitHub: las ejecuciones programadas pueden retrasarse en horas de
-  carga y, en un repositorio público, el `schedule` se desactiva tras 60 días sin actividad; se
-  reactiva en *Actions → Vigilancia → Enable workflow*. Para lanzarlo a mano: *Run workflow*.
+  en `catalog`); si no, 503 sin más detalle, y el motivo queda en el log de la API (`kudos-dc logs
+  app | grep 'Comprobación de salud'`). `/up` no cambia: solo dice que Laravel arranca y es lo que
+  miran `deploy.sh` y el *healthcheck* de nginx, para que una cola atrasada no haga fallar un
+  despliegue. Una API anterior a `/api/health` responde 404: entonces el workflow comprueba `/up` y
+  deja un aviso en el resumen, sin ponerse en rojo. Si alguna de las dos falla tras dos reintentos,
+  el workflow acaba en rojo y GitHub avisa por correo a quien modificó por última vez su línea
+  `cron` (comprueba en *Settings → Notifications → Actions* de tu cuenta de GitHub que tienes
+  activados los avisos de los workflows fallidos). No hay que instalar nada. Limitaciones de GitHub:
+  las ejecuciones programadas pueden retrasarse en horas de carga y, en un repositorio público, el
+  `schedule` se desactiva tras 60 días sin actividad; se reactiva en *Actions → Vigilancia → Enable
+  workflow*. Para lanzarlo a mano: *Run workflow*.
 - **Desde dentro:** `deploy/monitor.sh`, con cron cada 5 minutos. Comprueba:
   - el uso de `/` y de la raíz de Docker (aviso al 80 %, alarma al 90 %);
   - `MemAvailable` de `/proc/meminfo` (aviso por debajo de 512 MB, alarma por debajo de 256 MB);
