@@ -66,7 +66,7 @@ const ExplorePage = () => {
               description="No se encontraron resultados con los filtros actuales."
             />
           ) : (
-            <ItemGrid data-explore-grid items={state.flattenedItems} />
+            <ItemGrid data-explore-grid items={state.flattenedItems} priority />
           )}
         </div>
 

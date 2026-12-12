@@ -1,10 +1,12 @@
 import React from 'react';
 import ItemCard from '../items/ItemCard.jsx';
+import { getCardImagePriority } from '../../lib/imagePriority.js';
 
 // Fila horizontal de tarjetas de la portada: 2,3, 4,3 o 6 a la vista según el ancho. En móvil sangra hasta el borde de la
 // pantalla (`-mx-4`) para que se vea que se desliza. Sin ítems no pinta nada.
 // `tabIndex={0}` deja desplazarla con el teclado (flechas), que si no solo podría quien tabula por sus tarjetas.
-const HomeItemRow = ({ id, items = [], labelledBy, rowRef }) => {
+// `priority` marca la fila que se ve al abrir la página, para que sus imágenes no esperen.
+const HomeItemRow = ({ id, items = [], labelledBy, rowRef, priority = false }) => {
   if (!items?.length) return null;
 
   return (
@@ -18,7 +20,7 @@ const HomeItemRow = ({ id, items = [], labelledBy, rowRef }) => {
     >
       {items.map((item, index) => (
         <li key={item.id} className="min-w-0 snap-start">
-          <ItemCard item={item} index={index} />
+          <ItemCard item={item} index={index} imagePriority={getCardImagePriority(index, priority)} />
         </li>
       ))}
     </ul>

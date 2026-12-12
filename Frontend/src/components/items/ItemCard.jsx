@@ -14,7 +14,8 @@ import { formatScore } from '../../lib/formatters.js';
 // A partir de la octava, las tarjetas suben a la vez para no hacer esperar.
 const MAX_CASCADE_STEP = 7;
 
-const ItemCard = ({ item, index = 0 }) => {
+// `imagePriority` ('lazy', 'eager' o 'high') sale de `getCardImagePriority`: solo la primera fila de la página la cambia.
+const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
   const navigate = useNavigate();
   const imagePath = item.images?.[0]?.variants?.thumb;
 
@@ -29,6 +30,8 @@ const ItemCard = ({ item, index = 0 }) => {
           alt=""
           width={400}
           height={600}
+          loading={imagePriority === 'lazy' ? 'lazy' : 'eager'}
+          fetchPriority={imagePriority === 'high' ? 'high' : undefined}
           className="h-full w-full object-cover"
           fallback={
             <ItemPlaceholder

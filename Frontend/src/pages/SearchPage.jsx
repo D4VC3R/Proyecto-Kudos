@@ -59,7 +59,7 @@ const SearchPage = () => {
         state.groups.map((group, index) => (
           <section key={group.key} aria-labelledby={`search-group-${index}`} className="flex flex-col gap-4">
             <SectionHead id={`search-group-${index}`} title={group.category?.name ?? 'Sin categoría'} />
-            <ItemGrid items={group.items} />
+            <ItemGrid items={group.items} priority={index === 0} />
           </section>
         ))
       )}

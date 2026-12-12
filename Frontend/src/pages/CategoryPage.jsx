@@ -40,7 +40,7 @@ const CategoryPage = () => {
       ) : state.isErrorDetailed ? (
         <Card><p className="text-small text-ink-muted">No se pudieron cargar los ítems destacados.</p></Card>
       ) : state.sliderItems.length > 0 && (
-        <HomeRowSection id="category-featured" title="Destacados" items={state.sliderItems} />
+        <HomeRowSection id="category-featured" title="Destacados" items={state.sliderItems} priority />
       )}
 
       {state.isLoadingRanking || (state.isFetchingRanking && !state.hasRankingData) ? (

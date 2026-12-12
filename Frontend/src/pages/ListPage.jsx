@@ -10,6 +10,7 @@ import HeaderSkeleton from '../components/ui/skeletons/HeaderSkeleton.jsx';
 import SliderSkeleton from '../components/ui/skeletons/SliderSkeleton.jsx';
 import ItemCard from '../components/items/ItemCard.jsx';
 import { ITEM_GRID_CLASSES } from '../components/items/ItemGrid.jsx';
+import { getCardImagePriority } from '../lib/imagePriority.js';
 import Button from '../components/ui/Button.jsx';
 import ReportMenu from '../components/reports/ReportMenu.jsx';
 // Hooks
@@ -121,7 +122,7 @@ const ListPage = () => {
               {list.is_ranked && (
                 <span className="font-display text-h3 tabular-nums text-accent">#{entry.position}</span>
               )}
-              <ItemCard item={entry.item} index={index} />
+              <ItemCard item={entry.item} index={index} imagePriority={getCardImagePriority(index, true)} />
               {hasText(entry.note) && <p className="text-small text-ink-muted">{entry.note}</p>}
             </li>
           ))}
