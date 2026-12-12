@@ -7,7 +7,7 @@ use App\Contracts\Media\MediaStorageInterface;
 
 /**
  * MediaManager es el servicio central que orquesta el procesamiento y almacenamiento de imágenes.
- * Se encarga de generar variantes específicas para ítems, avatares y categorías, utilizando
+ * Se encarga de generar variantes específicas para ítems y avatares, utilizando
  * el ImageProcessor para transformar las imágenes y el MediaStorage para guardarlas.
  */
 class MediaManager
@@ -57,22 +57,6 @@ class MediaManager
         $base = $filename ?: uniqid('', true);
 
         return $this->processAndStore($absoluteTempPath, "$targetDirectory/avatar-{$base}.webp", 256, true);
-    }
-
-    /**
-     * Procesa una imagen de categoría, redimensionándola a un ancho máximo de 800px, luego la almacena.
-     * Devuelve la ruta de la imagen junto con sus metadatos.
-     *
-     * @param  string  $absoluteTempPath  Ruta absoluta del archivo temporal a procesar.
-     * @param  string  $targetDirectory  Directorio dentro del disco donde se almacenará la imagen de categoría.
-     * @param  string|null  $filename  Nombre base opcional para la imagen de categoría (sin extensión).
-     * @return array Contiene 'path' => ruta de la imagen almacenada y 'meta' => metadatos de la imagen.
-     */
-    public function processCategory(string $absoluteTempPath, string $targetDirectory, ?string $filename = null): array
-    {
-        $base = $filename ?: uniqid('', true);
-
-        return $this->processAndStore($absoluteTempPath, "$targetDirectory/cover-{$base}.webp", 800);
     }
 
     /**

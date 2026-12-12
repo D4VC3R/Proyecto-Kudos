@@ -4,7 +4,6 @@ namespace App\Services\Media;
 
 use App\Contracts\Media\MediaStorageInterface;
 use Illuminate\Http\File;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -13,29 +12,6 @@ use RuntimeException;
  */
 class LaravelMediaStorage implements MediaStorageInterface
 {
-    /**
-     * Almacena un archivo subido y devuelve la ruta final.
-     *
-     * @param  UploadedFile  $file  El archivo subido a almacenar.
-     * @param  string  $disk  El disco donde se almacenará el archivo.
-     * @param  string  $directory  El directorio dentro del disco donde se almacenará el archivo.
-     * @param  string|null  $visibility  La visibilidad del archivo (pública o privada).
-     * @return string La ruta del archivo almacenado dentro del disco.
-     *
-     * @throws RuntimeException Si no se pudo almacenar el archivo subido.
-     */
-    public function storeUploadedFile(UploadedFile $file, string $disk, string $directory, ?string $visibility = null): string
-    {
-        $options = $visibility ? ['visibility' => $visibility] : [];
-        $stored = Storage::disk($disk)->putFile($directory, $file, $options);
-
-        if (! is_string($stored) || $stored === '') {
-            throw new RuntimeException('No se pudo almacenar el archivo subido.');
-        }
-
-        return $stored;
-    }
-
     /**
      * Almacena desde una ruta local en el disco indicado y devuelve la ruta final.
      *

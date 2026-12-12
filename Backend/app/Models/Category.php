@@ -47,14 +47,6 @@ class Category extends Model
     }
 
     /*
-     * Relación uno a muchos con los items activos (útil para obtener solo los ítems que están en estado activo).
-     */
-    public function activeItems(): HasMany
-    {
-        return $this->hasMany(Item::class)->where('status', Item::STATUS_ACTIVE);
-    }
-
-    /*
      * Relación uno a muchos con propuestas.
      */
     public function proposals(): HasMany
