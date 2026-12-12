@@ -1,0 +1,125 @@
+import { test, expect, newUserData, registerUser } from './support/fixtures.js';
+import { API_URL } from './support/env.js';
+
+// La región aria-live de cada formulario (FormErrorAnnouncer).
+const errorRegion = (form) => form.locator('[aria-live="polite"]');
+
+test('el login valida solo con Zod, lleva el foco al primer error y anuncia los que cambian', async ({ page }) => {
+  await page.goto('/login');
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Iniciar sesión' }) });
+  const email = form.getByLabel('Email');
+  const password = form.getByLabel('Contraseña', { exact: true });
+
+  await expect(form).toHaveAttribute('novalidate', '');
+  await expect(email).toHaveAttribute('autocomplete', 'username');
+  await expect(email).toHaveAttribute('spellcheck', 'false');
+  await expect(email).toHaveAttribute('enterkeyhint', 'next');
+  await expect(password).toHaveAttribute('autocomplete', 'current-password');
+  await expect(password).toHaveAttribute('enterkeyhint', 'done');
+
+  // Un email mal escrito y la contraseña vacía, enviando con Enter desde la contraseña. Sin `noValidate`, la
+  // burbuja del navegador pararía el envío y no saldría el mensaje de Zod.
+  await email.fill('no-es-un-email');
+  await password.focus();
+  await page.keyboard.press('Enter');
+
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription('Email no válido');
+  await expect(password).toHaveAccessibleDescription('La contraseña es obligatoria');
+
+  // Los errores del envío los lee el lector al llegar el foco al campo: la región no los repite.
+  await page.waitForTimeout(800);
+  await expect(errorRegion(form)).toHaveText('');
+
+  // Un error que cambia al corregir el campo sí se anuncia, y se retira cuando el campo es válido.
+  await email.fill('');
+  await expect(email).toHaveAccessibleDescription('El email es obligatorio');
+  await expect(errorRegion(form)).toHaveText('El email es obligatorio');
+
+  await email.fill('alguien@kudos.test');
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(errorRegion(form)).toHaveText('');
+});
+
+test('los campos del login siguen activos mientras se envía', async ({ page, request }) => {
+  const user = await registerUser(request);
+
+  // Se retiene el inicio de sesión para ver el formulario durante el envío.
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(`${API_URL}/api/login`, async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  await page.goto('/login');
+  const email = page.getByLabel('Email');
+  const password = page.getByLabel('Contraseña', { exact: true });
+  await email.fill(user.email);
+  await password.fill(user.password);
+  await password.press('Enter');
+
+  await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeDisabled();
+  await expect(email).toBeEnabled();
+  await expect(password).toBeEnabled();
+  await expect(password).toBeFocused();
+
+  release();
+  await expect(page).not.toHaveURL(/\/login$/);
+});
+
+test('el registro autocompleta bien y anuncia el error del backend', async ({ page, request }) => {
+  const existing = await registerUser(request);
+  const user = { ...newUserData(), email: existing.email };
+
+  await page.goto('/register');
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Registrarse' }) });
+  const name = form.getByLabel('Nombre de usuario');
+  const email = form.getByLabel('Email');
+  const password = form.getByLabel('Contraseña', { exact: true });
+  const confirmation = form.getByLabel('Confirmar contraseña');
+
+  await expect(form).toHaveAttribute('novalidate', '');
+  await expect(name).toHaveAttribute('autocomplete', 'nickname');
+  await expect(name).toHaveAttribute('autocorrect', 'off');
+  await expect(name).toHaveAttribute('autocapitalize', 'none');
+  await expect(email).toHaveAttribute('autocomplete', 'email');
+  await expect(password).toHaveAttribute('autocomplete', 'new-password');
+  await expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
+  await expect(confirmation).toHaveAttribute('enterkeyhint', 'done');
+
+  await name.fill(user.name);
+  await email.fill(user.email);
+  await password.fill(user.password);
+  await confirmation.fill(user.password);
+  await form.getByLabel(/acepto la política de privacidad/).check();
+  await form.getByLabel('Tengo 14 años o más').check();
+  await form.getByRole('button', { name: 'Registrarse' }).press('Enter');
+
+  // El 422 marca el campo sin llevarle el foco: la región lo anuncia.
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(errorRegion(form)).toHaveText(/ya está en uso/);
+  await expect(page).toHaveURL(/\/register$/);
+});
+
+test('recuperar y restablecer la contraseña autocompletan bien y validan solo con Zod', async ({ page }) => {
+  await page.goto('/forgot-password');
+  const forgotEmail = page.getByLabel('Correo electrónico');
+  await expect(page.locator('form').filter({ has: forgotEmail })).toHaveAttribute('novalidate', '');
+  await expect(forgotEmail).toHaveAttribute('autocomplete', 'email');
+  await forgotEmail.fill('no-es-un-email');
+  await forgotEmail.press('Enter');
+  await expect(forgotEmail).toBeFocused();
+  await expect(forgotEmail).toHaveAccessibleDescription('Formato de email inválido');
+
+  await page.goto('/password-reset/token-de-prueba?email=alguien%40kudos.test');
+  const newPassword = page.getByLabel('Nueva contraseña');
+  const confirmation = page.getByLabel('Confirmar contraseña');
+  await expect(page.locator('form').filter({ has: newPassword })).toHaveAttribute('novalidate', '');
+  await expect(newPassword).toHaveAttribute('autocomplete', 'new-password');
+  await expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
+  await confirmation.press('Enter');
+  await expect(newPassword).toBeFocused();
+  await expect(newPassword).toHaveAttribute('aria-invalid', 'true');
+});
