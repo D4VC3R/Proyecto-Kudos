@@ -19,6 +19,18 @@
 | `redis` | Caché y sesiones; `maxmemory 64mb`, `allkeys-lru` | 128M |
 
 - **Redis con LRU:** la caché de Wikidata y Wikipedia (7 días) puede expulsarse. Es aceptable, porque solo es caché.
+- **Compresión gzip:** la hace el Nginx interno (`Backend/docker/prod/nginx.conf`) para `application/json` y los demás tipos de texto (`text/html` siempre), con nivel 5, `gzip_proxied any` y `Vary: Accept-Encoding`. Las imágenes no se comprimen: son WebP. El JSON pesa unas 6 veces menos (`GET /home`, de 79,5 a 12,9 kB; [auditoría de rendimiento](../auditorias/rendimiento.md), W5). El mínimo de 1 kB (`gzip_min_length`) solo se aplica a los ficheros de `public/`: las respuestas de PHP llegan sin `Content-Length` y se comprimen todas. El Nginx del host no necesita cambios: con `proxy_http_version 1.1` reenvía `Accept-Encoding` al interno y deja pasar la respuesta ya comprimida sin volver a comprimirla (comprobado en local con un proxy delante). Entra en producción con el siguiente despliegue de `kudos-web`. Después, **el humano lo comprueba** (R10):
+
+  ```bash
+  # Desde cualquier máquina: debe salir "Content-Encoding: gzip" y "Vary: Accept-Encoding"
+  curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://api.kudos.dcerdan.es/api/home | grep -i -E '^(content-encoding|vary):'
+  # Sin Accept-Encoding, la respuesta va sin comprimir (no debe salir Content-Encoding)
+  curl -s -o /dev/null -D - https://api.kudos.dcerdan.es/api/home | grep -i '^content-encoding:'
+  # En el VPS, si no sale comprimida: qué hace el Nginx del host con gzip y con Accept-Encoding
+  sudo nginx -T 2>/dev/null | grep -n -i -E 'gzip|gunzip|accept-encoding'
+  ```
+
+  Si el Nginx del host tiene `proxy_set_header Accept-Encoding ""` o `gunzip on` para este sitio, anula la compresión del interno y hay que quitarlo.
 
 ## 2. Servicios de `compose.prod.yml`
 
