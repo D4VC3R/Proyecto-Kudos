@@ -41,7 +41,7 @@
   - `command: ["php", "artisan", "schedule:work"]`;
   - 128M y `stop_grace_period: 30s`.
 
-  `schedule:work` ejecuta cada tarea **dentro de este contenedor**, así que las tareas programadas solo encolan jobs (`Schedule::job(...)`, o comandos que recorren IDs y despachan). El trabajo va al worker.
+  `schedule:work` ejecuta cada tarea **dentro de este contenedor**, así que las tareas programadas solo encolan jobs (`Schedule::job(...)`, o comandos que recorren IDs y despachan). El trabajo va al worker. Las únicas excepciones son las purgas (`sanctum:prune-expired`, `notifications:prune` y `queue:prune-failed`): son `DELETE` directos que no cargan filas en memoria.
 - **Worker:**
   - `command: ["php", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (correos y avisos de estreno de la wishlist) tiene prioridad sobre `catalog` (importaciones, imágenes del catálogo y recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app` durante la petición (`dispatchSync`);
   - los jobs del catálogo declaran `$tries`, `$backoff` y `$timeout` (120 s), que prevalecen sobre las opciones del comando; `retry_after` de la cola es 180;
@@ -142,7 +142,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 
 **9. Comprobaciones:**
 - `curl -s https://api.kudos.dcerdan.es/api/categories` devuelve 4 categorías, en este orden: `peliculas`, `series`, `videojuegos` y `destinos`. Todas con `image: null` y `attribute_schema`, y `destinos` con `has_catalog_provider: false`. Para verlo de un vistazo (`Controller::respondData` envuelve la lista en `data`): `| python3 -c 'import json,sys; [print(c["slug"], c["image"]) for c in json.load(sys.stdin)["data"]]'`.
-- `dc exec app php artisan schedule:list` muestra 7 tareas (la cifra sale de `grep -c "Schedule::" Backend/routes/console.php`): `sanctum:prune-expired --hours=24` (02:30), `items:recalculate-stats` (03:00), `items:recalculate-quality` (lunes, 03:30), `catalog:fetch-new --all` (04:00), `catalog:refresh` (05:00), `catalog:purge-stale` (domingos, 05:30) y `wishlist:notify-releases` (06:00).
+- `dc exec app php artisan schedule:list` muestra 9 tareas (la cifra sale de `grep -c "Schedule::" Backend/routes/console.php`): `sanctum:prune-expired --hours=24` (02:30), `notifications:prune` (02:40), `queue:prune-failed --hours=720` (02:50), `items:recalculate-stats` (03:00), `items:recalculate-quality` (lunes, 03:30), `catalog:fetch-new --all` (04:00), `catalog:refresh` (05:00), `catalog:purge-stale` (domingos, 05:30) y `wishlist:notify-releases` (06:00).
 - La cola está vacía y sin fallos: `dc exec app php artisan queue:failed` y `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT queue, count(*) FROM jobs GROUP BY queue;"'`.
 - Recuento por categoría (el umbral 40 es `catalog.min_quality_for_discovery`):
   `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT c.slug, count(i.id) AS items, count(i.description) AS con_descripcion, count(*) FILTER (WHERE i.quality_score >= 40) AS sobre_umbral FROM categories c LEFT JOIN items i ON i.category_id = c.id GROUP BY c.slug ORDER BY c.slug;"'`

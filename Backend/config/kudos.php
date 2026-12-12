@@ -86,6 +86,16 @@ return [
         'release_lookback_days' => 7,
     ],
 
+    // Conservación de las notificaciones dentro de la app (comando notifications:prune, a diario), en días
+    // desde que se crearon. El aviso de contenido retirado u ocultado es la exposición de motivos de la DSA:
+    // se guarda 12 meses, leído o no, por encima de los 6 meses que tiene el autor para reclamar (art. 20).
+    // Ningún plazo baja de wishlist.release_lookback_days: el aviso de estreno busca en esta tabla si ya avisó.
+    'notifications' => [
+        'read_retention_days' => 90,
+        'unread_retention_days' => 180,
+        'content_removed_retention_days' => 365,
+    ],
+
     // Borrado de cuenta y exportación de datos: peticiones por usuario y minuto a DELETE /api/profile y
     // GET /api/profile/export (comparten el límite). Frena los intentos de adivinar la contraseña.
     'account' => [

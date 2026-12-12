@@ -67,6 +67,11 @@ const PrivacyPage = () => {
             Registros del servidor: se rotan por tamaño (hasta 3 ficheros de 10 MB), así que solo se conservan los más
             recientes.
           </li>
+          <li>
+            Notificaciones dentro de la app, contadas desde que se envían: las leídas, 90 días; las no leídas, 180 días;
+            los avisos de que hemos retirado u ocultado un contenido tuyo, leídos o no, 12 meses, para que puedas
+            reclamar.
+          </li>
           <li>Registro de auditoría de moderación (acciones sobre reportes): 30 días.</li>
           <li>Copias de seguridad (base de datos e imágenes): 7 días.</li>
         </ul>

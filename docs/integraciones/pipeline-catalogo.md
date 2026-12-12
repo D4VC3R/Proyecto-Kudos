@@ -162,6 +162,8 @@ final readonly class CatalogItemData
 | `catalog:purge-stale` | Semanal, domingo 05:30 | |
 | `wishlist:notify-releases` | Diaria, 06:00 | Aviso de estreno de la wishlist; encola en default |
 | `sanctum:prune-expired --hours=24` | Diaria, 02:30 | Purga de tokens caducados; borra en el propio *scheduler*, sin encolar |
+| `notifications:prune` | Diaria, 02:40 | Purga de notificaciones con los plazos de `kudos.notifications`; borra en el *scheduler* |
+| `queue:prune-failed --hours=720` | Diaria, 02:50 | Purga de los jobs fallidos con más de 30 días; borra en el *scheduler* |
 
 Todas llevan `withoutOverlapping()`.
 
