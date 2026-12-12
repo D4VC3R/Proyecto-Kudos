@@ -233,3 +233,6 @@ jobs:
 
       - name: Probar el script de entrada SSH del despliegue
         run: bash deploy/tests/run-deploy-entry-test.bash
+
+      - name: Probar el script de vigilancia con docker y curl falsos
+        run: bash deploy/tests/run-monitor-test.bash
