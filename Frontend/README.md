@@ -45,6 +45,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
   - `--out`: carpeta de salida (por defecto `.claude/ciclo/visual-check/`) con las capturas `ruta-ancho-tema[-sesion].png`, `report.json` (incluye `focus.order`, el orden del Tab) y `storageState.json`. Este último lleva el token de la sesión: no se commitea (`.claude/ciclo/` está ignorada).
   - Salida por consola: una tabla resumen y el detalle de cada fila que falla. Código de salida: `0` todo bien, `1` alguna comprobación falla, `2` error de la herramienta (argumentos, *login* o frontend caído).
   - El contraste no mide los textos sobre una imagen, un degradado o una capa superpuesta (los cuenta como `skipped` en `report.json`).
+- `scripts/perf/measure.sh`: mide CLS, LCP y el alto de bloques en cargas en frío con los perfiles de escritorio y de móvil limitado de la auditoría de rendimiento, en la imagen de Playwright de `compose.e2e.yml`; compara dos builds con `--compare main`. Se lanza desde la raíz del repo: ver [../docs/frontend/rendimiento.md](../docs/frontend/rendimiento.md).
 - `scripts/og-image/og-image.sh`: regenera `public/og.png`, la imagen de 1200×630 que ven las redes al compartir la portada, las categorías y las páginas sin imagen propia (`api/_lib/seo.js`). La dibuja `og-image.html` con la paleta Azulejo y las fuentes de `node_modules`, así que antes hay que tener instaladas las dependencias en el volumen de `compose.yml`. Se lanza desde la raíz del repo con `Frontend/scripts/og-image/og-image.sh`. Después de desplegar una imagen nueva, LinkedIn y otras redes siguen mostrando la vieja hasta que se les pide que vuelvan a leer la página (en LinkedIn, con el Post Inspector).
 
 ---
@@ -55,7 +56,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `api/`: función SEO de Vercel.
 - `tests/seo/`: tests de la función SEO.
 - `e2e/`: tests E2E de Playwright (`playwright.config.js`, `compose.e2e.yml`).
-- `scripts/`: utilidades de desarrollo (`check-tailwind-classes.mjs`, `visual-check.sh`, `og-image/`).
+- `scripts/`: utilidades de desarrollo (`check-tailwind-classes.mjs`, `visual-check.sh`, `perf/`, `og-image/`).
 
 Detalle en [../docs/frontend/arquitectura.md](../docs/frontend/arquitectura.md). Cómo ejecutar los comandos con Docker: [../docs/infra/entorno-local.md](../docs/infra/entorno-local.md) §5.
 
