@@ -13,22 +13,27 @@ export const getFieldErrorMessages = (errors = {}) => Object.fromEntries(
 );
 
 /**
- * Mensajes que no estaban antes (un campo con un error nuevo o distinto).
+ * Campos con un error que no estaba antes (nuevo o con otro mensaje), en el orden del formulario.
  *
  * @param {Record<string, string>} previous Mensajes anteriores (`getFieldErrorMessages`).
  * @param {Record<string, string>} current Mensajes actuales.
- * @returns {string[]}
+ * @returns {string[]} Nombres de los campos.
  */
-export const getNewErrorMessages = (previous, current) => Object.entries(current)
+export const getNewErrorFields = (previous, current) => Object.entries(current)
   .filter(([name, message]) => previous[name] !== message)
-  .map(([, message]) => message);
+  .map(([name]) => name);
 
 /**
- * Une los mensajes en un solo texto para la región `aria-live`.
+ * Une los errores en un solo texto para la región `aria-live`, cada uno con la etiqueta de su campo delante
+ * (si la tiene) para saber a qué campo se refiere sin el foco en él.
  *
- * @param {string[]} messages
+ * @param {{label?: string, message: string}[]} entries
  * @returns {string}
  */
-export const formatErrorAnnouncement = (messages) => messages
-  .map((message) => message.trim().replace(/[.\s]+$/, ''))
+export const formatErrorAnnouncement = (entries) => entries
+  .map(({ label, message }) => {
+    const text = message.trim().replace(/[.\s]+$/, '');
+    const name = label?.trim();
+    return name ? `${name}: ${text}` : text;
+  })
   .join('. ');

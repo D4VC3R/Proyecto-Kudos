@@ -1,5 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { formatErrorAnnouncement, getFieldErrorMessages, getNewErrorMessages } from '../../lib/formErrors.js';
+import { formatErrorAnnouncement, getFieldErrorMessages, getNewErrorFields } from '../../lib/formErrors.js';
+
+// Etiqueta visible del campo del error: react-hook-form guarda su elemento en `ref`.
+const getFieldLabel = (error) => error?.ref?.labels?.[0]?.textContent ?? '';
 
 // Espera para que el lector de pantalla termine de leer el campo que recibe el foco antes de anunciar.
 const ANNOUNCE_DELAY_MS = 500;
@@ -26,7 +29,7 @@ const FormErrorAnnouncer = ({ errors, submitCount }) => {
   useEffect(() => {
     const region = regionRef.current;
     const current = getFieldErrorMessages(errors);
-    const fresh = getNewErrorMessages(previousMessages.current, current);
+    const fresh = getNewErrorFields(previousMessages.current, current);
     const fromSubmit = submitCount !== previousSubmitCount.current;
     previousMessages.current = current;
     previousSubmitCount.current = submitCount;
@@ -35,9 +38,10 @@ const FormErrorAnnouncer = ({ errors, submitCount }) => {
       // Se vacía antes de escribir para que un mismo texto se vuelva a anunciar.
       clearTimeout(timer.current);
       region.textContent = '';
-      announcedMessages.current = fresh;
+      announcedMessages.current = fresh.map((name) => current[name]);
+      const text = formatErrorAnnouncement(fresh.map((name) => ({ label: getFieldLabel(errors[name]), message: current[name] })));
       timer.current = setTimeout(() => {
-        region.textContent = formatErrorAnnouncement(fresh);
+        region.textContent = text;
       }, ANNOUNCE_DELAY_MS);
       return;
     }
@@ -53,7 +57,7 @@ const FormErrorAnnouncer = ({ errors, submitCount }) => {
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  return <p ref={regionRef} aria-live="polite" aria-atomic="true" className="sr-only" data-form-errors="" />;
+  return <p ref={regionRef} aria-live="polite" aria-atomic="true" className="sr-only" />;
 };
 
 export default FormErrorAnnouncer;
