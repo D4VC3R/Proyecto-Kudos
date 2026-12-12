@@ -12,6 +12,7 @@
     "test:seo": "node --test \"tests/seo/*.test.js\"",
     "test:lib": "node --test \"tests/lib/*.test.js\"",
     "test": "node --test \"tests/seo/*.test.js\" \"tests/lib/*.test.js\"",
+    "test:e2e": "playwright test",
     "lint": "eslint src",
     "check:classes": "node scripts/check-tailwind-classes.mjs"
   },
@@ -40,6 +41,7 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "eslint": "9.39.5",

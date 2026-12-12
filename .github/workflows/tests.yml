@@ -1,4 +1,4 @@
-# CI de tests (F0-13): formato, migraciones y tests del backend contra PostgreSQL, compilación del frontend y los scripts de despliegue.
+# CI de tests: formato, migraciones y tests del backend contra PostgreSQL, compilación del frontend, los tests E2E de Playwright y los scripts de despliegue.
 # Las credenciales de la base de datos son de usar y tirar: solo existen dentro del job (no son secretos).
 name: Tests
 
@@ -116,6 +116,102 @@ jobs:
 
       - name: Tests de Node (SEO y lib/)
         run: pnpm test
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: kudos_e2e
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U sail -d kudos_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    # El mismo entorno de la API que Frontend/compose.e2e.yml (docs/frontend/e2e.md §4), salvo DB_HOST.
+    env:
+      APP_ENV: e2e
+      APP_DEBUG: 'true'
+      APP_URL: http://127.0.0.1:8000
+      FRONTEND_URL: http://127.0.0.1:4174
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: kudos_e2e
+      DB_USERNAME: sail
+      DB_PASSWORD: password
+      CACHE_STORE: database
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      LOG_CHANNEL: stderr
+      AUTH_EMAIL_VERIFICATION: 'false'
+      KUDOS_AUTH_PER_MINUTE: '60'
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v7
+
+      - name: Instalar PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
+          coverage: none
+
+      - name: Instalar las dependencias de Composer
+        working-directory: Backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Sembrar la base de datos y levantar la API
+        # Sin .env: todo llega por las variables del job. El servidor sigue en segundo plano en los pasos siguientes.
+        # El proxy va solo en este paso: en el job también lo usarían Composer, pnpm y la descarga de Chromium.
+        # NO_PROXY deja pasar las peticiones a la propia API (la espera a /up de este paso). Las versiones en
+        # minúsculas, con los mismos valores, se exportan en el script: las claves de `env` no distinguen mayúsculas.
+        env:
+          HTTPS_PROXY: http://127.0.0.1:9
+          HTTP_PROXY: http://127.0.0.1:9
+          NO_PROXY: 127.0.0.1,localhost
+        run: |
+          export https_proxy=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 no_proxy=127.0.0.1,localhost
+          bash Backend/scripts/e2e-api.sh > "$RUNNER_TEMP/api.log" 2>&1 &
+          curl --silent --show-error --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/up > /dev/null
+
+      - name: Instalar Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Instalar pnpm y las dependencias
+        working-directory: Frontend
+        run: |
+          PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+          npm install -g "pnpm@$PNPM_VERSION"
+          pnpm install --frozen-lockfile
+
+      - name: Instalar Chromium
+        working-directory: Frontend
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Ejecutar los tests E2E
+        working-directory: Frontend
+        run: pnpm test:e2e
+
+      - name: Subir las trazas y el log de la API
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-trazas
+          path: |
+            Frontend/test-results/
+            ${{ runner.temp }}/api.log
+          retention-days: 7
 
   # Va en este workflow y no en otro para que la publicación de imágenes, que espera a que Tests
   # termine en verde, dependa también de este job.

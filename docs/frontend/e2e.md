@@ -1,0 +1,61 @@
+# Frontend: tests E2E (Playwright)
+
+Comprueban de punta a punta, con un navegador de verdad, que los flujos críticos siguen funcionando: la SPA compilada contra la API de Laravel con PostgreSQL. No buscan cubrirlo todo ni comparar capturas.
+
+## 1. Qué cubren
+
+| Archivo | Flujo |
+|---|---|
+| `Frontend/e2e/auth.spec.js` | Registro por el formulario, inicio de sesión (con el onboarding saltado), cierre de sesión desde el menú de usuario y que la sesión no vuelve al recargar |
+| `Frontend/e2e/vote.spec.js` | Votar «Me encantó» en `/series/vote` y ver «Tu nota: 10» en la ficha del ítem. La ficha todavía no tiene botones de voto: cuando los tenga, el test debe votar desde ella |
+| `Frontend/e2e/lists.spec.js` | Crear una lista en «Mis listas», añadirle un ítem desde su ficha con «Añadir a lista» y ver «1 elemento» en la tarjeta de la lista |
+
+## 2. Cómo se ejecutan en local
+
+En el host no hay Node: todo va en Docker. Desde `Frontend/`:
+
+```bash
+docker compose -f compose.e2e.yml run --rm playwright
+docker compose -f compose.e2e.yml down
+```
+
+La primera orden levanta la base de datos y la API, instala las dependencias en un volumen propio y ejecuta los tests; acepta los argumentos de `playwright test` (por ejemplo, `… run --rm playwright e2e/auth.spec.js` o `--repeat-each=3`). La segunda para la API y borra la base de datos. Si un test falla, su traza (`trace.zip`) queda en `Frontend/test-results/`; se abre arrastrándola a [trace.playwright.dev](https://trace.playwright.dev), que la lee en el navegador sin subirla a ningún sitio.
+
+`compose.e2e.yml` es un proyecto aparte (`kudos-e2e`), con su propia red, y no publica puertos:
+
+- **`db`:** `postgres:18-alpine` con la base de datos `kudos_e2e` en memoria (`tmpfs`). No toca las bases de datos de Sail (`kudos_db`, `testing`…).
+- **`api`:** la imagen de Sail (`sail-8.5/app`, que existe si Sail se ha levantado alguna vez) con `Backend/` montado, como el usuario del host. Ejecuta `Backend/scripts/e2e-api.sh`.
+- **`playwright`:** la imagen oficial `mcr.microsoft.com/playwright` con pnpm, en la red de la API (`network_mode: service:api`), así que usa las mismas direcciones que el CI. Su `node_modules` va en un volumen aparte del de `compose.yml`: los binarios de Alpine no sirven en Ubuntu.
+
+## 3. Piezas
+
+- **`Backend/scripts/e2e-api.sh`:** rehace la base de datos con `migrate:fresh --seed --seeder=E2eSeeder` y sirve la API en `0.0.0.0:8000` con el servidor integrado de PHP. Se niega a ejecutarse si `DB_DATABASE` no es `kudos_e2e` y, antes de migrar, si la base de datos de la conexión por defecto que Laravel ha cargado de verdad (con `artisan tinker`) tampoco lo es. Sin `APP_KEY`, genera una de usar y tirar. No usa `artisan serve`: ese comando arranca el servidor solo con unas pocas variables de entorno y el resto saldría del `.env` (en local, la base de datos de desarrollo).
+- **`Database\Seeders\E2eSeeder`:** categorías, permisos, roles y dos ítems con ID fijo (`E2eSeeder::VOTE_ITEM_ID`, el único de series, y `E2eSeeder::LIST_ITEM_ID`, de películas), con descripción y fecha para superar el umbral de calidad de la cola. No crea usuarios: cada test registra el suyo por la API (`registerUser`) o por el formulario, así los tests no comparten votos ni listas y un reintento empieza de cero. No se ejecuta en producción. Lo cubre `tests/Feature/Seeders/E2eSeederTest.php`.
+- **`Frontend/playwright.config.js`:** Chromium de escritorio, `es-ES`, traza solo de los tests que fallan (`retain-on-failure`). En el CI, un reintento y dos *workers*. El `webServer` compila la SPA en `dist-e2e/` (no pisa `dist/`) con `VITE_API_URL=http://127.0.0.1:8000/api` y la sirve con `vite preview` en `127.0.0.1:4174`. `E2E_API_URL` cambia la dirección de la API.
+- **`Frontend/e2e/support/`:** `env.js` (direcciones e IDs sembrados) y `fixtures.js` (el `test` de los E2E, `registerUser`, `login` y `userMenuButton`). El `test` propio corta cualquier petición del navegador que no vaya a la SPA o a la API y cierra la recompensa diaria cuando tapa lo que hay que pulsar (`page.addLocatorHandler`): se abre sola en el primer inicio de sesión del día.
+
+## 4. Entorno de la API
+
+Las variables van en `compose.e2e.yml` (`x-api-env`) y en el `env` del job del CI; mandan sobre el `.env`:
+
+| Variable | Valor | Por qué |
+|---|---|---|
+| `APP_ENV` | `e2e` | Ni `local` ni `production`: sin `isLocal()` ni HTTPS forzado |
+| `DB_DATABASE` | `kudos_e2e` | La única que acepta `e2e-api.sh` |
+| `CACHE_STORE` | `database` | La caché y el limitador viven en `kudos_e2e` y se borran con ella; no hace falta Redis |
+| `SESSION_DRIVER`, `MAIL_MAILER`, `QUEUE_CONNECTION` | `array`, `array`, `sync` | Nada fuera de la base de datos ni correos reales |
+| `AUTH_EMAIL_VERIFICATION` | `false` | Las cuentas nacen verificadas y el alta lleva al login |
+| `KUDOS_AUTH_PER_MINUTE` | `60` | Cada test hace dos peticiones al limitador `auth` (alta e inicio de sesión) desde la misma IP; con el valor por defecto (6) no caben tres tests y sus reintentos |
+| `FRONTEND_URL` | `http://127.0.0.1:4174` | CORS para la SPA de `vite preview` |
+| `HTTPS_PROXY`, `HTTP_PROXY` y sus versiones en minúsculas | `http://127.0.0.1:9` | Un proxy que no existe: cualquier petición HTTP o HTTPS que se escape hacia una API externa falla en lugar de salir (R4). Van en mayúsculas y en minúsculas porque hay clientes que solo leen unas u otras; `NO_PROXY`/`no_proxy` (`127.0.0.1,localhost`) dejan pasar las peticiones a la propia API. En el CI va solo en el paso que levanta la API: Composer, pnpm y la descarga de Chromium también lo usarían |
+| `TMDB_API_TOKEN`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | vacías (solo en local) | Para no leer las del `.env` de desarrollo. En el CI no hay `.env` |
+
+## 5. CI
+
+El job `e2e` de `.github/workflows/tests.yml` se ejecuta en cada PR, con un servicio `postgres:18-alpine` (`kudos_e2e`): instala PHP 8.5 y las dependencias de Composer, lanza `e2e-api.sh` en segundo plano y espera a `/up`, instala pnpm, las dependencias y Chromium (`playwright install --with-deps --only-shell chromium`) y ejecuta `pnpm test:e2e`. Si falla, sube como artefacto `e2e-trazas` (7 días) la carpeta `Frontend/test-results/` con las trazas y el log de la API. Debe tardar menos de 5 minutos; el límite del job es de 10 para que un cuelgue no bloquee el runner.
+
+## 6. Mantenimiento
+
+- **Actualizar Playwright:** la versión de `@playwright/test` en `package.json` y la de la imagen en `compose.e2e.yml` (`FROM` y `image`) tienen que coincidir: la imagen trae los navegadores de esa versión.
+- **Un test nuevo:** usa `test` y `expect` de `./support/fixtures.js`, no los de `@playwright/test`, y una cuenta propia (`registerUser`). Localiza por rol y nombre accesible, como lo haría un lector de pantalla. Si necesita datos, añádelos a `E2eSeeder` con ID fijo y a `env.js`.
+- **Un flujo que cambia de textos o de pasos** rompe su test: actualízalo en el mismo PR.

@@ -1,0 +1,68 @@
+import { test as base, expect } from '@playwright/test';
+import { API_URL, APP_URL } from './env.js';
+
+const ALLOWED_ORIGINS = new Set([new URL(API_URL).origin, new URL(APP_URL).origin]);
+
+// El navegador solo habla con la SPA y con la API de los E2E: cualquier otra petición (TMDB, IGDB, mapas,
+// imágenes remotas) se corta, para que ningún test dependa de un servicio externo ni lo llame.
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.route(
+      (url) => url.protocol.startsWith('http') && !ALLOWED_ORIGINS.has(url.origin),
+      (route) => route.abort('blockedbyclient'),
+    );
+    await use(context);
+  },
+  // La recompensa diaria se abre sola tras el primer inicio de sesión del día, en cuanto llega su consulta:
+  // no es parte de estos flujos, así que se cierra cuando tape lo que el test quiere pulsar.
+  page: async ({ page }, use) => {
+    await page.addLocatorHandler(page.getByRole('dialog', { name: 'Recompensa diaria' }), async (dialog) => {
+      await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
+    });
+    await use(page);
+  },
+});
+
+export { expect };
+
+// Datos únicos por llamada: cada test usa su propia cuenta, así no comparten votos ni listas y un reintento
+// empieza de cero.
+export const newUserData = () => {
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  return {
+    name: `e2e_${suffix}`,
+    email: `e2e-${suffix}@kudos.test`,
+    password: 'contrasena-e2e-1234',
+  };
+};
+
+// Da de alta una cuenta por la API (sin pasar por el formulario) y devuelve sus credenciales.
+export const registerUser = async (request) => {
+  const user = newUserData();
+  const response = await request.post(`${API_URL}/api/register`, {
+    headers: { Accept: 'application/json' },
+    data: {
+      ...user,
+      password_confirmation: user.password,
+      accept_privacy: true,
+      age_confirmation: true,
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return user;
+};
+
+// Inicia sesión con el formulario. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta.
+export const login = async (page, { email, password }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await expect(page).toHaveURL(`${APP_URL}/`);
+  await expect(userMenuButton(page)).toBeVisible();
+};
+
+export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir menú de usuario/ });

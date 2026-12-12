@@ -121,7 +121,7 @@ Http::fake([
 
 ## 7. CI (GitHub Actions)
 
-`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1). Tiene dos jobs:
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1). Tiene cuatro jobs:
 
 - **`backend`:**
   - Servicio `postgres:18-alpine` con la base de datos `testing` (usuario `sail` y contraseña `password`, solo del CI).
@@ -132,6 +132,8 @@ Http::fake([
   - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
   - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
   - Ejecuta `php artisan test`.
+- **`e2e`:** los tests de Playwright de los flujos críticos contra la API servida con `Backend/scripts/e2e-api.sh` y la base de datos `kudos_e2e`, sembrada con `E2eSeeder`. Detalle en [../frontend/e2e.md](../frontend/e2e.md).
+- **`scripts`:** `shellcheck` de `deploy.sh` y `deploy/` y las pruebas del script de despliegue.
 - **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint), `pnpm build` y `pnpm test` (tests de Node de `tests/seo` y `tests/lib`).
 
 Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.

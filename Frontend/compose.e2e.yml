@@ -1,0 +1,104 @@
+# Tests E2E de Playwright en local (docs/frontend/e2e.md). Desde Frontend/:
+#   docker compose -f compose.e2e.yml run --rm playwright        (acepta argumentos de `playwright test`)
+#   docker compose -f compose.e2e.yml down                       (para la API y borra la base de datos)
+# Proyecto aparte, con su propia red y una base de datos en memoria: no usa los contenedores de Sail ni sus
+# bases de datos. La API reutiliza la imagen de Sail (sail-8.5/app), que ya existe si Sail se ha levantado.
+name: kudos-e2e
+
+x-api-env: &api-env
+  APP_ENV: e2e
+  APP_DEBUG: 'true'
+  APP_URL: http://127.0.0.1:8000
+  FRONTEND_URL: http://127.0.0.1:4174
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: '5432'
+  DB_DATABASE: kudos_e2e
+  DB_USERNAME: sail
+  DB_PASSWORD: password
+  # Todo en la base de datos de los E2E o en memoria: ni Redis ni archivos que sobrevivan a la ejecución.
+  CACHE_STORE: database
+  SESSION_DRIVER: array
+  QUEUE_CONNECTION: sync
+  MAIL_MAILER: array
+  LOG_CHANNEL: stderr
+  AUTH_EMAIL_VERIFICATION: 'false'
+  # Cada test hace dos peticiones al limitador "auth" (alta e inicio de sesión); con 6 por minuto no caben.
+  KUDOS_AUTH_PER_MINUTE: '60'
+  # Vacías a propósito para que no se lean las del .env de desarrollo. El proxy inexistente hace fallar
+  # cualquier petición HTTP o HTTPS que se escape hacia una API externa; va en mayúsculas y en minúsculas
+  # porque hay clientes que solo leen unas u otras. NO_PROXY deja pasar las de la propia API (el healthcheck).
+  TMDB_API_TOKEN: ''
+  IGDB_CLIENT_ID: ''
+  IGDB_CLIENT_SECRET: ''
+  HTTPS_PROXY: http://127.0.0.1:9
+  HTTP_PROXY: http://127.0.0.1:9
+  https_proxy: http://127.0.0.1:9
+  http_proxy: http://127.0.0.1:9
+  NO_PROXY: 127.0.0.1,localhost
+  no_proxy: 127.0.0.1,localhost
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: kudos_e2e
+      POSTGRES_USER: sail
+      POSTGRES_PASSWORD: password
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sail", "-d", "kudos_e2e"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: sail-8.5/app
+    user: "${UID:-1000}:${GID:-1000}"
+    entrypoint: ["bash", "scripts/e2e-api.sh"]
+    working_dir: /var/www/html
+    volumes:
+      - ../Backend:/var/www/html
+    environment: *api-env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  playwright:
+    build:
+      context: .
+      # La versión de la imagen debe ser la de @playwright/test en package.json (trae esos navegadores).
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/playwright:v1.66.0-noble
+        COPY package.json /tmp/package.json
+        RUN npm install -g "pnpm@$$(node -p "require('/tmp/package.json').packageManager.split('@')[1].split('+')[0]")" \
+          && mkdir -p /app/node_modules /pnpm/store \
+          && chown -R 1000:1000 /app /pnpm
+        WORKDIR /app
+    image: kudos-e2e-playwright:v1.66.0
+    user: "${UID:-1000}:${GID:-1000}"
+    # Comparte la red de la API: los tests usan las mismas direcciones que en el CI (127.0.0.1:8000 y :4174).
+    network_mode: service:api
+    entrypoint:
+      - sh
+      - -c
+      - pnpm install --frozen-lockfile --store-dir /pnpm/store && exec pnpm exec playwright test "$$@"
+      - playwright
+    volumes:
+      - ./:/app
+      # node_modules propio: los binarios de la imagen de desarrollo (Alpine) no sirven en esta (Ubuntu).
+      - e2e-node_modules:/app/node_modules
+      - e2e-pnpm-store:/pnpm/store
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  e2e-node_modules:
+  e2e-pnpm-store:

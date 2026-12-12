@@ -15,6 +15,7 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 - [backend/base-de-datos.md](backend/base-de-datos.md): esquema y detalle de las tablas.
 - [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, APIs falseadas y CI.
 - [frontend/arquitectura.md](frontend/arquitectura.md): estructura, rutas, estilos, temas y decisiones de UI.
+- [frontend/e2e.md](frontend/e2e.md): tests E2E de Playwright, cómo se lanzan en Docker y su job del CI.
 - [../Backend/docs/api-contract.md](../Backend/docs/api-contract.md): contrato JSON de la API.
 
 ## Catálogo e integraciones

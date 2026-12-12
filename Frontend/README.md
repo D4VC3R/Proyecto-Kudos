@@ -28,6 +28,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `pnpm test`: todos los tests de Node (`tests/seo` y `tests/lib`).
 - `pnpm test:seo`: tests de Node de la función SEO de `api/`.
 - `pnpm test:lib`: tests de Node de `src/lib/`.
+- `pnpm test:e2e`: tests E2E de Playwright (`e2e/`). Necesitan la API de los E2E, así que en local se lanzan con `docker compose -f compose.e2e.yml run --rm playwright` y se paran con `docker compose -f compose.e2e.yml down`: ver [../docs/frontend/e2e.md](../docs/frontend/e2e.md).
 - `pnpm check:classes`: comprueba que solo se usan clases Tailwind que existen.
 - `scripts/visual-check.sh`: verificación visual automática con Playwright dentro de Docker (no instala nada en el host). Con el frontend en `localhost:5174`, para cada ruta, ancho y tema hace una captura a página completa y comprueba errores de JS y de consola, desbordamiento horizontal, un solo `h1`, contraste del texto (4,5:1; 3:1 en texto grande) y el anillo de foco de los 15 primeros Tab (≥ 3:1). Se lanza desde la raíz del repo:
 
@@ -53,6 +54,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `src/`: la SPA (páginas, componentes, hooks y rutas).
 - `api/`: función SEO de Vercel.
 - `tests/seo/`: tests de la función SEO.
+- `e2e/`: tests E2E de Playwright (`playwright.config.js`, `compose.e2e.yml`).
 - `scripts/`: utilidades de desarrollo (`check-tailwind-classes.mjs`, `visual-check.sh`, `og-image/`).
 
 Detalle en [../docs/frontend/arquitectura.md](../docs/frontend/arquitectura.md). Cómo ejecutar los comandos con Docker: [../docs/infra/entorno-local.md](../docs/infra/entorno-local.md) §5.
