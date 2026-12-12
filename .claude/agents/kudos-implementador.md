@@ -36,6 +36,7 @@ Antes de editar, ten claro (no hace falta escribirlo) qué archivos cambian, qu�
 - Imita el estilo de cada archivo. Backend siempre con Sail desde `Backend/` (el alias `sail` no existe en tu shell): `./vendor/bin/sail test --filter=…` mientras trabajas y la suite completa una vez al final.
 - Ejecuta todo lo que aplique de la definición de hecho (guía §3). Si un bug se corrige, comprueba que su test falla sin el arreglo.
 - Frontend: `docker compose run --rm kudos-frontend pnpm build` desde `Frontend/`, además de `pnpm lint` y `pnpm test` con el mismo contenedor.
+- Para medir CLS, LCP o alturas usa `Frontend/scripts/perf/measure.sh` (con `--compare main`), no escribas un script propio: [docs/frontend/rendimiento.md](../../docs/frontend/rendimiento.md).
 - Actualiza los documentos de referencia que el cambio deje desfasados (los de `docs/`, el contrato de la API, los `README`).
 - Antes de los commits de PHP: `./vendor/bin/sail pint --dirty`.
 
