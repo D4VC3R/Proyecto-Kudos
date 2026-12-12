@@ -16,6 +16,11 @@ const Modal = ({
   // El contenido se monta con el diálogo ya abierto, para que el `autoFocus` de dentro encuentre visible su
   // elemento, y se desmonta al acabar la animación de salida, como antes de abrirlo.
   const [isContentMounted, setIsContentMounted] = useState(false);
+  // Lo último que se pintó abierto. Quien lo usa suele vaciar sus datos al cerrar (o cambiar de paso): durante
+  // la animación de salida se sigue pintando esto, para que el diálogo no se quede vacío ni cambie de texto.
+  const lastOpenRef = useRef(null);
+  if (isOpen) lastOpenRef.current = {title, children, footer, error};
+  const shown = isOpen || !lastOpenRef.current ? {title, children, footer, error} : lastOpenRef.current;
 
   useLayoutEffect(() => {
     if (!isOpen) return undefined;
@@ -65,9 +70,10 @@ const Modal = ({
 
   // Un segundo Escape sin interacción entre medias no se puede cancelar y el navegador cierra el diálogo por su
   // cuenta. Si `isOpen` sigue a `true`, el cierre no lo ha pedido el estado: se avisa a `onClose` o, mientras se
-  // envía, se vuelve a abrir.
+  // envía, se vuelve a abrir. `close` llega en una tarea aparte: si para entonces el diálogo vuelve a estar
+  // abierto (StrictMode monta, desmonta y vuelve a montar: `showModal()`, `close()`, `showModal()`), se ignora.
   const handleClose = () => {
-    if (!isOpen) return;
+    if (!isOpen || dialogRef.current?.open) return;
     if (isBusy) dialogRef.current.showModal();
     else onClose();
   };
@@ -82,7 +88,7 @@ const Modal = ({
     <dialog
       ref={dialogRef}
       closedby="any"
-      aria-labelledby={title ? titleId : undefined}
+      aria-labelledby={shown.title ? titleId : undefined}
       aria-describedby={describeContent ? bodyId : undefined}
       aria-busy={isBusy || undefined}
       tabIndex={-1}
@@ -92,7 +98,7 @@ const Modal = ({
       className="modal max-h-modal w-full max-w-modal flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-raised backdrop:bg-ink/40 backdrop:backdrop-blur-sm focus:outline-none open:flex dark:backdrop:bg-canvas/80"
     >
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
-        <h1 id={titleId} className="font-display text-h3 text-ink">{title}</h1>
+        <h1 id={titleId} className="font-display text-h3 text-ink">{shown.title}</h1>
         <Button
           onClick={onClose}
           disabled={isBusy}
@@ -106,18 +112,18 @@ const Modal = ({
       {isContentMounted && (
         <>
           <div id={bodyId} className="min-h-0 overflow-y-auto p-6">
-            {children}
+            {shown.children}
           </div>
 
-          {error && (
+          {shown.error && (
             <p role="alert" className="shrink-0 border-t border-line px-6 py-3 text-small font-semibold text-danger">
-              {error}
+              {shown.error}
             </p>
           )}
 
-          {footer && (
+          {shown.footer && (
             <div className="shrink-0 flex-wrap bg-canvas px-6 py-4 flex items-center justify-end gap-3 border-t border-line">
-              {footer}
+              {shown.footer}
             </div>
           )}
         </>

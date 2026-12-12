@@ -202,6 +202,11 @@ body {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+  /* `*` no alcanza a `::backdrop` (el fondo del `Modal`); va en una regla aparte para no invalidar la de arriba. */
+  ::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 /* Cambio de tema: el modo nuevo se abre en círculo desde el botón pulsado (lo anima `themeTransition.js`). Durante el
@@ -248,7 +253,7 @@ dialog.modal::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 /* Entrada y salida del `Modal`. La salida necesita la transición de `overlay` y de `display` (Chrome y Edge): en el
    resto, el diálogo se cierra sin animar. `transition-behavior` va aparte para que no invalide el `transition`
-   entero donde no se entiende. Con `prefers-reduced-motion: reduce` la regla de arriba lo deja sin transición. */
+   entero donde no se entiende. Con `prefers-reduced-motion: reduce`, la regla de arriba (con la suya de `::backdrop`) lo deja sin transición. */
 dialog.modal, dialog.modal::backdrop {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
@@ -257,6 +262,8 @@ dialog.modal, dialog.modal::backdrop {
   transition-behavior: allow-discrete;
 }
 dialog.modal { transform: translateY(10px) scale(.95); }
+/* Durante la salida ya está cerrado: lo que se ve es una imagen de lo último que mostró, y no se puede pulsar. */
+dialog.modal:not([open]) { pointer-events: none; }
 dialog.modal[open], dialog.modal[open]::backdrop {
   opacity: 1;
   transform: none;
