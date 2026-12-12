@@ -46,7 +46,7 @@ const ExplorePage = () => {
         </PageHeader>
 
         {state.isLoading ? (
-          <FeedbackState icon={Telescope} isLoading titleAs="h2" title={`Explorando ${state.displayCategoryName}...`} />
+          <FeedbackState icon={Telescope} isLoading titleAs="h2" title={`Explorando ${state.displayCategoryName}...`} customLayoutClass="min-h-loading" />
         ) : state.isError ? (
           <FeedbackState
             icon={Compass}

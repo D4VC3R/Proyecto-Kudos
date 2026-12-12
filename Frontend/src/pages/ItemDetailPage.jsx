@@ -54,13 +54,15 @@ const ItemDetailPage = () => {
             </ol>
           </nav>
         )}
-        {isLoading ? (<div className="flex min-h-state items-center justify-center">
-          <FeedbackState
-            icon={Loader2}
-            title="Cargando detalles"
-            description="Estamos preparando la información del ítem."
-            isLoading
-          />
+        {isLoading ? (<div className="min-h-loading">
+          <div className="flex min-h-state items-center justify-center">
+            <FeedbackState
+              icon={Loader2}
+              title="Cargando detalles"
+              description="Estamos preparando la información del ítem."
+              isLoading
+            />
+          </div>
         </div>) : (isError || !item) ? (
           <div className="flex min-h-state items-center justify-center">
             <FeedbackState
