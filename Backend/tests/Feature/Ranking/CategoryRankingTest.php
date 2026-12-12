@@ -3,7 +3,9 @@
 namespace Tests\Feature\Ranking;
 
 use App\Models\Item;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -99,5 +101,36 @@ class CategoryRankingTest extends TestCase
         $this->getJson('/api/categories/peliculas/ranking')
             ->assertOk()
             ->assertJsonPath('data.category.items_count', 2);
+    }
+
+    public function test_el_recuento_del_ranking_excluye_los_items_borrados(): void
+    {
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $this->createItem($peliculas);
+        $this->createItem($peliculas)->delete();
+
+        $this->getJson('/api/categories/peliculas/ranking')
+            ->assertOk()
+            ->assertJsonPath('data.category.items_count', 1)
+            ->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_el_ranking_cuenta_los_items_de_la_categoria_una_sola_vez(): void
+    {
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $this->createItem($peliculas);
+        $this->createItem($peliculas);
+
+        $counts = 0;
+        DB::listen(function (QueryExecuted $query) use (&$counts) {
+            $counts += substr_count($query->sql, 'count(*)');
+        });
+
+        $this->getJson('/api/categories/peliculas/ranking')
+            ->assertOk()
+            ->assertJsonPath('data.category.items_count', 2)
+            ->assertJsonPath('meta.total', 2);
+
+        $this->assertSame(1, $counts);
     }
 }

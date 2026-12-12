@@ -92,8 +92,11 @@ class CategoryController extends Controller
         $perPage = (int) ($request->validated('per_page') ?? 10);
         $items = $category->getRankingPaginator($perPage);
 
+        // El total del paginador ya es el recuento de ítems activos de la categoría: no se vuelve a contar.
+        $category->setAttribute('items_count', $items->total());
+
         return $this->respondData(new CategoryRankingResource([
-            'category' => $category->loadItemCount(),
+            'category' => $category,
             'ranking' => $items,
         ]), meta: [
             ...$this->paginationMeta($items),
