@@ -9,6 +9,7 @@ Comprueban de punta a punta, con un navegador de verdad, que los flujos crítico
 | `Frontend/e2e/auth.spec.js` | Registro por el formulario, inicio de sesión (con el onboarding saltado), cierre de sesión desde el menú de usuario y que la sesión no vuelve al recargar |
 | `Frontend/e2e/vote.spec.js` | Votar «Me encantó» en `/series/vote` y ver «Tu nota: 10» en la ficha del ítem. La ficha todavía no tiene botones de voto: cuando los tenga, el test debe votar desde ella |
 | `Frontend/e2e/lists.spec.js` | Crear una lista en «Mis listas», añadirle un ítem desde su ficha con «Añadir a lista» y ver «1 elemento» en la tarjeta de la lista |
+| `Frontend/e2e/item-detail.spec.js` | Abrir la ficha desde una tarjeta de «Explorar»: con la API de la ficha retenida, el `h1` ya está (sale del ítem de la tarjeta, con la columna en `aria-busy`), se abre una transición de vista y la página no suma `animate-fade-in`. Con `prefers-reduced-motion`, la tarjeta navega sin transición |
 
 ## 2. Cómo se ejecutan en local
 
