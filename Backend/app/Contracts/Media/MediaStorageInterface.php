@@ -2,28 +2,11 @@
 
 namespace App\Contracts\Media;
 
-use Illuminate\Http\UploadedFile;
-
 /**
  * Interfaz que define las operaciones de almacenamiento de archivos multimedia.
  */
 interface MediaStorageInterface
 {
-    /**
-     * Almacena un archivo subido y devuelve la ruta final.
-     *
-     * @param  UploadedFile  $file  El archivo subido a almacenar.
-     * @param  string  $disk  El disco donde se almacenará el archivo.
-     * @param  string  $directory  El directorio dentro del disco donde se almacenará el archivo.
-     * @param  string|null  $visibility  La visibilidad del archivo (pública o privada).
-     */
-    public function storeUploadedFile(
-        UploadedFile $file,
-        string $disk,
-        string $directory,
-        ?string $visibility = null,
-    ): string;
-
     /**
      * Almacena desde una ruta local en el disco indicado y devuelve la ruta final.
      *
