@@ -32,6 +32,8 @@
 
   Si el Nginx del host tiene `proxy_set_header Accept-Encoding ""` o `gunzip on` para este sitio, anula la compresión del interno y hay que quitarlo.
 
+  **BREACH:** no se excluye ninguna ruta de gzip, porque ninguna respuesta lleva en el cuerpo un secreto fijo. El único token, el `access_token` del login, se genera nuevo en cada respuesta, y `register`, `forgot-password` y `reset-password` solo devuelven datos o mensajes fijos. Las respuestas autenticadas exigen la cabecera `Authorization`, que una web ajena no puede hacer que el navegador envíe. Con la autenticación por cookie, `XSRF-TOKEN` y la sesión van en cabeceras (`Set-Cookie`/`Cookie`), que gzip no comprime, y además son `SameSite=lax`. Hay que revisarlo si una respuesta llega a incluir en el cuerpo un secreto que se repite (un token CSRF en el JSON, una clave, un enlace firmado) junto a una entrada que el usuario controla y que se refleja, o si con cookie hay peticiones GET autenticadas que reflejan esa entrada. En ese caso, esas rutas se excluyen con un `location` exacto que repita el bloque FastCGI con `gzip off`: `gzip` no admite variables, y un `location` normal no basta, porque `try_files` redirige internamente a `/index.php`.
+
 ## 2. Servicios de `compose.prod.yml`
 
 - **Servicio `scheduler`:**
