@@ -28,24 +28,26 @@ export const VotePage = () => {
 
   if (state.isLoading) {
     return (
-      <div className="flex min-h-state items-center justify-center">
-        <FeedbackState
-          icon={Loader2}
-          isLoading
-          description="Buscando el siguiente candidato..."
-        />
+      <div className="min-h-loading">
+        <div className="flex min-h-state items-center justify-center">
+          <FeedbackState
+            icon={Loader2}
+            isLoading
+            description="Buscando el siguiente candidato..."
+          />
+        </div>
       </div>
     );
   }
 
-  if (state.isNotFound) return <ErrorPage />;
+  if (state.isNotFound) return <div className="min-h-loading"><ErrorPage /></div>;
 
-  if (!item) return <EmptyVoteState />;
+  if (!item) return <div className="min-h-loading"><EmptyVoteState /></div>;
 
   const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
 
   return (
-    <div>
+    <div className="min-h-loading">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
         <div>
           <p className="text-caption font-semibold uppercase tracking-widest text-kicker">

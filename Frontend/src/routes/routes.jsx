@@ -7,21 +7,23 @@ import RequireVerified from './guards/RequireVerified.jsx';
 import RequireAdmin from './guards/RequireAdmin.jsx';
 
 import HomePage from '../pages/HomePage.jsx';
-import VotePage from "../pages/VotePage.jsx";
 import CategoryPage from "../pages/CategoryPage.jsx";
 import RankingPage from "../pages/RankingPage.jsx";
 import SearchPage from "../pages/SearchPage.jsx";
 import ListPage from "../pages/ListPage.jsx";
 import PublicProfilePage from "../pages/PublicProfilePage.jsx";
-import WishlistPage from "../pages/WishlistPage.jsx";
-import NewProposalPage from "../pages/NewProposalPage.jsx";
 import ExplorePage from "../pages/ExplorePage.jsx";
 import ItemDetailPage from "../pages/ItemDetailPage.jsx";
 import ErrorPage from "../pages/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 
 // Estas páginas las visita poca gente o solo quien tiene sesión: cargarlas bajo demanda
-// aligera el chunk inicial y la primera carga.
+// aligera el chunk inicial y la primera carga. Las públicas van en el chunk inicial porque son por donde se entra
+// (enlaces compartidos y buscadores): perezosas, su código se pediría después del principal y retrasaría la llamada
+// a la API y el LCP. La ficha, además, tiene que pintar su póster a tiempo para la transición desde la tarjeta.
+const VotePage = lazy(() => import('../pages/VotePage.jsx'));
+const WishlistPage = lazy(() => import('../pages/WishlistPage.jsx'));
+const NewProposalPage = lazy(() => import('../pages/NewProposalPage.jsx'));
 const ProfilePage = lazy(() => import('../pages/profile/ProfilePage.jsx'));
 const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage.jsx'));
 const MyListsPage = lazy(() => import('../pages/MyListsPage.jsx'));
