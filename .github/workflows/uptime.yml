@@ -1,0 +1,29 @@
+# Comprueba cada 15 minutos que la API y la portada responden. Si alguna falla, el workflow termina
+# en rojo y GitHub avisa por correo a quien modificó por última vez el cron de este fichero.
+# Lo que pasa dentro del VPS (disco, memoria, contenedores) lo vigila deploy/monitor.sh.
+name: Vigilancia
+
+# Fuera de los minutos en punto: a esas horas GitHub retrasa o descarta más ejecuciones programadas.
+# En un repositorio público, GitHub desactiva el schedule tras 60 días sin actividad en él.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: API y portada en línea
+    # En un fork no tiene sentido vigilar producción.
+    if: github.repository == 'D4VC3R/Proyecto-Kudos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Dos reintentos separados 10 s para que un corte de un instante no dé una falsa alarma.
+      - name: API (/up)
+        run: curl -fsS --max-time 10 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null https://api.kudos.dcerdan.es/up
+
+      - name: Portada
+        if: ${{ !cancelled() }}
+        run: curl -fsS --max-time 10 --retry 2 --retry-delay 10 --retry-all-errors -o /dev/null https://kudos.dcerdan.es/
