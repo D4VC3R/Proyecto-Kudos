@@ -21,10 +21,13 @@ ufw, así que un puerto publicado sin `127.0.0.1:` quedaría abierto aunque el f
 | `Backend/docker/prod/` | `php.ini`, pool de PHP-FPM, Nginx interno y entrypoint |
 | `deploy.sh` | Despliegue en una orden: pull, copia de la base de datos, descarga de las imágenes de GHCR (o build), migraciones, arranque, comprobación de `/up` y vuelta atrás si falla |
 | `deploy/deploy-entry.sh` | Script de entrada de la clave SSH del CI (`command=` en `authorized_keys`): valida el SHA corto y lanza `deploy.sh` |
-| `deploy/tests/` | Pruebas de `deploy.sh` y de `deploy-entry.sh` con `docker`, `git`, `curl` y la copia falsos (las ejecuta el CI) |
+| `deploy/tests/` | Pruebas de `deploy.sh`, `deploy-entry.sh` y `monitor.sh` con `docker`, `git`, `curl`, `df` y la copia falsos (las ejecuta el CI) |
 | `deploy/nginx/api.kudos.dcerdan.es.conf` | Bloque del Nginx del host (se copia a `/etc/nginx`) |
 | `deploy/backup-db.sh` | Volcado diario de PostgreSQL con rotación |
 | `deploy/backup-storage.sh` | Copia diaria de las imágenes que suben las personas, con rotación (las del catálogo se vuelven a descargar) |
+| `deploy/monitor.sh` | Vigilancia cada 5 minutos (disco, memoria, OOM, salud de los contenedores y colas) con avisos por ntfy |
+| `deploy/monitor.env.example` | Plantilla de la configuración de `monitor.sh` (el *topic* de ntfy); la real va en `~/.config/kudos/monitor.env` |
+| `.github/workflows/uptime.yml` | Comprueba desde GitHub cada 15 minutos que `/up` y la portada responden |
 
 Todas las órdenes de Compose llevan `-f compose.prod.yml --env-file .env.production`. Para no
 escribirlo cada vez, añade esta función a `~/.bashrc` en el servidor (y `source ~/.bashrc`). Lee
@@ -256,6 +259,95 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 1. Regístrate: debe llevarte al login con "Cuenta creada. Ya puedes iniciar sesión".
 2. Inicia sesión, vota y sube un avatar.
 3. Comprueba que la consola no muestra errores de CORS.
+
+### 11. Vigilancia
+
+Hay dos piezas, y ninguna gasta memoria fija en el VPS:
+
+- **Desde fuera:** el workflow `Vigilancia` (`.github/workflows/uptime.yml`) hace `curl` a
+  `https://api.kudos.dcerdan.es/up` y a `https://kudos.dcerdan.es/` en los minutos 7, 22, 37 y 52 de
+  cada hora. Si alguna falla tras dos reintentos, el workflow acaba en rojo y GitHub avisa por correo
+  a quien modificó por última vez su línea `cron` (comprueba en *Settings → Notifications → Actions*
+  de tu cuenta de GitHub que tienes activados los avisos de los workflows fallidos). No hay que
+  instalar nada. Limitaciones de GitHub: las ejecuciones programadas pueden retrasarse en horas de
+  carga y, en un repositorio público, el `schedule` se desactiva tras 60 días sin actividad; se
+  reactiva en *Actions → Vigilancia → Enable workflow*. Para lanzarlo a mano: *Run workflow*.
+- **Desde dentro:** `deploy/monitor.sh`, con cron cada 5 minutos. Comprueba:
+  - el uso de `/` y de la raíz de Docker (aviso al 80 %, alarma al 90 %);
+  - `MemAvailable` de `/proc/meminfo` (aviso por debajo de 512 MB, alarma por debajo de 256 MB);
+  - los procesos matados por falta de memoria. La fuente principal es el contador `oom_kill` de
+    `memory.events` en el cgroup de cada contenedor `kudos-*`
+    (`/sys/fs/cgroup/system.slice/docker-<id>.scope/`, con cgroup v2 y el driver systemd; se lee sin
+    root): avisa cada vez que sube. Si el que muere es el proceso principal, Docker reinicia el
+    contenedor con un cgroup nuevo y el contador vuelve a cero, así que el script también mira
+    `docker events --filter event=oom` de los últimos 6 minutos. Ese respaldo tiene un límite:
+    Docker solo guarda en memoria los últimos 256 eventos de **todos** los tipos (se cuentan antes
+    del filtro), y cada *healthcheck* genera tres (`exec_create`, `exec_start` y `exec_die`). Con
+    los de producción (postgres y redis cada 10 s, nginx cada 30 s) son unos 42 eventos por minuto:
+    el búfer cubre unos 6 minutos, y menos si hay otros contenedores en el VPS o durante un
+    despliegue. En ese caso, un OOM del proceso principal puede perderse sin aviso;
+  - la salud de `kudos-nginx-1`, `kudos-postgres-1` y `kudos-redis-1` (uno recién creado, en
+    `created` o `starting`, no cuenta);
+  - la antigüedad del job listo más viejo de cada cola: más de 15 minutos en `default` indica que el
+    worker está parado o atascado; en `catalog` el margen es de 12 horas, porque tras las
+    importaciones nocturnas es normal que haya horas de cola.
+
+  Avisa por [ntfy](https://ntfy.sh) **solo cuando cambia el estado** de una comprobación: una vez
+  al aparecer el problema, otra si empeora (de aviso a alarma) y otra al resolverse (salvo los OOM,
+  que son sucesos sueltos). Si ntfy no responde, lo reintenta en la siguiente ejecución. Lo que no
+  se puede comprobar (por ejemplo, la cola con PostgreSQL caído) no cambia el estado.
+
+Instalación de `monitor.sh` (una vez):
+
+1. Instala la aplicación de ntfy en el móvil.
+2. Crea la configuración, fuera del repositorio. El *topic* es una cadena aleatoria que hace de
+   contraseña: quien la conozca puede leer los avisos y publicar en ella.
+
+   ```bash
+   mkdir -p ~/.config/kudos
+   install -m 600 ~/apps/kudos/deploy/monitor.env.example ~/.config/kudos/monitor.env
+   sed -i "s/^NTFY_TOPIC=$/NTFY_TOPIC=kudos-$(openssl rand -hex 16)/" ~/.config/kudos/monitor.env
+   grep '^NTFY_TOPIC=' ~/.config/kudos/monitor.env    # suscríbete a este topic en la aplicación
+   ```
+
+   Los umbrales se pueden cambiar en el mismo fichero; vacíos usan los valores de arriba.
+3. Prueba en seco, que imprime lo que avisaría sin enviar nada ni guardar el estado (con todo sano
+   no imprime nada):
+
+   ```bash
+   MONITOR_DRY_RUN=1 ~/apps/kudos/deploy/monitor.sh
+   ```
+
+4. Prueba que llega una notificación al móvil:
+
+   ```bash
+   . ~/.config/kudos/monitor.env && curl -fsS -H "Title: Kudos: prueba" -d "Prueba de la vigilancia" "${NTFY_SERVER:-https://ntfy.sh}/$NTFY_TOPIC"
+   ```
+
+5. Comprueba lo que alcanzan el cgroup y el búfer de eventos de este VPS. La primera orden debe
+   imprimir `cgroup2fs` y la segunda, `oom_kill 0` (o el número de OOM desde que arrancó el
+   worker); si falla, solo queda `docker events`. La tercera imprime la fecha del evento más
+   antiguo que Docker recuerda de los últimos 15 minutos: si es posterior a hace 6 minutos, el
+   búfer no cubre el intervalo del cron.
+
+   ```bash
+   stat -fc %T /sys/fs/cgroup
+   grep oom_kill "/sys/fs/cgroup/system.slice/docker-$(docker inspect -f '{{.Id}}' kudos-worker-1).scope/memory.events"
+   date -d @"$(docker events --since 15m --until "$(date +%s)" --format '{{.Time}}' | head -1)"
+   ```
+
+   `--until` no admite `now`: hace falta una fecha, y `$(date +%s)` es la actual. Sin `--until`,
+   la orden se queda esperando eventos nuevos.
+6. `crontab -e` y añade esta línea:
+
+   ```
+   */5 * * * * $HOME/apps/kudos/deploy/monitor.sh >> $HOME/backups/kudos/monitor.log 2>&1
+   ```
+
+El log solo crece cuando cambia un estado (una línea por cambio). El estado se guarda en
+`~/.local/state/kudos-monitor/`, un fichero por comprobación y otro por contenedor en `oom_kill/`:
+si lo borras, la siguiente ejecución vuelve a avisar de todo lo que siga mal. Un bloqueo (`flock`)
+impide que dos ejecuciones se solapen, y cada llamada a Docker se corta a los 30 s.
 
 ---
 
