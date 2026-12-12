@@ -95,8 +95,8 @@ test('el clic fuera cierra el modal y, mientras se envía, ni Escape ni el fondo
   await expect(page.getByRole('heading', { name: 'Lista del modal E2E' })).toBeVisible();
 });
 
-test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', async ({ page, request }) => {
-  // Una lista no listada de otra cuenta: su página tiene el menú «⋯ → Reportar».
+// Una lista no listada de otra cuenta, abierta en su página: tiene el menú «⋯ → Reportar».
+const openForeignList = async (page, request) => {
   const other = await registerUser(request);
   const session = await request.post(`${API_URL}/api/login`, {
     headers: { Accept: 'application/json' },
@@ -110,6 +110,10 @@ test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', 
   });
   expect(created.status(), await created.text()).toBe(201);
   await page.goto(`/listas/${(await created.json()).data.slug}`);
+};
+
+test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', async ({ page, request }) => {
+  await openForeignList(page, request);
 
   // «Reportar» es una opción del menú «⋯», que se cierra al abrir el modal: el foco vuelve al botón del menú.
   const menuButton = page.getByRole('button', { name: 'Más opciones del lista' });
@@ -124,4 +128,40 @@ test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(menuButton).toBeFocused();
+});
+
+test('el error del servidor al reportar se ve dentro del modal', async ({ page, request }) => {
+  await openForeignList(page, request);
+  const dialog = page.getByRole('dialog', { name: 'Reportar contenido' });
+
+  const report = async () => {
+    await page.getByRole('button', { name: 'Más opciones del lista' }).click();
+    await page.getByRole('menuitem', { name: 'Reportar' }).click();
+    await dialog.getByLabel('Spam o publicidad').check();
+    await dialog.getByRole('button', { name: 'Enviar reporte' }).click();
+  };
+
+  await report();
+  await expect(dialog).toBeHidden();
+
+  // El segundo reporte del mismo contenido es un 409. El toast queda detrás del fondo, en una zona inerte.
+  await report();
+  await expect(dialog.getByRole('alert')).toHaveText('Ya has reportado este contenido y está pendiente de revisión.');
+  await expect(dialog).toBeVisible();
+});
+
+test('un `close` que llega con el diálogo ya reabierto no lo cierra', async ({ page }) => {
+  // Es lo que pasa con StrictMode en desarrollo: montar, desmontar y montar hace `showModal()`, `close()` y
+  // `showModal()`, y el evento `close` llega después, con el diálogo abierto otra vez.
+  await page.getByRole('button', { name: 'Nueva lista' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nueva lista' });
+  await expect(dialog).toBeVisible();
+
+  await dialog.evaluate((element) => {
+    element.close();
+    element.showModal();
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await dialog.evaluate((element) => element.open)).toBe(true);
+  await expect(dialog.getByRole('button', { name: 'Crear lista' })).toBeVisible();
 });
