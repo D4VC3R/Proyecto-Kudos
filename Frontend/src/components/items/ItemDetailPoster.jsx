@@ -4,27 +4,31 @@ import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
 import { getCommonsImageCredit } from '../../lib/attribution.js';
 import { getStorageUrl } from '../../lib/formatters.js';
+import { buildItemSrcSet, CARD_IMAGE_SIZES, POSTER_IMAGE_SIZES } from '../../lib/imageSources.js';
 import { isImagePreloaded } from '../../lib/imagePreload.js';
 import { isPosterTransitionActive } from '../../hooks/common/posterTransition.js';
 
 const IMAGE_CLASS = 'h-full w-full object-cover';
 
 // Póster de la ficha: se queda fijo mientras se desplaza el texto y nunca se amplía por encima de su tamaño natural.
-const ItemDetailPoster = ({ item, showCredit = true }) => {
+// `preview` indica que el ítem es todavía el de la tarjeta, mientras llega la ficha completa.
+const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   const image = item.images?.[0];
   const variants = image?.variants ?? {};
-  // La imagen grande de la ficha y, si no existe, la miniatura.
+  // La imagen de la ficha y, si no hay `banner`, la miniatura. Con `srcset`, el navegador elige entre las dos según el
+  // ancho del póster y la densidad de la pantalla.
   const main = variants.banner || variants.thumb || null;
+  const srcSet = buildItemSrcSet(image, getStorageUrl);
 
-  // Si el póster se monta con el ítem de la tarjeta (solo trae la miniatura, ya descargada), esa miniatura se queda
-  // debajo y la imagen grande se pinta encima cuando carga: quitarla antes dejaría el póster vacío un instante. Lo
-  // mismo si la ficha completa ya estaba precargada pero su imagen grande no, y se llega con la transición del póster,
-  // que la captura al montarse. Solo vale para ese ítem: en /votar el póster no se vuelve a montar al pasar al
-  // siguiente.
+  // Si el póster se monta con el ítem de la tarjeta (o con la transición del póster, que lo captura al montarse), lo
+  // que pintaba la tarjeta ya está descargado: se queda debajo y la imagen de la ficha se pinta encima cuando carga,
+  // porque quitarla antes dejaría el póster vacío un instante. No hace falta si la imagen de la ficha ya está
+  // precargada, y en una ficha a la que no se llega desde una tarjeta costaría una descarga más. Solo vale para ese
+  // ítem: en /votar el póster no se vuelve a montar al pasar al siguiente.
   const [mounted] = useState(() => {
-    const bannerPending = !variants.banner
-      || (isPosterTransitionActive() && !isImagePreloaded(getStorageUrl(variants.banner)));
-    return { id: item.id, thumb: bannerPending ? variants.thumb ?? null : null };
+    const fromCard = preview || isPosterTransitionActive();
+    const mainPending = !variants.banner || (fromCard && !isImagePreloaded(getStorageUrl(variants.banner)));
+    return { id: item.id, thumb: mainPending ? variants.thumb ?? null : null };
   });
   const underlay = mounted.id === item.id ? mounted.thumb : null;
   const [loaded, setLoaded] = useState(() => new Set());
@@ -32,7 +36,12 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
   const markLoaded = (src) => setLoaded((prev) => new Set(prev).add(src));
   const markFailed = (src) => setFailed((prev) => new Set(prev).add(src));
 
-  const layers = [underlay, main].filter((src, index, all) => src && all.indexOf(src) === index && !failed.has(src));
+  // La de debajo lleva el `srcset` y el `sizes` de la tarjeta para que el navegador elija la misma variante que ella,
+  // que ya está en la caché.
+  const layers = [
+    underlay && { src: underlay, srcSet, sizes: CARD_IMAGE_SIZES },
+    main && { src: main, srcSet, sizes: POSTER_IMAGE_SIZES },
+  ].filter((layer, index, all) => layer && !failed.has(layer.src) && all.findIndex((other) => other?.src === layer.src) === index);
   const showPlaceholder = layers.length === 0;
 
   // La proporción de la imagen (2/3 si no se conoce) hace que se vea entera; el ancho natural evita ampliarla.
@@ -57,7 +66,7 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
             className="h-full w-full"
           />
         ) : (
-          layers.map((src, index) => {
+          layers.map(({ src, srcSet: layerSrcSet, sizes }, index) => {
             const isTop = index === layers.length - 1;
             // La de encima no se ve hasta que carga entera, para que no se dibuje a trozos sobre la de debajo.
             const overlayClass = index > 0
@@ -67,6 +76,8 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
               <StorageImage
                 key={src}
                 src={src}
+                srcSet={layerSrcSet}
+                sizes={sizes}
                 alt={isTop ? item.name || 'Imagen del ítem' : ''}
                 loading="eager"
                 // Es el LCP de la ficha. La de debajo es la miniatura de la tarjeta, que ya está en la caché.

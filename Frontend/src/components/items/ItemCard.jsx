@@ -10,7 +10,8 @@ import { startPosterTransition } from '../../hooks/common/posterTransition.js';
 import { useRememberItemPreview } from '../../hooks/items/useItemQueries.js';
 import { useItemPrefetchIntent } from '../../hooks/items/useItemPrefetchIntent.js';
 import { buildItemUrl } from '../../lib/search.js';
-import { formatScore } from '../../lib/formatters.js';
+import { formatScore, getStorageUrl } from '../../lib/formatters.js';
+import { buildItemSrcSet, CARD_IMAGE_SIZES } from '../../lib/imageSources.js';
 
 // A partir de la octava, las tarjetas suben a la vez para no hacer esperar.
 const MAX_CASCADE_STEP = 7;
@@ -18,7 +19,8 @@ const MAX_CASCADE_STEP = 7;
 // `imagePriority` ('lazy', 'eager' o 'high') sale de `getCardImagePriority`: solo la primera fila de la página la cambia.
 const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
   const navigate = useNavigate();
-  const imagePath = item.images?.[0]?.variants?.thumb;
+  const image = item.images?.[0];
+  const imagePath = image?.variants?.thumb;
 
   const body = (
     <>
@@ -28,6 +30,10 @@ const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
       >
         <StorageImage
           src={imagePath}
+          // La miniatura basta casi siempre; `banner` solo entra si la tarjeta, por su ancho y la densidad de la
+          // pantalla, la necesita para verse nítida.
+          srcSet={imagePath ? buildItemSrcSet(image, getStorageUrl) : undefined}
+          sizes={CARD_IMAGE_SIZES}
           alt=""
           width={400}
           height={600}

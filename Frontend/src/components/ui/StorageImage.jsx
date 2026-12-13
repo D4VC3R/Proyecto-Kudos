@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { ImageOff } from 'lucide-react';
 import { getStorageUrl } from '../../lib/formatters.js';
 
-const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', fetchPriority, ...props}) => {
+// `srcSet` y `sizes` van tal cual al `<img>` (con las URL ya completas); `src` sigue siendo la ruta del almacenamiento.
+const StorageImage = ({src, srcSet, sizes, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', fetchPriority, ...props}) => {
   const initialSrc = getStorageUrl(src);
   const [hasError, setHasError] = useState(!initialSrc);
   const [imgSrc, setImgSrc] = useState(initialSrc);
@@ -30,6 +31,8 @@ const StorageImage = ({src, alt = "Imagen", className = "", fallbackIcon: Fallba
   return (
     <img
       src={imgSrc}
+      srcSet={srcSet}
+      sizes={sizes}
       alt={alt}
       className={`object-cover ${className}`}
       loading={loading}
