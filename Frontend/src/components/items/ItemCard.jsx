@@ -18,6 +18,8 @@ const MAX_CASCADE_STEP = 7;
 // `imagePriority` ('lazy', 'eager' o 'high') sale de `getCardImagePriority`: solo la primera fila de la página la cambia.
 const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
   const navigate = useNavigate();
+  // Solo la miniatura, sin `srcset`: en un móvil de alta densidad, el navegador elegiría `banner` (hasta 1280 px) para
+  // una tarjeta de unos 200 px y la portada bajaría cuatro veces más bytes de imagen. Hace falta una variante intermedia.
   const imagePath = item.images?.[0]?.variants?.thumb;
 
   const body = (

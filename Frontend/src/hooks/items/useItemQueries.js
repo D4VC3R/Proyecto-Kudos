@@ -3,6 +3,7 @@ import {useQuery, useInfiniteQuery, useQueryClient, keepPreviousData} from '@tan
 import axiosClient from '../../core/axiosClient.js';
 import {getStorageUrl} from '../../lib/formatters.js';
 import {preloadImage} from '../../lib/imagePreload.js';
+import {buildItemSrcSet, POSTER_IMAGE_SIZES} from '../../lib/imageSources.js';
 
 // Query Key Factory: Única fuente de la verdad para las cachés de items
 export const ITEM_KEYS = {
@@ -39,19 +40,28 @@ const itemDetailQuery = (id) => ({
   retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
 });
 
+// Precarga la imagen del póster de la ficha con su `srcset` y su `sizes`, para bajar la misma variante que elegirá él.
+const preloadPosterImage = (image) => {
+  preloadImage(getStorageUrl(image?.variants?.banner), {
+    srcSet: buildItemSrcSet(image, getStorageUrl),
+    sizes: POSTER_IMAGE_SIZES,
+  });
+};
+
 /**
- * Devuelve una función que precarga la ficha de un ítem y, cuando responde, su imagen `banner`, para que el clic en
- * la tarjeta encuentre las dos cosas en la caché. Lo que ya está en caché y fresco (`staleTime`) no se vuelve a pedir.
+ * Devuelve una función que precarga la ficha de un ítem y la imagen de su póster, para que el clic en la tarjeta
+ * encuentre las dos cosas en la caché. La imagen sale ya del ítem de la tarjeta si trae `banner` y, si no, de la ficha
+ * cuando responde. Lo que ya está en caché y fresco (`staleTime`) no se vuelve a pedir.
  */
 export const usePrefetchItem = () => {
   const queryClient = useQueryClient();
   return useCallback((item) => {
     if (!item?.id) return;
     const id = String(item.id);
+    preloadPosterImage(item.images?.[0]);
     // `prefetchQuery` no lanza errores: si falla, la ficha lo vuelve a intentar al abrirse.
     queryClient.prefetchQuery(itemDetailQuery(id)).then(() => {
-      const banner = queryClient.getQueryData(ITEM_KEYS.detail(id))?.data?.images?.[0]?.variants?.banner;
-      preloadImage(getStorageUrl(banner));
+      preloadPosterImage(queryClient.getQueryData(ITEM_KEYS.detail(id))?.data?.images?.[0]);
     });
   }, [queryClient]);
 };

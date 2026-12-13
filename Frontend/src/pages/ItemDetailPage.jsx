@@ -70,7 +70,7 @@ const ItemDetailPage = () => {
         ) : (
           <>
             <div className="grid gap-6 lg:grid-cols-detail lg:items-start lg:gap-14">
-              <ItemDetailPoster key={`poster-${item.id}`} item={item}/>
+              <ItemDetailPoster key={`poster-${item.id}`} item={item} preview={isPlaceholderData}/>
               {isPlaceholderData ? (
                 <ItemDetailColumnSkeleton key={`detail-${item.id}`} item={item}/>
               ) : (

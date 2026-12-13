@@ -241,6 +241,7 @@ Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
 - `images` ya no se acepta en las peticiones de escritura de ítems (creación, edición de administración) ni en la edición de propuestas.
 - `POST /api/proposals` puede traer `meta.images_failed: true` si no se pudieron procesar las imágenes.
 - La ficha de un ítem añade `vote_distribution` (ver §8).
+- Los listados de ítems añaden `images[].variants.banner` (ver §9).
 
 ## 8) Ficha de un ítem
 
@@ -269,3 +270,25 @@ El mismo recurso (`ItemDetailResource`) lo usan también `GET /api/categories/{c
 - Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
 - Cada nota va al nivel más cercano y, si queda en medio, al de arriba: 0–2,5 → 2, 3–4,5 → 4, 5–6,5 → 6, 7–8,5 → 8 y 9–10 → 10. Los votos de la interfaz (2, 4, 6, 8 y 10) caen en su nivel exacto; las notas intermedias (votos heredados o `PUT /api/votes`) se agrupan.
 - Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::scoreDistribution()`); no hay caché que invalidar.
+
+## 9) Imágenes en los listados de ítems
+
+Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*, las listas y los perfiles públicos) usan `ItemListResource`, que solo devuelve la primera imagen del ítem, con sus dos variantes:
+
+```json
+{
+  "images": [
+    {
+      "variants": {
+        "thumb": "items/…/…-thumb.webp",
+        "banner": "items/…/…-banner.webp"
+      },
+      "meta": { "width": 2000, "height": 3000, "orientation": "portrait", "aspect_ratio": 0.6667, "color": "#3a2f28" },
+      "alt": "…"
+    }
+  ]
+}
+```
+
+- `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` del póster de la ficha. Las tarjetas pintan solo `thumb` y usan `banner` para precargar el póster antes de abrir la ficha.
+- Si la imagen no tiene alguna de las variantes, su clave va a `null`.

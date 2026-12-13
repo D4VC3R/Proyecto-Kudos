@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Resource para representar un ítem en listados.
  * Incluye información básica del ítem, su categoría, estado de votación del usuario, y permisos de edición/eliminación.
  * Se utiliza para mostrar ítems en vistas de listado, proporcionando la información esencial y acciones disponibles según el rol del usuario.
- * Incluye original_title, released_at y los atributos de tarjeta (show_in_card).
+ * Incluye original_title, released_at, los atributos de tarjeta (show_in_card) y las variantes thumb y banner de la primera imagen.
  */
 class ItemListResource extends JsonResource
 {
@@ -28,8 +28,10 @@ class ItemListResource extends JsonResource
             'images' => collect($item->images ?? [])
                 ->take(1)
                 ->map(fn ($img) => [
+                    // Las dos variantes, para que el frontend elija con srcset según el ancho y la densidad.
                     'variants' => [
                         'thumb' => $img['variants']['thumb'] ?? null,
+                        'banner' => $img['variants']['banner'] ?? null,
                     ],
                     'meta' => $img['meta'] ?? null,
                     'alt' => $img['alt'] ?? null,

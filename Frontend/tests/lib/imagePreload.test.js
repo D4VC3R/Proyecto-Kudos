@@ -61,3 +61,16 @@ test('sin URL no hace nada', () => {
   assert.equal(created.length, 0);
   assert.equal(isImagePreloaded(null), false);
 });
+
+test('con srcset y sizes, la precarga elige la variante como lo hará el <img>', async () => {
+  const srcSet = 'https://cdn.test/d-thumb.webp 400w, https://cdn.test/d-banner.webp 1280w';
+  preloadImage('https://cdn.test/d-banner.webp', { srcSet, sizes: '256px' });
+  assert.equal(created.length, 1);
+  assert.equal(created[0].srcset, srcSet);
+  assert.equal(created[0].sizes, '256px');
+  assert.equal(created[0].src, 'https://cdn.test/d-banner.webp');
+
+  created[0].resolve();
+  await flush();
+  assert.equal(isImagePreloaded('https://cdn.test/d-banner.webp'), true);
+});

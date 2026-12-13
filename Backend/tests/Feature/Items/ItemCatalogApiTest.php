@@ -241,6 +241,37 @@ class ItemCatalogApiTest extends TestCase
         $this->assertStringContainsString('"attributes":{}', $response->getContent());
     }
 
+    public function test_el_listado_expone_las_variantes_thumb_y_banner_de_la_primera_imagen(): void
+    {
+        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $this->createItem($category, ['images' => [
+            $this->commonsImage(0, 'CC BY-SA 4.0', ['meta' => ['width' => 2000, 'height' => 1500]]),
+            $this->commonsImage(1, 'CC BY-SA 4.0'),
+        ]]);
+
+        $this->getJson('/api/items?category_slug=destinos')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.0.images')
+            ->assertJsonPath('data.0.images.0.variants', [
+                'thumb' => 'items/tests/madrid-0-thumb.webp',
+                'banner' => 'items/tests/madrid-0-banner.webp',
+            ])
+            ->assertJsonPath('data.0.images.0.meta.width', 2000);
+    }
+
+    public function test_el_listado_devuelve_banner_nulo_si_la_imagen_solo_tiene_miniatura(): void
+    {
+        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $this->createItem($category, ['images' => [
+            $this->commonsImage(0, 'CC BY-SA 4.0', ['variants' => ['thumb' => 'items/tests/madrid-0-thumb.webp']]),
+        ]]);
+
+        $this->getJson('/api/items?category_slug=destinos')
+            ->assertOk()
+            ->assertJsonPath('data.0.images.0.variants.thumb', 'items/tests/madrid-0-thumb.webp')
+            ->assertJsonPath('data.0.images.0.variants.banner', null);
+    }
+
     public function test_el_listado_conserva_los_campos_existentes(): void
     {
         $this->fightClub($this->movieCategory());
