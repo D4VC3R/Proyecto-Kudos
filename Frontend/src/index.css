@@ -194,7 +194,8 @@
  *   `canvas` (≥ 3:1 en todas las paletas). Se declaran en cada elemento, y no en `@theme`, para que sigan a los tokens
  *   que reasigna la banda del ranking;
  * - los botones llevan el cursor de enlace;
- * - el texto de ejemplo de los campos era el `gray-400` de Tailwind 3, `#9CA3AF`.
+ * - el texto de ejemplo de los campos era el `gray-400` de Tailwind 3, `#9CA3AF`;
+ * - el `<dialog>` modal se centra con el `margin: auto` del navegador, que el reset de márgenes de Tailwind 4 anula.
  */
 @layer base {
   *,
@@ -215,6 +216,10 @@
   input::placeholder,
   textarea::placeholder {
     color: #9CA3AF;
+  }
+
+  dialog {
+    margin: auto;
   }
 }
 
