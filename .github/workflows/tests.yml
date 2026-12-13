@@ -228,7 +228,7 @@ jobs:
       - name: Comprobar los scripts con shellcheck
         run: |
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 deploy.sh deploy/*.sh deploy/tests/*.bash \
-            Frontend/scripts/vercel-ignore-build.sh Frontend/scripts/tests/*.bash
+            Frontend/scripts/vercel-ignore-build.sh Frontend/scripts/perf/measure.sh Frontend/scripts/tests/*.bash
 
       - name: Probar el script de despliegue con docker y git falsos
         run: bash deploy/tests/run-deploy-script-test.bash
@@ -241,3 +241,6 @@ jobs:
 
       - name: Probar el Ignored Build Step de Vercel con clones superficiales
         run: bash Frontend/scripts/tests/run-vercel-ignore-test.bash
+
+      - name: Probar measure.sh con el puerto del servidor de desarrollo ocupado
+        run: bash Frontend/scripts/tests/run-measure-test.bash
