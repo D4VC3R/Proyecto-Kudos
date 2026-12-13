@@ -97,6 +97,20 @@ function bootApplication(string $basePath): array
         fwrite(STDERR, 'count-queries.php solo se ejecuta en local (APP_ENV=local). Entorno actual: '.$app->environment().".\n");
         exit(2);
     }
+    // Con la configuración cacheada, las variables de entorno no cuentan: se comprueba la configuración efectiva,
+    // no los argumentos (puestos en $_ENV antes de arrancar), para no medir kudos_db ni vaciar una base de Redis
+    // de desarrollo.
+    $effective = [
+        'la base de datos' => [DB::connection()->getDatabaseName(), $_ENV['DB_DATABASE']],
+        'la base de Redis de la caché' => [(string) config('database.redis.cache.database'), $_ENV['REDIS_CACHE_DB']],
+        'el almacén de caché' => [(string) config('cache.default'), 'redis'],
+    ];
+    foreach ($effective as $name => [$actual, $expected]) {
+        if ($actual !== $expected) {
+            fwrite(STDERR, "En la configuración que carga Laravel, {$name} es «{$actual}» y no «{$expected}». ¿Está cacheada la configuración? (php artisan config:clear)\n");
+            exit(2);
+        }
+    }
     DB::connection()->getPdo();
 
     return [$app, $kernel];
