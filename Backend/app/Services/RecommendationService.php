@@ -51,24 +51,22 @@ class RecommendationService
             ->with(['item.category'])
             ->get();
 
-        $perGroup = (int) config('discovery.recommendations.items_per_group', 12);
-        $shown = [];
+        // user_vote del "porque te gustó" = la valoración del usuario
+        $seeds = $seedVotes->map(fn (Vote $vote) => $vote->item->setRelation('userVote', $vote));
+
+        // Similares no votados (ningún tipo) y sin repetir entre filas, de todas las filas a la vez
+        $similar = $this->similarItems->distinctUnvotedItems(
+            $seeds,
+            (int) config('discovery.recommendations.items_per_group', 12),
+            $user
+        );
+
         $groups = [];
 
-        foreach ($seedVotes as $vote) {
-            $seed = $vote->item;
-            // user_vote del "porque te gustó" = la valoración del usuario
-            $seed->setRelation('userVote', $vote);
-
-            // Similares no votados (ningún tipo) y sin repetir los de filas anteriores
-            $items = $this->similarItems->eligibleItems($seed, $perGroup, $user, $shown, excludeVotedByViewer: true);
-
-            if ($items->isEmpty()) {
-                continue;
+        foreach ($seeds as $seed) {
+            if (isset($similar[$seed->id])) {
+                $groups[] = ['because' => $seed, 'items' => $similar[$seed->id]];
             }
-
-            $shown = array_merge($shown, $items->pluck('id')->all());
-            $groups[] = ['because' => $seed, 'items' => $items];
         }
 
         return $groups === [] ? $this->popular($user) : ['strategy' => self::STRATEGY_CONTENT, 'groups' => $groups];

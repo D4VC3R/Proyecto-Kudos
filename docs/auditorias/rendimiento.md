@@ -144,6 +144,8 @@ Ningún endpoint pasa de 300 ms ni en frío. Lo caro está en tres sitios: la po
 | Q6 | Portada con sesión: `Backend/app/Services/RecommendationService.php:58-64` | 56 consultas en frío y 34 en caliente: por cada uno de los cinco grupos de "porque te gustó", una consulta de ítems, otra de categorías y otra de los votos del usuario, más la de similares en frío (20-76 ms cada una) | Bucle por grupo: los similares se cachean, pero la hidratación y los votos del usuario no se agrupan | Cargar los ítems y los votos de todos los grupos en una consulta cada uno. Ganancia modesta: en caliente, el SQL de toda la petición suma 45 ms | M |
 | Q7 | `GET /users/ranking` con sesión | 9 consultas, con `count(*)` de usuarios y la de perfiles dos veces cada una | La página del usuario se calcula con un segundo paginador | Bajo: 14 ms en total. Sin issue propia | — |
 
+**Nota (13-12-2026, al resolver Q6):** los similares de todos los grupos se cargan en una sola consulta. La categoría se toma del ítem de origen y el voto del usuario no se consulta, porque la misma consulta descarta los ítems que ha votado. Con `kudos_perf`, la portada con sesión baja de 55 / 34 a 41 / 20 consultas y, en caliente, de 81 a 71 ms (41 a 36 ms de SQL). En frío sigue mandando el cálculo de los similares (Q5).
+
 La conexión a PostgreSQL cuesta 5-6 ms por petición (14 ms la primera del proceso). En producción, con PHP-FPM sin conexiones persistentes, se paga en cada petición.
 
 ## 5. Métricas web

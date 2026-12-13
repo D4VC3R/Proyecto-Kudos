@@ -80,6 +80,67 @@ class SimilarItemsService
     }
 
     /**
+     * Similares sin voto del usuario (de ningún tipo) de varios ítems de origen, con las mismas comprobaciones que
+     * eligibleItems() pero en una sola consulta para todos, en lugar de tres por origen. Ningún ítem se repite
+     * entre listas: un similar compartido va al primer origen de $items que lo tenga. Las listas vacías se omiten.
+     * La categoría se toma del origen (los similares son de su misma categoría) y userVote queda a null sin
+     * consultarlo, porque la propia consulta descarta los ítems que el usuario ha votado.
+     *
+     * @param  Collection<int, Item>  $items  Ítems de origen, con la categoría cargada.
+     * @param  int  $limit  Máximo de ítems por origen.
+     * @param  User  $viewer  Usuario cuyos votos se excluyen.
+     * @return array<string, Collection<int, Item>> Similares por ID de origen, en el orden de $items.
+     */
+    public function distinctUnvotedItems(Collection $items, int $limit, User $viewer): array
+    {
+        if ($limit <= 0) {
+            return [];
+        }
+
+        $idsByOrigin = $items->mapWithKeys(fn (Item $item) => [$item->id => $this->similarIds($item)]);
+        $allIds = $idsByOrigin->flatten()->unique()->values()->all();
+
+        if ($allIds === []) {
+            return [];
+        }
+
+        $eligible = Item::query()
+            ->whereIn('id', $allIds)
+            ->whereIn('category_id', $items->pluck('category_id')->unique()->values()->all())
+            ->active()
+            ->discoverable()
+            ->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $viewer->id))
+            ->get()
+            ->keyBy('id');
+
+        $shown = [];
+        $result = [];
+
+        foreach ($items as $item) {
+            $similar = collect($idsByOrigin[$item->id])
+                ->reject(fn (string $id) => isset($shown[$id]))
+                ->map(fn (string $id) => $eligible->get($id))
+                ->filter(fn (?Item $candidate) => $candidate?->category_id === $item->category_id)
+                ->take($limit)
+                ->values();
+
+            if ($similar->isEmpty()) {
+                continue;
+            }
+
+            foreach ($similar as $candidate) {
+                $shown[$candidate->id] = true;
+                $candidate->setRelation('category', $item->category);
+                $candidate->setRelation('userVote', null);
+            }
+
+            $result[$item->id] = $similar;
+        }
+
+        return $result;
+    }
+
+    /**
      * IDs de los ítems más parecidos (hasta discovery.similar.cache_size), del más al menos parecido,
      * cacheados discovery.similar.cache_hours horas. No se invalida al votar, importar o editar ítems.
      *
