@@ -1,41 +1,19 @@
-import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCreateReport } from './useReportMutations.js';
-import { useDismiss } from '../common/useDismiss.js';
-
-// Ancestro más cercano que recorta su contenido (p. ej. la caja de comentarios con scroll); si no hay, el viewport.
-const getClippingBounds = (element) => {
-  let node = element.parentElement;
-  while (node && node !== document.body) {
-    const { overflowX, overflowY } = getComputedStyle(node);
-    if (/(auto|scroll|hidden)/.test(overflowX + overflowY)) return node.getBoundingClientRect();
-    node = node.parentElement;
-  }
-  return { left: 0, right: window.innerWidth, top: 0, bottom: window.innerHeight };
-};
-
-const DEFAULT_PLACEMENT = { alignLeft: false, openUp: false };
+import { usePopover } from '../common/usePopover.js';
 
 // Lógica del menú "⋯" de un contenido y del modal de reporte.
 export const useReportMenu = ({ type, id }) => {
   const createReport = useCreateReport();
 
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menu = usePopover({ gap: 4 });
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
 
-  const menuId = useId();
-  const containerRef = useRef(null);
-  const panelRef = useRef(null);
-  const buttonRef = useRef(null);
-  const [placement, setPlacement] = useState(DEFAULT_PLACEMENT);
-
-  const toggleMenu = useCallback(() => setIsMenuOpen((open) => !open), []);
-  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
-
   const openReport = () => {
-    setIsMenuOpen(false);
+    menu.close();
     setReason('');
     setDetails('');
     setError('');
@@ -73,36 +51,24 @@ export const useReportMenu = ({ type, id }) => {
     );
   };
 
-  // Al abrir, el panel se coloca hacia la derecha del botón y hacia abajo; si así se sale del contenedor
-  // que recorta (o de la pantalla), se alinea a la izquierda y/o se abre hacia arriba.
-  useLayoutEffect(() => {
-    if (!isMenuOpen || !panelRef.current) {
-      setPlacement(DEFAULT_PLACEMENT);
-      return;
-    }
-    const panel = panelRef.current.getBoundingClientRect();
-    const bounds = getClippingBounds(panelRef.current);
-    setPlacement({
-      alignLeft: panel.left < bounds.left + 4,
-      openUp: panel.bottom > bounds.bottom - 4,
-    });
-  }, [isMenuOpen]);
-
-  // Mientras el menú está abierto: clic fuera lo cierra; Escape lo cierra y devuelve el foco al botón.
-  useDismiss({ isOpen: isMenuOpen, containerRef, onDismiss: closeMenu, returnFocusRef: buttonRef });
+  // Es un menú: al abrirse, el foco pasa a su opción.
+  useEffect(() => {
+    if (menu.isOpen) menu.panelRef.current?.querySelector('[role="menuitem"]')?.focus();
+  }, [menu.isOpen, menu.panelRef]);
 
   return {
     state: {
-      isMenuOpen,
+      isMenuOpen: menu.isOpen,
+      isMenuMounted: menu.isPanelMounted,
       isModalOpen,
       reason,
       details,
       error,
-      menuId,
-      placement,
       isPending: createReport.isPending,
     },
-    actions: { toggleMenu, openReport, closeModal, changeReason, changeDetails, submit },
-    refs: { containerRef, panelRef, buttonRef },
+    actions: { openReport, closeModal, changeReason, changeDetails, submit },
+    refs: { containerRef: menu.containerRef, buttonRef: menu.triggerRef },
+    triggerProps: menu.triggerProps,
+    panelProps: menu.panelProps,
   };
 };

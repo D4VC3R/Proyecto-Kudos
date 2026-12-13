@@ -1,16 +1,21 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, ShieldPlus, User, UserCircle } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
 import ThemePicker from './ThemePicker.jsx';
 import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
-import { useDismiss } from '../../hooks/common/useDismiss.js';
+import { usePopover } from '../../hooks/common/usePopover.js';
 import { useLogout } from '../../hooks/auth/useAuthMutations.js';
 import { useMinimalProfile } from '../../hooks/users/useUserQueries.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 
 const ITEMS = '[role^="menuitem"]:not([disabled])';
+
+const focusItem = (menu, which) => {
+  const items = menu?.querySelectorAll(ITEMS);
+  if (items?.length) items[which === 'last' ? items.length - 1 : 0].focus();
+};
 
 // Píldora de la cabecera (nombre, kudos y posición) y su menú: perfil, administración, tema y cierre de sesión.
 // Es un botón de menú: se maneja con el teclado como tal (flechas, Inicio, Fin, Escape).
@@ -19,22 +24,16 @@ const UserMenu = () => {
   const isAdmin = useSessionStore(selectIsAdmin);
   const { data: profile } = useMinimalProfile();
   const { mutate: logout, isPending } = useLogout();
-  const [isOpen, setIsOpen] = useState(false);
-  const panelId = useId();
-  const containerRef = useRef(null);
-  const buttonRef = useRef(null);
+  const { isOpen, isPanelMounted, open: openPopover, close, containerRef, triggerRef, triggerProps, panelProps } = usePopover();
   const menuRef = useRef(null);
-  // Qué elemento recibe el foco al abrir: el primero (clic, Intro, Espacio y ↓) o el último (↑).
+  // Qué elemento recibe el foco al abrir: el primero (clic, Intro, Espacio y ↓) o el último (↑). Intro, Espacio y el
+  // clic los atiende el navegador (el botón abre el popover), así que tras cada apertura vuelve a ser el primero.
   const initialFocus = useRef('first');
-  const close = useCallback(() => setIsOpen(false), []);
-  // El contenedor abarca la píldora y el panel: así pulsar la píldora no cuenta como "clic fuera".
-  useDismiss({ isOpen, containerRef, onDismiss: close, returnFocusRef: buttonRef });
 
   useEffect(() => {
     if (!isOpen) return;
-    const items = menuRef.current?.querySelectorAll(ITEMS);
-    if (!items?.length) return;
-    items[initialFocus.current === 'last' ? items.length - 1 : 0].focus();
+    focusItem(menuRef.current, initialFocus.current);
+    initialFocus.current = 'first';
   }, [isOpen]);
 
   const name = user?.name || 'Mi cuenta';
@@ -42,13 +41,12 @@ const UserMenu = () => {
   const rank = profile?.ranking_position || null;
 
   const open = (which) => {
+    if (isOpen) {
+      focusItem(menuRef.current, which);
+      return;
+    }
     initialFocus.current = which;
-    setIsOpen(true);
-  };
-
-  const handleButtonClick = () => {
-    if (isOpen) close();
-    else open('first');
+    openPopover();
   };
 
   const handleButtonKeyDown = (e) => {
@@ -63,9 +61,9 @@ const UserMenu = () => {
     const index = items.indexOf(document.activeElement);
 
     if (e.key === 'Tab') {
-      // El panel se desmonta: el foco pasa antes a la píldora para que el Tab siga desde ella.
+      // El panel se oculta: el foco pasa antes a la píldora para que el Tab siga desde ella.
       close();
-      buttonRef.current?.focus();
+      triggerRef.current?.focus();
       return;
     }
     // Un enlace solo responde a Intro; en un menú también se activa con Espacio.
@@ -89,13 +87,10 @@ const UserMenu = () => {
   return (
     <div ref={containerRef} className="relative">
       <button
-        ref={buttonRef}
+        {...triggerProps}
         type="button"
-        onClick={handleButtonClick}
         onKeyDown={handleButtonKeyDown}
         aria-haspopup="menu"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
         aria-label={`${name}: ${kudos} kudos, posición ${rank ?? 'sin posición'}. Abrir menú de usuario`}
         className={`inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`}
       >
@@ -107,9 +102,9 @@ const UserMenu = () => {
         <span className="text-caption font-semibold tabular-nums text-ink-muted">#{rank ?? '-'}</span>
       </button>
 
-      {isOpen && (
+      {isPanelMounted && (
         <div
-          id={panelId}
+          {...panelProps}
           className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-line bg-surface p-1.5 shadow-raised"
         >
           <div className="grid gap-1.5 p-2.5">

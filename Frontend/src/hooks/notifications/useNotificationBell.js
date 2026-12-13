@@ -1,8 +1,7 @@
-import { useCallback, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSessionStore, selectIsVerified } from '../../store/useSessionStore.js';
 import { formatUnreadCount } from '../../lib/notifications.js';
-import { useDismiss } from '../common/useDismiss.js';
+import { usePopover } from '../common/usePopover.js';
 import { useNotifications } from './useNotificationQueries.js';
 import { useMarkNotificationRead, useMarkAllNotificationsRead } from './useNotificationMutations.js';
 
@@ -14,40 +13,33 @@ export const useNotificationBell = () => {
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
 
-  const [isOpen, setIsOpen] = useState(false);
-  const panelId = useId();
-  const containerRef = useRef(null);
-  const buttonRef = useRef(null);
+  const panel = usePopover();
 
   const notifications = data?.data ?? [];
   const unreadCount = data?.meta?.unread_count ?? 0;
 
-  const toggle = useCallback(() => setIsOpen((open) => !open), []);
-  const close = useCallback(() => setIsOpen(false), []);
-
   const openNotification = (notification) => {
     if (!notification.is_read) markRead.mutate(notification.id);
     if (notification.data?.url) navigate(notification.data.url);
-    close();
+    panel.close();
   };
 
   const markAllAsRead = () => markAll.mutate();
 
-  // Mientras está abierto: clic fuera cierra; Escape cierra y devuelve el foco a la campana.
-  useDismiss({ isOpen, containerRef, onDismiss: close, returnFocusRef: buttonRef });
-
   return {
     state: {
-      isOpen,
+      isOpen: panel.isOpen,
+      isPanelMounted: panel.isPanelMounted,
       notifications,
       unreadCount,
       badgeLabel: formatUnreadCount(unreadCount),
       isLoading,
       isError,
       isMarkingAll: markAll.isPending,
-      panelId,
     },
-    actions: { toggle, close, openNotification, markAllAsRead },
-    refs: { containerRef, buttonRef },
+    actions: { close: panel.close, openNotification, markAllAsRead },
+    refs: { containerRef: panel.containerRef },
+    triggerProps: panel.triggerProps,
+    panelProps: panel.panelProps,
   };
 };

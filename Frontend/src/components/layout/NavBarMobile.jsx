@@ -1,50 +1,39 @@
-import React, { useCallback, useId, useRef, useState } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { LogOut, Menu, X } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';
 import GlobalSearch from './GlobalSearch.jsx';
 import ThemePicker from './ThemePicker.jsx';
 import { FOCUS_RING, ICON_BUTTON, NAV_ACTIVE } from './headerStyles.js';
-import { useDismiss } from '../../hooks/common/useDismiss.js';
-import { useFocusTrap } from '../../hooks/common/useFocusTrap.js';
+import { usePopover } from '../../hooks/common/usePopover.js';
 import { useLogout } from '../../hooks/auth/useAuthMutations.js';
 import { useNavItems } from '../../hooks/common/useNavItems.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
 const ROW = 'flex min-h-12 w-full items-center gap-2.5 border-b border-line px-1 text-left text-body font-medium';
 
-// ☰ y panel de navegación para pantallas sin barra de escritorio: búsqueda, enlaces, tema y cierre de sesión.
+// ☰ y panel de navegación para pantallas sin barra de escritorio: búsqueda, enlaces, tema y cierre de sesión. Es
+// navegación, no un menú: sin `role="menu"` ni flechas, se recorre con Tab y no atrapa el foco (al salir, se cierra).
 const NavBarMobile = () => {
-  const [isOpen, setIsOpen] = useState(false);
   const items = useNavItems();
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const { mutate: logout, isPending } = useLogout();
-  const panelId = useId();
-  const containerRef = useRef(null);
-  const buttonRef = useRef(null);
-  const toggle = useCallback(() => setIsOpen((open) => !open), []);
-  const close = useCallback(() => setIsOpen(false), []);
-  // El contenedor abarca el botón y el panel: así pulsar ☰ no cuenta como "clic fuera".
-  useDismiss({ isOpen, containerRef, onDismiss: close, returnFocusRef: buttonRef });
-  useFocusTrap({ isOpen, containerRef });
+  const { isOpen, isPanelMounted, close, containerRef, triggerProps, panelProps } = usePopover({ placement: 'sheet' });
 
   return (
     <div ref={containerRef} className="flex lg:hidden">
       <button
-        ref={buttonRef}
+        {...triggerProps}
         type="button"
-        onClick={toggle}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
         aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
         className={ICON_BUTTON}
       >
         {isOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
       </button>
 
-      {isOpen && (
+      {isPanelMounted && (
         <div
-          id={panelId}
+          {...panelProps}
           className="absolute inset-x-0 top-full z-40 grid max-h-below-header gap-1 overflow-y-auto border-b border-line bg-surface px-4 pb-5 pt-4"
         >
           <GlobalSearch onNavigate={close} />

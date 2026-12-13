@@ -184,6 +184,18 @@
   body {
     @apply bg-canvas text-ink;
   }
+
+  /* Desplegables (`usePopover`). El navegador los oculta cerrados con su propia hoja de estilos, a la que gana
+     cualquier clase con `display` (`grid`, `flex`): esta regla pesa más que una clase. Heredan el color de la página
+     en vez del `CanvasText` del navegador, y el relleno, el borde y el fondo los pone cada panel con sus clases. */
+  [popover] {
+    color: inherit;
+    padding: 0;
+  }
+
+  [popover]:not(:popover-open) {
+    display: none;
+  }
 }
 
 * {
