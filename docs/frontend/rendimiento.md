@@ -30,7 +30,7 @@ Frontend/scripts/perf/measure.sh --mode cls --routes /profile,/mis-listas --auth
 |---|---|---|
 | `--mode` | `cls`, `lcp`, `bytes`, `heights` o una lista como `cls,lcp,bytes` (`heights` va solo: retiene peticiones) | Obligatoria |
 | `--routes` | Rutas separadas por comas. En `lcp`, `ruta=regex` fija la petición de la API de referencia | Obligatoria |
-| `--profiles` | `desktop`, `mobile` o los dos | `desktop,mobile` |
+| `--profiles` | `desktop`, `tablet`, `mobile` o una lista | `desktop,mobile` |
 | `--runs` | Cargas en frío por ruta y perfil | `5` |
 | `--settle` | Milisegundos de espera tras `networkidle` (y tras cada fase de `heights`) antes de leer | `2000` |
 | `--selector` | `heights`: selector CSS de los bloques que se miden; se repite | — |
@@ -66,9 +66,10 @@ Cada carga abre un contexto nuevo del navegador con la caché desactivada (en fr
 | Perfil | Ventana | Limitación |
 |---|---|---|
 | `desktop` | 1350 × 940 a 1 ppp | Ninguna |
+| `tablet` | 820 × 1180 a 2 ppp, táctil | Ninguna |
 | `mobile` | 412 × 823 a 2,625 ppp, táctil | CPU ×4, 150 ms de RTT, 1,6 Mbit/s de bajada y 750 kbit/s de subida |
 
-En el escritorio local, sin limitar la red, el LCP sale siempre por debajo de 250 ms y solo sirve para ver qué elemento es: el que cuenta es el móvil.
+En el escritorio local, sin limitar la red, el LCP sale siempre por debajo de 250 ms y solo sirve para ver qué elemento es: el que cuenta es el móvil. La tableta no es un perfil de la auditoría ni se limita: está para los bytes de imagen, porque con su ancho (`md`, por debajo de `lg`) y 2 ppp el `srcset` elige otra variante que en el móvil y en el escritorio.
 
 ## 4. Resultados
 
