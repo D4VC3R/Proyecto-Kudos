@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Flag, MoreHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../ui/Button.jsx';
@@ -6,38 +6,35 @@ import ReportModal from './ReportModal.jsx';
 import { MENU_ITEM } from '../layout/headerStyles.js';
 import { useReportMenu } from '../../hooks/reports/useReportMenu.js';
 
-// Menú "⋯ → Reportar" de un contenido. `type`: comment | list | user. El contenedor padre debe ser `relative`.
+// Menú "⋯ → Reportar" de un contenido. `type`: comment | list | user. Sin popover, el panel se coloca respecto al
+// contenedor padre, que debe ser `relative`.
 const ReportMenu = ({ type, id, label }) => {
-  const { state, actions, refs } = useReportMenu({ type, id });
+  const { state, actions, refs, triggerProps, panelProps } = useReportMenu({ type, id });
+  const buttonId = useId();
 
   return (
     <div ref={refs.containerRef} className="relative">
       <Button
-        ref={refs.buttonRef}
-        onClick={actions.toggleMenu}
+        {...triggerProps}
+        id={buttonId}
         variant="ghost"
         icon={MoreHorizontal}
         className="min-h-9 w-9 px-0"
         aria-label={`Más opciones del ${label}`}
         aria-haspopup="menu"
-        aria-expanded={state.isMenuOpen}
-        aria-controls={state.isMenuOpen ? state.menuId : undefined}
       />
 
-      {state.isMenuOpen && (
+      {state.isMenuMounted && (
         <div
-          id={state.menuId}
-          ref={refs.panelRef}
+          {...panelProps}
           role="menu"
-          className={clsx(
-            'absolute z-20 w-44 rounded-md border border-line bg-surface p-1.5 shadow-raised',
-            state.placement.alignLeft ? 'left-0' : 'right-0',
-            state.placement.openUp ? 'bottom-full mb-1' : 'top-full mt-1',
-          )}
+          aria-labelledby={buttonId}
+          className="absolute right-0 top-full z-20 mt-1 w-44 rounded-md border border-line bg-surface p-1.5 shadow-raised"
         >
           <button
             type="button"
             role="menuitem"
+            tabIndex={-1}
             onClick={actions.openReport}
             className={clsx(MENU_ITEM, 'font-semibold')}
           >

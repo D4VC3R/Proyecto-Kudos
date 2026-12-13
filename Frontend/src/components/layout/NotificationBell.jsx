@@ -7,8 +7,8 @@ import { useNotificationBell } from '../../hooks/notifications/useNotificationBe
 
 // Campana de notificaciones de la cabecera: contador de no leídas y desplegable con las últimas.
 const NotificationBell = () => {
-  const { state, actions, refs } = useNotificationBell();
-  const { isOpen, notifications, unreadCount, badgeLabel, isLoading, isError, isMarkingAll, panelId } = state;
+  const { state, actions, refs, triggerProps, panelProps } = useNotificationBell();
+  const { isPanelMounted, notifications, unreadCount, badgeLabel, isLoading, isError, isMarkingAll } = state;
 
   const ariaLabel = unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : 'Notificaciones';
   const emptyMessageStyles = 'px-4 py-3 text-small text-ink-muted';
@@ -16,12 +16,9 @@ const NotificationBell = () => {
   return (
     <div ref={refs.containerRef} className="relative">
       <button
-        ref={refs.buttonRef}
+        {...triggerProps}
         type="button"
-        onClick={actions.toggle}
         aria-label={ariaLabel}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
         title="Notificaciones"
         className={ICON_BUTTON}
       >
@@ -36,9 +33,9 @@ const NotificationBell = () => {
         )}
       </button>
 
-      {isOpen && (
+      {isPanelMounted && (
         <div
-          id={panelId}
+          {...panelProps}
           className="fixed inset-x-4 top-16 z-50 mt-2 overflow-hidden rounded-md border border-line bg-surface shadow-raised sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-96"
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
