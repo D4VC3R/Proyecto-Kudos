@@ -105,12 +105,15 @@ async function buildApp(build) {
 
 async function startPreview(build) {
   const port = APP.port || '80';
-  // Con el puerto ocupado (por el servidor de desarrollo, por ejemplo), la espera de abajo daría por arrancado este
-  // build y se mediría el otro servidor.
+  // measure.sh sirve la SPA en una red propia del contenedor, pero si el puerto estuviera ocupado, la espera de abajo
+  // daría por arrancado este build y se mediría el otro servidor.
   if (await fetch(new URL('/app.html', APP)).then(() => true, () => false)) {
-    fail(`${APP.origin} ya responde antes de arrancar vite preview (¿el servidor de desarrollo?): páralo y vuelve a medir`);
+    fail(`${APP.origin} ya responde antes de arrancar vite preview: algo más escucha en la red del contenedor`);
   }
-  const child = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', build.dist, '--host', APP.hostname, '--port', port, '--strictPort'], {
+  // En la red del contenedor, localhost resuelve primero a ::1 y vite preview solo escucharía ahí, pero el fetch de Node
+  // va a 127.0.0.1. En 127.0.0.1 lo encuentran los dos: Node y el navegador, que prueba las dos direcciones de localhost.
+  const host = APP.hostname === 'localhost' ? '127.0.0.1' : APP.hostname;
+  const child = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', build.dist, '--host', host, '--port', port, '--strictPort'], {
     cwd: build.dir, env: viteEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
   });
   let output = '';
