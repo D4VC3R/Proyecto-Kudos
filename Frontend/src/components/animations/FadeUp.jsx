@@ -1,21 +1,13 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { fadeUpVariants } from '../../lib/animations';
+import clsx from 'clsx';
 
-// Componente que envuelve cualquier contenido para crear una animación de entrada para algunas páginas.
-// Utiliza fadeUpVariants para crear un efecto de desvanecimiento y movimiento hacia arriba al cargar la página.
+// Componente que envuelve cualquier contenido para crear una animación de entrada para algunas páginas: aparece y sube.
+// Es CSS (`animate-fade-up`), así que la regla global de `prefers-reduced-motion` la frena.
 const FadeUp = ({ children, className = '' }) => {
-    const reduce = useReducedMotion();
-
     return (
-        <motion.div
-            variants={fadeUpVariants}
-            initial={reduce ? false : 'hidden'}
-            animate="visible"
-            className={className}
-        >
+        <div className={clsx('animate-fade-up', className)}>
             {children}
-        </motion.div>
+        </div>
     );
 };
 
