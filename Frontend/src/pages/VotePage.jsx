@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "motion/react";
 import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 // Componentes

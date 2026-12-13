@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AnimatePresence, animate } from 'framer-motion';
+import { AnimatePresence, animate } from 'motion/react';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
 import MysteryBox from '../animations/MysteryBox.jsx';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'motion/react';
 import { fadeUpVariants } from '../../lib/animations';
 
 // Componente que envuelve cualquier contenido para crear una animación de entrada para algunas páginas.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Eye, ListPlus, ListX, ShieldAlert } from 'lucide-react';
-import { Reorder } from 'framer-motion';
+import { Reorder } from 'motion/react';
 // Componentes
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';

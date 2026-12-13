@@ -17,7 +17,7 @@ const toFormData = (list) => ({
 
 /**
  * Hook para la edición de una lista propia (/mis-listas/:listId): datos, notas, quitar y reordenar.
- * `order` es el orden local (ids de ítem) que usa el arrastre de framer-motion; se sincroniza con el servidor.
+ * `order` es el orden local (ids de ítem) que usa el arrastre de motion; se sincroniza con el servidor.
  *
  * @returns {object} `state` y `actions`.
  */

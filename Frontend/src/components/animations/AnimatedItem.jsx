@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { depthTransitionVariants } from '../../lib/animations.js';
 
 // Componente que envuelve cada ítem votable para aplicar animaciones de entrada y salida con framer-motion. 

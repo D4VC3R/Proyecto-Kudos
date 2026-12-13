@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { popInVariants } from '../../lib/animations';
 
 // Componente que envuelve cualquier botón para aplicar una animación de entrada tipo "pop-in".

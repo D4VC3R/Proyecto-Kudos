@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'motion/react';
 import ItemDetailPoster from '../items/ItemDetailPoster.jsx';
 import AnimatedItem from '../animations/AnimatedItem.jsx';
 import VoteScoreLevels from '../votes/VoteScoreLevels.jsx';

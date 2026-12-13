@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, useMotionValue, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useTransform } from 'motion/react';
 
 // Desplazamiento (px) o velocidad (px/s) a partir de los que un arrastre cuenta como respuesta.
 const SWIPE_OFFSET = 100;

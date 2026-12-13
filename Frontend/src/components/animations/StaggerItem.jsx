@@ -1,5 +1,5 @@
 import React from 'react';
-import {motion, useReducedMotion} from 'framer-motion';
+import {motion, useReducedMotion} from 'motion/react';
 import {staggerItemVariants} from '../../lib/animations';
 
 const StaggerItem = ({

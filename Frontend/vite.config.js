@@ -66,7 +66,7 @@ export default defineConfig(() => {
           manualChunks: {
             // Desde React 19 el renderizador vive en `react-dom/client`: sin él, acabaría en el chunk `index`.
             'vendor-react': ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
-            'vendor-utils': ['framer-motion', '@tanstack/react-query', 'axios'],
+            'vendor-utils': ['motion/react', '@tanstack/react-query', 'axios'],
             'vendor-ui': ['lucide-react', 'react-hot-toast']
           }
         }
