@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence, animate } from 'motion/react';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
+import MotionScope from '../animations/MotionScope.jsx';
 import MysteryBox from '../animations/MysteryBox.jsx';
 import RewardReveal from '../animations/RewardReveal.jsx';
 
@@ -60,18 +61,20 @@ const DailyRewardModal = ({ isOpen, onClose, data }) => {
     >
       <div className="relative flex flex-col items-center justify-center min-h-64 sm:min-h-72 text-center px-2 py-4">
 
-        <AnimatePresence mode="wait">
-          {!isRevealed ? (
-            <MysteryBox key="mystery-box" onReveal={() => setIsRevealed(true)} />
-          ) : (
-            <RewardReveal
-              key="reward-content"
-              data={data}
-              displayedKudos={displayedKudos}
-              isMultiplierActive={isMultiplierActive}
-            />
-          )}
-        </AnimatePresence>
+        <MotionScope>
+          <AnimatePresence mode="wait">
+            {!isRevealed ? (
+              <MysteryBox key="mystery-box" onReveal={() => setIsRevealed(true)} />
+            ) : (
+              <RewardReveal
+                key="reward-content"
+                data={data}
+                displayedKudos={displayedKudos}
+                isMultiplierActive={isMultiplierActive}
+              />
+            )}
+          </AnimatePresence>
+        </MotionScope>
 
       </div>
     </Modal>

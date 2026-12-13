@@ -7,6 +7,7 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';
 import Card from '../components/ui/Card.jsx';
 import FeedbackState from '../components/ui/FeedbackState.jsx';
+import MotionScope from '../components/animations/MotionScope.jsx';
 import Button from '../components/ui/Button.jsx';
 import MyListFormFields from '../components/lists/MyListFormFields.jsx';
 import MyListEntryRow from '../components/lists/MyListEntryRow.jsx';
@@ -72,28 +73,30 @@ const MyListEditPage = () => {
             description="Añade títulos desde cualquier ficha con «Añadir a lista»."
           />
         ) : (
-          <Reorder.Group
-            as="ol"
-            axis="y"
-            values={state.entries.map((entry) => entry.item.id)}
-            onReorder={actions.handleReorderPreview}
-            className="flex flex-col gap-2"
-          >
-            {state.entries.map((entry, index) => (
-              <MyListEntryRow
-                key={entry.item.id}
-                entry={entry}
-                index={index}
-                total={state.entries.length}
-                isRanked={state.list.is_ranked}
-                isBusy={state.isBusy}
-                onMove={actions.handleMove}
-                onRemove={actions.handleRemove}
-                onSaveNote={actions.handleSaveNote}
-                onDragEnd={actions.handleDragEnd}
-              />
-            ))}
-          </Reorder.Group>
+          <MotionScope>
+            <Reorder.Group
+              as="ol"
+              axis="y"
+              values={state.entries.map((entry) => entry.item.id)}
+              onReorder={actions.handleReorderPreview}
+              className="flex flex-col gap-2"
+            >
+              {state.entries.map((entry, index) => (
+                <MyListEntryRow
+                  key={entry.item.id}
+                  entry={entry}
+                  index={index}
+                  total={state.entries.length}
+                  isRanked={state.list.is_ranked}
+                  isBusy={state.isBusy}
+                  onMove={actions.handleMove}
+                  onRemove={actions.handleRemove}
+                  onSaveNote={actions.handleSaveNote}
+                  onDragEnd={actions.handleDragEnd}
+                />
+              ))}
+            </Reorder.Group>
+          </MotionScope>
         )}
       </section>
     </div>
