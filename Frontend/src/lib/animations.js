@@ -1,5 +1,5 @@
 /**
- * Variantes de motion para la recompensa diaria (las demás entradas son CSS: `tailwind.config.js`).
+ * Variantes de motion para la recompensa diaria (las demás entradas son CSS: el `@theme` de `index.css`).
  * smooth: Aceleración natural, frena suavemente al final (para entradas).
  * snappy: Rápido (para interacciones rápidas).
  */

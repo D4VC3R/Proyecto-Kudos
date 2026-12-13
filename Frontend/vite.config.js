@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import path from 'node:path';
 import { rename } from 'node:fs/promises';
 
@@ -36,7 +37,7 @@ function spaAsAppHtml() {
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), spaAsAppHtml()],
+    plugins: [react(), tailwindcss(), spaAsAppHtml()],
     // Vite 7 quita al minificar los comentarios de licencia (`@license`, `/*!`) de las dependencias; Vite 6 los
     // dejaba en el bundle, y son el aviso que piden las licencias MIT e ISC (React, lucide-react…).
     esbuild: {
@@ -59,7 +60,7 @@ export default defineConfig(() => {
     build: {
       // Baseline Widely available a 2025-05-01: hoy es lo mismo que el valor por defecto de Vite 7
       // ('baseline-widely-available'), pero va escrito a mano porque una versión mayor de Vite puede mover esa
-      // constante sin avisar. Debe coincidir con `browserslist` de `package.json`, que es lo que lee autoprefixer.
+      // constante sin avisar. Debe coincidir con `browserslist` de `package.json` (docs/frontend/arquitectura.md §6).
       target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
       rollupOptions: {
         output: {
