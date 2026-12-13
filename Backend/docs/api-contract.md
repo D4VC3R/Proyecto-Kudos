@@ -290,5 +290,5 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 }
 ```
 
-- `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` de las tarjetas y del póster de la ficha.
+- `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` del póster de la ficha. Las tarjetas pintan solo `thumb` y usan `banner` para precargar el póster antes de abrir la ficha.
 - Si la imagen no tiene alguna de las variantes, su clave va a `null`.
