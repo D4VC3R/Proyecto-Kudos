@@ -50,13 +50,13 @@ Parte de los ítems reales de la base (en desarrollo, los importados con `catalo
 
 Al acabar ejecuta `VACUUM (ANALYZE)` en esas tablas y en `categories`. Esta última importa: con cuatro filas, *autovacuum* no la analiza nunca, el planificador supone unas 20 y la consulta de `GET /categories` pasa el umbral del JIT de PostgreSQL y tarda el doble (unos 40 ms en lugar de 20). Si mides otra base, analízala también.
 
-- **Solo en local:** fuera de `APP_ENV=local` lanza una excepción, como `VoteSeeder`. No forma parte de `DatabaseSeeder`.
+- **Solo en local y nunca sobre `kudos_db`:** fuera de `APP_ENV=local` lanza una excepción, como `VoteSeeder`, y también si la base es `kudos_db` (sin el `-e DB_DATABASE=…` de §1 ampliaría la base de desarrollo, y no se puede deshacer). No forma parte de `DatabaseSeeder`.
 - **Una sola vez:** si la base ya tiene usuarios `perf%@example.test`, no hace nada. Sin ítems, tampoco.
 - **Repetible:** fija la semilla de `random()` de PostgreSQL, así que sobre la misma base de partida salen los mismos clones, votos, comentarios y listas. Cambian los UUID y las fechas, que dependen del momento.
 - **Solo PostgreSQL:** genera los datos con SQL (`generate_series`, `gen_random_uuid()`).
 - El volumen se cambia con el constructor (`new VolumeSeeder(['users' => 500])`, como en `tests/Feature/Seeders/VolumeSeederTest.php`); por defecto es `VolumeSeeder::DEFAULT_VOLUME`.
 
-**Frente a `kudos_perf`.** `kudos_perf` se amplió a mano con SQL; el seeder sigue sus mismos repartos. Sobre una copia de `kudos_db` del 13-12-2026, las dos bases dan las mismas consultas en todas las rutas de §3 y tiempos parecidos. Diferencias conocidas: la recompensa por voto es la de la configuración actual (en `kudos_perf`, 10 kudos), y `kudos_perf` conserva los datos de `kudos_db` del día en que se creó.
+**Frente a `kudos_perf`.** `kudos_perf` se amplió a mano con SQL; el seeder sigue sus mismos repartos. Sobre una copia de `kudos_db` del 13-12-2026, las dos bases dan las mismas consultas en las rutas de la auditoría (§4.1) y tiempos parecidos. Diferencias conocidas: la recompensa por voto es la de la configuración actual (en `kudos_perf`, 10 kudos), y `kudos_perf` conserva los datos de `kudos_db` del día en que se creó.
 
 ## 3. Las consultas (`count-queries.php`)
 
@@ -70,5 +70,6 @@ Imprime una tabla en Markdown que se pega tal cual en el PR, con el estado HTTP 
 
 - **Base de datos:** crea un token de Sanctum para las rutas con sesión y lo borra al acabar; Sanctum actualiza su `last_used_at` en cada petición. Por eso se niega a medir `kudos_db`.
 - **Redis:** vacía la base de Redis de `--redis-db` antes de cada ruta y al acabar (`FLUSHDB`), así que se niega a usar la 0 y la 1, las de desarrollo. La cola es `null`: nada se encola.
+- **Configuración efectiva:** antes de conectar, comprueba que la base de datos, la base de Redis de la caché y el almacén de caché (`redis`) que ha cargado Laravel son los pedidos. Con la configuración cacheada (`config:cache`) las variables de entorno no cuentan y mediría `kudos_db`: en ese caso sale con código 2 sin tocar nada.
 
 **Las cifras.** El número de consultas no depende de la máquina; los tiempos sí. En producción hay PHP-FPM, nginx y opcache, así que los tiempos absolutos cambian: compara siempre las dos versiones en la misma máquina y con la misma base.

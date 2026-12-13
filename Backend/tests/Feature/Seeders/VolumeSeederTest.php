@@ -78,6 +78,29 @@ class VolumeSeederTest extends TestCase
         $this->assertSame(0, $this->syntheticUsers()->count());
     }
 
+    public function test_se_niega_a_ampliar_la_base_de_desarrollo(): void
+    {
+        $this->createCatalog();
+        $this->actAsLocal();
+        $connection = DB::connection();
+        $original = $connection->getDatabaseName();
+        // Solo cambia el nombre que ve el seeder: la conexión sigue abierta contra testing.
+        $connection->setDatabaseName('kudos_db');
+
+        try {
+            app(VolumeSeeder::class)->run();
+            $this->fail('VolumeSeeder no debería ampliar kudos_db.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('no amplía kudos_db', $e->getMessage());
+        } finally {
+            $connection->setDatabaseName($original);
+        }
+
+        $this->assertSame(5, Item::query()->count());
+        $this->assertSame(0, $this->syntheticUsers()->count());
+        $this->assertSame(0, Vote::query()->count());
+    }
+
     public function test_clona_los_items_hasta_el_total_de_cada_categoria(): void
     {
         $this->createCatalog();

@@ -65,6 +65,11 @@ class VolumeSeeder extends Seeder
             throw new RuntimeException('VolumeSeeder solo se ejecuta en local (APP_ENV=local): genera usuarios, votos y kudos falsos. Entorno actual: '.app()->environment().'.');
         }
 
+        // Sin -e DB_DATABASE=… iría a la base de desarrollo, y la ampliación no se puede deshacer: siempre sobre una copia.
+        if (DB::connection()->getDatabaseName() === 'kudos_db') {
+            throw new RuntimeException('VolumeSeeder no amplía kudos_db, la base de desarrollo: amplía una copia (docs/backend/rendimiento.md §1).');
+        }
+
         if (DB::connection()->getDriverName() !== 'pgsql') {
             throw new RuntimeException('VolumeSeeder genera los datos con SQL de PostgreSQL.');
         }
