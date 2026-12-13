@@ -150,6 +150,31 @@ test.describe('en escritorio', () => {
 test.describe('en el móvil', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test('la campana deja 16 px o más hasta cada borde', async ({ page }) => {
+    // Con texto largo, el panel ocupa todo el ancho que le dejan: se ve si se pega a algún borde.
+    await page.route(`${API_URL}/api/notifications?*`, (route) => route.fulfill({
+      json: {
+        data: [{
+          id: 'e2e-notificacion',
+          is_read: false,
+          created_at: '2026-01-01T10:00:00Z',
+          data: { title: 'Notificación E2E', message: 'Un mensaje de prueba lo bastante largo para llenar el ancho del panel' },
+        }],
+        meta: { unread_count: 1 },
+      },
+    }));
+    await page.reload();
+
+    const trigger = page.getByRole('button', { name: 'Notificaciones, 1 sin leer' });
+    const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+    await trigger.click();
+    await expect(panel).toBeVisible();
+
+    const box = await panel.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(16);
+    expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
+  });
+
   test('menú ☰: navegación bajo la cabecera, se recorre con Tab sin atrapar el foco y Escape lo cierra', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Abrir menú', exact: true });
     const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);

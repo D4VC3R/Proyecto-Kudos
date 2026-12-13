@@ -12,7 +12,9 @@ const VIEWPORT_MARGIN = 16;
 const place = (panel, trigger, placement, gap) => {
   if (!panel || !trigger) return;
   const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
-  Object.assign(panel.style, { position: 'fixed', inset: 'auto', margin: '0' });
+  // Se mide desde la esquina: con `left` y `top` en `auto`, Firefox y Safari lo dejan en su posición estática (junto a
+  // su botón) y un panel de ancho `fit-content` mediría solo el hueco que queda hasta el borde derecho.
+  Object.assign(panel.style, { position: 'fixed', inset: 'auto', margin: '0', left: '0px', top: '0px' });
 
   if (placement === 'sheet') {
     const header = trigger.closest('[data-site-header]') ?? trigger;
