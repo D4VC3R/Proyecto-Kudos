@@ -25,7 +25,7 @@ const ItemCardBody = ({ item, imagePriority, posterName }) => {
     <>
       <span
         data-card-poster
-        className="block aspect-poster overflow-hidden rounded-md border border-line bg-surface transition duration-250 ease-soft group-hover:-translate-y-1 group-hover:shadow-glow"
+        className="block aspect-poster overflow-hidden rounded-md border border-line bg-surface transition duration-250 ease-soft motion-safe:group-hover:-translate-y-1 group-hover:shadow-glow"
         style={posterName ? { viewTransitionName: posterName } : undefined}
       >
         <StorageImage
@@ -97,7 +97,7 @@ const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
   const url = buildItemUrl(item);
 
   return (
-    <article data-item-card className="relative min-w-0 animate-rise" style={{ '--i': Math.min(index, MAX_CASCADE_STEP) }}>
+    <article data-item-card className="relative min-w-0 motion-safe:animate-rise" style={{ '--i': Math.min(index, MAX_CASCADE_STEP) }}>
       {url ? (
         <ItemCardLink item={item} url={url} imagePriority={imagePriority} />
       ) : (

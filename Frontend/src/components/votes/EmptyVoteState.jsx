@@ -5,7 +5,7 @@ import Button from '../ui/Button.jsx';
 
 const EmptyVoteState = () => {
   return (
-    <div className="mx-auto flex min-h-state max-w-reading flex-col items-center justify-center text-center animate-rise">
+    <div className="mx-auto flex min-h-state max-w-reading flex-col items-center justify-center text-center motion-safe:animate-rise motion-reduce:animate-fade-short">
       <div className="mb-6 grid h-20 w-20 place-items-center rounded-full border-2 border-kudos text-kudos">
         <Star size={40} aria-hidden="true" />
       </div>

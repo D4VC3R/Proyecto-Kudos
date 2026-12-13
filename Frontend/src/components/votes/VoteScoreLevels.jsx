@@ -10,7 +10,7 @@ import { VOTE_LEVELS } from '../../lib/constants.js';
 // `showKeys` oculta las teclas donde no hay atajos y `stacked` mantiene la columna también en escritorio (p. ej. dentro de un modal).
 const VoteScoreLevels = ({ onRate, onBack, isPending, showKeys = true, stacked = false, autoFocus = false }) => {
   return (
-    <div className="animate-rise">
+    <div className="motion-safe:animate-rise motion-reduce:animate-fade-short">
       <VoteStepTitle autoFocus={autoFocus}>¿Qué te ha parecido?</VoteStepTitle>
 
       <div className={clsx('flex flex-col-reverse gap-2', !stacked && 'lg:grid lg:grid-cols-5')}>

@@ -42,7 +42,7 @@ export const useScrollRow = (itemCount) => {
   const scrollByPage = useCallback((dir) => {
     const el = ref.current;
     if (!el) return;
-    // El CSS global de `prefers-reduced-motion` no frena un `smooth` pedido por código.
+    // Un `smooth` pedido por código no lo cambia ningún CSS: con movimiento reducido se salta sin desplazarse.
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: reduce ? 'auto' : 'smooth' });
   }, []);

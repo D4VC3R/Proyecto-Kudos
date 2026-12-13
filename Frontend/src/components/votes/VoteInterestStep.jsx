@@ -8,7 +8,7 @@ import { KBD } from './voteStyles.js';
 // Paso 2b de la votación: si no lo conoces, ¿te interesa? (wishlist o "no me interesa").
 const VoteInterestStep = ({ onWant, onNotInterested, onBack, isPending, autoFocus = false }) => {
   return (
-    <div className="animate-rise">
+    <div className="motion-safe:animate-rise motion-reduce:animate-fade-short">
       <VoteStepTitle autoFocus={autoFocus}>¿Te interesa?</VoteStepTitle>
 
       <div className="grid grid-cols-2 gap-2.5">

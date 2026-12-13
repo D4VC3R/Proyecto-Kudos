@@ -22,7 +22,7 @@ const ScoreStamp = ({ score, size = 'sm', className }) => {
         role="img"
         aria-label={`Nota media ${score} de 10`}
         className={twMerge(clsx(
-          'relative grid h-28 w-28 shrink-0 -rotate-3 place-content-center rounded-full border-2 border-stamp text-center text-stamp animate-stamp',
+          'relative grid h-28 w-28 shrink-0 -rotate-3 place-content-center rounded-full border-2 border-stamp text-center text-stamp motion-safe:animate-stamp',
           className,
         ))}
       >

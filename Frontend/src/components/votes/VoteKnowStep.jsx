@@ -8,7 +8,7 @@ import { KBD } from './voteStyles.js';
 // Paso 1 de la votación: "¿Lo conoces?". Sí lleva a valorar; No, a preguntar por el interés.
 const VoteKnowStep = ({ onYes, onNo, isPending, autoFocus = false }) => {
   return (
-    <div className="animate-rise">
+    <div className="motion-safe:animate-rise motion-reduce:animate-fade-short">
       <VoteStepTitle autoFocus={autoFocus}>¿Lo conoces?</VoteStepTitle>
 
       <div className="grid grid-cols-2 gap-2.5">

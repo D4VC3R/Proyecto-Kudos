@@ -45,7 +45,7 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
             exit="exit"
             className="mt-4 flex items-center gap-2 rounded-full bg-kudos px-4 py-2 font-semibold text-on-kudos shadow-raised"
           >
-            <Zap size={18} className="animate-pulse" fill="currentColor" aria-hidden="true" />
+            <Zap size={18} className="motion-safe:animate-pulse" fill="currentColor" aria-hidden="true" />
             <span className="text-small uppercase">¡Multiplicador x{data.multiplier}!</span>
           </m.div>
         )}
@@ -53,7 +53,7 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
 
       {data.isNewRecord && (
         <m.div variants={fadeUpVariants} className="mt-5 flex items-center gap-2 rounded-full border border-kudos bg-surface px-4 py-2 font-semibold text-ink">
-          <Sparkles size={18} className="animate-pulse" aria-hidden="true" />
+          <Sparkles size={18} className="motion-safe:animate-pulse" aria-hidden="true" />
           <span className="text-small">¡Nuevo récord histórico!</span>
         </m.div>
       )}

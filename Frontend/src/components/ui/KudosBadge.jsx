@@ -9,8 +9,8 @@ const SIZES = {
   lg: { box: 'py-1.5 pl-2 pr-3 text-small', icon: 16 },
 };
 
-// Píldora de Kudos. Si `value` cambia, el número da un salto (`animate-bump`, que el CSS global frena con
-// prefers-reduced-motion). `children` sustituye al número cuando hace falta otro formato. Con `showGain`, cada subida
+// Píldora de Kudos. Si `value` cambia, el número da un salto (`animate-bump`, decorativo: con movimiento reducido no
+// se da). `children` sustituye al número cuando hace falta otro formato. Con `showGain`, cada subida
 // del valor también hace flotar un «+N» bajo la píldora.
 const KudosBadge = ({ value, size = 'md', children, className, showGain = false }) => {
   const previous = useRef(value);
@@ -37,7 +37,7 @@ const KudosBadge = ({ value, size = 'md', children, className, showGain = false 
       className={twMerge(clsx(
         'relative inline-flex items-center gap-1 rounded-full bg-kudos font-bold leading-none tabular-nums whitespace-nowrap text-on-kudos',
         box,
-        bumping && 'animate-bump',
+        bumping && 'motion-safe:animate-bump',
         className,
       ))}
     >
