@@ -56,3 +56,59 @@ test.describe('con prefers-reduced-motion', () => {
     expect(await page.evaluate(() => window.__viewTransitions)).toBe(0);
   });
 });
+
+test('con el ratón posado en la tarjeta, la ficha se precarga y el clic ya no la espera', async ({ page }) => {
+  const itemRequests = [];
+  page.on('request', (request) => {
+    if (request.url() === `${API_URL}/api/items/${LIST_ITEM.id}`) itemRequests.push(request);
+  });
+  await page.goto(`/${LIST_ITEM.category}/explore`);
+  const card = page.locator(`a[href="${ITEM_PATH}"]`);
+
+  const prefetched = page.waitForResponse(`${API_URL}/api/items/${LIST_ITEM.id}`);
+  await card.hover();
+  await prefetched;
+  expect(itemRequests).toHaveLength(1);
+
+  await card.click();
+  await expect(page).toHaveURL(ITEM_PATH);
+  // La ficha sale completa de la caché: ni esqueleto ni una segunda petición.
+  await expect(page.getByText('Nota de la comunidad')).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  expect(itemRequests).toHaveLength(1);
+});
+
+test.describe('en un móvil', () => {
+  test.use({ viewport: { width: 412, height: 823 }, isMobile: true, hasTouch: true });
+
+  test('desplazarse con el dedo sobre una tarjeta no la precarga', async ({ page }) => {
+    let itemRequests = 0;
+    page.on('request', (request) => {
+      if (request.url() === `${API_URL}/api/items/${LIST_ITEM.id}`) itemRequests += 1;
+    });
+    await page.goto(`/${LIST_ITEM.category}/explore`);
+    const card = page.locator(`a[href="${ITEM_PATH}"]`);
+    await card.scrollIntoViewIfNeeded();
+    const box = await card.boundingBox();
+
+    // Un dedo que arrastra la página hacia arriba empezando sobre la tarjeta: el navegador manda pointerdown y, al
+    // empezar a desplazar, pointercancel.
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2);
+    let y = Math.round(box.y + box.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 0; step < 10; step += 1) {
+      y -= 20;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // Más que el retraso de intención, por si la precarga se hubiera programado.
+    await page.waitForTimeout(500);
+    expect(itemRequests).toBe(0);
+
+    await card.tap();
+    await expect(page).toHaveURL(ITEM_PATH);
+    await expect(page.getByText('Nota de la comunidad')).toBeVisible();
+  });
+});

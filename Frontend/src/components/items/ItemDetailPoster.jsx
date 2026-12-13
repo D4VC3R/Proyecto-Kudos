@@ -3,6 +3,9 @@ import StorageImage from '../ui/StorageImage.jsx';
 import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
 import { getCommonsImageCredit } from '../../lib/attribution.js';
+import { getStorageUrl } from '../../lib/formatters.js';
+import { isImagePreloaded } from '../../lib/imagePreload.js';
+import { isPosterTransitionActive } from '../../hooks/common/posterTransition.js';
 
 const IMAGE_CLASS = 'h-full w-full object-cover';
 
@@ -14,9 +17,15 @@ const ItemDetailPoster = ({ item, showCredit = true }) => {
   const main = variants.banner || variants.thumb || null;
 
   // Si el póster se monta con el ítem de la tarjeta (solo trae la miniatura, ya descargada), esa miniatura se queda
-  // debajo y la imagen grande se pinta encima cuando carga: quitarla antes dejaría el póster vacío un instante. Solo
-  // vale para ese ítem: en /votar el póster no se vuelve a montar al pasar al siguiente.
-  const [mounted] = useState(() => ({ id: item.id, thumb: variants.banner ? null : variants.thumb ?? null }));
+  // debajo y la imagen grande se pinta encima cuando carga: quitarla antes dejaría el póster vacío un instante. Lo
+  // mismo si la ficha completa ya estaba precargada pero su imagen grande no, y se llega con la transición del póster,
+  // que la captura al montarse. Solo vale para ese ítem: en /votar el póster no se vuelve a montar al pasar al
+  // siguiente.
+  const [mounted] = useState(() => {
+    const bannerPending = !variants.banner
+      || (isPosterTransitionActive() && !isImagePreloaded(getStorageUrl(variants.banner)));
+    return { id: item.id, thumb: bannerPending ? variants.thumb ?? null : null };
+  });
   const underlay = mounted.id === item.id ? mounted.thumb : null;
   const [loaded, setLoaded] = useState(() => new Set());
   const [failed, setFailed] = useState(() => new Set());

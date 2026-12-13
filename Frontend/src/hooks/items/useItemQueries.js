@@ -1,6 +1,8 @@
 import {useCallback} from 'react';
 import {useQuery, useInfiniteQuery, useQueryClient, keepPreviousData} from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
+import {getStorageUrl} from '../../lib/formatters.js';
+import {preloadImage} from '../../lib/imagePreload.js';
 
 // Query Key Factory: Única fuente de la verdad para las cachés de items
 export const ITEM_KEYS = {
@@ -26,6 +28,31 @@ export const useRememberItemPreview = () => {
   return useCallback((item) => {
     if (!item?.id) return;
     queryClient.setQueryData(ITEM_KEYS.preview(String(item.id)), {data: item});
+  }, [queryClient]);
+};
+
+// La ficha completa (`GET /items/{id}`): la misma consulta para `useItem` y para la precarga.
+const itemDetailQuery = (id) => ({
+  queryKey: ITEM_KEYS.detail(id),
+  queryFn: () => axiosClient.get(`/items/${id}`),
+  // Un ítem inexistente no aparece al reintentar; el resto conserva el reintento global.
+  retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
+});
+
+/**
+ * Devuelve una función que precarga la ficha de un ítem y, cuando responde, su imagen `banner`, para que el clic en
+ * la tarjeta encuentre las dos cosas en la caché. Lo que ya está en caché y fresco (`staleTime`) no se vuelve a pedir.
+ */
+export const usePrefetchItem = () => {
+  const queryClient = useQueryClient();
+  return useCallback((item) => {
+    if (!item?.id) return;
+    const id = String(item.id);
+    // `prefetchQuery` no lanza errores: si falla, la ficha lo vuelve a intentar al abrirse.
+    queryClient.prefetchQuery(itemDetailQuery(id)).then(() => {
+      const banner = queryClient.getQueryData(ITEM_KEYS.detail(id))?.data?.images?.[0]?.variants?.banner;
+      preloadImage(getStorageUrl(banner));
+    });
   }, [queryClient]);
 };
 
@@ -59,13 +86,10 @@ export const useInfiniteItems = (filters = {}, options = {}) => {
 export const useItem = (id, {preview = false} = {}) => {
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: ITEM_KEYS.detail(id),
-    queryFn: () => axiosClient.get(`/items/${id}`),
+    ...itemDetailQuery(id),
     enabled: !!id, // No ejecuta la petición si no hay ID
     placeholderData: preview ? () => queryClient.getQueryData(ITEM_KEYS.preview(id)) : undefined,
     select: (response) => response.data,
-    // Un ítem inexistente no aparece al reintentar; el resto conserva el reintento global.
-    retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
   });
 };
 
