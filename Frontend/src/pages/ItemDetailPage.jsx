@@ -10,22 +10,24 @@ import SimilarItemsRow from '../components/items/SimilarItemsRow.jsx';
 import {FOCUS_RING} from '../components/layout/headerStyles.js';
 import {hasAttribution} from '../lib/attribution.js';
 // Hooks
-import {useParams, useNavigate, Link} from 'react-router-dom';
+import {useParams, useNavigate, useLocation, useViewTransitionState, Link} from 'react-router-dom';
 import {useItem, useSimilarItems} from '../hooks/items/useItemQueries';
-import {isPosterTransitionActive} from '../hooks/common/posterTransition.js';
 
 const CRUMB_LINK = 'rounded-sm underline-offset-3 hover:text-ink hover:underline';
 
 const ItemDetailPage = () => {
   const {itemId} = useParams();
   const navigate = useNavigate();
+  const {pathname} = useLocation();
 
   // Desde una tarjeta, `item` es primero el del listado (`isPlaceholderData`): el póster y el nombre salen ya.
   const {data: item, isLoading, isError, error, isPlaceholderData} = useItem(itemId, {preview: true});
   const {data: similarItems = []} = useSimilarItems(itemId);
   const isNotFound = error?.status === 404;
-  // Si se llega con la transición del póster, la entrada ya está animada: el fundido de la página la retrasaría.
-  const [fadeIn] = useState(() => !isPosterTransitionActive());
+  // Si se llega con la transición del póster (la de una tarjeta, que abre el router), la entrada ya está animada: el
+  // fundido de la página la retrasaría.
+  const arrivedWithTransition = useViewTransitionState(pathname);
+  const [fadeIn] = useState(!arrivedWithTransition);
 
   return (
     <>

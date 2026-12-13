@@ -1,13 +1,12 @@
 import { useRef } from 'react';
-import { useLocation } from 'react-router-dom';
-import AppRoutes from './routes/routes.jsx';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import MainHeader from "./components/layout/MainHeader.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
 import AddToListModal from "./components/lists/AddToListModal.jsx";
 import useSessionSync from "./hooks/users/useSessionSync.js";
-import { useRouteScrollAndFocus } from "./hooks/common/useRouteScrollAndFocus.js";
+import { useRouteFocus } from "./hooks/common/useRouteFocus.js";
 
 // Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
 // mejor con líneas cortas (lectura) y el resto va al ancho de la maqueta (contenido).
@@ -24,15 +23,16 @@ const pageWidthFor = (pathname) => {
  * - core: Configuración de Axios, React-Query y componente fallback para errores fatales.
  * - hooks: Hooks personalizados para manejar la lógica de negocio, queries, mutaciones y acciones. Separados por tipo (useX) y por página (useXPage).
  * - pages: Componentes de página, que representan las vistas principales de la aplicación.
- * - routes: Configuración de rutas y componentes de guardia para proteger rutas según el estado del usuario.
+ * - routes: Configuración de rutas (App es la ruta raíz y pinta la página en su <Outlet>) y componentes de guardia para proteger rutas según el estado del usuario.
  * - store: Zustand para manejar el estado global de la sesión del usuario.
  * */
 const App = () => {
   const { pathname } = useLocation();
   const mainRef = useRef(null);
   useSessionSync();
-  // Al cambiar de página: arriba (o donde estaba, al volver atrás) y el foco en `main`.
-  useRouteScrollAndFocus(mainRef);
+  // Al cambiar de página, el foco va a `main`; el scroll (arriba, o donde estaba al volver atrás) lo pone
+  // `<ScrollRestoration>`.
+  useRouteFocus(mainRef);
 
   return (
     <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">
@@ -48,11 +48,12 @@ const App = () => {
       <AddToListModal />
 
       <main ref={mainRef} id="contenido" tabIndex={-1} className={`mx-auto w-full flex-grow scroll-mt-16 px-4 py-8 outline-none md:px-6 ${pageWidthFor(pathname)}`}>
-        <AppRoutes />
+        <Outlet />
       </main>
 
       <Footer />
       <ScrollToTopButton />
+      <ScrollRestoration />
     </div>
   );
 };

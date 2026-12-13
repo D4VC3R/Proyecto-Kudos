@@ -40,6 +40,20 @@ const itemDetailQuery = (id) => ({
   retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
 });
 
+/**
+ * *Loader* de la ruta de la ficha: pide la ficha completa en cuanto empieza la navegación (o, al entrar por ella, al
+ * crear el router), antes de que la página se monte. No retiene la navegación: desde una tarjeta, la ficha pinta en
+ * el primer render el ítem que guardó la tarjeta, así que la transición del póster empieza sin esperar a la API; desde
+ * otro enlace, la página muestra su estado de carga. `prefetchQuery` no lanza errores: los muestra la página con
+ * `useItem`, que comparte la petición en curso.
+ *
+ * @param {import('@tanstack/react-query').QueryClient} queryClient
+ */
+export const itemDetailLoader = (queryClient) => ({params}) => {
+  if (params.itemId) queryClient.prefetchQuery(itemDetailQuery(params.itemId));
+  return null;
+};
+
 // Precarga la imagen del póster de la ficha con su `srcset` y su `sizes`, para bajar la misma variante que elegirá él.
 const preloadPosterImage = (image) => {
   preloadImage(getStorageUrl(image?.variants?.banner), {
