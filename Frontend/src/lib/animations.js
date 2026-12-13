@@ -1,40 +1,11 @@
 /**
- * Animaciones de entrada y salida estándar.
+ * Variantes de motion para la recompensa diaria (las demás entradas son CSS: `tailwind.config.js`).
  * smooth: Aceleración natural, frena suavemente al final (para entradas).
  * snappy: Rápido (para interacciones rápidas).
  */
 const EASING = {
     smooth: [0.22, 1, 0.36, 1],
     snappy: [0.4, 0, 0.2, 1],
-};
-
-/* -----------------------------------------------------------------
- * COMPONENTES DE LISTAS Y GRUPOS (STAGGER)
- * ----------------------------------------------------------------- */
-
-export const staggerContainerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            delayChildren: 0.1,
-            staggerChildren: 0.1,
-        }
-    }
-};
-
-export const staggerItemVariants = {
-    hidden: { opacity: 0, y: 15 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: { duration: 0.4, ease: EASING.smooth }
-    },
-    exit: {
-        opacity: 0,
-        y: 15,
-        transition: { duration: 0.2, ease: "easeIn" }
-    }
 };
 
 /* -----------------------------------------------------------------
@@ -66,20 +37,6 @@ export const popInVariants = {
         opacity: 0,
         scale: 0.8,
         transition: { duration: 0.2, ease: "easeIn" }
-    }
-};
-
-export const depthTransitionVariants = {
-    initial: { opacity: 0, scale: 0.6 },
-    animate: {
-        opacity: 1,
-        scale: 1,
-        transition: { type: 'spring', stiffness: 260, damping: 20 }
-    },
-    exit: {
-        opacity: 0,
-        scale: 0.6,
-        transition: { duration: 0.3, ease: EASING.smooth }
     }
 };
 
