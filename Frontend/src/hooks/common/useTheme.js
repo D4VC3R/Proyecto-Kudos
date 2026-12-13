@@ -38,7 +38,7 @@ const apply = ({ palette, mode }) => {
   const canvas = getComputedStyle(root).getPropertyValue('--color-canvas').trim();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (canvas && meta) {
-    meta.setAttribute('content', `rgb(${canvas})`);
+    meta.setAttribute('content', canvas);
   }
 };
 

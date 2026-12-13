@@ -1,87 +1,273 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+/* El modo oscuro lo activa la clase `.dark` de `<html>` (`useTheme`), no `prefers-color-scheme`. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Colores. Cada token es un color completo: Tailwind aplica la opacidad (`bg-surface/60`) con `color-mix()`.
+ * Aquí van los valores por defecto, los de Azulejo en claro; `.dark` y `[data-palette]` los sobrescriben más abajo.
+ * Orden de la cascada: estos valores (`:root`), `.dark` y, por cada paleta, `[data-palette]` seguido de
+ * `.dark[data-palette]` (este último tiene más especificidad y gana en modo oscuro). Todo lo que declara una paleta lo
+ * repite en su versión oscura, salvo `on-kudos`, que no depende del modo.
+ * `static`: todos se escriben en el CSS aunque ninguna clase los use, porque el CSS propio y `useTheme` los leen.
+ */
+@theme static {
+  --color-kudos: #F2B33D;             /* el amarillo de los kudos en todas las paletas */
+  --color-warning: #8A4B00;
+  --color-danger: #B42318;
+  --color-info: #1D5FA8;
+
+  /* Derivados del acento; Original los redefine con tinta. Se resuelven en `<html>`, no en cada elemento. */
+  --color-stamp: var(--color-accent);
+  --color-rule: var(--color-accent);
+  --color-kicker: var(--color-accent);
+  --color-cat-icon: var(--color-accent);
+
+  /* azulejo-light */
+  --color-canvas: #F5F7FB;
+  --color-surface: #FFFFFF;
+  --color-ink: #0F1733;
+  --color-ink-muted: #4A5372;
+  --color-line: #DDE3F0;
+  --color-line-strong: #7D879F;
+  --color-accent: #2342C2;
+  --color-on-accent: #FFFFFF;
+  --color-success: #136B3A;
+  --color-on-kudos: #0F1733;
+  --color-band: #1E3AA8;
+  --color-band-ink: #FFFFFF;
+  --color-band-muted: #D3DBF7;
+  --color-band-line: #4560C8;
+  --color-band-accent: #FFFFFF;
+}
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', Fraunces, Georgia, serif;
+
+  --text-display: clamp(2.25rem, 6vw, 4.25rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 600;
+  --text-h1: clamp(2rem, 4.5vw, 3.25rem);
+  --text-h1--line-height: 1.04;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h1--font-weight: 600;
+  --text-h2: clamp(1.5rem, 3vw, 2rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.015em;
+  --text-h2--font-weight: 600;
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.3;
+  --text-h3--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.45;
+  /* 12 px es el mínimo legible. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.3;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Sin llamarlas `accent` ni `kudos`: chocarían con las utilidades de color de sombra. */
+  --shadow-raised: 0 16px 32px -16px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  --shadow-glow: 0 16px 24px -16px color-mix(in srgb, var(--color-accent) 70%, transparent);
+
+  /*
+   * Animación de entrada de las páginas (antes `animate-in fade-in` de tailwindcss-animate, que no está instalado).
+   * `bump` hace saltar el contador de Kudos al cambiar y `stamp` estampa el sello de la nota en la ficha: son CSS
+   * para que el CSS global de `prefers-reduced-motion` las frene sin código. `rise` hace subir las tarjetas en
+   * cascada (el retraso sale de `--i`) y también es CSS por lo mismo. `grow` hace crecer las barras del reparto de
+   * notas de la ficha, también en CSS para que la regla de `prefers-reduced-motion` la frene. `fly` hace subir y
+   * desvanecerse el «+N» del contador de Kudos y `draw` traza la marca de «¡Hecho!» al votar, CSS por lo mismo.
+   * `fade-up` (`FadeUp`), `stagger` (`StaggerItem`, con el retraso de `--i` que pone `[data-stagger]` más abajo)
+   * y `zoom-in` (`AnimatedItem`, con un rebote que imita el muelle que tenía en motion) son las entradas que antes
+   * animaba motion por JS. Van con `backwards` y no con `both` para no dejar un `transform` fijo al terminar.
+   */
+  --animate-fade-in: fadeIn 0.5s ease-out;
+  --animate-bump: bump 0.6s cubic-bezier(.3, 1.6, .5, 1);
+  --animate-stamp: stamp 0.55s cubic-bezier(.2, 1.5, .4, 1) 0.25s both;
+  --animate-rise: rise 0.45s cubic-bezier(.2, .7, .2, 1) calc(var(--i, 0) * 45ms) both;
+  --animate-grow: grow 0.7s cubic-bezier(.2, .7, .2, 1) 0.35s both;
+  --animate-fly: fly 1.1s cubic-bezier(.2, .7, .2, 1) forwards;
+  --animate-draw: draw 0.45s ease-out 0.1s both;
+  --animate-fade-up: fadeUp 0.4s cubic-bezier(.22, 1, .36, 1) backwards;
+  --animate-stagger: rise 0.4s cubic-bezier(.22, 1, .36, 1) calc(0.1s + var(--i, 0) * 0.1s) backwards;
+  --animate-zoom-in: zoomIn 0.5s cubic-bezier(.34, 1.4, .64, 1) backwards;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes bump {
+    30% { transform: scale(1.25) rotate(-6deg); }
+    100% { transform: none; }
+  }
+  /* Con `scale` y `rotate`, no con `transform`: el sello ya lleva `-rotate-3`, que en Tailwind 4 es la propiedad
+     `rotate`, y un `transform: rotate(-3deg)` al final de la animación se le sumaría. */
+  @keyframes stamp {
+    0% { opacity: 0; scale: 1.9; rotate: -20deg; }
+    55% { opacity: 1; }
+    100% { opacity: 1; rotate: -3deg; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes grow {
+    from { transform: scaleX(0); }
+  }
+  @keyframes fly {
+    0% { opacity: 0; transform: translate(-50%, 18px) scale(.7); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -34px); }
+  }
+  @keyframes draw {
+    from { stroke-dasharray: 24; stroke-dashoffset: 24; }
+    to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+  }
+  @keyframes zoomIn {
+    from { opacity: 0; transform: scale(.6); }
+  }
+
+  /* Proporción del póster de una tarjeta. */
+  --aspect-poster: 2 / 3;
+
+  /* Ancho de las columnas de las filas horizontales: 2,3 tarjetas en móvil, 4,3 en tableta y 6 en escritorio, como la
+     maqueta (la fracción sobrante insinúa que la fila se desplaza). */
+  --grid-auto-columns-row: calc((100% - 24px) / 2.3);
+  --grid-auto-columns-row-md: calc((100% - 3 * 16px) / 4.3);
+  --grid-auto-columns-row-lg: calc((100% - 5 * 16px) / 6);
+
+  /* Texto y podio de la banda del ranking. */
+  --grid-template-columns-band: minmax(0, 1fr) minmax(0, 1.1fr);
+  /* Póster y texto de la ficha: el póster ocupa hasta 360 px y el resto es del texto. */
+  --grid-template-columns-detail: minmax(0, 360px) minmax(0, 1fr);
+  /* Fila del reparto de notas de la ficha: etiqueta del nivel, barra y recuento (hasta cinco cifras). */
+  --grid-template-columns-dist: 5.5rem minmax(0, 1fr) 2.5rem;
+  /* Póster y texto de votar: el póster ocupa hasta 280 px (340 px en escritorio) y el resto es de la pregunta. */
+  --grid-template-columns-vote: minmax(0, 280px) minmax(0, 1fr);
+  --grid-template-columns-vote-lg: minmax(0, 340px) minmax(0, 1fr);
+
+  /* Distancia a la que se queda fijo el póster de la ficha al desplazarla: la cabecera (64 px) más 24 px de aire. */
+  --inset-sticky-offset: 5.5rem;
+
+  --ease-soft: cubic-bezier(.2, .7, .2, 1);
+  /* Entrada con un pequeño rebote (el botón «Volver arriba»). */
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* Ancho máximo de las páginas: lectura (las páginas legales, el antiguo `max-w-3xl`), contenido (el `--max` de la
+     maqueta) y panel (la administración, el ancho que tenía todo el sitio). */
+  --container-reading: 48rem;
+  --container-content: 75rem;
+  --container-panel: 80rem;
+  /* El `Modal`: 32 rem, con 1 rem de aire a cada lado en pantallas estrechas. */
+  --container-modal: min(32rem, calc(100% - 2rem));
+
+  /* Alto máximo de un panel que se abre bajo la cabecera (64 px): así no se sale de la pantalla y su final se ve al
+     desplazarlo. */
+  --max-height-below-header: calc(100dvh - 4rem);
+  /* Alto máximo de una tabla: sus filas se desplazan por dentro y la cabecera queda fija. */
+  --max-height-table: 70vh;
+  /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */
+  --max-height-modal: calc(100% - 2rem);
+
+  /* Alto mínimo de los estados de carga, vacío o error. */
+  --min-height-state: 60vh;
+  /* Una página que carga sus datos, en todos sus estados (carga, error y contenido): toda la ventana, para que el pie
+     quede fuera de la primera pantalla y no salte al cambiar de uno a otro. También el panel de las pestañas del
+     perfil. `vh` y no `dvh`, que pide Chrome 108 (docs/frontend/arquitectura.md §6). */
+  --min-height-loading: 100vh;
+  /* Las páginas de una sola caja centrada: recuperar y restablecer la contraseña y verificar el correo. */
+  --min-height-box: 70vh;
+}
+
+/*
+ * Lo que Tailwind 3 hacía por defecto y Tailwind 4 ya no, para que nada cambie de aspecto con la actualización:
+ * - el borde sin color era el `gray-200` de Tailwind 3, `#E5E7EB` (en Tailwind 4 es `currentcolor`);
+ * - el anillo de foco (`focus-visible:ring-2 focus-visible:ring-offset-2`) va en `accent` con la separación en
+ *   `canvas` (≥ 3:1 en todas las paletas). Se declaran en cada elemento, y no en `@theme`, para que sigan a los tokens
+ *   que reasigna la banda del ranking;
+ * - los botones llevan el cursor de enlace;
+ * - el texto de ejemplo de los campos era el `gray-400` de Tailwind 3, `#9CA3AF`;
+ * - el `<dialog>` modal se centra con el `margin: auto` del navegador, que el reset de márgenes de Tailwind 4 anula.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #E5E7EB;
+    --tw-ring-color: var(--color-accent);
+    --tw-ring-offset-color: var(--color-canvas);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9CA3AF;
+  }
+
+  dialog {
+    margin: auto;
+  }
+}
 
 @layer base {
-  /*
-   * Los colores van en canales RGB para que Tailwind pueda aplicarles opacidad (`bg-surface/60`).
-   * Azulejo es la paleta por defecto y vive en `:root` (claro) y `.dark` (oscuro); el resto, en `[data-palette]`.
-   * Orden de la cascada: `:root`, `.dark` y, por cada paleta, `[data-palette]` seguido de `.dark[data-palette]`
-   * (este último tiene más especificidad y gana en modo oscuro). Todo lo que declara una paleta lo repite en su
-   * versión oscura, salvo `on-kudos`, que no depende del modo.
-   */
   :root {
     color-scheme: light;
-
-    --color-kudos: 242 179 61;          /* #F2B33D, el amarillo de los kudos en todas las paletas */
-    --color-warning: 138 75 0;          /* #8A4B00 */
-    --color-danger: 180 35 24;          /* #B42318 */
-    --color-info: 29 95 168;            /* #1D5FA8 */
-
-    /* Derivados del acento; Original los redefine con tinta. */
-    --color-stamp: var(--color-accent);
-    --color-rule: var(--color-accent);
-    --color-kicker: var(--color-accent);
-    --color-cat-icon: var(--color-accent);
-
-    /* azulejo-light */
-    --color-canvas: 245 247 251;        /* #F5F7FB */
-    --color-surface: 255 255 255;       /* #FFFFFF */
-    --color-ink: 15 23 51;              /* #0F1733 */
-    --color-ink-muted: 74 83 114;       /* #4A5372 */
-    --color-line: 221 227 240;          /* #DDE3F0 */
-    --color-line-strong: 125 135 159;   /* #7D879F */
-    --color-accent: 35 66 194;          /* #2342C2 */
-    --color-on-accent: 255 255 255;     /* #FFFFFF */
-    --color-success: 19 107 58;         /* #136B3A */
-    --color-on-kudos: 15 23 51;         /* #0F1733 */
-    --color-band: 30 58 168;            /* #1E3AA8 */
-    --color-band-ink: 255 255 255;      /* #FFFFFF */
-    --color-band-muted: 211 219 247;    /* #D3DBF7 */
-    --color-band-line: 69 96 200;       /* #4560C8 */
-    --color-band-accent: 255 255 255;   /* #FFFFFF */
   }
 
   .dark {
     color-scheme: dark;
 
-    --color-warning: 242 179 61;        /* #F2B33D */
-    --color-danger: 255 138 128;        /* #FF8A80 */
-    --color-info: 124 184 255;          /* #7CB8FF */
+    --color-warning: #F2B33D;
+    --color-danger: #FF8A80;
+    --color-info: #7CB8FF;
 
     /* azulejo-dark */
-    --color-canvas: 11 16 34;           /* #0B1022 */
-    --color-surface: 20 27 51;          /* #141B33 */
-    --color-ink: 238 242 251;           /* #EEF2FB */
-    --color-ink-muted: 164 173 200;     /* #A4ADC8 */
-    --color-line: 37 48 82;             /* #253052 */
-    --color-line-strong: 110 122 156;   /* #6E7A9C */
-    --color-accent: 147 169 255;        /* #93A9FF */
-    --color-on-accent: 11 16 34;        /* #0B1022 */
-    --color-success: 108 197 138;       /* #6CC58A */
-    --color-band: 24 34 74;             /* #18224A */
-    --color-band-ink: 238 242 251;      /* #EEF2FB */
-    --color-band-muted: 180 190 221;    /* #B4BEDD */
-    --color-band-line: 46 60 116;       /* #2E3C74 */
-    --color-band-accent: 169 187 255;   /* #A9BBFF */
+    --color-canvas: #0B1022;
+    --color-surface: #141B33;
+    --color-ink: #EEF2FB;
+    --color-ink-muted: #A4ADC8;
+    --color-line: #253052;
+    --color-line-strong: #6E7A9C;
+    --color-accent: #93A9FF;
+    --color-on-accent: #0B1022;
+    --color-success: #6CC58A;
+    --color-band: #18224A;
+    --color-band-ink: #EEF2FB;
+    --color-band-muted: #B4BEDD;
+    --color-band-line: #2E3C74;
+    --color-band-accent: #A9BBFF;
   }
 
   [data-palette="original"] {
-    --color-canvas: 250 247 242;        /* #FAF7F2 */
-    --color-surface: 255 255 255;       /* #FFFFFF */
-    --color-ink: 28 25 23;              /* #1C1917 */
-    --color-ink-muted: 87 83 78;        /* #57534E */
-    --color-line: 231 225 216;          /* #E7E1D8 */
-    --color-line-strong: 138 129 120;   /* #8A8178 */
-    --color-accent: 185 56 21;          /* #B93815 */
-    --color-on-accent: 255 255 255;     /* #FFFFFF */
-    --color-success: 22 101 52;         /* #166534 */
-    --color-on-kudos: 28 25 23;         /* #1C1917 */
-    --color-band: 28 25 23;             /* #1C1917 */
-    --color-band-ink: 250 247 242;      /* #FAF7F2 */
-    --color-band-muted: 214 208 200;    /* #D6D0C8 */
-    --color-band-line: 68 64 60;        /* #44403C */
-    --color-band-accent: 242 179 61;    /* #F2B33D */
+    --color-canvas: #FAF7F2;
+    --color-surface: #FFFFFF;
+    --color-ink: #1C1917;
+    --color-ink-muted: #57534E;
+    --color-line: #E7E1D8;
+    --color-line-strong: #8A8178;
+    --color-accent: #B93815;
+    --color-on-accent: #FFFFFF;
+    --color-success: #166534;
+    --color-on-kudos: #1C1917;
+    --color-band: #1C1917;
+    --color-band-ink: #FAF7F2;
+    --color-band-muted: #D6D0C8;
+    --color-band-line: #44403C;
+    --color-band-accent: #F2B33D;
 
     --color-stamp: var(--color-ink);
     --color-rule: var(--color-ink);
@@ -90,20 +276,20 @@
   }
 
   .dark[data-palette="original"] {
-    --color-canvas: 22 19 15;           /* #16130F */
-    --color-surface: 33 29 25;          /* #211D19 */
-    --color-ink: 243 238 231;           /* #F3EEE7 */
-    --color-ink-muted: 172 163 154;     /* #ACA39A */
-    --color-line: 51 45 39;             /* #332D27 */
-    --color-line-strong: 122 112 103;   /* #7A7067 */
-    --color-accent: 238 138 102;        /* #EE8A66 */
-    --color-on-accent: 28 25 23;        /* #1C1917 */
-    --color-success: 108 197 138;       /* #6CC58A */
-    --color-band: 43 38 33;             /* #2B2621 */
-    --color-band-ink: 243 238 231;      /* #F3EEE7 */
-    --color-band-muted: 189 180 170;    /* #BDB4AA */
-    --color-band-line: 61 54 47;        /* #3D362F */
-    --color-band-accent: 238 138 102;   /* #EE8A66 */
+    --color-canvas: #16130F;
+    --color-surface: #211D19;
+    --color-ink: #F3EEE7;
+    --color-ink-muted: #ACA39A;
+    --color-line: #332D27;
+    --color-line-strong: #7A7067;
+    --color-accent: #EE8A66;
+    --color-on-accent: #1C1917;
+    --color-success: #6CC58A;
+    --color-band: #2B2621;
+    --color-band-ink: #F3EEE7;
+    --color-band-muted: #BDB4AA;
+    --color-band-line: #3D362F;
+    --color-band-accent: #EE8A66;
 
     --color-stamp: var(--color-ink);
     --color-rule: var(--color-ink);
@@ -112,90 +298,91 @@
   }
 
   [data-palette="taquilla"] {
-    --color-canvas: 243 246 243;        /* #F3F6F3 */
-    --color-surface: 255 255 255;       /* #FFFFFF */
-    --color-ink: 16 32 25;              /* #102019 */
-    --color-ink-muted: 75 91 83;        /* #4B5B53 */
-    --color-line: 220 229 223;          /* #DCE5DF */
-    --color-line-strong: 123 138 130;   /* #7B8A82 */
-    --color-accent: 23 105 76;          /* #17694C */
-    --color-on-accent: 255 255 255;     /* #FFFFFF */
-    --color-success: 22 101 52;         /* #166534 */
-    --color-on-kudos: 16 32 25;         /* #102019 */
-    --color-band: 19 74 55;             /* #134A37 */
-    --color-band-ink: 244 247 242;      /* #F4F7F2 */
-    --color-band-muted: 195 214 203;    /* #C3D6CB */
-    --color-band-line: 46 104 82;       /* #2E6852 */
-    --color-band-accent: 255 255 255;   /* #FFFFFF */
+    --color-canvas: #F3F6F3;
+    --color-surface: #FFFFFF;
+    --color-ink: #102019;
+    --color-ink-muted: #4B5B53;
+    --color-line: #DCE5DF;
+    --color-line-strong: #7B8A82;
+    --color-accent: #17694C;
+    --color-on-accent: #FFFFFF;
+    --color-success: #166534;
+    --color-on-kudos: #102019;
+    --color-band: #134A37;
+    --color-band-ink: #F4F7F2;
+    --color-band-muted: #C3D6CB;
+    --color-band-line: #2E6852;
+    --color-band-accent: #FFFFFF;
   }
 
   .dark[data-palette="taquilla"] {
-    --color-canvas: 13 21 18;           /* #0D1512 */
-    --color-surface: 21 32 27;          /* #15201B */
-    --color-ink: 233 241 236;           /* #E9F1EC */
-    --color-ink-muted: 159 178 167;     /* #9FB2A7 */
-    --color-line: 36 51 44;             /* #24332C */
-    --color-line-strong: 108 128 119;   /* #6C8077 */
-    --color-accent: 116 214 168;        /* #74D6A8 */
-    --color-on-accent: 13 21 18;        /* #0D1512 */
-    --color-success: 116 214 168;       /* #74D6A8 */
-    --color-band: 23 58 45;             /* #173A2D */
-    --color-band-ink: 233 241 236;      /* #E9F1EC */
-    --color-band-muted: 175 199 186;    /* #AFC7BA */
-    --color-band-line: 44 85 68;        /* #2C5544 */
-    --color-band-accent: 143 227 188;   /* #8FE3BC */
+    --color-canvas: #0D1512;
+    --color-surface: #15201B;
+    --color-ink: #E9F1EC;
+    --color-ink-muted: #9FB2A7;
+    --color-line: #24332C;
+    --color-line-strong: #6C8077;
+    --color-accent: #74D6A8;
+    --color-on-accent: #0D1512;
+    --color-success: #74D6A8;
+    --color-band: #173A2D;
+    --color-band-ink: #E9F1EC;
+    --color-band-muted: #AFC7BA;
+    --color-band-line: #2C5544;
+    --color-band-accent: #8FE3BC;
   }
 
   [data-palette="videoclub"] {
-    --color-canvas: 250 247 250;        /* #FAF7FA */
-    --color-surface: 255 255 255;       /* #FFFFFF */
-    --color-ink: 30 18 36;              /* #1E1224 */
-    --color-ink-muted: 93 76 99;        /* #5D4C63 */
-    --color-line: 235 225 234;          /* #EBE1EA */
-    --color-line-strong: 140 124 143;   /* #8C7C8F */
-    --color-accent: 176 23 95;          /* #B0175F */
-    --color-on-accent: 255 255 255;     /* #FFFFFF */
-    --color-success: 22 101 52;         /* #166534 */
-    --color-on-kudos: 30 18 36;         /* #1E1224 */
-    --color-band: 42 16 51;             /* #2A1033 */
-    --color-band-ink: 251 239 246;      /* #FBEFF6 */
-    --color-band-muted: 217 188 208;    /* #D9BCD0 */
-    --color-band-line: 78 42 89;        /* #4E2A59 */
-    --color-band-accent: 255 140 195;   /* #FF8CC3 */
+    --color-canvas: #FAF7FA;
+    --color-surface: #FFFFFF;
+    --color-ink: #1E1224;
+    --color-ink-muted: #5D4C63;
+    --color-line: #EBE1EA;
+    --color-line-strong: #8C7C8F;
+    --color-accent: #B0175F;
+    --color-on-accent: #FFFFFF;
+    --color-success: #166534;
+    --color-on-kudos: #1E1224;
+    --color-band: #2A1033;
+    --color-band-ink: #FBEFF6;
+    --color-band-muted: #D9BCD0;
+    --color-band-line: #4E2A59;
+    --color-band-accent: #FF8CC3;
   }
 
   .dark[data-palette="videoclub"] {
-    --color-canvas: 19 12 23;           /* #130C17 */
-    --color-surface: 29 20 34;          /* #1D1422 */
-    --color-ink: 247 238 245;           /* #F7EEF5 */
-    --color-ink-muted: 185 167 186;     /* #B9A7BA */
-    --color-line: 51 36 58;             /* #33243A */
-    --color-line-strong: 124 106 128;   /* #7C6A80 */
-    --color-accent: 255 140 195;        /* #FF8CC3 */
-    --color-on-accent: 30 18 36;        /* #1E1224 */
-    --color-success: 108 197 138;       /* #6CC58A */
-    --color-band: 44 20 51;             /* #2C1433 */
-    --color-band-ink: 247 238 245;      /* #F7EEF5 */
-    --color-band-muted: 201 178 199;    /* #C9B2C7 */
-    --color-band-line: 74 40 82;        /* #4A2852 */
-    --color-band-accent: 255 157 204;   /* #FF9DCC */
+    --color-canvas: #130C17;
+    --color-surface: #1D1422;
+    --color-ink: #F7EEF5;
+    --color-ink-muted: #B9A7BA;
+    --color-line: #33243A;
+    --color-line-strong: #7C6A80;
+    --color-accent: #FF8CC3;
+    --color-on-accent: #1E1224;
+    --color-success: #6CC58A;
+    --color-band: #2C1433;
+    --color-band-ink: #F7EEF5;
+    --color-band-muted: #C9B2C7;
+    --color-band-line: #4A2852;
+    --color-band-accent: #FF9DCC;
   }
 
   body {
     @apply bg-canvas text-ink;
   }
 
-  /* Desplegables (`usePopover`). El navegador los oculta cerrados con su propia hoja de estilos, a la que gana
-     cualquier clase con `display` (`grid`, `flex`): esta regla pesa más que una clase. Heredan el color de la página
-     en vez del `CanvasText` del navegador, y el relleno, el borde y el fondo los pone cada panel con sus clases. */
+  /* Desplegables (`usePopover`). Heredan el color de la página en vez del `CanvasText` del navegador, y el relleno,
+     el borde y el fondo los pone cada panel con sus clases. */
   [popover] {
     color: inherit;
     padding: 0;
   }
+}
 
-  [popover]:not(:popover-open) {
-    display: none;
-  }
+/* El navegador oculta los desplegables cerrados con su propia hoja de estilos, a la que gana cualquier clase con
+   `display` (`grid`, `flex`). Va fuera de `@layer` para ganar a las utilidades, que en Tailwind 4 están en una capa. */
+[popover]:not(:popover-open) {
+  display: none;
 }
 
 * {
@@ -249,19 +436,19 @@ html:not([data-vt])::view-transition-new(root) { animation: vt-in .38s cubic-bez
 
 /* Mapa de la ficha: el fondo y los controles de Leaflet con los colores del tema. `[data-place-map]` va delante para
    ganar a `leaflet.css`, que se carga después (y en la atribución, `.leaflet-container` para empatar su especificidad). */
-[data-place-map] .leaflet-container { background-color: rgb(var(--color-line)); }
+[data-place-map] .leaflet-container { background-color: var(--color-line); }
 [data-place-map] .leaflet-bar a {
-  background-color: rgb(var(--color-surface));
-  color: rgb(var(--color-ink));
-  border-color: rgb(var(--color-line));
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-line);
 }
 [data-place-map] .leaflet-container .leaflet-control-attribution {
-  background-color: rgb(var(--color-surface) / .9);
-  color: rgb(var(--color-ink-muted));
+  background-color: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-ink-muted);
 }
-[data-place-map] .leaflet-container .leaflet-control-attribution a { color: rgb(var(--color-accent)); }
+[data-place-map] .leaflet-container .leaflet-control-attribution a { color: var(--color-accent); }
 [data-place-map] a:focus-visible {
-  outline: 2px solid rgb(var(--color-accent));
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
@@ -298,7 +485,7 @@ dialog.modal[open], dialog.modal[open]::backdrop {
 /* Pista fina de las filas horizontales de la portada. */
 .scroll-track {
   scrollbar-width: thin;
-  scrollbar-color: rgb(var(--color-line-strong)) transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 /* Banda del ranking: reasigna los tokens para que las piezas de siempre (títulos, botones, píldoras) se lean sobre
@@ -309,7 +496,7 @@ dialog.modal[open], dialog.modal[open]::backdrop {
 .home-ranking {
   --color-canvas: var(--color-band);
   --color-surface: var(--color-band);
-  --color-danger: 255 180 171;
+  --color-danger: #FFB4AB;
   --color-ink: var(--color-band-ink);
   --color-ink-muted: var(--color-band-muted);
   --color-line: var(--color-band-line);
@@ -326,8 +513,8 @@ html[data-palette="azulejo"] .home-ranking::before {
   inset: 0 0 auto;
   height: 14px;
   background:
-    radial-gradient(circle, rgb(var(--color-kudos)) 0 1.6px, transparent 2.2px) 0 0 / 16px 14px,
-    conic-gradient(from 45deg, rgb(var(--color-band-line)) 25%, transparent 0 50%, rgb(var(--color-band-line)) 0 75%, transparent 0) 0 0 / 16px 14px;
+    radial-gradient(circle, var(--color-kudos) 0 1.6px, transparent 2.2px) 0 0 / 16px 14px,
+    conic-gradient(from 45deg, var(--color-band-line) 25%, transparent 0 50%, var(--color-band-line) 0 75%, transparent 0) 0 0 / 16px 14px;
 }
 html[data-palette="taquilla"] .home-ranking {
   -webkit-mask: radial-gradient(circle 14px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
@@ -335,13 +522,13 @@ html[data-palette="taquilla"] .home-ranking {
 }
 html[data-palette="taquilla"] .home-ranking > div:first-child {
   padding-bottom: 22px;
-  border-bottom: 2px dashed rgb(var(--color-band-line));
+  border-bottom: 2px dashed var(--color-band-line);
 }
 @media (min-width: 768px) {
   html[data-palette="taquilla"] .home-ranking > div:first-child {
     padding: 0 40px 0 0;
     border-bottom: 0;
-    border-right: 2px dashed rgb(var(--color-band-line));
+    border-right: 2px dashed var(--color-band-line);
     align-self: stretch;
     display: flex;
     flex-direction: column;
@@ -357,5 +544,5 @@ html[data-palette="videoclub"] .home-ranking::before {
   position: absolute;
   inset: 0 0 auto;
   height: 12px;
-  background: linear-gradient(rgb(var(--color-band-accent)) 0 33.3%, rgb(var(--color-kudos)) 0 66.6%, #7DD3FC 0);
+  background: linear-gradient(var(--color-band-accent) 0 33.3%, var(--color-kudos) 0 66.6%, #7DD3FC 0);
 }

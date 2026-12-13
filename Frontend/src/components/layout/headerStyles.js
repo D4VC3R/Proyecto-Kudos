@@ -1,5 +1,5 @@
 // Estilos que comparten los controles de la cabecera, el menú de usuario, el menú móvil y el pie.
-export const FOCUS_RING = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+export const FOCUS_RING = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2';
 
 // Botón cuadrado de solo icono.
 export const ICON_BUTTON = `relative inline-grid h-10 w-10 place-items-center rounded-sm border border-transparent text-ink hover:border-line-strong ${FOCUS_RING}`;

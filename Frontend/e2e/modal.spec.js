@@ -30,6 +30,11 @@ test('el modal se abre con el teclado, atrapa el foco, se cierra con Escape y de
   expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(true);
   expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 
+  // Centrado en horizontal: el `margin: auto` del navegador que lo centra no lo anula el reset de márgenes.
+  const box = await dialog.boundingBox();
+  const viewport = page.viewportSize();
+  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
+
   // El Tab recorre el diálogo y vuelve a su primer control sin pasar por la página.
   const closeButton = dialog.getByRole('button', { name: 'Cerrar modal' });
   await closeButton.focus();

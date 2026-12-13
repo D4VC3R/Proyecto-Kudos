@@ -15,7 +15,7 @@ const PublicReviewCard = ({ review }) => {
   return (
     <Card as="li" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="break-words font-display text-h3 text-ink">
+        <h3 className="wrap-break-word font-display text-h3 text-ink">
           {itemUrl ? (
             <Link to={itemUrl} className={clsx('rounded-sm underline-offset-3 hover:underline', FOCUS_RING)}>
               {review.item.name}

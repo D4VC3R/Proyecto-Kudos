@@ -13,7 +13,7 @@ const PublicListCard = ({ list }) => {
   return (
     <Card as="li" className="flex flex-col gap-2">
       <ListCollage items={items} />
-      <h3 className="break-words font-display text-h3 text-ink">
+      <h3 className="wrap-break-word font-display text-h3 text-ink">
         <Link to={`/listas/${list.slug}`} className={clsx('rounded-sm underline-offset-3 hover:underline', FOCUS_RING)}>
           {list.title}
         </Link>

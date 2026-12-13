@@ -9,15 +9,15 @@ import { useTheme } from '../hooks/common/useTheme.js';
 const TOAST_OPTIONS = {
   duration: 3000,
   style: {
-    background: 'rgb(var(--color-surface))',
-    color: 'rgb(var(--color-ink))',
-    border: '1px solid rgb(var(--color-line-strong))',
+    background: 'var(--color-surface)',
+    color: 'var(--color-ink)',
+    border: '1px solid var(--color-line-strong)',
     borderRadius: '8px',
-    boxShadow: '0 16px 32px -16px rgb(var(--color-ink) / 0.35)',
+    boxShadow: '0 16px 32px -16px color-mix(in srgb, var(--color-ink) 35%, transparent)',
     fontSize: '0.875rem',
   },
-  success: { iconTheme: { primary: 'rgb(var(--color-success))', secondary: 'rgb(var(--color-surface))' } },
-  error: { iconTheme: { primary: 'rgb(var(--color-danger))', secondary: 'rgb(var(--color-surface))' } },
+  success: { iconTheme: { primary: 'var(--color-success)', secondary: 'var(--color-surface)' } },
+  error: { iconTheme: { primary: 'var(--color-danger)', secondary: 'var(--color-surface)' } },
 };
 
 /**

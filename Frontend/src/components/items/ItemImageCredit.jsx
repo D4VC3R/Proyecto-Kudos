@@ -10,7 +10,7 @@ const ItemImageCredit = ({ image, className = '' }) => {
   if (!credit) return null;
 
   return (
-    <p className={`max-w-2xl break-words text-xs font-medium leading-relaxed text-ink-muted ${className}`}>
+    <p className={`max-w-2xl wrap-break-word text-xs font-medium leading-relaxed text-ink-muted ${className}`}>
       Foto:{' '}
       {credit.author && (
         <>

@@ -96,7 +96,7 @@ const RegisterForm = () => {
               to="/privacidad"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+              className="rounded-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               política de privacidad
             </Link>

@@ -20,7 +20,7 @@ const VoteStepTitle = ({ children, autoFocus = false, className }) => {
     <h2
       ref={ref}
       tabIndex={-1}
-      className={twMerge('mb-4 font-display text-2xl font-semibold leading-tight text-ink focus:outline-none', className)}
+      className={twMerge('mb-4 font-display text-2xl font-semibold leading-tight text-ink focus:outline-hidden', className)}
     >
       {children}
     </h2>

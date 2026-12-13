@@ -16,7 +16,7 @@ const HomeItemRow = ({ id, items = [], labelledBy, rowRef, priority = false }) =
       tabIndex={0}
       aria-labelledby={labelledBy}
       data-home-row
-      className="scroll-track -mx-4 grid snap-x snap-mandatory auto-cols-row grid-flow-col gap-3 overflow-x-auto scroll-px-4 px-4 pb-2.5 pt-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 md:-mx-6 md:auto-cols-row-md md:gap-4 md:scroll-px-6 md:px-6 lg:mx-0 lg:auto-cols-row-lg lg:scroll-px-0 lg:px-0"
+      className="scroll-track -mx-4 grid snap-x snap-mandatory auto-cols-row grid-flow-col gap-3 overflow-x-auto scroll-px-4 px-4 pb-2.5 pt-0.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 md:-mx-6 md:auto-cols-row-md md:gap-4 md:scroll-px-6 md:px-6 lg:mx-0 lg:auto-cols-row-lg lg:scroll-px-0 lg:px-0"
     >
       {items.map((item, index) => (
         <li key={item.id} className="min-w-0 snap-start">

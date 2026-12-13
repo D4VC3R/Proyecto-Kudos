@@ -16,7 +16,7 @@ const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning,
         <>
           <Link
             to={`/admin/users/${user.id}`}
-            className="rounded-sm font-semibold text-ink underline-offset-3 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="rounded-sm font-semibold text-ink underline-offset-3 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             {user.name}
           </Link>

@@ -95,7 +95,7 @@ const Modal = ({
       onCancel={handleCancel}
       onClose={handleClose}
       onKeyDown={handleKeyDown}
-      className="modal max-h-modal w-full max-w-modal flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-raised backdrop:bg-ink/40 backdrop:backdrop-blur-sm focus:outline-none open:flex dark:backdrop:bg-canvas/80"
+      className="modal max-h-modal w-full max-w-modal flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-raised backdrop:bg-ink/40 backdrop:backdrop-blur-xs focus:outline-hidden open:flex dark:backdrop:bg-canvas/80"
     >
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
         <h1 id={titleId} className="font-display text-h3 text-ink">{shown.title}</h1>

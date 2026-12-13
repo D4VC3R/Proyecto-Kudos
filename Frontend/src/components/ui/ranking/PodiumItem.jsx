@@ -12,7 +12,7 @@ const PodiumItem = ({ item, rank, to }) => {
     <li className="border-t border-line first:border-t-0">
       <Link
         to={to}
-        className="group flex items-center gap-3.5 rounded-md py-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+        className="group flex items-center gap-3.5 rounded-md py-3.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
       >
         <span
           aria-hidden="true"

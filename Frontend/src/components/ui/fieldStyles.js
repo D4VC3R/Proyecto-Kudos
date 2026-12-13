@@ -8,7 +8,7 @@ export const FIELD_ERROR = 'mt-1 block text-caption text-danger';
 export const fieldControlClass = ({ hasIcon = false, hasError = false, className } = {}) => twMerge(clsx(
   'block w-full rounded-sm border border-line-strong bg-surface pr-3 text-body text-ink placeholder:text-ink-muted transition-colors disabled:cursor-not-allowed disabled:opacity-50',
   // Foco común de todos los controles.
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+  'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
   hasIcon ? 'pl-9' : 'pl-3',
   hasError && 'border-danger',
   className,

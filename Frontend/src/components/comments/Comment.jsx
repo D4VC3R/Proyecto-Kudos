@@ -84,7 +84,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
           </div>
         ) : (
           <>
-            <p className="mt-1 max-w-prose break-words text-small leading-relaxed text-ink">{comment.content}</p>
+            <p className="mt-1 max-w-prose wrap-break-word text-small leading-relaxed text-ink">{comment.content}</p>
             {comment.is_hidden && (
               <div className="mt-2 text-caption italic text-warning">
                 [Oculto: {comment.hidden_reason || 'Sin motivo'}]
