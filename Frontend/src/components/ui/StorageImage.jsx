@@ -37,9 +37,8 @@ const StorageImage = ({src, srcSet, sizes, alt = "Imagen", className = "", fallb
       className={`object-cover ${className}`}
       loading={loading}
       decoding={decoding}
-      // React 18 no reconoce `fetchPriority` y solo pasa el atributo tal cual si va en minúsculas. Es una mejora
-      // progresiva: el navegador que no lo admite lo ignora y aplica su prioridad de siempre.
-      fetchpriority={fetchPriority}
+      // Mejora progresiva: el navegador que no admite `fetchpriority` lo ignora y aplica su prioridad de siempre.
+      fetchPriority={fetchPriority}
       onError={(event) => {
         setHasError(true);
         onError?.(event);

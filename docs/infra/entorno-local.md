@@ -9,7 +9,7 @@ Docker Engine con Compose v2, un usuario en el grupo `docker` y `git`. **No hace
 ```
 Proyecto-Kudos/
 ├── Backend/    Laravel 13 · PHP 8.5 · PostgreSQL 18 · Redis  → Sail (Backend/compose.yml)
-├── Frontend/   React 18 · Vite 7 · Tailwind 3 · pnpm         → docker compose (Frontend/compose.yml)
+├── Frontend/   React 19 · Vite 7 · Tailwind 3 · pnpm         → docker compose (Frontend/compose.yml)
 ├── deploy/     Nginx del host y backups del VPS (solo producción)
 └── docs/
 ```
