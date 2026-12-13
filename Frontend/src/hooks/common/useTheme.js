@@ -28,12 +28,17 @@ const listeners = new Set();
 /** Indica si un modo se ve oscuro; con `system`, según lo que pida el sistema operativo en este momento. */
 const isDarkFor = (mode) => mode === 'dark' || (mode === 'system' && !!window.matchMedia?.(DARK_QUERY).matches);
 
-/** Pone `data-palette` y la clase `.dark` en `<html>` y ajusta el `theme-color` del navegador al lienzo resultante. */
+/**
+ * Pone `data-palette` y la clase `.dark` en `<html>`, deja la meta `color-scheme` en el modo efectivo (como el script de
+ * `index.html`) y ajusta el `theme-color` del navegador al lienzo resultante.
+ */
 const apply = ({ palette, mode }) => {
   const root = document.documentElement;
+  const dark = isDarkFor(mode);
 
   root.dataset.palette = palette;
-  root.classList.toggle('dark', isDarkFor(mode));
+  root.classList.toggle('dark', dark);
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', dark ? 'dark' : 'light');
 
   const canvas = getComputedStyle(root).getPropertyValue('--color-canvas').trim();
   const meta = document.querySelector('meta[name="theme-color"]');
