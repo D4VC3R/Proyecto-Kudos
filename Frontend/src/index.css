@@ -491,15 +491,6 @@ dialog.modal[open], dialog.modal[open]::backdrop {
   scrollbar-color: var(--color-line-strong) transparent;
 }
 
-/* Tarjetas de las rejillas con scroll infinito que quedan por debajo de la primera pantalla: el navegador se salta su
-   estilo y su layout mientras están lejos, y cambiar de tema con cientos de tarjetas cargadas no recalcula todas. La
-   reserva es el alto de una tarjeta (unos 355-380 px); con `auto`, tras pintarse una vez se recuerda el real. Sin
-   ancho reservado, para no ensanchar las columnas. Siguen en el árbol de accesibilidad y se alcanzan con el teclado. */
-.defer-card {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 23rem;
-}
-
 /* Banda del ranking: reasigna los tokens para que las piezas de siempre (títulos, botones, píldoras) se lean sobre
    el fondo de la banda. `canvas` es el hueco del anillo de foco. Los derivados (`stamp`, `rule`, `kicker`) se
    resuelven en `<html>`, así que cambiar `accent` aquí no los cambia y hay que reasignarlos. `surface` (campos y
