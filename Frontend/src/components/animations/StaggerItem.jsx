@@ -1,27 +1,13 @@
 import React from 'react';
-import {motion, useReducedMotion} from 'framer-motion';
-import {staggerItemVariants} from '../../lib/animations';
+import clsx from 'clsx';
 
-const StaggerItem = ({
-                       children,
-                       className = '',
-                       index = 0,
-                       onClick
-                     }) => {
-
-  const reduce = useReducedMotion();
-
+// Hijo de `StaggerGrid`: aparece y sube con el retraso que le toca por su posición (`animate-stagger`, CSS).
+const StaggerItem = ({ children, className = '' }) => {
   return (
-    <motion.div
-      variants={staggerItemVariants}
-      initial={reduce ? false : undefined}
-      custom={index}
-      className={className}
-      onClick={onClick}
-    >
+    <div className={clsx('animate-stagger', className)}>
       {children}
-    </motion.div>
+    </div>
   );
-}
+};
 
 export default StaggerItem;

@@ -1,21 +1,12 @@
 import React from 'react';
-import {motion, useReducedMotion} from 'framer-motion';
-import {staggerContainerVariants} from '../../lib/animations';
 
-
+// Contenedor de una entrada en cascada: sus hijos directos (`StaggerItem`) aparecen uno tras otro. El retraso de cada
+// uno lo pone `[data-stagger]` en `index.css`.
 const StaggerGrid = ({children, className = '', ...props}) => {
-    const reduce = useReducedMotion();
-
     return (
-        <motion.div
-            variants={staggerContainerVariants}
-            initial={reduce ? false : 'hidden'}
-            animate="visible"
-            className={className}
-            {...props}
-        >
+        <div data-stagger className={className} {...props}>
             {children}
-        </motion.div>
+        </div>
     );
 };
 

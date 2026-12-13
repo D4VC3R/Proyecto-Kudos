@@ -76,6 +76,9 @@ export default {
       // cascada (el retraso sale de `--i`) y también es CSS por lo mismo. `grow` hace crecer las barras del reparto de
       // notas de la ficha, también en CSS para que la regla de `prefers-reduced-motion` la frene. `fly` hace subir y
       // desvanecerse el «+N» del contador de Kudos y `draw` traza la marca de «¡Hecho!» al votar, CSS por lo mismo.
+      // `fade-up` (`FadeUp`), `stagger` (`StaggerItem`, con el retraso de `--i` que pone `[data-stagger]` en `index.css`)
+      // y `zoom-in` (`AnimatedItem`, con un rebote que imita el muelle que tenía en motion) son las entradas que antes
+      // animaba motion por JS. Van con `backwards` y no con `both` para no dejar un `transform` fijo al terminar.
       keyframes: {
         fadeIn: {
           from: { opacity: '0' },
@@ -103,6 +106,12 @@ export default {
           from: { strokeDasharray: '24', strokeDashoffset: '24' },
           to: { strokeDasharray: '24', strokeDashoffset: '0' },
         },
+        fadeUp: {
+          from: { opacity: '0', transform: 'translateY(20px)' },
+        },
+        zoomIn: {
+          from: { opacity: '0', transform: 'scale(.6)' },
+        },
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',
@@ -112,6 +121,9 @@ export default {
         grow: 'grow 0.7s cubic-bezier(.2, .7, .2, 1) 0.35s both',
         fly: 'fly 1.1s cubic-bezier(.2, .7, .2, 1) forwards',
         draw: 'draw 0.45s ease-out 0.1s both',
+        'fade-up': 'fadeUp 0.4s cubic-bezier(.22, 1, .36, 1) backwards',
+        stagger: 'rise 0.4s cubic-bezier(.22, 1, .36, 1) calc(0.1s + var(--i, 0) * 0.1s) backwards',
+        'zoom-in': 'zoomIn 0.5s cubic-bezier(.34, 1.4, .64, 1) backwards',
       },
       // Proporción del póster de una tarjeta.
       aspectRatio: {
@@ -141,6 +153,8 @@ export default {
       },
       transitionTimingFunction: {
         soft: 'cubic-bezier(.2, .7, .2, 1)',
+        // Entrada con un pequeño rebote (el botón «Volver arriba»).
+        pop: 'cubic-bezier(.34, 1.56, .64, 1)',
       },
       transitionDuration: {
         250: '250ms',

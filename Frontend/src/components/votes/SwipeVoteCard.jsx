@@ -1,5 +1,6 @@
 import React from 'react';
-import { motion, useMotionValue, useTransform } from 'framer-motion';
+import { m, useMotionValue, useTransform } from 'motion/react';
+import MotionScope from '../animations/MotionScope.jsx';
 
 // Desplazamiento (px) o velocidad (px/s) a partir de los que un arrastre cuenta como respuesta.
 const SWIPE_OFFSET = 100;
@@ -18,21 +19,23 @@ const SwipeVoteCard = ({ enabled, onSwipeRight, onSwipeLeft, children }) => {
   };
 
   return (
-    <motion.div
-      drag={enabled ? 'x' : false}
-      dragSnapToOrigin
-      onDragEnd={handleDragEnd}
-      style={{ x, rotate }}
-      className={`relative w-full [&_img]:pointer-events-none ${enabled ? 'cursor-grab active:cursor-grabbing' : ''}`}
-    >
-      {children}
-      {enabled && (
-        <>
-          <motion.span style={{ opacity: yesOpacity }} aria-hidden="true" className="pointer-events-none absolute top-4 left-4 z-20 -rotate-12 rounded-md border-4 border-success bg-surface/90 px-3 py-1 font-display text-2xl font-semibold uppercase text-success">Sí</motion.span>
-          <motion.span style={{ opacity: noOpacity }} aria-hidden="true" className="pointer-events-none absolute top-4 right-4 z-20 rotate-12 rounded-md border-4 border-danger bg-surface/90 px-3 py-1 font-display text-2xl font-semibold uppercase text-danger">No</motion.span>
-        </>
-      )}
-    </motion.div>
+    <MotionScope>
+      <m.div
+        drag={enabled ? 'x' : false}
+        dragSnapToOrigin
+        onDragEnd={handleDragEnd}
+        style={{ x, rotate }}
+        className={`relative w-full [&_img]:pointer-events-none ${enabled ? 'cursor-grab active:cursor-grabbing' : ''}`}
+      >
+        {children}
+        {enabled && (
+          <>
+            <m.span style={{ opacity: yesOpacity }} aria-hidden="true" className="pointer-events-none absolute top-4 left-4 z-20 -rotate-12 rounded-md border-4 border-success bg-surface/90 px-3 py-1 font-display text-2xl font-semibold uppercase text-success">Sí</m.span>
+            <m.span style={{ opacity: noOpacity }} aria-hidden="true" className="pointer-events-none absolute top-4 right-4 z-20 rotate-12 rounded-md border-4 border-danger bg-surface/90 px-3 py-1 font-display text-2xl font-semibold uppercase text-danger">No</m.span>
+          </>
+        )}
+      </m.div>
+    </MotionScope>
   );
 };
 
