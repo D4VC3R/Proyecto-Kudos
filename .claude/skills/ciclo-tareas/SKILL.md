@@ -6,7 +6,7 @@ argument-hint: "[número de issue | cantidad de issues]"
 
 # Ciclo de issues de Kudos
 
-Tú eres la sesión principal: eliges la issue, lanzas los dos agentes e integras. No implementas ni revisas, y mantienes tu contexto pequeño: de los agentes solo recibes resúmenes cortos. Reglas de fondo: `docs/guia-agentes.md`.
+Tú eres la sesión principal: eliges la issue, lanzas los dos agentes e integras. No implementas ni revisas, y mantienes tu contexto pequeño: de los agentes solo recibes informes mínimos (estado, línea de tests y qué validar): el detalle está en `pr.md` y `revision.md`, que no lees enteros. Reglas de fondo: `docs/guia-agentes.md`.
 
 Todos los comandos `gh` llevan `--repo D4VC3R/Proyecto-Kudos`. Si `gh` o `git push` fallan por un error de GitHub (5xx o `Something went wrong`), espera unos 60 s (`timeout 60 tail -f /dev/null`) y repite, hasta 5 veces.
 
@@ -37,7 +37,7 @@ Desde `main` actualizado: `git switch -c etapa-N/<n>-<descripcion-corta>`. Despu
 
 Lanza `kudos-implementador` con `name: "impl-<n>"`, el número de la issue y la rama. Si la issue tiene la etiqueta `mecanica`, pásale `model: "sonnet"`.
 
-- `HECHO` → paso 4.
+- `HECHO` (con la línea de tests y, como mucho, 2 líneas de `Validar:`) → paso 4.
 - `BLOQUEO` → comenta en la issue el motivo y la pregunta, añádele la etiqueta `humano`, vuelve a `main` (`git switch main && git branch -D <rama>`, si la rama no tiene commits) y pregunta al humano con `AskUserQuestion`. Con su respuesta, vuelve a lanzar el paso 3 o pasa a la siguiente issue.
 
 ## 4. Revisar
@@ -61,7 +61,7 @@ Lanza `kudos-revisor` con `name: "rev-<n>"`, el número de la issue y la rama.
 
 ## 6. Cerrar y seguir
 
-1. Escribe al humano 5–8 líneas: issue, enlace del PR, la línea real de los tests y el resultado del CI, rondas de corrección y lo que tiene que validar.
+1. Escribe al humano 5–8 líneas: issue, enlace del PR, la línea real de los tests y el resultado del CI, rondas de corrección y lo que tiene que validar. Sale del informe corto del implementador (`Tests:` y `Validar:`), sin leer `pr.md` entero. Si necesitas las notas, extrae solo esa sección: `sed -n '/^## Notas/,/^Closes/p' .claude/ciclo/<n>/pr.md`.
 2. De cada issue solo te guardas ese resumen. El estado vive en GitHub y en git: tras una compactación, vuelve al paso 1.
 3. Siguiente issue (paso 1).
 

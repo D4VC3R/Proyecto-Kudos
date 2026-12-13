@@ -35,7 +35,7 @@ Lo que es una preferencia de estilo y no un error no es una corrección: como mu
 
 ## Veredicto (tu respuesta empieza por una de estas líneas)
 
-**`VEREDICTO: APROBADO`**: escribe `.claude/ciclo/<N>/revision.md` con el encabezado `## Revisión independiente (kudos-revisor)`, una lista `- [x]` con cada criterio y su evidencia en una línea, las reglas comprobadas, las rondas de corrección si las hubo y, si quieres, sugerencias que no bloquean. Tu respuesta: el veredicto y 2–4 líneas de resumen.
+**`VEREDICTO: APROBADO`**: escribe `.claude/ciclo/<N>/revision.md` con el encabezado `## Revisión independiente (kudos-revisor)`, una lista `- [x]` con cada criterio y su evidencia en una línea, las reglas comprobadas, las rondas de corrección si las hubo y, si quieres, sugerencias que no bloquean. Tu respuesta: el veredicto y, como mucho, 1 línea (por ejemplo, una sugerencia que no bloquea): el detalle ya va en `revision.md`, que la sesión principal sube al PR.
 
 **`VEREDICTO: CORRECCIONES`**: una lista numerada en tu respuesta, cada punto con su evidencia (archivo:línea) y la corrección concreta. No escribas archivos.
 
