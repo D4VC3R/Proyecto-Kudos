@@ -25,8 +25,12 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   // `poster` y no habría transición, así que el que se va pierde el nombre.
   const { pathname } = useLocation();
   const isTransitioning = useViewTransitionState(pathname);
+  // Al montarse: decide la miniatura de debajo y su decodificación, que no cambian después.
   const [arrivedWithTransition] = useState(isTransitioning);
-  const leaving = isTransitioning && !arrivedWithTransition;
+  // Solo mientras dura la transición con la que llegó: en la siguiente (a otra ficha desde Similares), es el que se va.
+  const [inArrivalTransition, setInArrivalTransition] = useState(isTransitioning);
+  if (inArrivalTransition && !isTransitioning) setInArrivalTransition(false);
+  const leaving = isTransitioning && !inArrivalTransition;
 
   // Si el póster se monta con el ítem de la tarjeta (o con la transición del póster, que lo captura al montarse), lo
   // que pintaba la tarjeta ya está descargado: se queda debajo y la imagen de la ficha se pinta encima cuando carga,
