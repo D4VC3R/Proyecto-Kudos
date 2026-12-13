@@ -64,7 +64,7 @@ La skill [`/ciclo-tareas`](../.claude/skills/ciclo-tareas/SKILL.md) lo automatiz
 
 **Frontend** ([frontend/arquitectura.md](frontend/arquitectura.md)):
 - Cada página tiene un hook `hooks/pages/useXPage.js` que devuelve `{ state, actions }`. Las llamadas a la API van solo en `hooks/<dominio>/`, con React Query.
-- Solo se usan clases Tailwind que existan; lo nuevo se define en `tailwind.config.js`.
+- Solo se usan clases Tailwind que existan; lo nuevo se define en el `@theme` de `Frontend/src/index.css`.
 - Textos de la interfaz en español, tuteando.
 
 **Dependencias nuevas:** solo si la issue las prevé o se justifican en el PR; con versión fijada y sin servicios de pago.
