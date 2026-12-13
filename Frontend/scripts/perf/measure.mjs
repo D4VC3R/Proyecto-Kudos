@@ -1,11 +1,11 @@
 /**
- * Medición de rendimiento del frontend con Playwright (docs/frontend/rendimiento.md): CLS, LCP y alto de bloques
- * en cargas en frío con los perfiles de la auditoría de rendimiento, contra el build de producción de la SPA.
+ * Medición de rendimiento del frontend con Playwright (docs/frontend/rendimiento.md): CLS, LCP, bytes de imagen y alto
+ * de bloques en cargas en frío con los perfiles de la auditoría de rendimiento, contra el build de producción de la SPA.
  * No se lanza a mano: `scripts/perf/measure.sh` lo ejecuta en la imagen de Playwright de compose.e2e.yml, le pasa
  * las direcciones de la API y de la SPA y monta los builds que hay que comparar.
  *
  * Argumentos (`--k v` o `--k=v`; los marcados con * se repiten):
- *   --mode      cls, lcp, heights o una lista (`cls,lcp` mide las dos cosas en las mismas cargas).
+ *   --mode      cls, lcp, bytes, heights o una lista (`cls,lcp,bytes` mide las tres cosas en las mismas cargas).
  *   --routes    rutas separadas por comas. En lcp, `ruta=regex` fija la petición de la API de referencia.
  *   --profiles  desktop, mobile o los dos (por defecto `desktop,mobile`).
  *   --runs      cargas en frío por ruta y perfil (por defecto 5); se da la mediana.
@@ -28,7 +28,7 @@ const PROFILES = {
     network: { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 },
   },
 };
-const MODES = ['cls', 'lcp', 'heights'];
+const MODES = ['cls', 'lcp', 'bytes', 'heights'];
 
 const fail = (message) => {
   console.error(`measure: ${message}`);
@@ -56,7 +56,7 @@ const parseArgs = (argv) => {
 const args = parseArgs(process.argv.slice(2));
 const modes = String(args.mode ?? '').split(',').filter(Boolean);
 if (!modes.length || modes.some((m) => !MODES.includes(m))) fail(`--mode tiene que ser ${MODES.join(', ')} o una lista`);
-if (modes.includes('heights') && modes.length > 1) fail('heights retiene peticiones: no se combina con cls ni lcp');
+if (modes.includes('heights') && modes.length > 1) fail('heights retiene peticiones: no se combina con cls, lcp ni bytes');
 if (modes.includes('heights') && !args.selector.length) fail('heights necesita al menos un --selector');
 const routes = String(args.routes ?? '').split(',').filter(Boolean).map((r) => {
   const [path, apiPattern] = r.split(/=(.*)/s);
@@ -248,8 +248,14 @@ async function coldLoad(browser, profile, route, storageState) {
   await page.addInitScript(observe);
   const cdp = await throttle(ctx, page, profile);
   const priority = new Map();
+  // Bytes transferidos de cada imagen (cabeceras incluidas), por petición: con la caché desactivada, todas van a la red.
+  const imageBytes = new Map();
   cdp.on('Network.requestWillBeSent', (e) => {
     if (!priority.has(e.request.url)) priority.set(e.request.url, { initial: e.request.initialPriority, final: e.request.initialPriority, id: e.requestId });
+    if (e.type === 'Image') imageBytes.set(e.requestId, 0);
+  });
+  cdp.on('Network.loadingFinished', (e) => {
+    if (imageBytes.has(e.requestId)) imageBytes.set(e.requestId, e.encodedDataLength);
   });
   cdp.on('Network.resourceChangedPriority', (e) => {
     for (const p of priority.values()) if (p.id === e.requestId) p.final = e.newPriority;
@@ -288,6 +294,7 @@ async function coldLoad(browser, profile, route, storageState) {
       api: api ? api.name.slice(API.length) : null,
       apiEnd: api?.end ?? null,
     },
+    images: { count: imageBytes.size, bytes: [...imageBytes.values()].reduce((sum, b) => sum + b, 0) },
     blockedHosts: [...blocked],
     rewardDialog: dialogs > 0,
   };
@@ -364,6 +371,8 @@ function summarizeLoads(loads) {
     imageStart: median(loads.map((l) => l.lcp?.imageStart)),
     imageAfterApi: median(loads.map(gap)),
     imageDownload: median(loads.map((l) => (l.lcp?.imageEnd != null && l.lcp?.imageStart != null ? l.lcp.imageEnd - l.lcp.imageStart : null))),
+    imageBytes: median(loads.map((l) => l.images.bytes)),
+    imageCount: median(loads.map((l) => l.images.count)),
     finalPaths: [...new Set(loads.map((l) => l.finalPath))],
     blockedHosts: [...new Set(loads.flatMap((l) => l.blockedHosts))],
     rewardDialog: loads.some((l) => l.rewardDialog),
@@ -441,6 +450,19 @@ function markdown(results, meta) {
     } else {
       lines.push('| Ruta | Perfil | LCP | Cargas | Elemento | Imagen y API |', '|---|---|---|---|---|---|');
       for (const [, b] of pairs) lines.push(`| ${cell(b.path)} | ${b.profile} | ${fmt(b.summary.lcp)} | ${b.summary.lcpLoads.map((v) => fmt(v)).join(' ')} | ${cell(elementLabel(b.summary.lcpElement))}${b.summary.lcpElementsVary ? ' (varía)' : ''} | ${cell(imageChain(b.summary))} |`);
+    }
+    lines.push('');
+  }
+
+  if (meta.modes.includes('bytes')) {
+    const kb = (s) => `${fmt(s.imageBytes / 1024)} kB (${fmt(s.imageCount)})`;
+    lines.push('**Imágenes** (kB transferidos, cabeceras incluidas, y número de imágenes; mediana)', '');
+    if (compare) {
+      lines.push(`| Ruta | Perfil | ${cell(meta.builds[0].label)} | ${cell(meta.builds[1].label)} | Δ kB |`, '|---|---|---|---|---|');
+      for (const [a, b] of pairs) lines.push(`| ${cell(b.path)} | ${b.profile} | ${kb(a.summary)} | ${kb(b.summary)} | ${signed((b.summary.imageBytes - a.summary.imageBytes) / 1024)} |`);
+    } else {
+      lines.push('| Ruta | Perfil | Imágenes |', '|---|---|---|');
+      for (const [, b] of pairs) lines.push(`| ${cell(b.path)} | ${b.profile} | ${kb(b.summary)} |`);
     }
     lines.push('');
   }

@@ -1,6 +1,6 @@
 # Frontend: medición de rendimiento
 
-`Frontend/scripts/perf/measure.sh` mide CLS, LCP y el alto de bloques de la SPA con el método de la [auditoría de rendimiento](../auditorias/rendimiento.md) §2: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
+`Frontend/scripts/perf/measure.sh` mide CLS, LCP, los bytes de imagen y el alto de bloques de la SPA con el método de la [auditoría de rendimiento](../auditorias/rendimiento.md) §2: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
 
 ## 1. Uso
 
@@ -12,6 +12,9 @@ Frontend/scripts/perf/measure.sh --mode cls,lcp --routes /,/peliculas/explore,/p
 
 # La rama frente a main (compila los dos Frontend/ y mide los dos con la misma API)
 Frontend/scripts/perf/measure.sh --mode cls,lcp --routes / --compare main
+
+# Bytes de imagen de la portada y de una ficha, frente a main
+Frontend/scripts/perf/measure.sh --mode bytes --routes /,/peliculas/item/<id> --compare main
 
 # Solo móvil, 7 cargas, con la API de referencia del LCP fijada con una expresión regular
 Frontend/scripts/perf/measure.sh --mode lcp --profiles mobile --runs 7 --routes '/peliculas/explore=/api/items\?'
@@ -25,7 +28,7 @@ Frontend/scripts/perf/measure.sh --mode cls --routes /profile,/mis-listas --auth
 
 | Opción | Valor | Por defecto |
 |---|---|---|
-| `--mode` | `cls`, `lcp`, `heights` o `cls,lcp` (`heights` va solo: retiene peticiones) | Obligatoria |
+| `--mode` | `cls`, `lcp`, `bytes`, `heights` o una lista como `cls,lcp,bytes` (`heights` va solo: retiene peticiones) | Obligatoria |
 | `--routes` | Rutas separadas por comas. En `lcp`, `ruta=regex` fija la petición de la API de referencia | Obligatoria |
 | `--profiles` | `desktop`, `mobile` o los dos | `desktop,mobile` |
 | `--runs` | Cargas en frío por ruta y perfil | `5` |
@@ -55,6 +58,7 @@ Cada carga abre un contexto nuevo del navegador con la caché desactivada (en fr
 
 - **`cls`:** el CLS como lo define Core Web Vitals (la ventana de sesión con más desplazamiento: huecos de menos de 1 s, 5 s como mucho). Da la mediana, el valor de cada carga y los desplazamientos de al menos 0,001 de la peor carga, con el nodo que se mueve, su `y` y su alto antes y después.
 - **`lcp`:** el tiempo del LCP desde el inicio de la navegación, el elemento (etiqueta y tres primeras clases, o el texto), la imagen, su prioridad de red (inicial→final, del protocolo de DevTools), `loading`/`fetchpriority`, el fin de la petición de la API de referencia, el inicio de la descarga de la imagen y su diferencia, y lo que tarda la descarga. La API de referencia es la de `ruta=regex` o, si no se indica, la última petición a `/api/` que termina antes de que empiece la imagen (o antes del LCP, si es texto). Los datos del elemento salen de la carga con el LCP más cercano a la mediana; «(varía)» indica que no todas las cargas tienen el mismo.
+- **`bytes`:** los bytes transferidos de todas las imágenes de la carga (cabeceras incluidas, del protocolo de DevTools, así que cuentan también las de otro origen) y cuántas son. Da la mediana.
 - **`heights`:** retiene las peticiones de `--hold` (por defecto, todas las de la API), mide el alto de cada coincidencia de los `--selector`, la posición del pie y el alto del documento; suelta cada retención en orden y vuelve a medir; la última fase («contenido») es con todo cargado. Sirve para comprobar que el esqueleto mide lo mismo que el contenido.
 
 **Perfiles** (los de la auditoría):
