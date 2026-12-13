@@ -166,7 +166,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 
 **Si algo sale mal:** restaurar el volcado y las imágenes como en `deploy/README.md` §8 (restaurar las imágenes no borra los archivos nuevos). Mientras no se promueva el despliegue, el dominio sigue sirviendo el frontend anterior.
 
-`VoteSeeder` se niega a ejecutarse fuera de local (falla con "VoteSeeder solo se ejecuta en local…"), y `UserSeeder` solo crea los 50 usuarios de prueba en local: en producción la base queda con el admin como único usuario.
+`VoteSeeder` y `VolumeSeeder` se niegan a ejecutarse fuera de local (fallan con "… solo se ejecuta en local…"), y `UserSeeder` solo crea los 50 usuarios de prueba en local: en producción la base queda con el admin como único usuario.
 
 ## 6. Imágenes en GHCR
 
