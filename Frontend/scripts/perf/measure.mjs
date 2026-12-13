@@ -105,6 +105,11 @@ async function buildApp(build) {
 
 async function startPreview(build) {
   const port = APP.port || '80';
+  // Con el puerto ocupado (por el servidor de desarrollo, por ejemplo), la espera de abajo daría por arrancado este
+  // build y se mediría el otro servidor.
+  if (await fetch(new URL('/app.html', APP)).then(() => true, () => false)) {
+    fail(`${APP.origin} ya responde antes de arrancar vite preview (¿el servidor de desarrollo?): páralo y vuelve a medir`);
+  }
   const child = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', build.dist, '--host', APP.hostname, '--port', port, '--strictPort'], {
     cwd: build.dir, env: viteEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
   });
