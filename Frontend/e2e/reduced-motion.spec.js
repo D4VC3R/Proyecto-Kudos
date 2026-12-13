@@ -5,10 +5,10 @@ const computed = (locator, property) => locator.evaluate((element, name) => getC
 
 // Lo que se espera con cada preferencia. Con `reduce`, lo decorativo (la cascada de las tarjetas, el crecer del botón
 // «Volver arriba», el desplazamiento del `Modal`) no se anima, lo que orienta (el paso de la votación) se queda en un
-// fundido y los indicadores de carga giran más despacio. Lo que no es movimiento (los fundidos) sigue en los dos.
+// fundido, los indicadores de carga giran más despacio y el icono del toast no entra con escala ni giro. Lo que no es movimiento (los fundidos) sigue en los dos.
 const CASES = [
-  { reducedMotion: 'no-preference', card: 'rise', step: 'rise', spin: '1s', hiddenScale: true, modalTransform: true },
-  { reducedMotion: 'reduce', card: 'none', step: 'fadeIn', spin: '6s', hiddenScale: false, modalTransform: false },
+  { reducedMotion: 'no-preference', card: 'rise', step: 'rise', spin: '1s', hiddenScale: true, modalTransform: true, toastTransform: true },
+  { reducedMotion: 'reduce', card: 'none', step: 'fadeIn', spin: '6s', hiddenScale: false, modalTransform: false, toastTransform: false },
 ];
 
 for (const expected of CASES) {
@@ -51,6 +51,20 @@ for (const expected of CASES) {
         const step = page.getByRole('heading', { level: 2, name: '¿Lo conoces?' }).locator('..');
         await expect(step).toBeVisible();
         expect(await computed(step, 'animationName')).toBe(expected.step);
+      });
+
+      test('el toast de votar', async ({ page }) => {
+        await page.goto(`/${VOTE_ITEM.category}/vote`);
+        await page.getByRole('button', { name: /^Sí/ }).click();
+        await page.getByRole('button', { name: /Me encantó/ }).click();
+
+        // La barra del toast y su icono: sus animaciones CSS siguen en `getAnimations` al terminar (`forwards`).
+        const bar = page.getByText('Voto registrado correctamente.').locator('..');
+        await expect(bar).toBeVisible();
+        const moves = await bar.evaluate((element) => element.getAnimations({ subtree: true })
+          .some((animation) => animation.effect.getKeyframes()
+            .some((keyframe) => keyframe.transform && keyframe.transform !== 'none')));
+        expect(moves).toBe(expected.toastTransform);
       });
 
       test('el Modal se funde y, sin `reduce`, además se desplaza', async ({ page }) => {
