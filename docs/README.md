@@ -14,6 +14,7 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 - [backend/arquitectura.md](backend/arquitectura.md): capas, mapa por dominio, trampas conocidas y patrones.
 - [backend/base-de-datos.md](backend/base-de-datos.md): esquema y detalle de las tablas.
 - [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, APIs falseadas y CI.
+- [backend/rendimiento.md](backend/rendimiento.md): seeder de volumen (`VolumeSeeder`) y script que cuenta las consultas de la API (`Backend/scripts/perf/`).
 - [frontend/arquitectura.md](frontend/arquitectura.md): estructura, rutas, estilos, temas y decisiones de UI.
 - [frontend/e2e.md](frontend/e2e.md): tests E2E de Playwright, cómo se lanzan en Docker y su job del CI.
 - [frontend/rendimiento.md](frontend/rendimiento.md): script de medición de CLS, LCP y alturas (`Frontend/scripts/perf/`).

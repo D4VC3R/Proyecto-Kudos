@@ -57,7 +57,7 @@ Como los ítems son clones, los atributos se repiten mucho: eso no cambia el cos
 
 Las métricas web salen de `PerformanceObserver` (`largest-contentful-paint`, `layout-shift` y `event`) en cinco cargas en frío de cada página; se da la mediana. La transición se ha grabado con `Page.startScreencast` del protocolo de DevTools (un PNG por fotograma) y con un envoltorio de `document.startViewTransition` que anota cuándo termina la actualización, cuándo empieza y termina la animación, el estado del póster en la captura y los estilos calculados de los pseudoelementos. Es lo que la issue llama "grabación con el navegador sin interfaz".
 
-**Para repetir la medida.** El CLS, el LCP y el alto de los esqueletos se miden ahora con un script versionado que sigue este método, con los mismos perfiles: [frontend/rendimiento.md](../frontend/rendimiento.md).
+**Para repetir la medida.** La ampliación de los datos y el recuento de consultas están versionados (`VolumeSeeder` y `Backend/scripts/perf/count-queries.php`): [backend/rendimiento.md](../backend/rendimiento.md). El CLS, el LCP y el alto de los esqueletos se miden con un script que sigue este método, con los mismos perfiles: [frontend/rendimiento.md](../frontend/rendimiento.md).
 
 ## 3. Transición tarjeta → ficha
 
