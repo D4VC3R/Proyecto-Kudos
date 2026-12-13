@@ -9,4 +9,5 @@ Cada ADR recoge una decisión de diseño vigente: el contexto, la decisión y su
 | [0003](0003-pipeline-catalogo.md) | Catálogo importado de proveedores externos |
 | [0004](0004-escala-cinco-niveles.md) | Escala de cinco niveles guardada como 2–10 |
 | [0005](0005-votacion-dos-pasos-wishlist.md) | Votación en dos pasos y *wishlist* como tipo de voto |
-| [0006](0006-tokens-sanctum.md) | Autenticación con tokens de Sanctum |
+| [0006](0006-tokens-sanctum.md) | Autenticación con tokens de Sanctum (sustituida por la 0007) |
+| [0007](0007-cookie-sanctum.md) | Autenticación SPA de Sanctum con cookie de sesión |
