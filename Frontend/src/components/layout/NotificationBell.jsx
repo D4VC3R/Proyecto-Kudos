@@ -65,7 +65,7 @@ const NotificationBell = () => {
                   <button
                     type="button"
                     onClick={() => actions.openNotification(notification)}
-                    className="block w-full px-4 py-3 text-left hover:bg-line/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                    className="block w-full px-4 py-3 text-left hover:bg-line/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset"
                   >
                     <div className="flex items-start gap-2">
                       {!notification.is_read && (

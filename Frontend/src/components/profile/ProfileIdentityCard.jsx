@@ -16,7 +16,7 @@ const ProfileIdentityCard = ({ name, username, avatar, biography, email, kudos, 
         <StorageImage src={avatar} alt="" className="h-full w-full" fallbackIcon={UserIcon} />
       </div>
       <div className="min-w-0">
-        <Heading className="break-words font-display text-h2 text-ink">{name}</Heading>
+        <Heading className="wrap-break-word font-display text-h2 text-ink">{name}</Heading>
         {username && <p className="text-small text-ink-muted break-all">@{username}</p>}
       </div>
     </div>

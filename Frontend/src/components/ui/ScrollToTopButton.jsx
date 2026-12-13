@@ -35,7 +35,7 @@ const ScrollToTopButton = ({ threshold = 800 }) => {
       onClick={scrollToTop}
       aria-label="Volver arriba"
       className={clsx(
-        'fixed bottom-8 right-8 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-raised transition-[opacity,transform,visibility] hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+        'fixed bottom-8 right-8 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-raised transition-[opacity,transform,visibility] hover:bg-accent/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
         isVisible ? 'visible scale-100 opacity-100 duration-300 ease-pop' : 'invisible scale-75 opacity-0 duration-200 ease-in',
       )}
     >

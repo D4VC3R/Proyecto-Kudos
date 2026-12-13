@@ -20,7 +20,7 @@ const ChoiceField = ({ type, label, description, registration, error, className,
             {...props}
             className={clsx(
               'peer h-4 w-4 appearance-none border border-line-strong bg-surface checked:border-accent checked:bg-accent',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
               'disabled:cursor-not-allowed disabled:opacity-50',
               isRadio ? 'rounded-full' : 'rounded',
             )}

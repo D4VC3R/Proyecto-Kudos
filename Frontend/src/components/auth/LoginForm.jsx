@@ -65,7 +65,7 @@ const LoginForm = () => {
         labelEnd={
           <Link
             to="/forgot-password"
-            className="rounded-sm text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            className="rounded-sm text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
           >
             ¿Olvidaste tu contraseña?
           </Link>

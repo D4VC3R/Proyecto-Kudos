@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 const BASE = 'inline-flex items-center justify-center gap-2 rounded-sm border border-transparent font-semibold leading-tight transition-colors';
 
 // Foco común de todos los controles: anillo del color de acento con separación.
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2';
+const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2';
 
 const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 

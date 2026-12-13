@@ -15,7 +15,7 @@ const DataTable = ({ caption, columns, rows, getRowKey = (row) => row.id, classN
       aria-labelledby={captionId}
       tabIndex={0}
       className={twMerge(clsx(
-        'relative max-h-table overflow-auto rounded-md border border-line bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+        'relative max-h-table overflow-auto rounded-md border border-line bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
         className,
       ))}
     >

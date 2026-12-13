@@ -11,7 +11,7 @@ const MysteryBox = ({ onReveal }) => {
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="flex flex-col items-center rounded-lg p-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+      className="flex flex-col items-center rounded-lg p-2 group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
       onClick={onReveal}
     >
       <m.div

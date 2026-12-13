@@ -39,7 +39,7 @@ const App = () => {
       {/* Primer elemento enfocable: con teclado, salta la cabecera y lleva al contenido de la página. */}
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-bold focus:text-on-accent focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-accent"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-60 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-bold focus:text-on-accent focus:outline-solid focus:outline-2 focus:outline-offset-2 focus:outline-accent"
       >
         Saltar al contenido
       </a>
@@ -47,7 +47,7 @@ const App = () => {
       <DailyRewardChecker />
       <AddToListModal />
 
-      <main ref={mainRef} id="contenido" tabIndex={-1} className={`mx-auto w-full flex-grow scroll-mt-16 px-4 py-8 outline-none md:px-6 ${pageWidthFor(pathname)}`}>
+      <main ref={mainRef} id="contenido" tabIndex={-1} className={`mx-auto w-full grow scroll-mt-16 px-4 py-8 outline-hidden md:px-6 ${pageWidthFor(pathname)}`}>
         <Outlet />
       </main>
 

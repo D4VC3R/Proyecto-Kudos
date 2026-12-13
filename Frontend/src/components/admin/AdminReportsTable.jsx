@@ -27,7 +27,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
         <>
           <p className="font-semibold text-ink">{report.reason_label}</p>
           {hasText(report.details) && (
-            <p className="max-w-sm break-words text-caption text-ink-muted">{report.details}</p>
+            <p className="max-w-sm wrap-break-word text-caption text-ink-muted">{report.details}</p>
           )}
         </>
       ),
@@ -37,7 +37,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
       header: 'Contenido',
       cell: ({ content }) => (content ? (
         <>
-          <p className="line-clamp-3 max-w-sm break-words">{content.excerpt}</p>
+          <p className="line-clamp-3 max-w-sm wrap-break-word">{content.excerpt}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
             {content.author && <span>De: <span className="font-semibold text-ink">{content.author.name}</span></span>}
             {content.is_hidden && <AdminStatusChip tone="warning">Oculto</AdminStatusChip>}
@@ -46,7 +46,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
           {content.url && (
             <Link
               to={content.url}
-              className="mt-2 inline-block rounded-sm text-small text-accent underline underline-offset-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+              className="mt-2 inline-block rounded-sm text-small text-accent underline underline-offset-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
             >
               Ver contenido
             </Link>
@@ -67,7 +67,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
           <p>{formatDate(report.created_at)}</p>
           {report.status !== 'pending' && (
             <>
-              {hasText(report.resolution_note) && <p className="max-w-sm break-words">Nota: {report.resolution_note}</p>}
+              {hasText(report.resolution_note) && <p className="max-w-sm wrap-break-word">Nota: {report.resolution_note}</p>}
               {report.resolver && (
                 <p>Resuelto por <span className="font-semibold text-ink">{report.resolver.name}</span></p>
               )}
