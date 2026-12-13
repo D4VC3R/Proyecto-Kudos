@@ -55,15 +55,21 @@ Escribe `.claude/ciclo/<N>/pr.md` (carpeta ignorada por git):
 - **Línea 2:** en blanco.
 - **Desde la 3:** el cuerpo según `.github/pull_request_template.md`. En `## Cómo se ha verificado` va la salida real (la línea `Tests: N passed (M assertions)`, el build y las pruebas manuales). En `## Notas`, las desviaciones, las discrepancias y lo que tiene que validar el humano. Termina con `Closes #N` y `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
-## Tu respuesta (corta)
+## Tu respuesta (mínima)
+
+La sesión principal no usa tu informe para integrar: los commits los saca de `git log main..`, y el título y el cuerpo del PR, de `pr.md`. Por eso tu respuesta no repite nada de lo que ya está en `pr.md` ni en el historial: ni commits, ni archivos, ni explicaciones, ni notas, ni lo que has consultado.
 
 ```
 HECHO: #N en <rama>
-Commits: <hash asunto, uno por línea>
 Tests: <línea real> · Build: <ok / no aplica> · Lint: <ok / no aplica>
-Notas: <desviaciones y decisiones para validar, o "Ninguna">
+Validar: <lo que tiene que revisar el humano, o "nada">
 ```
+
+- `Validar:` ocupa como mucho 2 líneas. El detalle (desviaciones, discrepancias con la issue) va en `## Notas` de `pr.md`.
+- Si no puedes seguir: `BLOQUEO: <motivo y pregunta concreta>`, en lugar de las tres líneas.
 
 ## Correcciones
 
-Si te llegan correcciones (del revisor o un log del CI): aplícalas, ejecuta los tests afectados y la suite completa una vez, y haz **commits nuevos encima**: nunca `--amend`, `reset` ni `rebase`. Actualiza `pr.md` si cambia algo de lo que cuenta y responde con el mismo formato.
+Si te llegan correcciones (del revisor o un log del CI): aplícalas, ejecuta los tests afectados y la suite completa una vez, y haz **commits nuevos encima**: nunca `--amend`, `reset` ni `rebase`. Actualiza `pr.md` si cambia algo de lo que cuenta.
+
+Tu respuesta es una línea por punto: `<n>. resuelto en <hash>` (o `<n>. no aplicado: <motivo>`), y debajo la línea real de tests. Sin más explicación.
