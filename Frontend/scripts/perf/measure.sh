@@ -7,6 +7,8 @@
 # Opciones de este script (el resto pasa a measure.mjs):
 #   --api sail|e2e|URL  API contra la que se compila y se mide (por defecto sail; con --auth, e2e).
 #                       sail: la de desarrollo en http://localhost:8095 (KUDOS_PERF_SAIL_URL la cambia), sin sesión.
+#                       Con sail o una URL, la SPA se sirve en el localhost:5174 de la red propia del contenedor: no
+#                       choca con el servidor de desarrollo del host.
 #                       e2e: la de compose.e2e.yml (base kudos_e2e en memoria); la levanta y la para si no estaba.
 #   --compare REF       mide también el Frontend/ de REF (p. ej. main) y da la tabla de los dos.
 #   --out DIR           carpeta de salida (por defecto .claude/ciclo/perf/).
@@ -62,12 +64,23 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Con sail o una URL, el contenedor tiene su propia red: su localhost:5174 está libre aunque el servidor de desarrollo
+# ocupe el del host, y el navegador sigue viendo la SPA en el origen que admite el CORS de la API (FRONTEND_URL).
+# Desde dentro, el localhost del host es host.docker.internal.
+container_url() {
+  if [[ "$1" =~ ^(https?://)(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?(/.*)?$ ]]; then
+    echo "${BASH_REMATCH[1]}host.docker.internal${BASH_REMATCH[3]}${BASH_REMATCH[4]}"
+  else
+    echo "$1"
+  fi
+}
+
 case "$API" in
   sail)
-    API_URL="${KUDOS_PERF_SAIL_URL:-http://localhost:8095}"
+    HOST_API_URL="${KUDOS_PERF_SAIL_URL:-http://localhost:8095}"
     # El CORS de la API de desarrollo admite el FRONTEND_URL de Backend/.env, que en local es este.
     APP_URL="http://localhost:5174"
-    NETWORK=host
+    NETWORK=bridge
     ;;
   e2e)
     API_URL="http://127.0.0.1:8000"
@@ -81,9 +94,9 @@ case "$API" in
     NETWORK="container:$("${COMPOSE[@]}" ps -q api)"
     ;;
   http://* | https://*)
-    API_URL="${API%/}"
+    HOST_API_URL="${API%/}"
     APP_URL="http://localhost:5174"
-    NETWORK=host
+    NETWORK=bridge
     API=url
     ;;
   *)
@@ -92,9 +105,14 @@ case "$API" in
     ;;
 esac
 
-if [ "$NETWORK" = host ] && ! curl -fsS -o /dev/null "$API_URL/up"; then
-  echo "measure.sh: la API no responde en $API_URL/up (¿está levantado Sail?)." >&2
-  exit 2
+NETWORK_ARGS=(--network "$NETWORK")
+if [ "$NETWORK" = bridge ]; then
+  if ! curl -fsS -o /dev/null "$HOST_API_URL/up"; then
+    echo "measure.sh: la API no responde en $HOST_API_URL/up (¿está levantado Sail?)." >&2
+    exit 2
+  fi
+  API_URL="$(container_url "$HOST_API_URL")"
+  NETWORK_ARGS+=(--add-host host.docker.internal:host-gateway)
 fi
 
 # La imagen de Playwright de los E2E (trae pnpm y los navegadores de la versión de package.json).
@@ -129,7 +147,7 @@ OUT="$(cd "$OUT" && pwd)"
 
 # Los volúmenes de node_modules y del almacén de pnpm son los del servicio playwright (proyecto kudos-e2e).
 # El build de REF reutiliza node_modules si su pnpm-lock.yaml es el mismo; si no, instala el suyo.
-docker run --rm --init --network "$NETWORK" --shm-size=1g --user "$(id -u):$(id -g)" -e HOME=/tmp \
+docker run --rm --init "${NETWORK_ARGS[@]}" --shm-size=1g --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$FRONTEND_DIR:/app" -v kudos-e2e_e2e-node_modules:/app/node_modules -v kudos-e2e_e2e-pnpm-store:/pnpm/store \
   -v "$OUT:/out" ${MOUNTS[@]+"${MOUNTS[@]}"} -w /app --entrypoint sh "$IMAGE" -c '
     set -e
