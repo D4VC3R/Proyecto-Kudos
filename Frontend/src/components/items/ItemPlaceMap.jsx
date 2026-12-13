@@ -31,7 +31,7 @@ const ItemPlaceMap = ({ name, coordinates, zoom, className = '' }) => (
   <PlaceMapErrorBoundary>
     <section aria-labelledby="item-location" className={`flex flex-col gap-4 ${className}`}>
       <SectionHead id="item-location" title="Ubicación" />
-      <Suspense fallback={<div aria-hidden="true" className={`${MAP_HEIGHT} w-full animate-pulse rounded-md bg-line/50`} />}>
+      <Suspense fallback={<div aria-hidden="true" className={`${MAP_HEIGHT} w-full motion-safe:animate-pulse rounded-md bg-line/50`} />}>
         <PlaceMap coordinates={coordinates} zoom={zoom} className={MAP_HEIGHT} />
       </Suspense>
     </section>

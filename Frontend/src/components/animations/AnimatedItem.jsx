@@ -4,7 +4,7 @@ import React from 'react';
 // `key={item.id}`: con un ítem nuevo se monta de nuevo y la animación (`animate-zoom-in`, CSS) se repite.
 const AnimatedItem = ({ children }) => {
     return (
-        <div className="w-full flex justify-center animate-zoom-in">
+        <div className="w-full flex justify-center motion-safe:animate-zoom-in motion-reduce:animate-fade-short">
             {children}
         </div>
     );

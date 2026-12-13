@@ -78,14 +78,18 @@
 
   /*
    * Animación de entrada de las páginas (antes `animate-in fade-in` de tailwindcss-animate, que no está instalado).
-   * `bump` hace saltar el contador de Kudos al cambiar y `stamp` estampa el sello de la nota en la ficha: son CSS
-   * para que el CSS global de `prefers-reduced-motion` las frene sin código. `rise` hace subir las tarjetas en
-   * cascada (el retraso sale de `--i`) y también es CSS por lo mismo. `grow` hace crecer las barras del reparto de
-   * notas de la ficha, también en CSS para que la regla de `prefers-reduced-motion` la frene. `fly` hace subir y
-   * desvanecerse el «+N» del contador de Kudos y `draw` traza la marca de «¡Hecho!» al votar, CSS por lo mismo.
-   * `fade-up` (`FadeUp`), `stagger` (`StaggerItem`, con el retraso de `--i` que pone `[data-stagger]` más abajo)
-   * y `zoom-in` (`AnimatedItem`, con un rebote que imita el muelle que tenía en motion) son las entradas que antes
-   * animaba motion por JS. Van con `backwards` y no con `both` para no dejar un `transform` fijo al terminar.
+   * `bump` hace saltar el contador de Kudos al cambiar y `stamp` estampa el sello de la nota en la ficha. `rise` hace
+   * subir las tarjetas en cascada (el retraso sale de `--i`) y entrar los pasos de la votación. `grow` hace crecer las
+   * barras del reparto de notas de la ficha. `fly` hace subir y desvanecerse el «+N» del contador de Kudos y `draw`
+   * traza la marca de «¡Hecho!» al votar. `fade-up` (`FadeUp`), `stagger` (`StaggerItem`, con el retraso de `--i` que
+   * pone `[data-stagger]` más abajo) y `zoom-in` (`AnimatedItem`, con un rebote que imita el muelle que tenía en
+   * motion) son las entradas que antes animaba motion por JS. Van con `backwards` y no con `both` para no dejar un
+   * `transform` fijo al terminar.
+   *
+   * Movimiento reducido: no hay una regla global, lo decide cada componente. Lo decorativo se anima solo con
+   * `motion-safe:` (sin animación, el elemento queda en su estado final). Lo que orienta (un paso nuevo de la votación,
+   * el ítem siguiente, la entrada de una página) lleva además `motion-reduce:animate-fade-short`: un fundido corto,
+   * sin desplazamiento. `fade-in` ya es solo un fundido y no cambia.
    */
   --animate-fade-in: fadeIn 0.5s ease-out;
   --animate-bump: bump 0.6s cubic-bezier(.3, 1.6, .5, 1);
@@ -97,6 +101,7 @@
   --animate-fade-up: fadeUp 0.4s cubic-bezier(.22, 1, .36, 1) backwards;
   --animate-stagger: rise 0.4s cubic-bezier(.22, 1, .36, 1) calc(0.1s + var(--i, 0) * 0.1s) backwards;
   --animate-zoom-in: zoomIn 0.5s cubic-bezier(.34, 1.4, .64, 1) backwards;
+  --animate-fade-short: fadeIn 0.2s ease-out backwards;
 
   @keyframes fadeIn {
     from { opacity: 0; }
@@ -394,18 +399,10 @@ body {
   min-width: 320px;
 }
 
-/* Quien pide menos movimiento en el sistema no ve transiciones ni animaciones. */
+/* Con movimiento reducido, los indicadores de carga (`animate-spin`) giran más despacio en vez de pararse: quietos no
+   dirían que algo está en curso. El resto del movimiento lo decide cada componente (ver `@theme`). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition: none !important;
-    animation: none !important;
-    scroll-behavior: auto !important;
-  }
-  /* `*` no alcanza a `::backdrop` (el fondo del `Modal`); va en una regla aparte para no invalidar la de arriba. */
-  ::backdrop {
-    transition: none !important;
-    animation: none !important;
-  }
+  .animate-spin { animation-duration: 6s; }
 }
 
 /* Cascada de `StaggerGrid`: cada hijo directo (`StaggerItem`, `animate-stagger`) entra 0,1 s después del anterior. Va
@@ -460,7 +457,7 @@ dialog.modal::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 /* Entrada y salida del `Modal`. La salida necesita la transición de `overlay` y de `display` (Chrome y Edge): en el
    resto, el diálogo se cierra sin animar. `transition-behavior` va aparte para que no invalide el `transition`
-   entero donde no se entiende. Con `prefers-reduced-motion: reduce`, la regla de arriba (con la suya de `::backdrop`) lo deja sin transición. */
+   entero donde no se entiende. */
 dialog.modal, dialog.modal::backdrop {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
@@ -468,18 +465,24 @@ dialog.modal, dialog.modal::backdrop {
   transition-timing-function: ease-in;
   transition-behavior: allow-discrete;
 }
-dialog.modal { transform: translateY(10px) scale(.95); }
 /* Durante la salida ya está cerrado: lo que se ve es una imagen de lo último que mostró, y no se puede pulsar. */
 dialog.modal:not([open]) { pointer-events: none; }
 dialog.modal[open], dialog.modal[open]::backdrop {
   opacity: 1;
-  transform: none;
   transition-duration: .25s;
   transition-timing-function: cubic-bezier(.2, .7, .2, 1);
 }
 @starting-style {
   dialog.modal[open], dialog.modal[open]::backdrop { opacity: 0; }
-  dialog.modal[open] { transform: translateY(10px) scale(.95); }
+}
+/* Además del fundido, el diálogo sube y crece un poco al abrirse. Con movimiento reducido se queda solo el fundido,
+   que sigue diciendo de dónde sale y adónde va. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal { transform: translateY(10px) scale(.95); }
+  dialog.modal[open] { transform: none; }
+  @starting-style {
+    dialog.modal[open] { transform: translateY(10px) scale(.95); }
+  }
 }
 
 /* Pista fina de las filas horizontales de la portada. */

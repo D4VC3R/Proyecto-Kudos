@@ -20,7 +20,7 @@ const VoteDistribution = ({ distribution }) => {
         <li key={level.score} data-score={level.score} className="grid grid-cols-dist items-center gap-2">
           <span className="text-ink">{level.label}</span>
           <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-line">
-            <i className="block h-full origin-left animate-grow bg-ink-muted" style={{ width: `${(count / max) * 100}%` }} />
+            <i className="block h-full origin-left motion-safe:animate-grow bg-ink-muted" style={{ width: `${(count / max) * 100}%` }} />
           </span>
           <span className="text-right tabular-nums text-ink-muted">
             <span data-count>{count}</span>
