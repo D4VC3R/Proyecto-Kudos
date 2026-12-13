@@ -56,7 +56,7 @@ Cada servicio tiene `memswap_limit` igual a su límite de memoria, así que no p
 
 ## 3. Variables de entorno
 
-Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se leen en `config/catalog.php` y `config/kudos.php`.
+Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.production.example`, y se leen en `config/catalog.php` y `config/kudos.php`. Las de la sesión (`SESSION_*` y `SANCTUM_STATEFUL_DOMAINS`) son de Laravel y no son secretas: van con su valor en las dos plantillas.
 
 | Variable | Uso |
 |---|---|
@@ -68,6 +68,10 @@ Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.prod
 | `KUDOS_AUTH_PER_MINUTE` | Peticiones por IP y minuto del limitador `auth`, compartido por `register`, `login`, `forgot-password` y `reset-password` (se lee en `config/kudos.php`); vacía = 6. Cuenta también los logins correctos: si muchos usuarios entran a la vez desde la misma IP (un aula, una presentación), súbela en `.env.production` y recrea el servicio `app` con `kudos-dc up -d app` (la función de [deploy/README.md](../../deploy/README.md), que mantiene la etiqueta en marcha de `.deployed-tag`; `dc` usaría `main`), sin desplegar código: el *entrypoint* regenera la caché de configuración al arrancar. Vacía, no entera o menor que 1 = 6 |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Twitch/IGDB (proveedor de videojuegos). La Steam Store API no lleva clave |
 | `KUDOS_TAG` | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
+| `SESSION_DRIVER` | `database`: las sesiones van a la tabla `sessions`, que tiene índice en `user_id` y permite listar y cerrar las de un usuario (con Redis no se pueden buscar por usuario). Se lee en `config/session.php`, como las tres siguientes. Hasta que la API active las sesiones ([ADR 0007](../adr/0007-cookie-sanctum.md), paso 3) no se crea ninguna |
+| `SESSION_DOMAIN` | `.kudos.dcerdan.es`: la cookie de sesión y la `XSRF-TOKEN` valen para la API y el frontend, y el frontend puede leer la segunda. **Nunca `.dcerdan.es`**: se compartirían con cualquier otra web bajo ese dominio. En local, `null` |
+| `SESSION_SECURE_COOKIE` | `true`: la cookie solo viaja por HTTPS (el *proxy* ya es de confianza, `trustProxies`). En local, `false` |
+| `SANCTUM_STATEFUL_DOMAINS` | Hosts del frontend, separados por comas y sin esquema, cuyas peticiones autenticará Sanctum con la cookie de sesión (se lee en `config/sanctum.php`). En producción, `kudos.dcerdan.es`; en local hace falta el puerto (`localhost:5174`, …), porque el valor por defecto lo omite |
 | `SKIP_BACKUP`, `HEALTH_URL`, `HEALTH_RETRIES`, `HEALTH_DELAY` | Variables opcionales de `deploy.sh` (por defecto: sin definir, `http://127.0.0.1:8001/up`, 24 y 5 s). `SKIP_BACKUP=1` omite la copia previa y es solo para el primer despliegue; las otras tres ajustan la comprobación de `/up`. Son del script: **no van en los `.env`** ni en sus plantillas (§6) |
 
 ## 4. Copia de seguridad de imágenes

@@ -16,6 +16,8 @@ return [
 
     'max_age' => 86400,
 
-    // La API autentica con tokens Bearer, no con cookies: no hace falta enviar credenciales entre orígenes.
-    'supports_credentials' => false,
+    // El frontend va a autenticarse con la cookie de sesión de Sanctum, que el navegador solo envía entre
+    // orígenes si la respuesta y el preflight llevan Access-Control-Allow-Credentials. Con el token Bearer
+    // no cambia nada. Exige que allowed_origins sea una lista exacta, sin comodín.
+    'supports_credentials' => true,
 ];
