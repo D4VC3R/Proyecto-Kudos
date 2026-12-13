@@ -59,6 +59,29 @@ test('otra página empieza arriba con el foco en el contenido, y al volver atrá
   await expect.poll(() => scrollY(page)).toBe(privacyScroll);
 });
 
+test('«Saltar al contenido» lleva al contenido sin recuperar la posición de otra página', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  const privacy = page.getByRole('contentinfo').getByRole('link', { name: 'Privacidad' });
+  await privacy.scrollIntoViewIfNeeded();
+  const homeScroll = await scrollY(page);
+  expect(homeScroll).toBeGreaterThan(0);
+  await privacy.click();
+  await expect(page).toHaveURL(/\/privacidad$/);
+  expect(await scrollY(page)).toBe(0);
+
+  // El ancla crea una entrada del historial sin la clave del router, como la primera de la pestaña (la portada).
+  await page.getByRole('link', { name: 'Saltar al contenido' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/privacidad#contenido$/);
+  await expect(main(page)).toBeFocused();
+  // `main` queda bajo la cabecera fija (su `scroll-margin`), no donde estaba la portada.
+  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
+  const mainTop = await main(page).evaluate((element) => element.getBoundingClientRect().top);
+  expect(mainTop).toBeGreaterThanOrEqual(0);
+  expect(mainTop).toBeLessThanOrEqual(80);
+});
+
 test('desde una tarjeta, la ficha se abre arriba con la transición del póster y atrás vuelve a la tarjeta', async ({ page }) => {
   await page.addInitScript(countViewTransitions);
   await page.goto(`/${LIST_ITEM.category}/explore`);

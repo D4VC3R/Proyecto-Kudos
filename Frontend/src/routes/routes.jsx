@@ -1,10 +1,13 @@
-import {lazy, Suspense} from 'react';
 import {Loader2} from 'lucide-react';
-import {Navigate, Route, Routes} from 'react-router-dom';
+import {Navigate} from 'react-router-dom';
+import App from '../App.jsx';
 import RequireGuest from './guards/RequireGuest.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
 import RequireVerified from './guards/RequireVerified.jsx';
 import RequireAdmin from './guards/RequireAdmin.jsx';
+import {RouteError} from '../core/AppErrorBoundary.jsx';
+import {queryClient} from '../core/queryClient.js';
+import {itemDetailLoader} from '../hooks/items/useItemQueries.js';
 
 import HomePage from '../pages/HomePage.jsx';
 import CategoryPage from "../pages/CategoryPage.jsx";
@@ -17,95 +20,102 @@ import ItemDetailPage from "../pages/ItemDetailPage.jsx";
 import ErrorPage from "../pages/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 
-// Estas páginas las visita poca gente o solo quien tiene sesión: cargarlas bajo demanda
-// aligera el chunk inicial y la primera carga. Las públicas van en el chunk inicial porque son por donde se entra
-// (enlaces compartidos y buscadores): perezosas, su código se pediría después del principal y retrasaría la llamada
-// a la API y el LCP. La ficha, además, tiene que pintar su póster a tiempo para la transición desde la tarjeta.
-const VotePage = lazy(() => import('../pages/VotePage.jsx'));
-const WishlistPage = lazy(() => import('../pages/WishlistPage.jsx'));
-const NewProposalPage = lazy(() => import('../pages/NewProposalPage.jsx'));
-const ProfilePage = lazy(() => import('../pages/profile/ProfilePage.jsx'));
-const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage.jsx'));
-const MyListsPage = lazy(() => import('../pages/MyListsPage.jsx'));
-const MyListEditPage = lazy(() => import('../pages/MyListEditPage.jsx'));
-const OnboardingPage = lazy(() => import('../pages/OnboardingPage.jsx'));
-const AuthPage = lazy(() => import('../pages/auth/AuthPage.jsx'));
-const AdminLayout = lazy(() => import('../pages/admin/AdminLayout.jsx'));
-const AdminUsers = lazy(() => import('../pages/admin/AdminUsers.jsx'));
-const AdminCategories = lazy(() => import('../pages/admin/AdminCategories.jsx'));
-const AdminItems = lazy(() => import('../pages/admin/AdminItems.jsx'));
-const AdminProposals = lazy(() => import('../pages/admin/AdminProposals.jsx'));
-const AdminLists = lazy(() => import('../pages/admin/AdminLists.jsx'));
-const AdminReports = lazy(() => import('../pages/admin/AdminReports.jsx'));
-const AdminListDetail = lazy(() => import('../pages/admin/AdminListDetail.jsx'));
-const AdminUserDetail = lazy(() => import('../pages/admin/AdminUserDetail.jsx'));
-const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage.jsx'));
-const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage.jsx'));
-const ForbiddenPage = lazy(() => import('../pages/auth/ForbiddenPage.jsx'));
-const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage.jsx'));
-const LegalNoticePage = lazy(() => import('../pages/legal/LegalNoticePage.jsx'));
-
 const RouteFallback = () => <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
 
-const AppRoutes = () => {
-  return (
-    <Suspense fallback={<RouteFallback/>}>
-      <Routes>
+// Las páginas que visita poca gente o solo quien tiene sesión se cargan bajo demanda: aligera el chunk inicial y la
+// primera carga. Al navegar, el router baja su código antes de cambiar de página (mientras, sigue la anterior); si se
+// entra directamente por una, la cabecera y el pie salen enseguida y en su lugar va el estado de carga
+// (`HydrateFallback`). Las públicas van en el chunk inicial porque son por donde se entra (enlaces compartidos y
+// buscadores): perezosas, su código se pediría después del principal y retrasaría la llamada a la API y el LCP. La
+// ficha, además, tiene que pintar su póster en el mismo render que la transición desde la tarjeta.
+const lazyPage = (load, props = {}) => ({
+  lazy: async () => {
+    const {default: Page} = await load();
+    return {element: <Page {...props}/>};
+  },
+  HydrateFallback: RouteFallback,
+});
 
-        <Route path="/" element={<HomePage/>}/>
+/**
+ * Rutas del router de datos (`createBrowserRouter` en `main.jsx`). `App` es la ruta raíz: la cabecera, el pie y los
+ * elementos globales, con la página en su `<Outlet>`. Los guardas son rutas de *layout* sin `path`.
+ */
+export const routes = [
+  {
+    element: <App/>,
+    errorElement: <RouteError/>,
+    children: [
+      {path: '/', element: <HomePage/>},
 
-        <Route element={<RequireGuest/>}>
-          <Route path="/login" element={<AuthPage/>}/>
-          <Route path="/register" element={<AuthPage/>}/>
-          <Route path="/forgot-password" element={<ForgotPasswordPage/>}/>
-          <Route path="/password-reset/:token" element={<ResetPasswordPage/>}/>
-        </Route>
+      {
+        element: <RequireGuest/>,
+        children: [
+          {path: '/login', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
+          {path: '/register', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
+          {path: '/forgot-password', ...lazyPage(() => import('../pages/auth/ForgotPasswordPage.jsx'))},
+          {path: '/password-reset/:token', ...lazyPage(() => import('../pages/auth/ResetPasswordPage.jsx'))},
+        ],
+      },
 
-        <Route path="/ranking" element={<RankingPage/>}/>
-        <Route path="/buscar" element={<SearchPage/>}/>
-        <Route path="/listas/:slug" element={<ListPage/>}/>
-        <Route path="/u/:username" element={<PublicProfilePage/>}/>
-        <Route path="/privacidad" element={<PrivacyPage/>}/>
-        <Route path="/aviso-legal" element={<LegalNoticePage/>}/>
-        <Route path="/:categorySlug" element={<CategoryPage/>}/>
-        <Route path="/:categorySlug/explore" element={<ExplorePage/>}/>
-        <Route path="/:categorySlug/item/:itemId" element={<ItemDetailPage/>}/>
+      {path: '/ranking', element: <RankingPage/>},
+      {path: '/buscar', element: <SearchPage/>},
+      {path: '/listas/:slug', element: <ListPage/>},
+      {path: '/u/:username', element: <PublicProfilePage/>},
+      {path: '/privacidad', ...lazyPage(() => import('../pages/legal/PrivacyPage.jsx'))},
+      {path: '/aviso-legal', ...lazyPage(() => import('../pages/legal/LegalNoticePage.jsx'))},
+      {path: '/:categorySlug', element: <CategoryPage/>},
+      {path: '/:categorySlug/explore', element: <ExplorePage/>},
+      {
+        path: '/:categorySlug/item/:itemId',
+        element: <ItemDetailPage/>,
+        loader: itemDetailLoader(queryClient),
+        HydrateFallback: RouteFallback,
+      },
 
-        <Route path="/forbidden" element={<ForbiddenPage />}/>
-        <Route path="/verify-email" element={<VerifyEmailPage/>}/>
+      {path: '/forbidden', ...lazyPage(() => import('../pages/auth/ForbiddenPage.jsx'))},
+      {path: '/verify-email', ...lazyPage(() => import('../pages/auth/VerifyEmailPage.jsx'))},
 
-        <Route element={<RequireAuth/>}>
-          <Route element={<RequireVerified/>}>
-            <Route path="/profile/:tab?" element={<ProfilePage/>}/>
-            <Route path="/wishlist" element={<WishlistPage/>}/>
-            <Route path="/mis-listas" element={<MyListsPage/>}/>
-            <Route path="/mis-listas/:listId" element={<MyListEditPage/>}/>
-            <Route path="/onboarding" element={<OnboardingPage/>}/>
-            <Route path="/my-proposals" element={<Navigate to="/profile/proposals" replace/>}/>
-            <Route path="/:categorySlug/proposals/new" element={<NewProposalPage/>}/>
-            <Route path="/:categorySlug/proposals/:proposalId/edit" element={<NewProposalPage isEdit={true}/>}/>
-            <Route path="/:categorySlug/vote" element={<VotePage/>}/>
+      {
+        element: <RequireAuth/>,
+        children: [{
+          element: <RequireVerified/>,
+          children: [
+            {path: '/profile/:tab?', ...lazyPage(() => import('../pages/profile/ProfilePage.jsx'))},
+            {path: '/wishlist', ...lazyPage(() => import('../pages/WishlistPage.jsx'))},
+            {path: '/mis-listas', ...lazyPage(() => import('../pages/MyListsPage.jsx'))},
+            {path: '/mis-listas/:listId', ...lazyPage(() => import('../pages/MyListEditPage.jsx'))},
+            {path: '/onboarding', ...lazyPage(() => import('../pages/OnboardingPage.jsx'))},
+            {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
+            {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
+            {
+              path: '/:categorySlug/proposals/:proposalId/edit',
+              ...lazyPage(() => import('../pages/NewProposalPage.jsx'), {isEdit: true}),
+            },
+            {path: '/:categorySlug/vote', ...lazyPage(() => import('../pages/VotePage.jsx'))},
 
-            <Route element={<RequireAdmin/>}>
-              <Route path="/admin" element={<AdminLayout/>}>
-                <Route path="users" element={<AdminUsers/>}/>
-                <Route path="users/:userId" element={<AdminUserDetail/>}/>
-                <Route path="categories" element={<AdminCategories/>}/>
-                <Route path="items" element={<AdminItems/>}/>
-                <Route path="proposals" element={<AdminProposals/>}/>
-                <Route path="lists" element={<AdminLists/>}/>
-                <Route path="lists/:listId" element={<AdminListDetail/>}/>
-                <Route path="reports" element={<AdminReports/>}/>
-              </Route>
-            </Route>
-          </Route>
-        </Route>
+            {
+              element: <RequireAdmin/>,
+              children: [{
+                path: '/admin',
+                ...lazyPage(() => import('../pages/admin/AdminLayout.jsx')),
+                children: [
+                  {path: 'users', ...lazyPage(() => import('../pages/admin/AdminUsers.jsx'))},
+                  {path: 'users/:userId', ...lazyPage(() => import('../pages/admin/AdminUserDetail.jsx'))},
+                  {path: 'categories', ...lazyPage(() => import('../pages/admin/AdminCategories.jsx'))},
+                  {path: 'items', ...lazyPage(() => import('../pages/admin/AdminItems.jsx'))},
+                  {path: 'proposals', ...lazyPage(() => import('../pages/admin/AdminProposals.jsx'))},
+                  {path: 'lists', ...lazyPage(() => import('../pages/admin/AdminLists.jsx'))},
+                  {path: 'lists/:listId', ...lazyPage(() => import('../pages/admin/AdminListDetail.jsx'))},
+                  {path: 'reports', ...lazyPage(() => import('../pages/admin/AdminReports.jsx'))},
+                ],
+              }],
+            },
+          ],
+        }],
+      },
 
-        <Route path="/404" element={<ErrorPage />}/>
-        <Route path="*" element={<Navigate to="/404" replace />} />
-      </Routes>
-    </Suspense>
-  );
-};
-
-export default AppRoutes;
+      {path: '/404', element: <ErrorPage/>},
+      {path: '*', element: <Navigate to="/404" replace/>},
+    ],
+  },
+];
