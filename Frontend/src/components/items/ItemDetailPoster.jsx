@@ -4,7 +4,7 @@ import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
 import { getCommonsImageCredit } from '../../lib/attribution.js';
 import { getStorageUrl } from '../../lib/formatters.js';
-import { buildItemSrcSet, CARD_IMAGE_SIZES, POSTER_IMAGE_SIZES } from '../../lib/imageSources.js';
+import { buildItemSrcSet, POSTER_IMAGE_SIZES } from '../../lib/imageSources.js';
 import { isImagePreloaded } from '../../lib/imagePreload.js';
 import { isPosterTransitionActive } from '../../hooks/common/posterTransition.js';
 
@@ -36,10 +36,9 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   const markLoaded = (src) => setLoaded((prev) => new Set(prev).add(src));
   const markFailed = (src) => setFailed((prev) => new Set(prev).add(src));
 
-  // La de debajo lleva el `srcset` y el `sizes` de la tarjeta para que el navegador elija la misma variante que ella,
-  // que ya está en la caché.
+  // La de debajo es la miniatura de la tarjeta, tal cual: sin `srcset`, como allí.
   const layers = [
-    underlay && { src: underlay, srcSet, sizes: CARD_IMAGE_SIZES },
+    underlay && { src: underlay },
     main && { src: main, srcSet, sizes: POSTER_IMAGE_SIZES },
   ].filter((layer, index, all) => layer && !failed.has(layer.src) && all.findIndex((other) => other?.src === layer.src) === index);
   const showPlaceholder = layers.length === 0;

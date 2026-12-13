@@ -2,10 +2,6 @@
 // original nunca se amplía, así que cada variante mide lo menos entre ese máximo y el ancho original (`meta.width`).
 const VARIANT_MAX_WIDTHS = { thumb: 400, banner: 1280 };
 
-// Ancho con el que se pinta la tarjeta en la rejilla (2, 3, 4 y 6 columnas) y en las filas de la portada, que son algo
-// más estrechas; por encima de 1200 px el contenido deja de crecer. Mejor pasarse un poco que quedarse corto.
-export const CARD_IMAGE_SIZES = '(min-width: 1200px) 180px, (min-width: 1024px) 16vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw';
-
 // El póster de la ficha (y el de votar y el del onboarding): hasta 256 px y, en escritorio, la columna de 360 px.
 export const POSTER_IMAGE_SIZES = '(min-width: 1024px) 360px, 256px';
 
