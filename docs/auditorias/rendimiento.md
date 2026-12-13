@@ -148,6 +148,28 @@ Ningún endpoint pasa de 300 ms ni en frío. Lo caro está en tres sitios: la po
 
 La conexión a PostgreSQL cuesta 5-6 ms por petición (14 ms la primera del proceso). En producción, con PHP-FPM sin conexiones persistentes, se paga en cada petición.
 
+### 4.3 Similares en frío (Q5)
+
+Evaluación del 13-12-2026 sobre `main` (`e158c52`), en una copia de `kudos_perf` y con el método de [backend/rendimiento.md](../backend/rendimiento.md). Se han comparado las dos opciones propuestas en Q5 y una tercera que salió al leer el plan de la consulta.
+
+**De dónde sale el coste.** `EXPLAIN (ANALYZE)` de la consulta actual con una película: el índice `(category_id, status, quality_score)` devuelve las 11.642 películas elegibles en 0,7 ms, y el resto de los 60 ms es calcular la puntuación fila a fila. Casi todo es el término de géneros, una subconsulta por candidato (`jsonb_array_elements_text` y un `IN` con los géneros del origen) que además se evalúa dos veces, en el `WHERE` y en el `ORDER BY`. La década, que no está en `attributes`, la cumple ya una sexta parte de la categoría.
+
+**Las variantes.** Con 40 ítems elegibles por categoría (los primeros por `md5(id)`), la mediana de tres ejecuciones de la consulta de cada ítem, sin caché de Redis. "Idénticas" es cuántas listas de 60 IDs coinciden en contenido y orden con la actual:
+
+| Variante | Películas | Series | Videojuegos | Destinos | Idénticas |
+|---|---|---|---|---|---|
+| Actual | 54,3 ms (p90 61,7) | 24,2 (25,1) | 17,5 (18,5) | 1,3 (1,9) | — |
+| **Prefiltro GIN:** `attributes @> '{"genres": ["…"]}'` por cada género y persona del origen, unidos con `OR` | 22,6 (75,9) | 22,7 (58,4) | 19,2 (21,5) | 0,4 (0,6) | 122 de 160: en destinos, 2 de 40 |
+| Prefiltro GIN más la década por `released_at` (para no perder los que solo comparten década) | 42,1 (63,6) | 23,1 (24,5) | 18,6 (26,5) | 0,9 (1,0) | 160 de 160 |
+| **Puntuación reescrita:** un `jsonb_exists` por género del origen en lugar de la subconsulta | **12,6 (19,2)** | **8,8 (10,1)** | **5,3 (6,6)** | 1,3 (1,5) | **160 de 160** |
+| Puntuación reescrita más el prefiltro GIN | 8,8 (17,9) | 9,2 (11,1) | 6,9 (9,2) | 0,4 (0,8) | 122 de 160 |
+
+- **El prefiltro GIN no compensa.** Los géneros no filtran: cada ítem comparte alguno con una parte grande de su categoría, y no solo por los clones de `kudos_perf`. Entre los ítems reales de la base (sin clonar), un ítem comparte algún género con el 35 % de las películas, el 56 % de las series y el 74 % de los videojuegos de media. Con tantas coincidencias, el `BitmapOr` de cuatro o cinco búsquedas en el índice cuesta más de lo que ahorra: mejora la mediana de películas, pero empeora el p90 (76 ms, peor que ahora) y no gana nada en series ni videojuegos. Además cambia el resultado si no se cuida: quita los candidatos que solo comparten década, y en destinos, que no tienen géneros ni personas, deja la lista casi vacía. Si se añade la década para que el resultado sea el mismo, el planificador ya no usa el índice GIN.
+- **El cálculo programado no compensa.** Una pasada por los 24.179 ítems elegibles, guardando cada lista en Redis como hace `similarIds()`, tarda **900 s** con la consulta actual (661 en películas) y **258 s** con la puntuación reescrita, y ocupa **74 MB** de Redis (24.179 claves de unos 2,9 KB). Eso es más que los 64 MB de `maxmemory` de producción: es el peor caso de M4 de la [auditoría de memoria](memoria.md), pero provocado cada día por la propia tarea, con la expulsión de claves que eso supone. Guardarlo en una tabla (unos 1,45 millones de filas) evitaría Redis a cambio de una migración, una tarea que reescribe la tabla cada día y una lista que se queda vieja al importar o editar ítems, igual que ahora la caché. Todo para ahorrar unos 50 ms en la primera visita de una petición que no bloquea el póster (§4.1).
+- **La puntuación reescrita sí compensa.** Da las mismas listas en todas las fichas de la muestra y divide el cálculo entre 3 y 4 en las tres categorías con géneros. Es un cambio de unas líneas en `computeSimilarIds()`, y los 13 tests de `--filter=Similar` pasan con él. En la ruta completa (`count-queries.php --only='Similares'`, ficha más popular de películas), en frío pasa de 108 ms (83 de SQL) a **51 ms (29 de SQL)** sin sesión, y de 106 a 56 ms con sesión; en caliente no cambia (12 ms). Para que el resultado no cambie, los géneros del candidato tienen que seguir pasando por `jsonArraySql()`, porque `jsonb_exists` sobre un texto o un objeto daría coincidencias falsas.
+
+**Recomendación:** reescribir la puntuación de géneros (issue #296) y descartar el prefiltro GIN y el cálculo programado. Si algún día los similares tienen que salir siempre en caliente, la pasada programada con la consulta reescrita (unos 4 minutos) es viable, pero antes hay que resolver la memoria de Redis (M4).
+
 ## 5. Métricas web
 
 ### 5.1 Resultados
@@ -205,7 +227,7 @@ Ordenadas por prioridad: primero lo que arregla el problema que motivó la audit
 | 7 | **Backend: índice por popularidad.** Ya está en la issue 6 de la [auditoría del backend](backend.md); esta auditoría aporta la medida (11,5 → 0,09 ms) | Q4 | Incluido | — |
 | 8 | **Backend: seeder de volumen y script de medición.** Versionar la ampliación de datos de §2 (solo en local, como `VoteSeeder`) y el script de consultas, para repetir esta auditoría después de cada cambio | §2 | S | — |
 | 9 | **Backend: portada con sesión en menos consultas.** Agrupar la hidratación y los votos del usuario de los grupos de recomendaciones | Q6 | M | 8 |
-| 10 | **Backend: evaluar los similares en frío.** Prefiltro con el índice GIN de `attributes` o cálculo programado | Q5 | S (evaluación) | 8 |
+| 10 | **Backend: evaluar los similares en frío.** Prefiltro con el índice GIN de `attributes` o cálculo programado. Evaluado en §4.3: ninguno de los dos compensa, y la puntuación de géneros reescrita (#296) baja el cálculo en frío entre 3 y 4 veces | Q5 | S (evaluación) | 8 |
 | 11 | **Backend: variante de imagen intermedia (unos 800 px).** Evaluar el ahorro en destinos y videojuegos frente al coste de regenerar las imágenes | W3 | M | 6 |
 
 El router de datos (issue 9 de la [auditoría del frontend](frontend.md)) no necesita issue nueva: cuando se haga, `posterTransition.js` se sustituye por `<Link viewTransition>` y el *loader* de la ficha, como se describe en §3.4 (punto 5), conservando lo de las issues 1 y 5.
