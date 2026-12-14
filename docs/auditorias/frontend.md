@@ -259,12 +259,12 @@ Después se ha probado cada actualización por separado en una copia del fronten
 
 | Paquete | Instalada → última | Qué rompe en Kudos | Coste | ¿Compensa? |
 |---|---|---|---|---|
-| `vite` + `@vitejs/plugin-react` | 7.3.8 → 8.4.2, y 4.7.0 → 6.3.1 | Falla el *build* (`manualChunks` en forma de objeto) y se pierden las licencias | S | Sí: #302 |
-| `react-router-dom` → `react-router` | 7.18.7 → 8.5.4 | Las importaciones de unos 76 archivos | S | Sí, prioridad baja: #303 |
+| `vite` + `@vitejs/plugin-react` | 7.3.8 → 8.4.3 (probada la 8.4.2), y 4.7.0 → 6.3.1 | Falla el *build* (`manualChunks` en forma de objeto) y se pierden las licencias | S | Sí: #302 |
+| `react-router-dom` → `react-router` | 7.18.7 → 8.5.4 | Las importaciones de unos 76 archivos | S | No por ahora |
 | `motion` | 12.40.0 → 15.0.2 | Nada; el chunk de `MotionScope` crece un 30 % | S | No por ahora |
 | `lucide-react` | 0.511.0 → 1.91.0 | Nada | S | Sí: #304 |
 | `eslint` | 9.39.5 → 10.17.0 | Nada en la configuración; `eslint-plugin-jsx-a11y` no lo admite | S | No hasta que `jsx-a11y` lo admita |
-| `eslint-plugin-react-hooks` | 5.2.0 → 7.1.1 | Nada; las reglas del compilador dan 50 avisos | M | Sí: #305 |
+| `eslint-plugin-react-hooks` | 5.2.0 → 7.1.1 | Nada; las reglas del compilador dan 50 problemas nuevos (49 errores y 1 aviso) en 19 archivos | M | Sí: #305 |
 | `@hookform/resolvers` | 5.9.2 → 7.0.16 | Nada (solo se usa el de Zod) | S | Sí: #306 |
 
 **Vite 8 y `@vitejs/plugin-react` 6.** Vite cambia Rollup y esbuild por Rolldown y Oxc.
@@ -293,7 +293,7 @@ Después se ha probado cada actualización por separado en una copia del fronten
   - El resto de los cambios son del modo framework y del servidor: `meta`, las URL de datos con barra final, `getLoadContext` y la petición sin normalizar.
   - El middleware queda siempre activo, pero el único *loader* (`itemDetailLoader`) solo usa `params`.
 - **Probado:** con el cambio de importaciones, el *build* pasa y `vendor-react` crece 9 kB (1,4 kB comprimidos).
-- **Por qué compensa:** el motivo es de mantenimiento: la rama 7 sigue recibiendo parches, pero el paquete que usa Kudos ya está retirado. Conviene hacerlo después de Vite 8, para cambiar los grupos del *build* una sola vez.
+- **No compensa por ahora:** no aporta nada a Kudos, la rama 7 sigue recibiendo parches (7.18.7, del 24 de noviembre de 2026) y `vendor-react`, que va en la carga inicial, crece 1,4 kB comprimidos. Se reevalúa cuando la rama 7 deje de recibir parches de seguridad o cuando otra dependencia exija la 8. Entonces conviene hacerlo después de Vite 8, para cambiar los grupos del *build* una sola vez.
 
 **`motion` 13 a 15.**
 - **Qué rompe:** en la 13 se quita la dependencia opcional de `@emotion/is-prop-valid`, que no se usa. En la 14 se quitan API internas. En la 15 los atributos SVG (`cx`, `r`, `strokeWidth`…) se escriben como estilos, y no se anima ningún SVG con `motion`. Además:
@@ -306,8 +306,8 @@ Después se ha probado cada actualización por separado en una copia del fronten
 - **Qué rompe:** se quitan los iconos de marca, y Kudos no usa ninguno.
 - **Comprobado contra los tipos de la 1.91.0:** los 101 nombres que se importan siguen existiendo; los antiguos, como `AlertCircle` o `Loader2`, quedan como alias.
 - **Accesibilidad:** `aria-hidden="true"` pasa a ser el valor por defecto si el icono no lleva `aria-label`, `title` ni `role`. Ningún icono de Kudos lleva esas tres, así que todos quedan ocultos, como ya hacían a mano 43 de los usos.
-- **Tamaño:** `vendor-ui` baja de 53,3 a 41,2 kB, aunque comprimido sube de 13,4 a 14,5 kB.
-- **Por qué compensa:** la rama 0.x ya no se publica.
+- **Tamaño:** `vendor-ui` baja de 53,3 a 41,2 kB, aunque comprimido sube de 13,4 a 14,5 kB (+1,1 kB en la carga inicial).
+- **Por qué compensa:** la rama 0.x no publica desde el 4 de marzo de 2026 (0.577.0).
 
 **ESLint 10.**
 - **Qué rompe:** nada en la configuración de Kudos, que es plana, sin `eslint-env` y con reglas que no son del núcleo. Exige Node 20.19 o 22.13, o superior. Con la misma configuración, ESLint 10 da los mismos 20 avisos.
@@ -316,9 +316,9 @@ Después se ha probado cada actualización por separado en una copia del fronten
 
 **`eslint-plugin-react-hooks` 7.**
 - **Qué rompe:** admite ESLint 9. Sus cambios incompatibles solo tocan los *presets*, y `eslint.config.js` activa las dos reglas a mano. Al actualizar sin tocar nada, salen los mismos 20 avisos.
-- **Lo que aporta:** las reglas del compilador de React. Con las del *preset* `recommended` salen 50 avisos nuevos en 19 archivos:
+- **Lo que aporta:** las reglas del compilador de React. Con las del *preset* `recommended` salen 50 problemas nuevos (49 errores y 1 aviso) en 19 archivos, y el CI fallaría:
 
-  | Regla | Avisos |
+  | Regla | Problemas |
   |---|---|
   | `refs` | 36 |
   | `set-state-in-effect` | 9 |
@@ -326,9 +326,9 @@ Después se ha probado cada actualización por separado en una copia del fronten
   | `incompatible-library` | 1 |
 
   `GlobalSearch.jsx` tiene 16 y `Modal.jsx` 14.
-- **Coste y orden:** la actualización es S; corregir o justificar los avisos es M. Conviene coordinarlo con #278, que rehace el modal.
+- **Coste y orden:** la actualización es S; corregir o justificar los problemas es M. Conviene coordinarlo con #278, que rehace el modal.
 
-**`@hookform/resolvers` 7.** Solo hay cambios incompatibles en los *resolvers* de Effect (en la 6) y TypeBox (en la 7). Kudos solo usa el de Zod, en seis formularios, y la 7.0.7 corrige la sobrecarga de Zod 4. El *build* pasa y el tamaño no cambia. La rama 5 ya no se publica.
+**`@hookform/resolvers` 7.** Solo hay cambios incompatibles en los *resolvers* de Effect (en la 6) y TypeBox (en la 7). Kudos solo usa el de Zod, en seis formularios, y la 7.0.7 corrige la sobrecarga de Zod 4. El *build* pasa y el tamaño no cambia. La última 5.x, la 5.9.2 instalada, es del 17 de octubre de 2026, dos semanas antes de la 7.0.0.
 
 ## 5. Lo que ya está bien
 
@@ -360,4 +360,4 @@ Ordenadas por prioridad: primero lo que desbloquea a las demás y lo que da más
 | 13 | **Frontend: movimiento reducido por componente.** Sustituir la regla global por decisiones por componente | A1 | M | 8 |
 | 14 | **Frontend: `color-scheme` en el HTML y `content-visibility` en la portada y las rejillas largas**, tras medirlo | O1, C1, C2 | S | Medición de la auditoría de rendimiento |
 | 15 | **Frontend: Tailwind 4.** Configuración en CSS, tokens de color, renombres (`outline-none` → `outline-hidden`) y revisión visual de las cuatro paletas | §4.5, A2 | L | 1 |
-| 16 | **Frontend: evaluar las siguientes mayores.** Vite 8, React Router 8, `motion` 13+, `lucide-react` 1.x, ESLint 10 con `react-hooks` 7 y `@hookform/resolvers` 7. Hecha en §4.7, de donde salen #302-#306 | §4.1, §4.7 | S (evaluación) | 5, 6, 9 |
+| 16 | **Frontend: evaluar las siguientes mayores.** Vite 8, React Router 8, `motion` 13+, `lucide-react` 1.x, ESLint 10 con `react-hooks` 7 y `@hookform/resolvers` 7. Hecha en §4.7, de donde salen #302 y #304-#306 | §4.1, §4.7 | S (evaluación) | 5, 6, 9 |
