@@ -49,7 +49,8 @@ test('un build fallido muestra su error y no el ENOENT del renombrado a app.html
 const groups = viteConfig({ command: 'build', mode: 'production' }).build.rolldownOptions.output.codeSplitting.groups;
 
 function chunkOf(id) {
-  return groups.find((group) => group.test.test(id))?.name ?? null;
+  // El grupo `app` no lleva `test`: captura por etiqueta (`$initial`), no por ruta.
+  return groups.find((group) => group.test?.test(id))?.name ?? null;
 }
 
 test('los chunks vendor-* se llevan también las dependencias que Kudos no importa', () => {
@@ -66,4 +67,19 @@ test('los chunks vendor-* no capturan paquetes cuyo nombre solo empieza igual', 
   assert.equal(chunkOf(`${store}/react-hook-form/dist/index.esm.mjs`), null);
   assert.equal(chunkOf(`${store}/react-leaflet/lib/index.js`), null);
   assert.equal(chunkOf('/app/src/lib/react/index.js'), null);
+});
+
+test('la carga inicial pide solo index, el runtime de Rolldown y los tres vendor-*', async () => {
+  const result = await build({
+    root: frontendRoot,
+    configFile: path.join(frontendRoot, 'vite.config.js'),
+    logLevel: 'silent',
+    build: { write: false },
+  });
+  const chunks = (Array.isArray(result) ? result[0] : result).output.filter((file) => file.type === 'chunk');
+  const entry = chunks.find((chunk) => chunk.isEntry);
+
+  assert.match(entry.fileName, /^assets\/index-/);
+  const imports = entry.imports.map((file) => file.replace(/^assets\/(.+)-[\w-]{8}\.js$/, '$1')).sort();
+  assert.deepEqual(imports, ['rolldown-runtime', 'vendor-react', 'vendor-ui', 'vendor-utils']);
 });

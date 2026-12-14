@@ -72,6 +72,10 @@ export default defineConfig(() => {
               // motion no va aquí: solo lo usan piezas perezosas (`MotionScope`) y Rolldown lo deja en su propio chunk.
               { name: 'vendor-utils', test: nodeModules('@tanstack/react-query', '@tanstack/query-core', 'axios') },
               { name: 'vendor-ui', test: nodeModules('lucide-react', 'react-hot-toast') },
+              // El resto de la carga inicial va junto en `index`. Sin este grupo, Rolldown saca a chunks propios lo que
+              // `index` comparte con las páginas perezosas (`tailwind-merge`, `axiosClient`, `clsx`…), y `app.html`
+              // los pide igual con `modulepreload`: siete peticiones más para los mismos bytes.
+              { name: 'app', tags: ['$initial'] },
             ],
           },
         },
