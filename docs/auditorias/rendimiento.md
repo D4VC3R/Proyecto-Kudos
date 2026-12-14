@@ -200,9 +200,57 @@ Umbrales de Core Web Vitals: LCP bueno hasta 2,5 s; CLS bueno hasta 0,1 y malo p
 |---|---|---|---|---|---|
 | W1 | Pie de página (`Frontend/src/components/layout/Footer.jsx:16`, `mt-auto` en una columna `min-h-dvh`, `Frontend/src/App.jsx:33`) y estados de carga de `min-h-state` (60vh, `Frontend/tailwind.config.js:166`; en la ficha, `Frontend/src/pages/ItemDetailPage.jsx:52`) | CLS de 0,14 a 0,45 en cinco páginas, siempre por el pie | Que el estado de carga ocupe al menos el alto de la ventana, o que el `<main>` reserve `min-height` mientras carga, para que el pie no entre en la primera pantalla. Mejor aún, esqueletos con la altura del contenido; en la categoría, corregir el alto del esqueleto del ranking (`Frontend/src/components/ui/skeletons/RankingSkeleton.jsx:8`) | CLS de "malo" a "bueno" | S |
 | W2 | Imágenes de la primera pantalla | La miniatura LCP de la portada empieza a bajar 108 ms después de que responda `/home` y compite con otras 18 | Es el I1-I2 de la [auditoría del frontend](frontend.md): `fetchpriority="high"` en la primera tarjeta y en el póster de la ficha, y `loading="eager"` en la primera fila. Con esta medida ya se ve dónde actúa: en el tramo de 886 ms que tarda la miniatura de 27 kB | LCP de la portada, la exploración y el perfil | S |
-| W3 | Póster de la ficha: `banner` (`Backend/app/Services/Media/MediaManager.php:34`, hasta 1280 px; los originales se reducen sin ampliar, `Backend/app/Services/Media/InterventionImageProcessor.php:54`) | El póster se ve a 360 px de ancho en escritorio y a 256 px en móvil. Tamaño en disco de cada variante (mediana): películas 31 / 56 kB (`thumb` / `banner`), series 30 / 53, videojuegos 16 / 73, destinos 23 / 225 | `srcset="…-thumb.webp 400w, …-banner.webp {ancho}w"` con `sizes="(min-width: 1024px) 360px, 256px"`. En escritorio a 1 ppp el navegador elige `thumb`, que ya está en la caché desde la tarjeta: arregla también H1 sin esperar. A 2 ppp o más se queda con `banner`. Para los destinos (1280 px para 256 px en móvil) falta una variante intermedia de unos 800 px: evaluarla (es un cambio del backend que obliga a regenerar las imágenes) | LCP de la ficha y transición | S (el `srcset`); M (la variante intermedia) |
+| W3 | Póster de la ficha: `banner` (`Backend/app/Services/Media/MediaManager.php:34`, hasta 1280 px; los originales se reducen sin ampliar, `Backend/app/Services/Media/InterventionImageProcessor.php:54`) | El póster se ve a 360 px de ancho en escritorio y a 256 px en móvil. Tamaño en disco de cada variante (mediana): películas 31 / 56 kB (`thumb` / `banner`), series 30 / 53, videojuegos 16 / 73, destinos 23 / 225 | `srcset="…-thumb.webp 400w, …-banner.webp {ancho}w"` con `sizes="(min-width: 1024px) 360px, 256px"`. En escritorio a 1 ppp el navegador elige `thumb`, que ya está en la caché desde la tarjeta: arregla también H1 sin esperar. A 2 ppp o más se queda con `banner`. Para los destinos (1280 px para 256 px en móvil) falta una variante intermedia de unos 800 px: evaluada en §5.3, ahorra 155 kB por ficha de destino en móvil y tableta (issue #299) | LCP de la ficha y transición | S (el `srcset`); M (la variante intermedia) |
 | W4 | Formato | Todas las variantes son WebP con calidad 80 | AVIF no se ha medido: antes habría que comprobar que el codificador de la imagen de PHP lo admite. Por debajo de W1-W3 en prioridad | Bajo | — |
 | W5 | Compresión del JSON | `Backend/docker/prod/nginx.conf` no activa gzip, y en la imagen `kudos-web` local `gzip on` está comentado. El nginx del VPS no se ha comprobado (R10). Con `gzip -6`, `GET /home` pasa de 79,5 a 12,9 kB, `/home` con sesión de 177 a 21 kB y el listado de 36,5 a 4,3 kB. Las proporciones están infladas por los datos clonados (§2), pero en la portada móvil `/home` tarda 1,4 s en llegar | Activar `gzip` con `gzip_types application/json` en el nginx interno. El humano comprueba el del VPS | LCP de todas las páginas que esperan a la API | S |
+
+### 5.3 Variante intermedia de la imagen (W3)
+
+Evaluación del 14-12-2026 sobre `main` (`79640a0`), con el `srcset` del póster ya puesto (`thumb 400w, banner {ancho}w`, `sizes="(min-width: 1024px) 360px, 256px"`). La variante de 800 px se ha generado con `InterventionImageProcessor` (WebP con calidad 80, sin ampliar) en una carpeta aparte de `storage/`, que se borró al terminar. Los bytes y el LCP se han medido con [frontend/rendimiento.md](../frontend/rendimiento.md) contra la API de Sail (`kudos_db`: los 125 ítems reales, cuyas imágenes son las mismas que las de los clones de `kudos_perf`) y con `main` como referencia, en los perfiles de escritorio, tableta (820 × 1180 a 2 ppp, sin limitar) y móvil.
+
+**Qué necesita cada perfil.** El póster pide 360 px en escritorio y 256 px por debajo de `lg`. Por eso en escritorio a 1 ppp basta `thumb`, y no cambia nada. En la tableta hacen falta 512 px, en el móvil 672 px y en un escritorio a 2 ppp 720 px (este último no se ha medido). En los tres casos `thumb` se queda corta y hoy se elige `banner`. Una variante de 800 px cubre todos esos casos, hasta 3 ppp en el móvil (768 px).
+
+**Cuánto se ahorra por categoría.** Primera imagen de cada ítem activo de `kudos_db`, mediana en kB:
+
+| Categoría | Ítems | Ancho del original | `thumb` | `banner` | 800 px | Póster en el móvil y la tableta |
+|---|---|---|---|---|---|---|
+| Destinos | 62 | 1.280 (604-1.280) | 23,3 | 233,0 | 85,7 | **−63 %** |
+| Videojuegos | 42 | 810 (810-813) | 31,3 | 92,2 | 77,3 | −14 %, casi todo por recodificar |
+| Películas | 11 | 780 | 27,3 | 88,1 | — | Ninguno: `banner` ya mide 780 px |
+| Series | 10 | 780 | 22,3 | 66,9 | — | Ninguno: `banner` ya mide 780 px |
+
+Los originales no se guardan, así que la variante sale de `banner`. Para descontar lo que se ahorra solo por recodificar, la columna de 800 px es `banner` × (800 px / `banner` recodificado a su mismo ancho). En películas y series las dos son la misma imagen: el `srcset` descarta los anchos repetidos y nunca la ofrecería. Los videojuegos pasan de 810 a 800 px, un 2,5 % de píxeles: el 14 % sale de reescalar y recodificar, no del tamaño.
+
+En el navegador, con la variante en el `srcset` del póster (kB de imagen de toda la carga, mediana de tres):
+
+| Ficha | Escritorio | Tableta | Móvil |
+|---|---|---|---|
+| Destino | 21 → 21 | 231 → **77** | 231 → **77** |
+| Videojuego | 439 → 439 | 504 → 481 | 337 → 314 |
+| Película | 348 → 348 | 408 → 408 | 291 → 291 |
+| Serie | 152 → 152 | 201 → 201 | 201 → 201 |
+
+En el móvil, el LCP de la ficha del destino (cinco cargas) pasa de **4.032 a 3.236 ms**. La descarga del póster baja de 2.213 a 1.418 ms.
+
+**Las tarjetas.** El ancho de las tarjetas sale de `ITEM_GRID_CLASSES` y de `--grid-auto-columns-row*`. Se ha medido con `sizes="(min-width: 1248px) 179px, (min-width: 1024px) calc((100vw - 128px) / 6), (min-width: 768px) calc((100vw - 96px) / 4), (min-width: 640px) calc((100vw - 56px) / 3), calc((100vw - 44px) / 2)"` y `srcset="thumb 400w, 800 px 800w, banner {ancho}w"`:
+
+- **Escritorio:** tarjetas de 179 px a 1 ppp. Elige `thumb`.
+- **Tableta:** filas de 168 px y rejilla de 181 px a 2 ppp, es decir, 337-362 px. Elige `thumb`.
+- **Móvil:** filas de 155 px y rejilla de 184 px a 2,625 ppp, es decir, 407-483 px. `thumb` se queda corta por poco, y el navegador elige la de 800 px. En películas y series esa variante no existe, así que elige `banner`, de 780 px.
+
+| Página (kB de imagen) | Escritorio | Tableta | Móvil |
+|---|---|---|---|
+| Portada | 888 → 888 | 888 → 888 | 568 → **1.818** (×3,2) |
+| Listado de películas (`/peliculas/explore`) | 348 → 348 | 348 → 348 | 309 → **1.029** |
+| Listado de destinos (`/destinos/explore`) | 477 → 477 | 477 → 477 | 250 → **899** |
+
+Con solo `thumb` y `banner`, la portada en el móvil llegaba a unos 2.223 kB. La variante intermedia apenas lo arregla, porque en películas y series no existe. `thumb` ya da el 98 % de la densidad que piden las filas y el 83 % de la que pide la rejilla. Triplicar los bytes en el perfil que tiene la red más lenta no compensa por esa diferencia.
+
+Si se quiere más nitidez en el móvil, sale más barato subir `thumb` a unos 480 px que poner `srcset` (no se ha medido). Los destinos son un caso aparte: son apaisados y la tarjeta los recorta a 2:3 (`object-cover`). `thumb` les da 267 px de alto para 232 px de tarjeta, una densidad de 1,15 en un móvil de 2,625 ppp. Un `srcset` con descriptores `w` no lo tiene en cuenta, porque elige por el ancho. Para mejorarlos haría falta una miniatura recortada en vertical.
+
+**Coste de regenerar las imágenes.** Generar la variante a partir de `banner` tarda, de mediana por imagen, 79 ms en destinos (p90 102), 58 ms en videojuegos y 42 ms en películas y series. Las 2.192 imágenes `banner` de las cuatro categorías que hay en el disco local se procesan en 107 s con un solo proceso. Si la variante solo se crea cuando el original mide más de 960 px (por debajo no compensa), solo entran los destinos y alguna captura ancha. Con el volumen de la auditoría (2.000 destinos) serían unos 3 minutos y unos 170 MB más en disco (86 kB por destino, el 37 % de su `banner`). Volver a descargar los originales no hace falta y dependería de APIs externas. Hay que cambiar, además, la variante del contrato (`ItemListResource`, `ItemDetailResource` y los de propuestas), `MediaManager`, la comprobación de `DownloadItemImagesJob` (que no debe volver a descargar lo que ya tiene) y `VARIANT_MAX_WIDTHS` en el frontend.
+
+**Recomendación:** crear una variante de **800 px** solo para las imágenes de más de 960 px y añadirla al `srcset` del póster (issue #299). Las tarjetas se quedan con `thumb`, sin `srcset`. Con el catálogo actual, el ahorro es casi exclusivo de los destinos, pero es grande: 155 kB y unos 0,8 s de LCP en el móvil por ficha. La alternativa más simple es bajar `banner` de 1.280 a 800 px: ahorra lo mismo sin cambiar el contrato, pero pierde los 1.280 px de las capturas de videojuegos, que hoy no se muestran. Esa decisión le toca al humano en la issue.
 
 ## 6. Lo que ya está bien
 
@@ -228,6 +276,6 @@ Ordenadas por prioridad: primero lo que arregla el problema que motivó la audit
 | 8 | **Backend: seeder de volumen y script de medición.** Versionar la ampliación de datos de §2 (solo en local, como `VoteSeeder`) y el script de consultas, para repetir esta auditoría después de cada cambio | §2 | S | — |
 | 9 | **Backend: portada con sesión en menos consultas.** Agrupar la hidratación y los votos del usuario de los grupos de recomendaciones | Q6 | M | 8 |
 | 10 | **Backend: evaluar los similares en frío.** Prefiltro con el índice GIN de `attributes` o cálculo programado. Evaluado en §4.3: ninguno de los dos compensa, y la puntuación de géneros reescrita (#296) baja el cálculo en frío entre 3 y 4 veces | Q5 | S (evaluación) | 8 |
-| 11 | **Backend: variante de imagen intermedia (unos 800 px).** Evaluar el ahorro en destinos y videojuegos frente al coste de regenerar las imágenes | W3 | M | 6 |
+| 11 | **Backend: variante de imagen intermedia (unos 800 px).** Evaluar el ahorro en destinos y videojuegos frente al coste de regenerar las imágenes. Evaluada en §5.3: compensa en el póster de los destinos (#299), no en las tarjetas | W3 | M | 6 |
 
 El router de datos (issue 9 de la [auditoría del frontend](frontend.md)) no necesita issue nueva: cuando se haga, `posterTransition.js` se sustituye por `<Link viewTransition>` y el *loader* de la ficha, como se describe en §3.4 (punto 5), conservando lo de las issues 1 y 5.
