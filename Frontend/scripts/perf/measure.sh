@@ -4,6 +4,7 @@
 # Uso (desde cualquier carpeta):
 #   Frontend/scripts/perf/measure.sh --mode cls,lcp --routes /,/peliculas/explore [--profiles mobile] [--runs 5]
 #   Frontend/scripts/perf/measure.sh --mode heights --routes /peliculas --selector 'main section' [--hold REGEX]…
+#   Frontend/scripts/perf/measure.sh --mode modal --routes '/,/mis-listas=Nueva lista' --auth
 # Opciones de este script (el resto pasa a measure.mjs):
 #   --api sail|e2e|URL  API contra la que se compila y se mide (por defecto sail; con --auth, e2e).
 #                       sail: la de desarrollo en http://localhost:8095 (KUDOS_PERF_SAIL_URL la cambia), sin sesión.
