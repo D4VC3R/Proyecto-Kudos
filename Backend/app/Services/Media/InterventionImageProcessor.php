@@ -73,29 +73,6 @@ class InterventionImageProcessor implements ImageProcessorInterface
     }
 
     /**
-     * Extrae metadatos de una imagen dada su ruta.
-     *
-     * @param  string  $sourcePath  Ruta absoluta del archivo fuente.
-     * @return array Contiene 'width', 'height', 'orientation', 'aspect_ratio' y 'color' (dominante en hexadecimal).
-     *
-     * @throws RuntimeException Si el archivo no existe o si falla la extracción de metadatos.
-     */
-    public function extractMeta(string $sourcePath): array
-    {
-        if (! is_file($sourcePath)) {
-            throw new RuntimeException('No se encontró el archivo para extraer metadatos.');
-        }
-
-        try {
-            $image = $this->imageManager->read($sourcePath);
-
-            return [...$this->dimensionsOf($image), 'color' => $this->dominantColor($image)];
-        } catch (Throwable $exception) {
-            throw new RuntimeException('Falló la extracción de metadatos.', 0, $exception);
-        }
-    }
-
-    /**
      * Dimensiones de una imagen de Intervention.
      *
      * @param  ImageInterface  $image  La instancia de imagen de la cual extraer los metadatos.

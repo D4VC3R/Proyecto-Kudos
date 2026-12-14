@@ -174,6 +174,8 @@ No hay clases sin referencias: todos los comandos están programados en `routes/
 | M3 | `Contracts/Media/MediaStorageInterface.php:20` y `Services/Media/LaravelMediaStorage.php:27` | `storeUploadedFile()`: las subidas pasan por `TemporaryUploadStore` | Quitarlo de la interfaz y de la implementación | Incluido en M1 |
 | M4 | `Contracts/Media/ImageProcessorInterface.php:12` y `Services/Media/InterventionImageProcessor.php:80` | `extractMeta()` público (el privado `extractMetaFromInstance` sí se usa) | Quitarlo de la interfaz y de la implementación | Incluido en M1 |
 
+> Nota (2026-12-14): M1-M4 están hechos. M1-M3 se borraron en #222 (PR #268) y M4 (`extractMeta()` y su test) en #271. La tabla se conserva como estaba al hacer la auditoría.
+
 Más A6 (§3.2), que hoy no hace nada.
 
 ### 4.5 Consultas sin índice evidente

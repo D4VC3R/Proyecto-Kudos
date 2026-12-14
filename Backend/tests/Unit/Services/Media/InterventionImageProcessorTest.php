@@ -57,14 +57,6 @@ class InterventionImageProcessorTest extends TestCase
         $this->assertSame([64, 64], array_slice(getimagesize($this->target), 0, 2));
     }
 
-    public function test_extract_meta_devuelve_dimensiones_y_color(): void
-    {
-        $meta = (new InterventionImageProcessor)->extractMeta($this->source);
-
-        $this->assertSame(600, $meta['width']);
-        $this->assertColorClose($meta['color']);
-    }
-
     /**
      * El color de la imagen de prueba (200, 30, 60), con un margen por canal: el redondeo al reducir cambia según la
      * libgd (la que trae PHP en Sail da c81e3c; la del sistema en el CI, c71e3c).
