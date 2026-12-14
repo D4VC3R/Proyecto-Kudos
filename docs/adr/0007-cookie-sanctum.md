@@ -1,6 +1,6 @@
 # ADR 0007: Autenticación SPA de Sanctum con cookie de sesión
 
-**Estado:** aceptada; sustituye a la [0006](0006-tokens-sanctum.md). Se despliega en cuatro pasos y, hasta terminar el cuarto, el *bearer* sigue funcionando. En el código están los pasos 1 a 3.
+**Estado:** aceptada; sustituye a la [0006](0006-tokens-sanctum.md). Se diseñó para desplegarse en cuatro pasos; en el código están los cuatro, y salen en un único despliegue: primero la API y después el frontend.
 
 ## Contexto
 
@@ -17,7 +17,8 @@ La SPA se autentica con la **sesión de Sanctum** en una cookie `httpOnly`, prot
 - la sesión vive en la tabla `sessions` (`SESSION_DRIVER=database`), para poder listar y cerrar las de un usuario;
 - la cookie se emite para `.kudos.dcerdan.es` (`SESSION_DOMAIN`), solo por HTTPS (`SESSION_SECURE_COOKIE`), y Sanctum trata como *stateful* las peticiones de `kudos.dcerdan.es` (`SANCTUM_STATEFUL_DOMAINS`). Las variables están en [infra/produccion.md](../infra/produccion.md) §3;
 - no se usa `allowSameSite()` de `PreventRequestForgery`: daría por buenas las peticiones de cualquier subdominio de `dcerdan.es`;
-- la sesión caduca tras `SESSION_LIFETIME` minutos sin actividad (120). Con "Recordarme" (`remember: true` en `POST /login`), una cookie `httpOnly` (`remember_web_…`) vuelve a abrir la sesión durante **30 días** desde el login (`auth.guards.web.remember`); no se renueva con el uso.
+- la sesión caduca tras `SESSION_LIFETIME` minutos sin actividad (120). Con "Recordarme" (la casilla del login, que envía `remember: true` en `POST /login`), una cookie `httpOnly` (`remember_web_…`) vuelve a abrir la sesión durante **30 días** desde el login (`auth.guards.web.remember`); no se renueva con el uso;
+- la SPA no guarda ninguna credencial: en `localStorage` solo están los datos del usuario, y un 401 significa "sesión caducada".
 
 ### Despliegue en cuatro pasos
 
@@ -29,11 +30,18 @@ Hacerlo de una vez rompe todas las peticiones: con `statefulApi()` activo, una p
 4. **Frontend:** deja de guardar y enviar el token. Después, la API deja de emitirlos y sobra `sanctum:prune-expired`.
 
 **Cómo quedó el paso 3:**
-- El login comprueba la suspensión antes de abrir la sesión (`attemptWhen`): a una cuenta suspendida no se le abre ni se le pone la cookie de "Recordarme". Una petición que no viene del frontend no tiene sesión y solo recibe el token.
+- El login comprueba la suspensión antes de abrir la sesión (`attemptWhen`): a una cuenta suspendida no se le abre ni se le pone la cookie de "Recordarme". Una petición que no viene del frontend no tiene sesión y, hasta el paso 4, solo recibía el token.
 - `POST /logout` cierra solo el dispositivo actual (`logoutCurrentDevice()`, que no rota `remember_token`: el "Recordarme" de los otros dispositivos sigue valiendo) y revoca el token que llegue, aunque Sanctum haya autenticado con la cookie.
 - Cerrar todas las sesiones es `User::revokeAllSessions()`; `/logout-all` y el borrado de la cuenta cierran además la sesión de la propia petición, para que el navegador se quede sin sus cookies. `meta.revoked_tokens` de `POST /admin/users/{user}/sessions/revoke` cuenta las filas de `sessions` borradas: el nombre se mantiene por el contrato.
 - `sessions_count` del detalle de usuario del panel cuenta las filas de `sessions` con actividad dentro de `SESSION_LIFETIME`.
 - Los E2E usan la sesión con cookie: `SESSION_DRIVER=database` y la SPA como dominio *stateful* ([frontend/e2e.md](../frontend/e2e.md) §4).
+
+**Cómo quedó el paso 4:**
+- El login responde con `status` y `user`, sin `access_token` ni `token_type`. Una petición que no viene del frontend comprueba las credenciales, pero no tiene sesión ni recibe nada con lo que autenticarse.
+- La SPA guarda en `kudos_session` (versión 1) solo `user` y `onboardingPending`; la versión 0, la del token, se descarta al cargar, porque esas sesiones no tienen cookie.
+- `guest` es `RejectIfAuthenticated`: con una sesión abierta, `POST /login`, `/register`, `/forgot-password` y `/reset-password` responden 409 `already_authenticated` en lugar del 302 de `RedirectIfAuthenticated`, que la SPA no entiende. La SPA, que solo muestra esos formularios cuando cree que no hay sesión, cierra la que no conocía (`POST /logout`) y repite la petición una vez.
+- La migración `2026_12_14_000000_delete_personal_access_tokens` borra los tokens que quedaban, y `sanctum:prune-expired` ya no se programa. `HasApiTokens` y la tabla `personal_access_tokens` se mantienen: los tests usan `Sanctum::actingAs`, que necesita el *trait*, y la imagen anterior usa la tabla si hay que volver atrás. Un token creado a mano todavía autenticaría; nada lo crea.
+- Un usuario con la sesión de antes (solo con token) tiene que volver a iniciar sesión una vez.
 
 ## Consecuencias
 
@@ -42,4 +50,4 @@ Hacerlo de una vez rompe todas las peticiones: con `statefulApi()` activo, una p
 - Las peticiones que escriben necesitan el *token* CSRF: la SPA pide `/sanctum/csrf-cookie` y axios lo envía en `X-XSRF-TOKEN`.
 - El panel de administración cuenta las sesiones abiertas con las filas de `sessions` en lugar de los tokens.
 - Las *previews* de Vercel (`*.vercel.app`) no son del mismo *site*, pero tampoco pueden llamar hoy a la API de producción, porque CORS solo admite `FRONTEND_URL`.
-- Mientras dure la transición conviven los dos mecanismos: el login abre la sesión y además emite el token de la [0006](0006-tokens-sanctum.md), y cerrar sesiones revoca los dos.
+- Sin "Recordarme", la sesión caduca a las 2 horas sin actividad.
