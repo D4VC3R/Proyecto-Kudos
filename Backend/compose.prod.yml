@@ -156,8 +156,12 @@ services:
           memory: 512M
     memswap_limit: 512M
 
-  # Caché (límites diarios y rendimiento decreciente de votos) y sesiones.
+  # Solo caché: contadores diarios de votos, similares de cada ficha, catálogo externo… Las sesiones van a
+  # la base de datos (SESSION_DRIVER=database).
   # La cola NO va aquí: con maxmemory + allkeys-lru, Redis podría expulsar jobs pendientes.
+  # 128M de contenedor para 64mb de maxmemory: la copia RDB (fork) y los búferes van por encima de
+  # maxmemory. Medido en el VPS, con mucho margen: pico de 8 MB, ninguna expulsión y 1,4 MB de copia en
+  # escritura (docs/infra/produccion.md §1).
   redis:
     image: redis:8.10-alpine
     logging: *default-logging
