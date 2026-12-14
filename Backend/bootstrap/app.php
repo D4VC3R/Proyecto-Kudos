@@ -4,6 +4,7 @@ use App\Http\Middleware\AuthenticateOptionally;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotBanned;
+use App\Http\Middleware\RejectIfAuthenticated;
 use App\Providers\MediaServiceProvider;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -34,7 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         // Las peticiones de los dominios de SANCTUM_STATEFUL_DOMAINS se autentican con la cookie de sesión
-        // y pasan por el CSRF, lleven o no el Bearer; las demás siguen solo con el Bearer.
+        // y pasan por el CSRF. Las demás no tienen sesión, y la API ya no emite tokens Bearer.
         $middleware->statefulApi();
 
         $middleware->alias([
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'auth.optional' => AuthenticateOptionally::class,
             'not_banned' => EnsureUserIsNotBanned::class,
+            'guest' => RejectIfAuthenticated::class,
         ]);
 
     })

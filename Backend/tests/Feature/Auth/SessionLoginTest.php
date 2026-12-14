@@ -149,18 +149,52 @@ class SessionLoginTest extends TestCase
         $this->browse('GET', '/api/profile/minimal', $laptopRecaller)->assertOk();
     }
 
-    public function test_logout_con_la_sesion_tambien_revoca_el_token_del_login(): void
+    public function test_el_login_desde_el_frontend_no_emite_token(): void
     {
         $user = User::factory()->create(['email' => 'ana@kudos.test']);
         $jar = [];
-        $token = $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password'])
-            ->json('data.access_token');
 
-        // El frontend del paso 2 envía la cookie y el Bearer a la vez.
-        $this->browse('POST', '/api/logout', $jar, headers: ['Authorization' => 'Bearer '.$token])->assertOk();
-
+        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonMissingPath('data.access_token');
         $this->assertSame(0, $user->tokens()->count());
+
+        $this->browse('POST', '/api/logout', $jar)->assertOk();
+
         $this->assertSame(0, $this->sessionRowsOf($user->id));
+    }
+
+    public function test_con_la_sesion_abierta_el_login_y_el_alta_dan_409_en_json(): void
+    {
+        $user = User::factory()->create(['email' => 'ana@kudos.test']);
+        $jar = $this->loginFromFrontend('ana@kudos.test');
+
+        // El middleware 'guest' de Laravel respondería con un 302 a la portada, que la SPA no entiende.
+        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password'])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'already_authenticated');
+        $this->browse('POST', '/api/register', $jar, [
+            'name' => 'otra', 'email' => 'otra@kudos.test', 'password' => 'password-larga-1',
+            'password_confirmation' => 'password-larga-1', 'accept_privacy' => true, 'age_confirmation' => true,
+        ])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'already_authenticated');
+
+        $this->assertFalse(User::where('email', 'otra@kudos.test')->exists());
+        // La sesión sigue abierta: el frontend decide si la cierra.
+        $this->browse('GET', '/api/profile/minimal', $jar)->assertOk()->assertJsonPath('data.id', $user->id);
+    }
+
+    public function test_con_solo_la_cookie_de_recordarme_el_login_tambien_da_409(): void
+    {
+        User::factory()->create(['email' => 'ana@kudos.test']);
+        $jar = $this->loginFromFrontend('ana@kudos.test', remember: true);
+        $recallerOnly = [$this->recallerName() => $jar[$this->recallerName()]];
+
+        $this->browse('POST', '/api/login', $recallerOnly, ['email' => 'ana@kudos.test', 'password' => 'password'])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'already_authenticated');
     }
 
     public function test_con_la_sesion_el_listado_de_items_trae_el_voto_del_usuario(): void
