@@ -112,6 +112,11 @@ class ProfileInterestsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.user.interests', ['peliculas', 'series']);
 
+        // El login deja al usuario en el guard 'web' y en la sesión en memoria, que en los tests sobreviven
+        // a la petición, y el middleware guest rechazaría el segundo login. En producción sería otra petición.
+        $this->app['auth']->forgetGuards();
+        $this->app['session']->forgetDrivers();
+        $this->app->forgetInstance('session.store');
         $this->postJson('/api/login', ['email' => $other->email, 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.user.interests', []);

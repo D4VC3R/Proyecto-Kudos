@@ -5,15 +5,14 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Gestiona y valida las peticiones de inicio de sesión.
- * Implementa autenticación "stateless" para APIs, validando el hash de la contraseña directamente.
- * También incluye protección contra ataques de fuerza bruta mediante limitación de intentos.
+ * Abre la sesión con el guard 'web' (cookie de Sanctum) y limita los intentos contra la fuerza bruta.
  */
 class LoginRequest extends FormRequest
 {
@@ -27,12 +26,14 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'remember' => ['sometimes', 'boolean'],
         ];
     }
 
     /**
-     * Autentica de forma "Stateless", validando el hash directamente.
-     * Devuelve el usuario ya leído para que el controlador no lo vuelva a buscar.
+     * Comprueba las credenciales y abre la sesión, con la cookie de "Recordarme" si se pide.
+     * A una cuenta suspendida no se le abre la sesión, pero se devuelve igualmente para que el
+     * controlador responda con el motivo. El usuario sale ya leído y el controlador no lo vuelve a buscar.
      *
      * @throws ValidationException
      */
@@ -40,10 +41,21 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $user = User::where('email', $this->email)->first();
+        $guard = Auth::guard('web');
+        $banned = false;
 
-        // Evitamos crear sesiones web (Auth::attempt) porque es una API con Bearer Tokens.
-        if (! $user || ! Hash::check($this->password, $user->password)) {
+        // El callback solo se ejecuta con las credenciales correctas: decide si se abre la sesión.
+        $loggedIn = $guard->attemptWhen(
+            $this->only('email', 'password'),
+            function (User $user) use (&$banned) {
+                $banned = $user->isCurrentlyBanned();
+
+                return ! $banned;
+            },
+            $this->boolean('remember'),
+        );
+
+        if (! $loggedIn && ! $banned) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -53,7 +65,7 @@ class LoginRequest extends FormRequest
 
         RateLimiter::clear($this->throttleKey());
 
-        return $user;
+        return $guard->getLastAttempted();
     }
 
     /**
@@ -90,6 +102,7 @@ class LoginRequest extends FormRequest
             'email.email' => 'El campo correo electrónico debe ser un correo electrónico válido.',
             'password.required' => 'El campo contraseña es obligatorio.',
             'password.string' => 'El campo contraseña debe ser texto.',
+            'remember.boolean' => 'El campo recordarme debe ser verdadero o falso.',
         ];
     }
 }

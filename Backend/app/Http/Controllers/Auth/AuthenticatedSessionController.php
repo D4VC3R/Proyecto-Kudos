@@ -8,15 +8,17 @@ use App\Http\Resources\MeResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Controlador para manejar las sesiones autenticadas usando Bearer Tokens.
- * Este controlador se ha adaptado de la implementación nativa de Laravel Breeze.
+ * Inicio y cierre de sesión. El frontend se autentica con la cookie de sesión de Sanctum; mientras dura
+ * la transición, el login también emite un token Bearer y el cierre revoca los dos.
+ * Adaptado de la implementación nativa de Laravel Breeze.
  */
 class AuthenticatedSessionController extends Controller
 {
     /**
-     * Función para autenticar al usuario y crear un token de acceso. Responde con los detalles del usuario y el token generado.
+     * Autentica al usuario, abre su sesión y crea un token de acceso. Responde con el usuario y el token.
      *
      * @param  LoginRequest  $request  - La solicitud de inicio de sesión que contiene las credenciales del usuario.
      * @return JsonResponse - Respuesta JSON con el resultado de la petición.
@@ -46,6 +48,12 @@ class AuthenticatedSessionController extends Controller
             );
         }
 
+        // Id de sesión nuevo tras el login (contra la fijación de sesión). Sin sesión si la petición no
+        // viene del frontend (SANCTUM_STATEFUL_DOMAINS): entonces solo vale el token.
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return $this->respondData([
@@ -57,11 +65,23 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Revoca el token actual (Cierre de sesión del dispositivo actual).
+     * Cierra la sesión del dispositivo actual: su cookie de sesión y, si llegó con él, su token.
      */
     public function destroy(Request $request): JsonResponse
     {
-        $request->user()?->currentAccessToken()?->delete();
+        $user = $request->user();
+
+        // Con la cookie, Sanctum pone un TransientToken aunque llegue también el Bearer, como lo envía el
+        // frontend durante la transición: ese token se busca aparte para no dejarlo vivo.
+        $token = $user->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken && $request->bearerToken() !== null) {
+            $token = PersonalAccessToken::findToken($request->bearerToken());
+        }
+        if ($token instanceof PersonalAccessToken) {
+            $user->tokens()->whereKey($token->getKey())->delete();
+        }
+
+        $this->endCurrentSession($request);
 
         return $this->respondMutation('Sesión cerrada con éxito.');
     }

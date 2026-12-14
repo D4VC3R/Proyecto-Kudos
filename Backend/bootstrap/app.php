@@ -33,6 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        // Las peticiones de los dominios de SANCTUM_STATEFUL_DOMAINS se autentican con la cookie de sesión
+        // y pasan por el CSRF, lleven o no el Bearer; las demás siguen solo con el Bearer.
+        $middleware->statefulApi();
+
         $middleware->alias([
             'verified' => EnsureEmailIsVerified::class,
             'admin' => EnsureUserIsAdmin::class,

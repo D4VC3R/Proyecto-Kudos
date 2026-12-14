@@ -6,11 +6,14 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Controlador base para la API.
- * Proporciona métodos comunes para formatear respuestas JSON de error, datos, mutaciones y listas.
+ * Proporciona métodos comunes para formatear respuestas JSON de error, datos, mutaciones y listas,
+ * y para cerrar la sesión de la petición en curso.
  */
 abstract class Controller extends BaseController
 {
@@ -122,5 +125,24 @@ abstract class Controller extends BaseController
             'per_page' => $paginator->perPage(),
             'total' => $paginator->total(),
         ];
+    }
+
+    /**
+     * Cierra la sesión de cookie de la petición en curso: saca al usuario, borra la cookie de "Recordarme"
+     * del navegador, invalida la sesión (borra su fila y le da un id nuevo) y cambia el token CSRF.
+     * No rota remember_token, así que el "Recordarme" de otros dispositivos sigue valiendo.
+     * Una petición que solo trae el Bearer no tiene sesión.
+     */
+    protected function endCurrentSession(Request $request): void
+    {
+        Auth::guard('web')->logoutCurrentDevice();
+        // El guard 'sanctum' guarda el usuario de la petición, y la sesión nueva saldría a su nombre:
+        // DatabaseSessionHandler rellena el user_id de la fila con el guard por defecto.
+        Auth::guard('sanctum')->forgetUser();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
     }
 }

@@ -7,8 +7,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * CORS con credenciales y el token Bearer conviven: la API admite la cookie de sesión del
- * frontend sin haber activado todavía las sesiones, así que el Bearer sigue funcionando igual.
+ * CORS con credenciales y el token Bearer conviven: el frontend se autentica con la cookie de sesión
+ * y, mientras dura la transición, el Bearer que sigue enviando también funciona.
  */
 class CredentialedCorsTest extends TestCase
 {
@@ -20,8 +20,8 @@ class CredentialedCorsTest extends TestCase
     {
         parent::setUp();
 
-        // El frontend es además un dominio stateful, como en producción: si la API usara ya las
-        // sesiones, sus peticiones pasarían por el CSRF aunque llevaran el Bearer.
+        // El frontend es además un dominio stateful, como en producción: sus peticiones pasan por la
+        // sesión y el CSRF aunque lleven el Bearer.
         config([
             'cors.allowed_origins' => [self::FRONTEND],
             'sanctum.stateful' => ['kudos.test'],
@@ -60,7 +60,7 @@ class CredentialedCorsTest extends TestCase
         $this->assertNotSame('https://otra.test', $response->headers->get('Access-Control-Allow-Origin'));
     }
 
-    public function test_el_bearer_sigue_funcionando_desde_el_frontend_sin_sesion_ni_csrf(): void
+    public function test_el_bearer_sigue_funcionando_desde_el_frontend_con_la_sesion_activa(): void
     {
         User::factory()->create(['email' => 'ana@kudos.test']);
         $headers = ['Origin' => self::FRONTEND, 'Referer' => self::FRONTEND.'/'];
@@ -71,9 +71,12 @@ class CredentialedCorsTest extends TestCase
             ->assertHeader('Access-Control-Allow-Credentials', 'true');
         $token = $login->json('data.access_token');
 
-        // Sin statefulApi() la API no abre sesión: ni cookie de sesión ni XSRF-TOKEN. Es lo que hay que
-        // comprobar, porque los tests de Laravel se saltan el CSRF y no verían el 419 que recibiría el navegador.
-        $this->assertEmpty($login->headers->getCookies());
+        // Con statefulApi() el login desde el frontend abre sesión: cookie de sesión y XSRF-TOKEN. Los tests
+        // de Laravel se saltan el CSRF, así que el 419 de un frontend sin la cookie no se ve aquí: lo cubre
+        // el frontend, que la pide al arrancar y la envía con el Bearer.
+        $cookies = collect($login->headers->getCookies())->map->getName();
+        $this->assertContains(config('session.cookie'), $cookies);
+        $this->assertContains('XSRF-TOKEN', $cookies);
 
         $this->withHeaders($headers)->withToken($token)
             ->getJson('/api/profile/minimal')
