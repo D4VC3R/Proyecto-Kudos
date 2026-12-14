@@ -5,14 +5,14 @@ import  useDailyRewardCheck  from '../../hooks/users/useDailyRewardCheck.js';
 const DailyRewardModal = lazy(() => import('./DailyRewardModal.jsx'));
 
 const DailyRewardChecker = () => {
-  const { rewardData, closeRewardModal } = useDailyRewardCheck();
+  const { rewardData, isRewardOpen, closeRewardModal } = useDailyRewardCheck();
 
   if (!rewardData) return null;
 
   return (
     <Suspense fallback={null}>
       <DailyRewardModal
-        isOpen
+        isOpen={isRewardOpen}
         onClose={closeRewardModal}
         data={rewardData}
       />
