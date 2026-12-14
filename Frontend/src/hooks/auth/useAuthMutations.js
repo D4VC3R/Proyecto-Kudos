@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import axiosClient from '../../core/axiosClient.js';
+import axiosClient, { fetchCsrfCookie } from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../common/useBaseMutation';
 import { needsOnboarding } from '../../lib/onboarding.js';
@@ -18,7 +18,11 @@ export const useLogin = () => {
   const queryClient = useQueryClient();
 
   return useBaseMutation({
-    mutationFn: (credentials) => axiosClient.post('/login', credentials),
+    // La cookie XSRF-TOKEN se renueva justo antes: la del arranque puede ser de una sesión que ya ha caducado.
+    mutationFn: async (credentials) => {
+      await fetchCsrfCookie();
+      return axiosClient.post('/login', credentials);
+    },
     successMessage: 'Sesión iniciada correctamente',
     onSuccessExtra: (response) => {
       const { access_token, user } = response.data;
