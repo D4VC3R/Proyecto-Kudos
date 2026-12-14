@@ -26,6 +26,14 @@ export const SITE_IMAGE = {
   alt: 'Kudos: puntúa pelis, series, videojuegos y destinos',
 };
 
+/**
+ * Votos de la comunidad que necesita una ficha para ser indexable; por debajo lleva `noindex`. Sin votos, la
+ * ficha solo repite la descripción de Wikipedia, TMDB o IGDB y Google prefiere la fuente. Tiene que coincidir
+ * con `seo.index.min_votes` de `Backend/config/seo.php`, que deja fuera del sitemap las mismas fichas (un
+ * test lo comprueba): una URL con `noindex` dentro del sitemap sale como error en Search Console.
+ */
+export const INDEX_MIN_VOTES = 3;
+
 /** Fichas que se enlazan por categoría en el cuerpo de la portada para los rastreadores. */
 export const HOME_LINKS_PER_CATEGORY = 5;
 
@@ -233,6 +241,7 @@ export function buildItemMeta(item, { origin, env = {} }) {
     ...(image ? { image: image.url, imageAlt: image.alt ?? item.name, twitterCard: 'summary_large_image' } : siteImageMeta(origin)),
     ogType: OG_TYPES[schemaType] ?? 'website',
     jsonLd,
+    robots: Number(item.vote_count) >= INDEX_MIN_VOTES ? null : ROBOTS_NOINDEX,
   };
 }
 
