@@ -10,8 +10,9 @@ import { needsOnboarding } from '../../lib/onboarding.js';
  */
 
 /**
- * useLogin: Maneja el proceso de inicio de sesión. Envía las credenciales al backend, actualiza el estado de la sesión con el token
- * y la información del usuario, y limpia el caché de consultas para reflejar el nuevo estado autenticado.
+ * useLogin: Maneja el proceso de inicio de sesión. Envía las credenciales (y `remember`, "Recordarme") al backend, que
+ * abre la sesión con su cookie; guarda el usuario en la sesión y limpia el caché de consultas para reflejar el nuevo
+ * estado autenticado.
  * */
 export const useLogin = () => {
   const setSession = useSessionStore((state) => state.setSession);
@@ -25,10 +26,10 @@ export const useLogin = () => {
     },
     successMessage: 'Sesión iniciada correctamente',
     onSuccessExtra: (response) => {
-      const { access_token, user } = response.data;
-      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el token.
+      const { user } = response.data;
+      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el usuario.
       useSessionStore.getState().setOnboardingPending(needsOnboarding(user));
-      setSession({ token: access_token, user });
+      setSession({ user });
       queryClient.clear();
     }
   });

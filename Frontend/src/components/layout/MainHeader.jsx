@@ -9,10 +9,10 @@ import ThemeToggle from './ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
 import LogoMark from './LogoMark.jsx';
 import { FOCUS_RING } from './headerStyles.js';
-import { useSessionStore, selectIsVerified } from '../../store/useSessionStore.js';
+import { useSessionStore, selectIsAuthenticated, selectIsVerified } from '../../store/useSessionStore.js';
 
 const MainHeader = () => {
-  const isAuthenticated = useSessionStore((state) => !!state.token);
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isVerified = useSessionStore(selectIsVerified);
 
   return (

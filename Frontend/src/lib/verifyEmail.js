@@ -1,4 +1,4 @@
-// El enlace se pide con el token de la sesión: solo se sigue si apunta a la verificación de nuestra API.
+// El enlace se pide con la cookie de sesión: solo se sigue si apunta a la verificación de nuestra API.
 export const isTrustedVerifyUrl = (verifyUrl, apiUrl, base) => {
   try {
     const target = new URL(verifyUrl);
