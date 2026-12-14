@@ -35,14 +35,16 @@ function spaAsAppHtml() {
   };
 }
 
+/** Captura los módulos de esos paquetes de `node_modules`, y no los de otros cuyo nombre empieza igual. */
+function nodeModules(...packages) {
+  const sep = '[\\\\/]';
+  const names = packages.map((name) => name.replace('/', sep));
+  return new RegExp(`${sep}node_modules${sep}(?:${names.join('|')})${sep}`);
+}
+
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss(), spaAsAppHtml()],
-    // Vite 7 quita al minificar los comentarios de licencia (`@license`, `/*!`) de las dependencias; Vite 6 los
-    // dejaba en el bundle, y son el aviso que piden las licencias MIT e ISC (React, lucide-react…).
-    esbuild: {
-      legalComments: 'inline',
-    },
     server: {
       host: '0.0.0.0',
       port: 5174,
@@ -58,21 +60,29 @@ export default defineConfig(() => {
       strictPort: true,
     },
     build: {
-      // Baseline Widely available a 2025-05-01: hoy es lo mismo que el valor por defecto de Vite 7
-      // ('baseline-widely-available'), pero va escrito a mano porque una versión mayor de Vite puede mover esa
-      // constante sin avisar. Debe coincidir con `browserslist` de `package.json` (docs/frontend/arquitectura.md §6).
+      // Baseline Widely available a 2025-05-01, escrito a mano porque cada versión mayor de Vite mueve su valor por
+      // defecto: en Vite 7 coincidía con este, y Vite 8 lo sube a Chrome 111 y Safari 16.4. Debe coincidir con
+      // `browserslist` de `package.json` (docs/frontend/arquitectura.md §6).
       target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: {
-            // Desde React 19 el renderizador vive en `react-dom/client`: sin él, acabaría en el chunk `index`.
-            'vendor-react': ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
-            // motion no va aquí: solo lo usan piezas perezosas (`MotionScope`) y Rollup lo deja en su propio chunk.
-            'vendor-utils': ['@tanstack/react-query', 'axios'],
-            'vendor-ui': ['lucide-react', 'react-hot-toast']
-          }
-        }
-      }
+          // Vite 8 quita al minificar los comentarios de licencia (`@license`, `/*!`) de las dependencias, y son el
+          // aviso que piden las licencias MIT e ISC (React, lucide-react…).
+          comments: { legal: true },
+          // Van los paquetes que hay en el chunk, no solo los que importa Kudos: la forma de objeto de `manualChunks`
+          // de Rollup arrastraba sus dependencias, y un grupo de Rolldown deja en `index` las que no nombra
+          // (`react-router` detrás de `react-router-dom`, `@tanstack/query-core` detrás de React Query).
+          codeSplitting: {
+            groups: [
+              // Desde React 19 el renderizador vive en `react-dom/client`, que es parte del paquete `react-dom`.
+              { name: 'vendor-react', test: nodeModules('react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom') },
+              // motion no va aquí: solo lo usan piezas perezosas (`MotionScope`) y Rolldown lo deja en su propio chunk.
+              { name: 'vendor-utils', test: nodeModules('@tanstack/react-query', '@tanstack/query-core', 'axios') },
+              { name: 'vendor-ui', test: nodeModules('lucide-react', 'react-hot-toast') },
+            ],
+          },
+        },
+      },
     }
   };
 });
