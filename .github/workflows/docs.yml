@@ -1,9 +1,13 @@
 name: Generate API Documentation
 
+# Especificación OpenAPI de /api generada con Scramble (rutas, Form Requests y Resources) y publicada en
+# GitHub Pages: openapi.json y la misma página que se ve en local en /docs/api. Scramble es una
+# dependencia de desarrollo; en la imagen de producción no existe y la API no sirve esas rutas.
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,34 +17,70 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Backend
+    # Scramble lee las columnas de los modelos de la base de datos: hace falta el esquema migrado.
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: testing
+          POSTGRES_USER: sail
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U sail -d testing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Pisan los valores de .env, que apunta a la base de desarrollo y a Redis.
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_DATABASE: testing
+      DB_USERNAME: sail
+      DB_PASSWORD: password
+      CACHE_STORE: array
+      SESSION_DRIVER: array
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      # Con el usuario del runner: como root, phpDocumentor crea Backend/docs/api con un dueño
-      # que impide escribir después en ella (el touch de .nojekyll fallaba).
-      - name: Generate Documentation (phpDocumentor)
-        run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v ${{ github.workspace }}:/data phpdoc/phpdoc:3 \
-            -d ./Backend/app \
-            -d ./Backend/routes \
-            -d ./Backend/database/migrations \
-            -d ./Backend/database/seeders \
-            -d ./Backend/database/factories \
-            -t ./Backend/docs/api \
-            --template="clean" \
-            --title="Proyecto Kudos - API Documentation" \
-            --ignore="vendor/*,storage/*,bootstrap/cache/*,node_modules/*"
+      - name: Instalar PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
+          coverage: none
 
-      - name: Create .nojekyll file
-        run: touch ./Backend/docs/api/.nojekyll
+      - name: Instalar las dependencias de Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: List generated files
+      - name: Preparar .env y el esquema
         run: |
-          echo "=== Documentation files generated ==="
-          ls -la ./Backend/docs/api
-          echo "=== Index.html check ==="
-          test -f ./Backend/docs/api/index.html && echo "✓ index.html exists" || echo "✗ index.html missing"
+          cp .env.example .env
+          php artisan key:generate --ansi
+          php artisan migrate --no-interaction
+
+      - name: Exportar la especificación OpenAPI
+        run: |
+          mkdir -p "$RUNNER_TEMP/api-docs"
+          php artisan scramble:export --path="$RUNNER_TEMP/api-docs/openapi.json"
+
+      # La página de Scramble lleva la especificación dentro: se guarda tal cual la sirve la aplicación.
+      # Solo responde en local (RestrictedDocsAccess), de ahí APP_ENV=local en este servidor de usar y tirar;
+      # sin las herramientas de desarrollo de Scramble, que se activan con APP_DEBUG.
+      - name: Generar la página de la documentación
+        working-directory: Backend/public
+        run: |
+          APP_ENV=local SCRAMBLE_DEV_TOOLS=false php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /dev/null 2>&1 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/docs/api -o "$RUNNER_TEMP/api-docs/index.html"
+          grep -q 'apiDescriptionDocument' "$RUNNER_TEMP/api-docs/index.html"
+          touch "$RUNNER_TEMP/api-docs/.nojekyll"
+          ls -la "$RUNNER_TEMP/api-docs"
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
@@ -48,7 +88,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './Backend/docs/api'
+          path: ${{ runner.temp }}/api-docs
 
       - name: Deploy to GitHub Pages
         id: deployment
