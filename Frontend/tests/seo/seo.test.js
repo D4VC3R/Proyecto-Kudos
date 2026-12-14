@@ -1,9 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CACHE_CONTROL_NONE,
   CACHE_CONTROL_OK,
   DEFAULT_DESCRIPTION,
+  INDEX_MIN_VOTES,
+  ROBOTS_NOINDEX,
   buildItemMeta,
   createMetaHandler,
   escapeHtml,
@@ -196,6 +199,46 @@ test('build_item_meta_includes_aggregate_rating_only_with_votes', () => {
   assert.equal(withoutVotes.jsonLd.aggregateRating, undefined);
 });
 
+test('build_item_meta_sets_noindex_only_below_the_vote_threshold', () => {
+  const origin = 'https://kudos.example.test';
+  const below = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES - 1 }), { origin, env: ENV });
+  const atThreshold = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES }), { origin, env: ENV });
+
+  assert.equal(below.robots, ROBOTS_NOINDEX);
+  assert.ok(renderMetaTags(below).includes('<meta name="robots" content="noindex">'));
+  assert.equal(atThreshold.robots, null);
+  assert.ok(!renderMetaTags(atThreshold).some((tag) => tag.includes('name="robots"')));
+  assert.equal(buildItemMeta(makeItem({ vote_count: 0 }), { origin, env: ENV }).robots, ROBOTS_NOINDEX);
+  assert.equal(buildItemMeta(makeItem({ vote_count: undefined }), { origin, env: ENV }).robots, ROBOTS_NOINDEX);
+
+  // El noindex no recorta el JSON-LD: solo cambia el número de votos.
+  for (const [meta, count] of [[below, INDEX_MIN_VOTES - 1], [atThreshold, INDEX_MIN_VOTES]]) {
+    assert.equal(meta.jsonLd['@type'], 'Movie');
+    assert.equal(meta.jsonLd.name, 'Street Fighter');
+    assert.equal(meta.jsonLd.url, `${origin}/peliculas/item/${ITEM_ID}`);
+    assert.ok(meta.jsonLd.description);
+    assert.ok(meta.jsonLd.image);
+    assert.equal(meta.jsonLd.aggregateRating.ratingCount, count);
+  }
+  assert.deepEqual(
+    { ...below.jsonLd, aggregateRating: undefined },
+    { ...atThreshold.jsonLd, aggregateRating: undefined },
+  );
+});
+
+test('index_min_votes_matches_the_backend_config', (t) => {
+  // El contenedor del frontend solo monta Frontend/; el CI descarga el repositorio entero y aquí no se salta.
+  const config = new URL('../../../Backend/config/seo.php', import.meta.url);
+  if (!existsSync(config) && !process.env.CI) {
+    t.skip('Backend/config/seo.php no está montado en este entorno');
+    return;
+  }
+
+  const matches = [...readFileSync(config, 'utf8').matchAll(/'min_votes'\s*=>\s*(\d+)/g)];
+  assert.equal(matches.length, 1, 'seo.php debe tener un único min_votes');
+  assert.equal(Number(matches[0][1]), INDEX_MIN_VOTES, 'INDEX_MIN_VOTES y seo.index.min_votes deben coincidir');
+});
+
 test('build_item_meta_uses_fallback_description_without_description', () => {
   const origin = 'https://kudos.example.test';
   const meta = buildItemMeta(makeItem({ description: null, images: [] }), { origin, env: ENV });
@@ -282,6 +325,27 @@ test('handler_returns_item_meta_with_compiled_template', async () => {
   assert.equal(api[0].url, `https://api.example.test/api/items/${ITEM_ID}`);
   assert.equal(api[0].options.headers.Accept, 'application/json');
   assert.equal(templateCalls(fetchImpl)[0].url, 'https://kudos.example.test/index.html');
+});
+
+test('handler_sends_noindex_for_items_below_the_vote_threshold', async () => {
+  const render = async (voteCount) => {
+    const handler = createMetaHandler({ fetchImpl: makeFetch({ item: makeItem({ vote_count: voteCount }) }), env: ENV });
+    const res = makeRes();
+    await handler(makeReq(itemUrl), res);
+    return res;
+  };
+
+  const below = await render(INDEX_MIN_VOTES - 1);
+  assert.equal(below.statusCode, 200);
+  assert.equal(below.headers['x-robots-tag'], 'noindex');
+  assert.ok(below.body.includes('<meta name="robots" content="noindex">'));
+  assert.ok(below.body.includes('"@type":"Movie"'));
+
+  const atThreshold = await render(INDEX_MIN_VOTES);
+  assert.equal(atThreshold.statusCode, 200);
+  assert.equal(atThreshold.headers['x-robots-tag'], undefined);
+  assert.ok(!atThreshold.body.includes('name="robots"'));
+  assert.ok(atThreshold.body.includes('"@type":"Movie"'));
 });
 
 test('handler_reads_params_from_path_when_query_missing', async () => {
