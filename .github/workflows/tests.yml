@@ -148,7 +148,8 @@ jobs:
       DB_USERNAME: sail
       DB_PASSWORD: password
       CACHE_STORE: database
-      SESSION_DRIVER: array
+      SESSION_DRIVER: database
+      SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:4174
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       LOG_CHANNEL: stderr

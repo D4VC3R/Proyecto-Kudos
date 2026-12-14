@@ -18,7 +18,10 @@ x-api-env: &api-env
   DB_PASSWORD: password
   # Todo en la base de datos de los E2E o en memoria: ni Redis ni archivos que sobrevivan a la ejecución.
   CACHE_STORE: database
-  SESSION_DRIVER: array
+  # La SPA se autentica con la cookie de sesión de Sanctum, como en producción: las sesiones tienen que
+  # durar entre peticiones (array no) y la SPA tiene que ser stateful (pisa el valor del .env de desarrollo).
+  SESSION_DRIVER: database
+  SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:4174
   QUEUE_CONNECTION: sync
   MAIL_MAILER: array
   LOG_CHANNEL: stderr
