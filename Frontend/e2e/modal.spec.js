@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser } from './support/fixtures.js';
+import { test, expect, apiSession, login, registerUser } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
 // Si el foco está dentro del diálogo. `<body>` también vale: tras el último control, el Tab nativo de un diálogo
@@ -103,16 +103,8 @@ test('el clic fuera cierra el modal y, mientras se envía, ni Escape ni el fondo
 // Una lista no listada de otra cuenta, abierta en su página: tiene el menú «⋯ → Reportar».
 const openForeignList = async (page, request) => {
   const other = await registerUser(request);
-  const session = await request.post(`${API_URL}/api/login`, {
-    headers: { Accept: 'application/json' },
-    data: { email: other.email, password: other.password },
-  });
-  expect(session.status(), await session.text()).toBe(200);
-  const { access_token: token } = (await session.json()).data;
-  const created = await request.post(`${API_URL}/api/profile/lists`, {
-    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-    data: { title: 'Lista ajena E2E', visibility: 'unlisted' },
-  });
+  const api = await apiSession(request, other);
+  const created = await api.post('/profile/lists', { title: 'Lista ajena E2E', visibility: 'unlisted' });
   expect(created.status(), await created.text()).toBe(201);
   await page.goto(`/listas/${(await created.json()).data.slug}`);
 };

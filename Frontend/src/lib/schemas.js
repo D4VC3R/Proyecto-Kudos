@@ -41,10 +41,12 @@ export const profileSchema = z.object({
  * Reglas:
  * - email: Requerido, debe ser un email válido.
  * - password: Requerido.
+ * - remember: Opcional ("Recordarme": la sesión dura 30 días en lugar de caducar tras 2 horas sin actividad).
  * */
 export const loginSchema = z.object({
   email: z.string().check(z.minLength(1, 'El email es obligatorio'), z.email('Email no válido')),
   password: z.string().check(z.minLength(1, 'La contraseña es obligatoria')),
+  remember: z.optional(z.boolean()),
 });
 
 /**

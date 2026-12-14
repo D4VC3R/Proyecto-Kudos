@@ -32,12 +32,11 @@ class SessionRevocationTest extends TestCase
 
         $this->setUpFrontendSession();
 
-        // Dos dispositivos con "Recordarme" y un token Bearer, como deja el login durante la transición.
+        // Dos dispositivos con "Recordarme".
         $this->user = User::factory()->create(['email' => 'ana@kudos.test', 'email_verified_at' => now()]);
         $this->phone = $this->loginFromFrontend('ana@kudos.test', remember: true);
         $this->laptop = $this->loginFromFrontend('ana@kudos.test', remember: true);
         $this->assertSame(2, $this->sessionRowsOf($this->user->id));
-        $this->assertSame(2, $this->user->tokens()->count());
     }
 
     public function test_recordarme_abre_sesion_antes_de_revocar(): void

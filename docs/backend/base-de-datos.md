@@ -26,7 +26,7 @@ PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` 
 | `item_comments` | `user_id` nullable (comentario anonimizado), `content`, `is_hidden`, `hidden_reason`, `hidden_by`, borrado suave, `parent_id` (FK a la propia tabla, `cascadeOnDelete`; índice `(parent_id, created_at)`) y `vote_id` (FK a `votes`, `nullOnDelete`; índice `(vote_id)`; índice parcial único `item_comments_review_unique`) |
 | `proposals` | La misma forma que `items` + `status`, `reviewed_by`, `admin_notes` |
 | `kudos_transactions` | `kudos_amount`, `reason`, `action_key` (único), referencia polimórfica. Índice `(user_id)` |
-| Otras | spatie (roles y permisos), `personal_access_tokens`, `cache`, `jobs`, `failed_jobs` |
+| Otras | spatie (roles y permisos), `personal_access_tokens` (vacía: el login ya no emite tokens, [ADR 0007](../adr/0007-cookie-sanctum.md)), `cache`, `jobs`, `failed_jobs` |
 
 ## 3. Detalle por tabla
 

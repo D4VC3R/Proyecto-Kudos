@@ -101,13 +101,13 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Cierra todas las sesiones del usuario: borra sus tokens y sus filas de `sessions`, y rota
-     * remember_token para que ninguna cookie de "Recordarme" vuelva a abrir sesión.
+     * Cierra todas las sesiones del usuario: borra sus filas de `sessions` y rota remember_token para que
+     * ninguna cookie de "Recordarme" vuelva a abrir sesión. Borra también sus tokens, aunque el login ya no
+     * los emite: Sanctum seguiría aceptando uno creado a mano.
      * La de la petición en curso se cierra aparte (Controller::endCurrentSession), para que el navegador
      * también se quede sin sus cookies.
      *
-     * @return int Filas de `sessions` borradas. Los tokens no cuentan: mientras dura la transición, el
-     *             login desde el frontend crea los dos y cada dispositivo contaría doble.
+     * @return int Filas de `sessions` borradas.
      */
     public function revokeAllSessions(): int
     {

@@ -8,27 +8,29 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Caracterización: login, logout y logout-all con el token Bearer, desde fuera del frontend (sin sesión).
+ * Caracterización: login, logout y logout-all desde fuera del frontend (sin sesión). El login ya no emite
+ * tokens; el logout todavía revoca el token Bearer con el que llegue (Sanctum los sigue aceptando).
  * Con la cookie de sesión: SessionLoginTest y SessionRevocationTest.
  */
 class LoginLogoutTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_login_correcto_devuelve_un_token_y_el_usuario(): void
+    public function test_login_correcto_devuelve_el_usuario_sin_token(): void
     {
         $user = User::factory()->create(['email' => 'ana@kudos.test']);
 
         $response = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password']);
 
         $response->assertOk()
-            ->assertJsonPath('data.token_type', 'Bearer')
+            ->assertJsonPath('data.status', 'success')
             ->assertJsonPath('data.user.id', $user->id)
             ->assertJsonPath('data.user.email', 'ana@kudos.test')
             ->assertJsonPath('data.user.role', 'user')
-            ->assertJsonPath('data.user.is_admin', false);
-        $this->assertNotEmpty($response->json('data.access_token'));
-        $this->assertSame(1, $user->tokens()->count());
+            ->assertJsonPath('data.user.is_admin', false)
+            ->assertJsonMissingPath('data.access_token')
+            ->assertJsonMissingPath('data.token_type');
+        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_login_lee_el_usuario_una_sola_vez(): void
@@ -61,7 +63,7 @@ class LoginLogoutTest extends TestCase
 
     public function test_el_login_y_la_cabecera_comparten_los_campos_de_la_sesion(): void
     {
-        User::factory()->create(['email' => 'ana@kudos.test']);
+        $user = User::factory()->create(['email' => 'ana@kudos.test']);
 
         $login = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
 
@@ -70,7 +72,7 @@ class LoginLogoutTest extends TestCase
             'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'interests',
         ], array_keys($login->json('data.user')));
 
-        $minimal = $this->withToken($login->json('data.access_token'))->getJson('/api/profile/minimal')->assertOk();
+        $minimal = $this->actingAs($user)->getJson('/api/profile/minimal')->assertOk();
 
         $this->assertEqualsCanonicalizing([
             'id', 'name', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',

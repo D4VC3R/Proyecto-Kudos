@@ -5,6 +5,7 @@ import {  Mail, Lock } from 'lucide-react';
 
 import Input from '../ui/Input.jsx';
 import Button from '../ui/Button.jsx';
+import Checkbox from '../ui/Checkbox.jsx';
 import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 
 import { useForm } from 'react-hook-form';
@@ -20,7 +21,8 @@ const LoginForm = () => {
   const { mutate: login, isPending } = useLogin();
 
   const { register, handleSubmit, formState: { errors, submitCount } } = useForm({
-    resolver: zodResolver(loginSchema)
+    resolver: zodResolver(loginSchema),
+    defaultValues: { remember: false },
   });
 
   const onSubmit = (data) => {
@@ -70,6 +72,12 @@ const LoginForm = () => {
             ¿Olvidaste tu contraseña?
           </Link>
         }
+      />
+
+      <Checkbox
+        label="Recordarme"
+        registration={register('remember')}
+        error={errors.remember}
       />
 
       <Button

@@ -1,6 +1,6 @@
 # ADR 0006: Autenticación con tokens de Sanctum
 
-**Estado:** sustituida por la [0007](0007-cookie-sanctum.md). Sigue describiendo el login hasta el paso 3 de su despliegue.
+**Estado:** sustituida por la [0007](0007-cookie-sanctum.md). Desde el paso 4 de su despliegue, el login ya no emite tokens y la SPA no los guarda.
 
 ## Contexto
 
