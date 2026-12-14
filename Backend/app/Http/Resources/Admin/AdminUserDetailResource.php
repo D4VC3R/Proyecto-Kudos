@@ -40,7 +40,7 @@ class AdminUserDetailResource extends AdminUserBaseResource
             'comments_count' => (int) $user->comments_count,
             'items_count' => (int) $user->items_count,
             'reviewed_proposals_count' => (int) $user->reviewed_proposals_count,
-            'sessions_count' => (int) $user->tokens()->count(),
+            'sessions_count' => $user->activeSessionsCount(),
             'profile' => [
                 'city' => $user->profile?->city,
                 'birthdate' => $user->profile?->birthdate?->format('Y-m-d'),

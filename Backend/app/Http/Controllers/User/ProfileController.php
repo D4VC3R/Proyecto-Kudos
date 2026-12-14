@@ -87,6 +87,7 @@ class ProfileController extends Controller
         }
 
         $action->execute($user);
+        $this->endCurrentSession($request);
 
         return $this->respondMutation('Tu cuenta y tus datos se han borrado.');
     }

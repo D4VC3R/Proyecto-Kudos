@@ -14,7 +14,7 @@ class BanUserAction
     public function __construct(protected ModerationAuditLogger $moderationAuditLogger) {}
 
     /**
-     * Banea al usuario y revoca sus tokens en la misma transacción; la auditoría se registra después.
+     * Banea al usuario y cierra todas sus sesiones en la misma transacción; la auditoría se registra después.
      *
      * @param  User  $user  El usuario a banear.
      * @param  User  $admin  El administrador que banea.
@@ -30,7 +30,7 @@ class BanUserAction
         DB::transaction(function () use ($user, $admin, $isPermanent, $days, $reason) {
             $user->ban($isPermanent, $days, $reason, $admin->id);
 
-            $user->tokens()->delete();
+            $user->revokeAllSessions();
         });
 
         $this->moderationAuditLogger->logUserBanChange($user, $admin, 'ban', [

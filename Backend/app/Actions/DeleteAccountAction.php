@@ -46,8 +46,7 @@ class DeleteAccountAction
             UserList::withTrashed()->whereKey($likedListIds)->orderBy('id')->lockForUpdate()->pluck('id');
 
             // 1. Tokens, sesiones y enlaces de restablecimiento de contraseña.
-            $user->tokens()->delete();
-            DB::table('sessions')->where('user_id', $userId)->delete();
+            $user->revokeAllSessions();
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
 
             // 2. Notificaciones: las suyas y las de otros usuarios que lo nombran.

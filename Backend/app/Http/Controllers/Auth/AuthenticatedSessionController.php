@@ -87,11 +87,12 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Revoca todos los tokens (Cierre de sesión global).
+     * Cierra todas las sesiones del usuario, en todos los dispositivos, también la actual.
      */
     public function destroyAll(Request $request): JsonResponse
     {
-        $request->user()?->tokens()->delete();
+        $request->user()->revokeAllSessions();
+        $this->endCurrentSession($request);
 
         return $this->respondMutation('Sesión cerrada en todos los dispositivos.');
     }

@@ -81,8 +81,7 @@ class AdminUserController extends Controller
     {
         $admin = $request->user();
 
-        $revoked = $user->tokens()->count();
-        $user->tokens()->delete();
+        $revoked = $user->revokeAllSessions();
 
         $this->moderationAuditLogger->logUserBanChange($user, $admin, 'revoke_tokens', [
             'revoked_tokens' => $revoked,

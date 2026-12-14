@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -96,6 +98,40 @@ class User extends Authenticatable implements MustVerifyEmail
     public function hasPublicProfile(): bool
     {
         return $this->username !== null && (bool) ($this->profile?->is_public ?? false);
+    }
+
+    /**
+     * Cierra todas las sesiones del usuario: borra sus tokens y sus filas de `sessions`, y rota
+     * remember_token para que ninguna cookie de "Recordarme" vuelva a abrir sesión.
+     * La de la petición en curso se cierra aparte (Controller::endCurrentSession), para que el navegador
+     * también se quede sin sus cookies.
+     *
+     * @return int Filas de `sessions` borradas. Los tokens no cuentan: mientras dura la transición, el
+     *             login desde el frontend crea los dos y cada dispositivo contaría doble.
+     */
+    public function revokeAllSessions(): int
+    {
+        $this->tokens()->delete();
+        $revoked = DB::table('sessions')->where('user_id', $this->getKey())->delete();
+
+        // Sin tocar updated_at ni lanzar eventos, como hace el SessionGuard al rotarlo.
+        static::withoutTimestamps(
+            fn () => $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly()
+        );
+
+        return $revoked;
+    }
+
+    /**
+     * Sesiones abiertas: filas de `sessions` con actividad dentro de SESSION_LIFETIME. Las caducadas
+     * siguen en la tabla hasta que las borra la lotería de config/session.php.
+     */
+    public function activeSessionsCount(): int
+    {
+        return DB::table('sessions')
+            ->where('user_id', $this->getKey())
+            ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime'))->getTimestamp())
+            ->count();
     }
 
     /**

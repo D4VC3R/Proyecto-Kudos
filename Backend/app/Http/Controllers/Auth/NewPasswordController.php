@@ -31,7 +31,7 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 // Si la cuenta fue comprometida, expulsamos al atacante de todos sus dispositivos.
-                $user->tokens()->delete();
+                $user->revokeAllSessions();
 
                 event(new PasswordReset($user));
             }
