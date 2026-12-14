@@ -7,7 +7,7 @@
  * Argumentos (`--k v` o `--k=v`; los marcados con * se repiten):
  *   --mode      cls, lcp, bytes, heights o una lista (`cls,lcp,bytes` mide las tres cosas en las mismas cargas).
  *   --routes    rutas separadas por comas. En lcp, `ruta=regex` fija la petición de la API de referencia.
- *   --profiles  desktop, mobile o los dos (por defecto `desktop,mobile`).
+ *   --profiles  desktop, tablet, mobile o una lista (por defecto `desktop,mobile`).
  *   --runs      cargas en frío por ruta y perfil (por defecto 5); se da la mediana.
  *   --settle    ms de espera tras `networkidle` (o tras cada fase de heights) antes de leer (por defecto 2000).
  *   --selector* heights: selector CSS de los bloques que se miden (todas sus coincidencias, hasta 30).
@@ -27,6 +27,8 @@ const PROFILES = {
     cpu: 4,
     network: { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 },
   },
+  // Sin limitar: sirve para ver qué variante de imagen elige el `srcset` entre el móvil y el escritorio, y cuántos bytes.
+  tablet: { context: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
 };
 const MODES = ['cls', 'lcp', 'bytes', 'heights'];
 
@@ -65,7 +67,7 @@ const routes = String(args.routes ?? '').split(',').filter(Boolean).map((r) => {
 });
 if (!routes.length) fail('--routes es obligatorio');
 const profiles = String(args.profiles ?? 'desktop,mobile').split(',').filter(Boolean);
-if (profiles.some((p) => !PROFILES[p])) fail('--profiles admite desktop y mobile');
+if (profiles.some((p) => !PROFILES[p])) fail('--profiles admite desktop, tablet y mobile');
 const runs = Number(args.runs ?? 5);
 const settle = Number(args.settle ?? 2000);
 if (!Number.isInteger(runs) || runs < 1 || !Number.isInteger(settle) || settle < 0) fail('--runs y --settle son enteros');
