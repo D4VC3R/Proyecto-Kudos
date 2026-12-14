@@ -23,8 +23,9 @@ x-api-env: &api-env
   MAIL_MAILER: array
   LOG_CHANNEL: stderr
   AUTH_EMAIL_VERIFICATION: 'false'
-  # Cada test hace dos peticiones al limitador "auth" (alta e inicio de sesión); con 6 por minuto no caben.
-  KUDOS_AUTH_PER_MINUTE: '60'
+  # Cada test con sesión hace dos peticiones al limitador "auth" (alta e inicio de sesión) y la suite entera pasa
+  # de 60 en menos de un minuto; con 6 por minuto no caben ni tres tests.
+  KUDOS_AUTH_PER_MINUTE: '120'
   # Vacías a propósito para que no se lean las del .env de desarrollo. El proxy inexistente hace fallar
   # cualquier petición HTTP o HTTPS que se escape hacia una API externa; va en mayúsculas y en minúsculas
   # porque hay clientes que solo leen unas u otras. NO_PROXY deja pasar las de la propia API (el healthcheck).

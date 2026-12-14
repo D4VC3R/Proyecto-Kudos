@@ -153,7 +153,7 @@ jobs:
       MAIL_MAILER: array
       LOG_CHANNEL: stderr
       AUTH_EMAIL_VERIFICATION: 'false'
-      KUDOS_AUTH_PER_MINUTE: '60'
+      KUDOS_AUTH_PER_MINUTE: '120'
     steps:
       - name: Descargar el código
         uses: actions/checkout@v7
