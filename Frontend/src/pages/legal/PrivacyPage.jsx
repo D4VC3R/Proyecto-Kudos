@@ -134,13 +134,35 @@ const PrivacyPage = () => {
       <section>
         <h2 className={LEGAL_H2}>10. Cookies y almacenamiento local</h2>
         <p>
-          No usamos cookies de terceros ni analítica. La sesión se guarda en el almacenamiento local del navegador
-          (<code>localStorage</code>) solo para mantenerte conectado.
+          No usamos cookies de terceros ni analítica. Usamos solo cookies propias y técnicas, necesarias para que la web
+          funcione, por lo que no requieren tu consentimiento:
+        </p>
+        <ul className="mt-2 list-disc pl-5">
+          <li>
+            <strong>Sesión</strong> (<code>kudos-session</code>): te mantiene conectado y caduca a las 2 horas sin
+            actividad.
+          </li>
+          <li>
+            <strong><code>XSRF-TOKEN</code></strong>: protege los formularios frente a peticiones falsificadas. Caduca
+            con la sesión.
+          </li>
+          <li>
+            <strong>Recordarme</strong> (<code>remember_web_…</code>): solo si marcas «Recordarme» al iniciar sesión;
+            dura 30 días.
+          </li>
+        </ul>
+        <p className="mt-2">
+          Mientras dura la sesión, el servidor guarda tu dirección IP y el tipo de navegador para gestionarla y por
+          seguridad, también si no has iniciado sesión.
+        </p>
+        <p className="mt-2">
+          En el almacenamiento local del navegador (<code>localStorage</code>) guardamos tus datos básicos de usuario,
+          para mostrar la interfaz, y el tema que elijas.
         </p>
       </section>
 
       <p className="text-small text-ink-muted">
-        Última actualización: 26 de noviembre de 2026.
+        Última actualización: 14 de diciembre de 2026.
       </p>
     </LegalPageLayout>
   );
