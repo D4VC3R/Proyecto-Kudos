@@ -1,5 +1,5 @@
 import { test, expect, apiSession, login, registerUser } from './support/fixtures.js';
-import { API_URL } from './support/env.js';
+import { API_URL, LIST_ITEM } from './support/env.js';
 
 // Si el foco está dentro del diálogo. `<body>` también vale: tras el último control, el Tab nativo de un diálogo
 // modal pasa a la interfaz del navegador (la barra de direcciones) y vuelve al diálogo, nunca a la página de detrás.
@@ -161,4 +161,54 @@ test('un `close` que llega con el diálogo ya reabierto no lo cierra', async ({ 
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   expect(await dialog.evaluate((element) => element.open)).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Crear lista' })).toBeVisible();
+});
+
+// Pulsa «Cerrar modal» y comprueba que, al cerrarse, el diálogo sigue en el documento con su transición en curso: si
+// quien lo usa lo desmontara al cerrarlo, desaparecería de golpe, sin animación de salida.
+const expectAnimatedClose = async (page, dialog) => {
+  await dialog.evaluate((element) => {
+    element.addEventListener('close', () => {
+      window.__modalClose = { connected: element.isConnected, animations: element.getAnimations().length };
+    }, { once: true });
+  });
+  await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
+  const closing = await (await page.waitForFunction(() => window.__modalClose)).jsonValue();
+  expect(closing.connected).toBe(true);
+  expect(closing.animations).toBeGreaterThan(0);
+  await expect(dialog).toBeHidden();
+};
+
+test('la recompensa diaria se cierra con su animación de salida y su fondo no se desenfoca', async ({ page }) => {
+  // Aquí la recompensa sí se abre: se quita el cierre automático de fixtures.js.
+  const dialog = page.getByRole('dialog', { name: 'Recompensa diaria' });
+  await page.removeLocatorHandler(dialog);
+  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
+    json: {
+      data: { status: 'claimed', kudos: 20, streak: 1 },
+      meta: {
+        server_date: '2000-01-01', is_new_record: false, kudos_awarded: 20, base_kudos: 20, multiplier: 1, is_critical: false,
+      },
+    },
+  }));
+  await page.reload();
+  await expect(dialog).toBeVisible();
+
+  // Un `backdrop-filter` sobre el fondo, que ocupa toda la ventana, se vuelve a calcular en cada fotograma del
+  // fundido y lo hace ir a tirones.
+  expect(await dialog.evaluate((element) => getComputedStyle(element, '::backdrop').backdropFilter)).toBe('none');
+
+  await expectAnimatedClose(page, dialog);
+});
+
+test('«Añadir a una lista» se cierra con su animación de salida', async ({ page }) => {
+  await page.goto(`/${LIST_ITEM.category}/item/${LIST_ITEM.id}`);
+  await page.getByRole('button', { name: 'Añadir a lista' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Añadir a una lista' });
+  await expect(dialog.getByText(LIST_ITEM.name)).toBeVisible();
+
+  await expectAnimatedClose(page, dialog);
+
+  // Y se vuelve a abrir con el contenido del ítem.
+  await page.getByRole('button', { name: 'Añadir a lista' }).click();
+  await expect(dialog.getByText(LIST_ITEM.name)).toBeVisible();
 });

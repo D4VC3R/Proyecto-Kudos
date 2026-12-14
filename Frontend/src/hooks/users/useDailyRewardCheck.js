@@ -4,6 +4,9 @@ import { selectIsVerified, useSessionStore } from '../../store/useSessionStore.j
 
 const useDailyRewardCheck = () => {
   const [rewardData, setRewardData] = useState(null);
+  // Al cerrar se conservan los datos: el modal sigue montado y cerrado, para que se vea su animación de salida en
+  // lugar de desaparecer de golpe al desmontarse.
+  const [isRewardOpen, setIsRewardOpen] = useState(false);
 
   const user = useSessionStore((state) => state.user);
   const isVerified = useSessionStore(selectIsVerified);
@@ -37,6 +40,7 @@ const useDailyRewardCheck = () => {
             isNewRecord: meta.is_new_record,
             isCritical: meta.is_critical
           });
+          setIsRewardOpen(true);
         }
       },
       () => {
@@ -47,9 +51,9 @@ const useDailyRewardCheck = () => {
 
   }, [user?.id, isVerified, user?.last_login_streak_date, claimDailyReward]);
 
-  const closeRewardModal = () => setRewardData(null);
+  const closeRewardModal = () => setIsRewardOpen(false);
 
-  return { rewardData, closeRewardModal };
+  return { rewardData, isRewardOpen, closeRewardModal };
 };
 
 export default useDailyRewardCheck;

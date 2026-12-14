@@ -1,6 +1,6 @@
 # Frontend: medición de rendimiento
 
-`Frontend/scripts/perf/measure.sh` mide CLS, LCP, los bytes de imagen y el alto de bloques de la SPA con el método de la [auditoría de rendimiento](../auditorias/rendimiento.md) §2: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
+`Frontend/scripts/perf/measure.sh` mide CLS, LCP, los bytes de imagen, el alto de bloques y la fluidez de los modales de la SPA con el método de la [auditoría de rendimiento](../auditorias/rendimiento.md) §2: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
 
 ## 1. Uso
 
@@ -24,15 +24,18 @@ Frontend/scripts/perf/measure.sh --mode heights --routes /peliculas --selector '
 
 # Con sesión (API de los E2E)
 Frontend/scripts/perf/measure.sh --mode cls --routes /profile,/mis-listas --auth
+
+# Fotogramas al abrir y cerrar la recompensa diaria y el modal de «Nueva lista», en móvil y escritorio, frente a main
+Frontend/scripts/perf/measure.sh --mode modal --routes '/,/mis-listas=Nueva lista' --auth --compare main
 ```
 
 | Opción | Valor | Por defecto |
 |---|---|---|
-| `--mode` | `cls`, `lcp`, `bytes`, `heights` o una lista como `cls,lcp,bytes` (`heights` va solo: retiene peticiones) | Obligatoria |
-| `--routes` | Rutas separadas por comas. En `lcp`, `ruta=regex` fija la petición de la API de referencia | Obligatoria |
+| `--mode` | `cls`, `lcp`, `bytes`, `heights`, `modal` o una lista como `cls,lcp,bytes` (`heights` y `modal` van solos) | Obligatoria |
+| `--routes` | Rutas separadas por comas. En `lcp`, `ruta=regex` fija la petición de la API de referencia. En `modal`, `ruta=botón` abre el modal con el botón de ese nombre; sin botón, se mide la recompensa diaria (necesita `--auth`) | Obligatoria |
 | `--profiles` | `desktop`, `tablet`, `mobile` o una lista | `desktop,mobile` |
 | `--runs` | Cargas en frío por ruta y perfil | `5` |
-| `--settle` | Milisegundos de espera tras `networkidle` (y tras cada fase de `heights`) antes de leer | `2000` |
+| `--settle` | Milisegundos de espera tras `networkidle` (y tras cada fase de `heights`) antes de leer, o de pulsar el botón en `modal` | `2000` |
 | `--selector` | `heights`: selector CSS de los bloques que se miden; se repite | — |
 | `--hold` | `heights`: expresión regular de las peticiones retenidas; se repite y se sueltan en orden | Todas las de la API |
 | `--api` | `sail`, `e2e` o una URL (§2) | `sail`; con `--auth`, `e2e` |
@@ -60,6 +63,7 @@ Cada carga abre un contexto nuevo del navegador con la caché desactivada (en fr
 - **`lcp`:** el tiempo del LCP desde el inicio de la navegación, el elemento (etiqueta y tres primeras clases, o el texto), la imagen, su prioridad de red (inicial→final, del protocolo de DevTools), `loading`/`fetchpriority`, el fin de la petición de la API de referencia, el inicio de la descarga de la imagen y su diferencia, y lo que tarda la descarga. La API de referencia es la de `ruta=regex` o, si no se indica, la última petición a `/api/` que termina antes de que empiece la imagen (o antes del LCP, si es texto). Los datos del elemento salen de la carga con el LCP más cercano a la mediana; «(varía)» indica que no todas las cargas tienen el mismo.
 - **`bytes`:** los bytes transferidos de todas las imágenes de la carga (cabeceras incluidas, del protocolo de DevTools, así que cuentan también las de otro origen) y cuántas son. Da la mediana.
 - **`heights`:** retiene las peticiones de `--hold` (por defecto, todas las de la API), mide el alto de cada coincidencia de los `--selector`, la posición del pie y el alto del documento; suelta cada retención en orden y vuelve a medir; la última fase («contenido») es con todo cargado. Sirve para comprobar que el esqueleto mide lo mismo que el contenido.
+- **`modal`:** en cada carga abre un modal, espera 1 s, lo cierra con su «Cerrar modal» y espera otro segundo. Antes que la SPA se instala un bucle de `requestAnimationFrame` que apunta cada fotograma, un envoltorio de `showModal()` y `close()` de los `dialog.modal` que apunta cuándo se llaman y un observador de *Long Animation Frames* (de 50 ms o más) y de desplazamientos de layout. Por fase (abrir y cerrar) se miran los 400 ms que siguen a la llamada (las transiciones duran 250 y 200 ms): si el diálogo tiene una transición en curso en el fotograma siguiente («Animada»: uno que se desmonta al cerrarse desaparece de golpe), del clic a la llamada («Entrada»), de la llamada al siguiente fotograma, el hueco máximo entre fotogramas, los fotogramas de 60 Hz que faltan («Perdidos»), los LoAF que tocan la ventana (cuántos, cuánto suman y el peor de la peor carga, con su parte de estilo y layout y sus dos scripts más largos) y el desplazamiento de layout. Da la mediana. Para la recompensa diaria se borra la fecha del último reclamo del usuario guardado y se simula la respuesta de `/api/profile/daily-claim`: se abre en cada carga sin escribir nada en la base de datos. Lo que cuenta es el hilo principal: un fotograma que el compositor tarda en pintar también retrasa el siguiente `requestAnimationFrame`, pero el navegador sin interfaz pinta por software, así que las cifras absolutas no son las de una GPU real: compara siempre con `--compare`.
 
 **Perfiles** (los de la auditoría):
 

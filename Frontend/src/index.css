@@ -457,7 +457,8 @@ dialog.modal::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 /* Entrada y salida del `Modal`. La salida necesita la transición de `overlay` y de `display` (Chrome y Edge): en el
    resto, el diálogo se cierra sin animar. `transition-behavior` va aparte para que no invalide el `transition`
-   entero donde no se entiende. */
+   entero donde no se entiende. El fondo no lleva `backdrop-filter`: mientras se funde, el desenfoque de toda la ventana
+   se vuelve a calcular en cada fotograma y la animación pierde cerca de la mitad de ellos. */
 dialog.modal, dialog.modal::backdrop {
   opacity: 0;
   transition-property: opacity, transform, display, overlay;

@@ -5,8 +5,9 @@
  * las direcciones de la API y de la SPA y monta los builds que hay que comparar.
  *
  * Argumentos (`--k v` o `--k=v`; los marcados con * se repiten):
- *   --mode      cls, lcp, bytes, heights o una lista (`cls,lcp,bytes` mide las tres cosas en las mismas cargas).
- *   --routes    rutas separadas por comas. En lcp, `ruta=regex` fija la petición de la API de referencia.
+ *   --mode      cls, lcp, bytes, heights, modal o una lista (`cls,lcp,bytes` mide las tres cosas en las mismas cargas).
+ *   --routes    rutas separadas por comas. En lcp, `ruta=regex` fija la petición de la API de referencia. En modal,
+ *               `ruta=botón` abre el modal con el botón de ese nombre; sin botón, la recompensa diaria (se abre sola).
  *   --profiles  desktop, tablet, mobile o una lista (por defecto `desktop,mobile`).
  *   --runs      cargas en frío por ruta y perfil (por defecto 5); se da la mediana.
  *   --settle    ms de espera tras `networkidle` (o tras cada fase de heights) antes de leer (por defecto 2000).
@@ -30,7 +31,7 @@ const PROFILES = {
   // Sin limitar: sirve para ver qué variante de imagen elige el `srcset` entre el móvil y el escritorio, y cuántos bytes.
   tablet: { context: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } },
 };
-const MODES = ['cls', 'lcp', 'bytes', 'heights'];
+const MODES = ['cls', 'lcp', 'bytes', 'heights', 'modal'];
 
 const fail = (message) => {
   console.error(`measure: ${message}`);
@@ -59,11 +60,13 @@ const args = parseArgs(process.argv.slice(2));
 const modes = String(args.mode ?? '').split(',').filter(Boolean);
 if (!modes.length || modes.some((m) => !MODES.includes(m))) fail(`--mode tiene que ser ${MODES.join(', ')} o una lista`);
 if (modes.includes('heights') && modes.length > 1) fail('heights retiene peticiones: no se combina con cls, lcp ni bytes');
+if (modes.includes('modal') && modes.length > 1) fail('modal abre y cierra modales: no se combina con otros modos');
 if (modes.includes('heights') && !args.selector.length) fail('heights necesita al menos un --selector');
 const routes = String(args.routes ?? '').split(',').filter(Boolean).map((r) => {
-  const [path, apiPattern] = r.split(/=(.*)/s);
+  const [path, extra] = r.split(/=(.*)/s);
   if (!path.startsWith('/')) fail(`la ruta "${path}" tiene que empezar por /`);
-  return { path, apiPattern: apiPattern ? new RegExp(apiPattern) : null };
+  if (modes.includes('modal')) return { path, apiPattern: null, trigger: extra || null };
+  return { path, apiPattern: extra ? new RegExp(extra) : null };
 });
 if (!routes.length) fail('--routes es obligatorio');
 const profiles = String(args.profiles ?? 'desktop,mobile').split(',').filter(Boolean);
@@ -74,6 +77,7 @@ if (!Number.isInteger(runs) || runs < 1 || !Number.isInteger(settle) || settle <
 if (!args['api-url'] || !args['app-url'] || !args.build.length || !args.out) fail('faltan argumentos de measure.sh');
 // Una sesión escribe un token en la base de datos de la API: solo en la de los E2E, que vive en memoria.
 if (args.auth && args['api-kind'] !== 'e2e') fail('--auth solo funciona con la API de los E2E');
+if (modes.includes('modal') && !args.auth && routes.some((r) => !r.trigger)) fail('la recompensa diaria (modal sin botón) necesita --auth');
 
 const API = args['api-url'].replace(/\/$/, '');
 const APP = new URL(args['app-url']);
@@ -353,6 +357,134 @@ async function heightsLoad(browser, profile, route, storageState) {
   return { phases };
 }
 
+// ---------- Modales ----------
+
+// Fotogramas que se miran tras abrir o cerrar un modal: las transiciones del `Modal` duran 250 ms al abrir y 200 ms
+// al cerrar (index.css), con margen para lo que llega justo después.
+const MODAL_WINDOW = 400;
+const FRAME = 1000 / 60;
+
+// En la página, antes que la SPA: cada fotograma (rAF), cada `showModal()`/`close()` de un `dialog.modal` (en la
+// llamada, no en un MutationObserver, que llegaría después del render que la acompaña), los clics y los
+// fotogramas largos (Long Animation Frames, de 50 ms o más) y desplazamientos de layout.
+function observeModal() {
+  const m = { events: [], frames: [], loafs: [], shifts: [] };
+  window.__modal = m;
+  const loop = () => {
+    m.frames.push(performance.now());
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  const proto = HTMLDialogElement.prototype;
+  for (const name of ['showModal', 'close']) {
+    const original = proto[name];
+    proto[name] = function patched(...rest) {
+      if (!this.classList.contains('modal') || this.open !== (name === 'close')) return original.apply(this, rest);
+      const event = { type: name === 'close' ? 'close' : 'open', t: performance.now(), animated: false };
+      m.events.push(event);
+      const result = original.apply(this, rest);
+      // Si en el fotograma siguiente sigue en el documento y con una transición en curso: un diálogo que se desmonta
+      // al cerrarse desaparece de golpe.
+      requestAnimationFrame(() => {
+        event.animated = this.isConnected && this.getAnimations().some((a) => a.playState === 'running');
+      });
+      return result;
+    };
+  }
+  addEventListener('click', (e) => m.events.push({ type: 'input', t: e.timeStamp }), true);
+  const describe = (node) => (node?.nodeType === 1 ? `${node.tagName.toLowerCase()}${typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('') : ''}` : null);
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        m.loafs.push({
+          start: e.startTime,
+          duration: e.duration,
+          blocking: e.blockingDuration,
+          // Desde que empiezan el estilo y el layout hasta que acaba el fotograma: lo que no es JavaScript.
+          styleLayout: e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0,
+          scripts: e.scripts.slice().sort((a, b) => b.duration - a.duration).slice(0, 2).map((s) => `${s.sourceFunctionName || s.invoker || '?'} ${Math.round(s.duration)} ms`),
+        });
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
+  } catch { /* sin LoAF: se miden solo los fotogramas */ }
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries()) m.shifts.push({ value: e.value, time: e.startTime, nodes: e.sources.map((s) => describe(s.node)) });
+  }).observe({ type: 'layout-shift', buffered: true });
+}
+
+// La recompensa diaria se abre sola al cargar si el usuario guardado no la ha recogido hoy: se borra la fecha del
+// último reclamo y la respuesta se simula, así no se escribe nada en la base de datos y se abre en cada carga.
+async function fakeDailyReward(page) {
+  await page.addInitScript(() => {
+    const raw = localStorage.getItem('kudos_session');
+    const session = raw ? JSON.parse(raw) : null;
+    if (!session?.state?.user) return;
+    session.state.user.last_login_streak_date = null;
+    localStorage.setItem('kudos_session', JSON.stringify(session));
+  });
+  await page.route((url) => url.pathname === '/api/profile/daily-claim', (r) => r.fulfill({
+    json: {
+      data: { status: 'claimed', kudos: 120, streak: 3 },
+      meta: { server_date: '2000-01-01', is_new_record: false, kudos_awarded: 20, base_kudos: 20, multiplier: 1, is_critical: false },
+    },
+  }));
+}
+
+// Una fase (abrir o cerrar): los fotogramas desde el último antes de `t0` hasta el primero tras la ventana.
+function modalPhase(data, event, input) {
+  const t0 = event.t;
+  const end = t0 + MODAL_WINDOW;
+  const start = data.frames.filter((f) => f <= t0).at(-1) ?? t0;
+  const after = data.frames.find((f) => f > end);
+  const frames = [start, ...data.frames.filter((f) => f > t0 && f <= end), ...(after ? [after] : [])];
+  const gaps = frames.slice(1).map((f, i) => f - frames[i]);
+  const loafs = data.loafs.filter((l) => l.start < end && l.start + l.duration > start);
+  const worst = loafs.reduce((a, b) => (!a || b.duration > a.duration ? b : a), null);
+  const shifts = data.shifts.filter((s) => s.time >= start && s.time <= end);
+  return {
+    animated: event.animated,
+    input: input != null ? event.t - input : null,
+    firstFrame: frames[1] != null ? frames[1] - t0 : null,
+    maxGap: gaps.length ? Math.max(...gaps) : null,
+    dropped: gaps.reduce((sum, g) => sum + Math.max(0, Math.round(g / FRAME) - 1), 0),
+    loafCount: loafs.length,
+    loafMs: loafs.reduce((sum, l) => sum + l.duration, 0),
+    worstLoaf: worst && { duration: worst.duration, styleLayout: worst.styleLayout, scripts: worst.scripts },
+    shift: shifts.reduce((sum, s) => sum + s.value, 0),
+    shiftNodes: [...new Set(shifts.flatMap((s) => s.nodes).filter(Boolean))],
+  };
+}
+
+async function modalLoad(browser, profile, route, storageState) {
+  const ctx = await newContext(browser, profile, storageState);
+  const page = await ctx.newPage();
+  await page.addInitScript(observeModal);
+  await throttle(ctx, page, profile);
+  if (!route.trigger) await fakeDailyReward(page);
+  const open = page.locator('dialog.modal[open]');
+
+  await page.goto(new URL(route.path, APP).href, { waitUntil: 'networkidle', timeout: 120_000 });
+  if (route.trigger) {
+    await page.waitForTimeout(settle);
+    await page.getByRole('button', { name: route.trigger, exact: true }).first().click();
+  }
+  await open.waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  await open.getByRole('button', { name: 'Cerrar modal' }).click();
+  await page.waitForFunction(() => !document.querySelector('dialog.modal[open]'), null, { polling: 100 });
+  await page.waitForTimeout(1000);
+  const data = await page.evaluate(() => window.__modal);
+  await ctx.close();
+
+  const openEvent = data.events.find((e) => e.type === 'open');
+  const closeEvent = data.events.find((e) => e.type === 'close' && e.t > openEvent.t);
+  const inputBefore = (t) => data.events.filter((e) => e.type === 'input' && e.t <= t).at(-1)?.t ?? null;
+  return {
+    open: modalPhase(data, openEvent, route.trigger ? inputBefore(openEvent.t) : null),
+    close: modalPhase(data, closeEvent, inputBefore(closeEvent.t)),
+  };
+}
+
 // ---------- Medianas ----------
 
 const median = (values) => {
@@ -403,6 +535,26 @@ function summarizeHeights(loads) {
       viewportHeight: phase.viewportHeight,
     };
   });
+}
+
+function summarizeModal(loads) {
+  const phase = (key) => {
+    const p = loads.map((l) => l[key]);
+    const worst = p.reduce((a, b) => (b.loafMs > a.loafMs ? b : a));
+    return {
+      animated: p.filter((x) => x.animated).length,
+      input: median(p.map((x) => x.input)),
+      firstFrame: median(p.map((x) => x.firstFrame)),
+      maxGap: median(p.map((x) => x.maxGap)),
+      dropped: median(p.map((x) => x.dropped)),
+      droppedLoads: p.map((x) => x.dropped),
+      loafCount: median(p.map((x) => x.loafCount)),
+      loafMs: median(p.map((x) => x.loafMs)),
+      shift: median(p.map((x) => x.shift)),
+      worstLoaf: worst.worstLoaf,
+    };
+  };
+  return { open: phase('open'), close: phase('close') };
 }
 
 // ---------- Markdown ----------
@@ -492,6 +644,22 @@ function markdown(results, meta) {
     lines.push('');
   }
 
+  if (meta.modes.includes('modal')) {
+    lines.push(`**Modales** (mediana; ms salvo los recuentos; fotogramas de los ${MODAL_WINDOW} ms que siguen a \`showModal()\` o \`close()\`. Animada: cargas en las que el diálogo tiene una transición en curso en el fotograma siguiente. Entrada: del clic a esa llamada. Primer fotograma: de la llamada al siguiente fotograma. Perdidos: los fotogramas de 60 Hz que faltan en esa ventana. LoAF: fotogramas de 50 ms o más que la tocan, y el peor de la peor carga con su parte de estilo y layout)`, '');
+    lines.push(`| Ruta | Perfil |${compare ? ' Build |' : ''} Fase | Animada | Entrada | Primer fotograma | Hueco máx. | Perdidos (cargas) | LoAF | Desplazamiento | Peor LoAF |`);
+    lines.push(`|---|---|${compare ? '---|' : ''}---|---|---|---|---|---|---|---|---|`);
+    for (const [a, b] of pairs) {
+      for (const r of [a, b].filter(Boolean)) {
+        for (const [key, label] of [['open', 'abrir'], ['close', 'cerrar']]) {
+          const p = r.summary[key];
+          const loaf = p.worstLoaf ? `${fmt(p.worstLoaf.duration)} (estilo y layout ${fmt(p.worstLoaf.styleLayout)}): ${p.worstLoaf.scripts.join('; ') || 'sin scripts'}` : '—';
+          lines.push(`| ${cell(r.route)} | ${r.profile} |${compare ? ` ${cell(r.build)} |` : ''} ${label} | ${p.animated}/${p.droppedLoads.length} | ${fmt(p.input)} | ${fmt(p.firstFrame)} | ${fmt(p.maxGap)} | ${fmt(p.dropped)} (${p.droppedLoads.join(' ')}) | ${fmt(p.loafCount)} · ${fmt(p.loafMs)} | ${fmt(p.shift, 4)} | ${cell(loaf)} |`);
+        }
+      }
+    }
+    lines.push('');
+  }
+
   const warnings = [];
   for (const r of results) {
     if (r.summary.finalPaths && r.summary.finalPaths.some((p) => p !== r.path.split('?')[0])) warnings.push(`${r.build} ${r.profile} ${r.route} termina en ${r.summary.finalPaths.join(', ')}`);
@@ -525,12 +693,14 @@ try {
         for (const route of routes) {
           const loads = [];
           for (let i = 0; i < runs; i++) {
-            loads.push(modes.includes('heights')
-              ? await heightsLoad(browser, profile, route, session?.state)
-              : await coldLoad(browser, profile, route, session?.state));
+            if (modes.includes('heights')) loads.push(await heightsLoad(browser, profile, route, session?.state));
+            else if (modes.includes('modal')) loads.push(await modalLoad(browser, profile, route, session?.state));
+            else loads.push(await coldLoad(browser, profile, route, session?.state));
           }
-          const summary = modes.includes('heights') ? summarizeHeights(loads) : summarizeLoads(loads);
-          const routeLabel = route.apiPattern ? `${route.path}=${route.apiPattern.source}` : route.path;
+          const summary = modes.includes('heights') ? summarizeHeights(loads)
+            : modes.includes('modal') ? summarizeModal(loads) : summarizeLoads(loads);
+          const extra = route.apiPattern?.source ?? route.trigger;
+          const routeLabel = extra ? `${route.path}=${extra}` : (modes.includes('modal') ? `${route.path} (recompensa diaria)` : route.path);
           results.push({ build: build.label, profile, route: routeLabel, path: route.path, summary, loads });
           console.error(`[${build.label}] ${profile} ${route.path}: hecho`);
         }
