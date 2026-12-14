@@ -41,6 +41,14 @@ class SitemapTest extends TestCase
         return array_map('strval', $document->xpath('//*[local-name()="loc"]'));
     }
 
+    /**
+     * Ficha visible con los votos justos para entrar en el sitemap.
+     */
+    private function indexableItem(Category $category, array $attrs = []): Item
+    {
+        return $this->createItem($category, ['vote_count' => (int) config('seo.index.min_votes'), ...$attrs]);
+    }
+
     private function publicProfile(string $username): User
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
@@ -53,7 +61,7 @@ class SitemapTest extends TestCase
     public function test_devuelve_xml_con_portada_categorias_fichas_listas_y_perfiles_publicos(): void
     {
         $category = $this->createCategory();
-        $item = $this->createItem($category, ['name' => 'Alien']);
+        $item = $this->indexableItem($category, ['name' => 'Alien']);
         $list = UserList::factory()->editorial()->create(['title' => 'Mi selección']);
         $this->publicProfile('ana_99');
 
@@ -77,9 +85,9 @@ class SitemapTest extends TestCase
     {
         $category = $this->createCategory();
         $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
-        $visible = $this->createItem($category, ['name' => 'Visible']);
-        $inactive = $this->createItem($category, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]);
-        $hidden = $this->createItem($inactiveCategory, ['name' => 'En categoría oculta']);
+        $visible = $this->indexableItem($category, ['name' => 'Visible']);
+        $inactive = $this->indexableItem($category, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]);
+        $hidden = $this->indexableItem($inactiveCategory, ['name' => 'En categoría oculta']);
 
         $content = $this->get('/api/sitemap.xml')->assertOk()->getContent();
         $locs = $this->locs($content);
@@ -88,6 +96,51 @@ class SitemapTest extends TestCase
         $this->assertNotContains(self::BASE.'/peliculas/item/'.$inactive->id, $locs);
         $this->assertNotContains(self::BASE.'/ocultas/item/'.$hidden->id, $locs);
         $this->assertNotContains(self::BASE.'/ocultas', $locs);
+    }
+
+    public function test_solo_incluye_fichas_que_llegan_al_minimo_de_votos(): void
+    {
+        $category = $this->createCategory();
+        $min = (int) config('seo.index.min_votes');
+        $below = $this->createItem($category, ['name' => 'Pocos votos', 'vote_count' => $min - 1]);
+        $atThreshold = $this->createItem($category, ['name' => 'En el umbral', 'vote_count' => $min]);
+        $noVotes = $this->createItem($category, ['name' => 'Sin votos']);
+
+        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
+
+        $this->assertContains(self::BASE.'/peliculas/item/'.$atThreshold->id, $locs);
+        $this->assertNotContains(self::BASE.'/peliculas/item/'.$below->id, $locs);
+        $this->assertNotContains(self::BASE.'/peliculas/item/'.$noVotes->id, $locs);
+    }
+
+    public function test_el_minimo_de_votos_sale_de_la_configuracion(): void
+    {
+        config(['seo.index.min_votes' => 5]);
+        $category = $this->createCategory();
+        $four = $this->createItem($category, ['name' => 'Cuatro votos', 'vote_count' => 4]);
+        $five = $this->createItem($category, ['name' => 'Cinco votos', 'vote_count' => 5]);
+
+        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
+
+        $this->assertContains(self::BASE.'/peliculas/item/'.$five->id, $locs);
+        $this->assertNotContains(self::BASE.'/peliculas/item/'.$four->id, $locs);
+    }
+
+    public function test_las_fichas_sin_votos_no_cuentan_para_el_indice(): void
+    {
+        config(['seo.sitemap.max_urls' => 3]);
+        $category = $this->createCategory();
+        // Portada + categoría + 1 ficha con votos = 3 URL: cabe en un archivo aunque haya más fichas visibles.
+        $this->indexableItem($category, ['name' => 'Con votos']);
+        foreach (range(1, 3) as $i) {
+            $this->createItem($category, ['name' => "Sin votos $i"]);
+        }
+
+        $content = $this->get('/api/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<urlset', $content);
+        $this->assertCount(3, $this->locs($content));
+        $this->get('/api/sitemap.xml?page=2')->assertNotFound();
     }
 
     public function test_excluye_listas_privadas_no_listadas_y_ocultadas(): void
@@ -143,13 +196,13 @@ class SitemapTest extends TestCase
         };
 
         foreach (range(1, 2) as $i) {
-            $this->createItem($category, ['name' => "Ficha $i"]);
+            $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
         $few = $countQueries();
 
         foreach (range(3, 8) as $i) {
-            $this->createItem($category, ['name' => "Ficha $i"]);
+            $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
         $many = $countQueries();
@@ -160,10 +213,10 @@ class SitemapTest extends TestCase
     public function test_guarda_el_xml_en_cache(): void
     {
         $category = $this->createCategory();
-        $this->createItem($category, ['name' => 'Primera']);
+        $this->indexableItem($category, ['name' => 'Primera']);
         $this->get('/api/sitemap.xml')->assertOk();
 
-        $later = $this->createItem($category, ['name' => 'Posterior']);
+        $later = $this->indexableItem($category, ['name' => 'Posterior']);
         $url = self::BASE.'/peliculas/item/'.$later->id;
 
         $this->assertNotContains($url, $this->locs($this->get('/api/sitemap.xml')->getContent()));
@@ -179,7 +232,7 @@ class SitemapTest extends TestCase
         $category = $this->createCategory();
         // Portada + categoría + 3 fichas = 5 URL
         foreach (range(1, 3) as $i) {
-            $this->createItem($category, ['name' => "Ficha $i"]);
+            $this->indexableItem($category, ['name' => "Ficha $i"]);
         }
 
         $index = $this->get('/api/sitemap.xml')->assertOk();

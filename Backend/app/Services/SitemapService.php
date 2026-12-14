@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use XMLWriter;
 
 /**
- * Genera el sitemap.xml con todo lo público del sitio: portada, categorías, fichas, listas y perfiles.
+ * Genera el sitemap.xml con todo lo público del sitio: portada, categorías, fichas con votos, listas y perfiles.
  *
  * Las URL apuntan al frontend (config app.frontend_url), no a la API. El XML se cachea porque recorrer el
  * catálogo entero es caro; las fichas se leen con lazyById para no cargar todo en memoria y sin consultas
@@ -98,9 +98,12 @@ class SitemapService
             + $this->profilesQuery()->count();
     }
 
+    /**
+     * Solo las fichas con votos de la comunidad: las demás llevan noindex en la respuesta para rastreadores.
+     */
     private function itemsQuery(): Builder
     {
-        return Item::query()->visible();
+        return Item::query()->visible()->where('vote_count', '>=', (int) config('seo.index.min_votes'));
     }
 
     private function listsQuery(): Builder
