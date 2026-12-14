@@ -9,20 +9,13 @@ import { rename } from 'node:fs/promises';
  * reescrituras: con un `index.html` estático, la regla de `/` de `vercel.json` (la portada para los rastreadores)
  * nunca se aplicaría. La regla `/(.*)` responde con `app.html` a todo lo demás.
  */
-function spaAsAppHtml() {
-  let outDir;
-  let isBuild = false;
-
+export function spaAsAppHtml() {
   return {
     name: 'spa-as-app-html',
-    configResolved(config) {
-      isBuild = config.command === 'build';
-      outDir = path.resolve(config.root, config.build.outDir);
-    },
-    async closeBundle() {
-      // El servidor de desarrollo también llama a este hook al cerrarse, y entonces no hay nada que renombrar.
-      if (!isBuild) return;
-      await rename(path.join(outDir, 'index.html'), path.join(outDir, 'app.html'));
+    // Solo se llama cuando el build ha escrito `dist/`. `closeBundle` llega también si el build falla, y entonces el
+    // `ENOENT` del renombrado tapaba el error real, y al cerrar el servidor de desarrollo, que no escribe nada.
+    async writeBundle({ dir }) {
+      await rename(path.join(dir, 'index.html'), path.join(dir, 'app.html'));
     },
     // `pnpm preview` sirve `dist/`: sin `index.html`, las rutas de la SPA se reescriben a `app.html`.
     configurePreviewServer(server) {

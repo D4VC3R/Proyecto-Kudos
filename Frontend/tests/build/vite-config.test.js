@@ -1,6 +1,50 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import viteConfig from '../../vite.config.js';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+import viteConfig, { spaAsAppHtml } from '../../vite.config.js';
+
+const frontendRoot = fileURLToPath(new URL('../..', import.meta.url));
+
+async function withTempDir(files, run) {
+  const dir = await mkdtemp(path.join(tmpdir(), 'kudos-vite-'));
+  try {
+    await Promise.all(files.map((file) => writeFile(path.join(dir, file), '')));
+    await run(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+test('spaAsAppHtml publica index.html como app.html al escribir el build', () =>
+  withTempDir(['index.html'], async (dir) => {
+    await spaAsAppHtml().writeBundle({ dir });
+    assert.deepEqual(await readdir(dir), ['app.html']);
+  }));
+
+test('un build fallido muestra su error y no el ENOENT del renombrado a app.html', () =>
+  withTempDir([], async (dir) => {
+    const failing = {
+      name: 'failing',
+      buildStart() {
+        throw new Error('error real del build');
+      },
+    };
+
+    await assert.rejects(
+      build({
+        root: frontendRoot,
+        configFile: path.join(frontendRoot, 'vite.config.js'),
+        logLevel: 'silent',
+        plugins: [failing],
+        build: { outDir: dir, emptyOutDir: true },
+      }),
+      /error real del build/,
+    );
+  }));
 
 const groups = viteConfig({ command: 'build', mode: 'production' }).build.rolldownOptions.output.codeSplitting.groups;
 
