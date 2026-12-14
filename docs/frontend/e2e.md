@@ -52,7 +52,9 @@ Las variables van en `compose.e2e.yml` (`x-api-env`) y en el `env` del job del C
 | `APP_ENV` | `e2e` | Ni `local` ni `production`: sin `isLocal()` ni HTTPS forzado |
 | `DB_DATABASE` | `kudos_e2e` | La única que acepta `e2e-api.sh` |
 | `CACHE_STORE` | `database` | La caché y el limitador viven en `kudos_e2e` y se borran con ella; no hace falta Redis |
-| `SESSION_DRIVER`, `MAIL_MAILER`, `QUEUE_CONNECTION` | `array`, `array`, `sync` | Nada fuera de la base de datos ni correos reales |
+| `MAIL_MAILER`, `QUEUE_CONNECTION` | `array`, `sync` | Ni correos reales ni procesos aparte |
+| `SESSION_DRIVER` | `database` | La SPA se autentica con la cookie de sesión de Sanctum ([ADR 0007](../adr/0007-cookie-sanctum.md)) y la sesión tiene que durar entre peticiones; vive en `kudos_e2e`, como en producción |
+| `SANCTUM_STATEFUL_DOMAINS` | `127.0.0.1:4174` | La SPA de `vite preview` es *stateful*: sus peticiones usan la sesión y pasan por el CSRF. En local pisa el valor del `.env` de desarrollo |
 | `AUTH_EMAIL_VERIFICATION` | `false` | Las cuentas nacen verificadas y el alta lleva al login |
 | `KUDOS_AUTH_PER_MINUTE` | `120` | Cada test con sesión hace dos peticiones al limitador `auth` (alta e inicio de sesión) desde la misma IP: la suite entera pasa de 60 en menos de un minuto, y con el valor por defecto (6) no caben ni tres tests y sus reintentos |
 | `FRONTEND_URL` | `http://127.0.0.1:4174` | CORS para la SPA de `vite preview` |

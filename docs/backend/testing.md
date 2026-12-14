@@ -72,6 +72,11 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 - `actingAsUser(array $attrs = [])`: crea un usuario verificado y sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
 - `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
 
+`tests/Concerns/BrowsesAsFrontend.php` (la sesión con cookie de Sanctum, sin `actingAs`):
+- `setUpFrontendSession()`: hace *stateful* `kudos.test` y guarda las sesiones en la tabla `sessions` (`phpunit.xml` usa `array`).
+- `browse($method, $uri, &$jar, $data = [], $headers = [])`: petición desde el frontend con las cookies del dispositivo (`$jar`) y guarda las de sesión y "Recordarme" que devuelve. Antes y después olvida los guards, la sesión en memoria y las cookies en cola: en los tests la aplicación no se reconstruye y lo de la petición anterior seguiría autenticando.
+- `loginFromFrontend($email, $remember = false)`, `recallerName()`, `sessionRowsOf($userId)` y `assertDeviceLoggedOut($jar)` (ni con todas las cookies ni solo con la de "Recordarme").
+
 **Helpers de catálogo** (`tests/Concerns/CreatesItems.php`, **no** está en `TestCase`: cada clase lo usa con `use CreatesItems;`):
 - `createCategory(string $slug = 'peliculas', string $name = 'Películas')`: crea una categoría con `name` y `slug` explícitos.
 - `createItem(Category $category, array $attrs = [])`: crea un ítem activo y sin votos en la categoría (y un usuario si no hay ninguno, porque `ItemFactory` lo necesita). Los `$attrs` pisan los valores por defecto.
@@ -117,7 +122,7 @@ Http::fake([
 | Descubrimiento | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
 | Comunidad | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
 | Videojuegos y destinos | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
-| API heredada | Caracterización: login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real, `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
+| API heredada | Caracterización: login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real y con la cookie de sesión; login, logout, "Recordarme" y cada forma de cerrar todas las sesiones con la cookie de Sanctum (`SessionLoginTest`, `SessionRevocationTest`), `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
 
 ## 7. CI (GitHub Actions)
 

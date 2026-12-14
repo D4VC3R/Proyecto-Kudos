@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Caracterización: login, logout y logout-all de la API heredada.
+ * Caracterización: login, logout y logout-all con el token Bearer, desde fuera del frontend (sin sesión).
+ * Con la cookie de sesión: SessionLoginTest y SessionRevocationTest.
  */
 class LoginLogoutTest extends TestCase
 {
