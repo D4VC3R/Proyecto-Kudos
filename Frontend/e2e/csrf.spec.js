@@ -28,7 +28,7 @@ const trackAuthRequests = (page) => {
 
 // Un solo test para el arranque, el 419 y las cabeceras: el alta y el login cuentan para el limitador "auth" de la
 // API, que comparten todos los tests de la ejecución.
-test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía con el bearer', async ({ page, request }) => {
+test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin bearer', async ({ page, request }) => {
   const user = await registerUser(request);
   const sequence = trackAuthRequests(page);
 
@@ -66,7 +66,8 @@ test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía con el be
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   const headers = await (await logoutRequest).allHeaders();
 
-  expect(headers.authorization).toMatch(/^Bearer \S+/);
+  // La credencial es la cookie de sesión: ya no viaja ningún token.
+  expect(headers.authorization).toBeUndefined();
   const currentXsrf = (await page.context().cookies(API_URL)).find((cookie) => cookie.name === 'XSRF-TOKEN');
   expect(headers['x-xsrf-token']).toBe(decodeURIComponent(currentXsrf.value));
   // withCredentials: la petición entre orígenes lleva las cookies de la API.

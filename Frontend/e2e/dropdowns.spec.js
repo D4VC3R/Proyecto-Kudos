@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser, userMenuButton } from './support/fixtures.js';
+import { test, expect, apiSession, login, registerUser, userMenuButton } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
 // Los cuatro desplegables (menú de usuario, menú «⋯» de reporte, notificaciones y menú móvil) son `popover="auto"`:
@@ -69,15 +69,8 @@ test.describe('en escritorio', () => {
   test('menú «⋯» de reporte: abre en su opción, Escape devuelve el foco y Tab lo cierra', async ({ page, request }) => {
     // Una lista no listada de otra cuenta tiene el menú «⋯ → Reportar».
     const other = await registerUser(request);
-    const session = await request.post(`${API_URL}/api/login`, {
-      headers: { Accept: 'application/json' },
-      data: { email: other.email, password: other.password },
-    });
-    const { access_token: token } = (await session.json()).data;
-    const created = await request.post(`${API_URL}/api/profile/lists`, {
-      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-      data: { title: 'Lista de los desplegables E2E', visibility: 'unlisted' },
-    });
+    const api = await apiSession(request, other);
+    const created = await api.post('/profile/lists', { title: 'Lista de los desplegables E2E', visibility: 'unlisted' });
     expect(created.status(), await created.text()).toBe(201);
     await page.goto(`/listas/${(await created.json()).data.slug}`);
 
