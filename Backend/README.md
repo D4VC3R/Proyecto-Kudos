@@ -108,4 +108,5 @@ Los tests son de PHPUnit y se ejecutan siempre con Sail, contra la base de datos
 
 - Contrato JSON de respuestas y errores: [docs/api-contract.md](docs/api-contract.md).
 - Lista de rutas: `./vendor/bin/sail artisan route:list --path=api`.
+- Especificación OpenAPI generada con Scramble: `/docs/api` en local (la JSON, en `/docs/api.json`, o `./vendor/bin/sail artisan scramble:export`). El CI la publica en GitHub Pages.
 - Índice de la documentación: [../docs/README.md](../docs/README.md).

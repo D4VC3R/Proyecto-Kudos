@@ -4,6 +4,8 @@ Este documento define el contrato de respuesta para consumo de frontend.
 
 La fuente de verdad son `routes/*.php` y `bootstrap/app.php`. La lista completa de rutas se obtiene con `./vendor/bin/sail artisan route:list --path=api` (desde `Backend/`).
 
+La especificación OpenAPI de cada ruta (parámetros, cuerpos y respuestas) se genera desde el código con Scramble: en local, en `/docs/api`; publicada, en GitHub Pages. Este documento recoge las convenciones comunes y los casos que la especificación no explica.
+
 ## 1) Respuestas exitosas
 
 ### Mutaciones (`POST`, `PUT`, `PATCH`, `DELETE`)

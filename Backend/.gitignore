@@ -22,7 +22,5 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-/docs/api
 /docs/Kudos.drawio.xml
-/.phpdoc
 /bootstrap/cache/*.php
