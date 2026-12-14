@@ -14,7 +14,8 @@
     "preview": "vite preview --host 0.0.0.0 --port 4174",
     "test:seo": "node --test \"tests/seo/*.test.js\"",
     "test:lib": "node --test \"tests/lib/*.test.js\"",
-    "test": "node --test \"tests/seo/*.test.js\" \"tests/lib/*.test.js\"",
+    "test:build": "node --test \"tests/build/*.test.js\"",
+    "test": "node --test \"tests/seo/*.test.js\" \"tests/lib/*.test.js\" \"tests/build/*.test.js\"",
     "test:e2e": "playwright test",
     "lint": "eslint src",
     "check:classes": "node scripts/check-tailwind-classes.mjs"
@@ -45,11 +46,11 @@
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",
     "eslint-plugin-react-hooks": "5.2.0",
     "tailwindcss": "4.3.5",
-    "vite": "^7.3.8"
+    "vite": "^8.4.2"
   }
 }

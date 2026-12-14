@@ -2,7 +2,7 @@
 
 <img src="https://skillicons.dev/icons?i=react,vite,tailwind" alt="Frontend Stack" />
 
-> SPA de Kudos (React 19 + Vite 7) que consume la API de `Backend/`; se despliega en Vercel.
+> SPA de Kudos (React 19 + Vite 8) que consume la API de `Backend/`; se despliega en Vercel.
 
 ---
 
@@ -25,9 +25,10 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `pnpm build`: compila la aplicación para producción.
 - `pnpm preview`: sirve la compilación en local (puerto 4174).
 - `pnpm lint`: ESLint (reglas de `react-hooks` y `jsx-a11y`) sobre `src/`.
-- `pnpm test`: todos los tests de Node (`tests/seo` y `tests/lib`).
+- `pnpm test`: todos los tests de Node (`tests/seo`, `tests/lib` y `tests/build`).
 - `pnpm test:seo`: tests de Node de la función SEO de `api/`.
 - `pnpm test:lib`: tests de Node de `src/lib/`.
+- `pnpm test:build`: tests de Node de `vite.config.js` (el renombrado a `app.html` y los chunks `vendor-*`).
 - `pnpm test:e2e`: tests E2E de Playwright (`e2e/`). Necesitan la API de los E2E, así que en local se lanzan con `docker compose -f compose.e2e.yml run --rm playwright` y se paran con `docker compose -f compose.e2e.yml down`: ver [../docs/frontend/e2e.md](../docs/frontend/e2e.md).
 - `pnpm check:classes`: comprueba que solo se usan clases Tailwind que existen.
 - `scripts/visual-check.sh`: verificación visual automática con Playwright dentro de Docker (no instala nada en el host). Con el frontend en `localhost:5174`, para cada ruta, ancho y tema hace una captura a página completa y comprueba errores de JS y de consola, desbordamiento horizontal, un solo `h1`, contraste del texto (4,5:1; 3:1 en texto grande) y el anillo de foco de los 15 primeros Tab (≥ 3:1). Se lanza desde la raíz del repo:

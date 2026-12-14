@@ -259,7 +259,7 @@ Después se ha probado cada actualización por separado en una copia del fronten
 
 | Paquete | Instalada → última | Qué rompe en Kudos | Coste | ¿Compensa? |
 |---|---|---|---|---|
-| `vite` + `@vitejs/plugin-react` | 7.3.8 → 8.4.3 (probada la 8.4.2), y 4.7.0 → 6.3.1 | Falla el *build* (`manualChunks` en forma de objeto) y se pierden las licencias | S | Sí: #302 |
+| `vite` + `@vitejs/plugin-react` | 7.3.8 → 8.4.3 (probada la 8.4.2), y 4.7.0 → 6.3.1 | Falla el *build* (`manualChunks` en forma de objeto) y se pierden las licencias | S | Hecho: #302 |
 | `react-router-dom` → `react-router` | 7.18.7 → 8.5.4 | Las importaciones de unos 76 archivos | S | No por ahora |
 | `motion` | 12.40.0 → 15.0.2 | Nada; el chunk de `MotionScope` crece un 30 % | S | No por ahora |
 | `lucide-react` | 0.511.0 → 1.91.0 | Nada | S | Sí: #304 |
@@ -285,6 +285,13 @@ Después se ha probado cada actualización por separado en una copia del fronten
 
 - **Riesgos:** el minificador de Oxc asume cosas distintas que esbuild. Hay que pasar los E2E y `measure.sh --compare main`.
 - **Hallazgo aparte:** si el *build* falla, `closeBundle` de `spaAsAppHtml` intenta renombrar un `index.html` que no existe, y su `ENOENT` tapa el error real. Pasa también con Vite 7. Se arregla en #302.
+- **Resultado de #302** (Vite 8.4.2; la 8.4.3 aún no cumplía la antigüedad mínima de pnpm):
+  - **Grupos.** Un grupo de `codeSplitting` no arrastra lo que importa el paquete que captura, como hacía la forma de objeto de `manualChunks`: con solo `react-router-dom`, `react-router` (402 KiB sin minificar) y parte de `@tanstack/query-core` se quedaban en `index`. Por eso los grupos nombran también `scheduler`, `react-router` y `@tanstack/query-core`, y `tests/build/vite-config.test.js` lo comprueba.
+  - **Tamaño.** Con eso los tres `vendor-*` quedan como en la prueba: `vendor-react` 315,6 kB, `vendor-utils` 94,0 kB y `vendor-ui` 51,7 kB. Rolldown, además, saca a *chunks* propios lo que `index` comparte con las páginas perezosas (`tailwind-merge`, `axiosClient`, `clsx`…), y `app.html` los pedía igual con `modulepreload`: 11 archivos en la carga inicial. Un último grupo, `{ name: 'app', tags: ['$initial'] }`, los devuelve a `index` (215,1 kB, 66,4 kB comprimidos). Contando todo el JS de `app.html`, la carga inicial pasa de 4 archivos y 216,4 kB comprimidos a 5 archivos (`index`, `rolldown-runtime` y los tres `vendor-*`) y 209,8 kB (−3 %), no −9 %: la prueba solo contaba `index` y los `vendor-*`.
+  - **Licencias.** 111 comentarios `@license` en el bundle, frente a 110 con Vite 7.
+  - **CSS.** Lo minifica Lightning CSS en lugar de esbuild: `index.css` pasa de 65,97 a 66,26 kB (13,10 y 13,08 kB comprimidos).
+  - **`spaAsAppHtml`.** Vite 8 no pasa el error a `closeBundle`, así que el renombrado va en `writeBundle`, que solo se llama cuando el *build* escribe `dist/`.
+  - **Medición.** Los E2E pasan y `measure.sh --compare main` en `/`, `/peliculas/explore` y `/peliculas` no cambia el CLS. El LCP en móvil baja entre 28 y 32 ms, y en escritorio cambia como mucho 4 ms, salvo en `/peliculas`, donde el elemento del LCP alterna entre el texto y la primera imagen en las dos ramas.
 
 **React Router 8.**
 - **Qué rompe:** desaparece `react-router-dom`. Todo se importa de `react-router`, salvo `RouterProvider`, que viene de `react-router/dom`.
