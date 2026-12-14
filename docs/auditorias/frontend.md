@@ -204,7 +204,7 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 4. **framer-motion → `motion`** con la misma versión mayor (cambio de importaciones), y después sustituir por CSS las animaciones simples.
 5. **Router de datos.** Mejor después de React 19, para no depurar dos cambios de comportamiento a la vez; coordinarlo con la auditoría de rendimiento por la transición a la ficha.
 6. **Tailwind 4**, al final y por separado: es el que más riesgo de regresión visual tiene y no depende de los anteriores.
-7. **Fuera de este plan** (evaluar cada uno en su momento): Vite 8, React Router 8, `motion` 13-15, `lucide-react` 1.x, ESLint 10 con `eslint-plugin-react-hooks` 7 y `@hookform/resolvers` 7. Sus cambios incompatibles no se han revisado en esta auditoría.
+7. **Fuera de este plan:** Vite 8, React Router 8, `motion` 13-15, `lucide-react` 1.x, ESLint 10 con `eslint-plugin-react-hooks` 7 y `@hookform/resolvers` 7. Se evaluaron aparte, una vez hechos los pasos anteriores (§4.7).
 
 ### 4.2 Vite 7
 
@@ -241,6 +241,95 @@ Versiones del registro de npm el 11 de diciembre de 2026 (`pnpm outdated` y `pnp
 - **`MotionConfig reducedMotion="user"`** (`app/AppProviders.jsx:34`) debe mantenerse mientras quede algo animado con `motion`.
 - **Riesgos:** bajos en el paso 1; medios en el paso 2 por el aspecto de las animaciones, que hay que comparar a mano.
 
+### 4.7 Siguientes versiones mayores
+
+Evaluación del 14 de diciembre de 2026 sobre `main` (`cdc4b72`), con Vite 7, React 19, el router de datos, `motion` y Tailwind 4 ya integrados.
+
+**Método.** Se han leído los cambios incompatibles en la guía oficial de cada paquete:
+- la guía de migración de Vite 8;
+- el CHANGELOG de `@vitejs/plugin-react`;
+- el CHANGELOG de `react-router` 8.0.0 y `docs/upgrading/future.md`;
+- el CHANGELOG de `motion`;
+- *Lucide Version 1* y la migración de `lucide-react`;
+- `migrate-to-10.0.0` de ESLint;
+- el CHANGELOG de `eslint-plugin-react-hooks`;
+- las notas de las versiones 6 y 7 de `@hookform/resolvers`.
+
+Después se ha probado cada actualización por separado en una copia del frontend dentro del contenedor, sin tocar el repositorio. El tamaño es el de `dist/assets` en bytes, con el comprimido de `gzip -c`.
+
+| Paquete | Instalada → última | Qué rompe en Kudos | Coste | ¿Compensa? |
+|---|---|---|---|---|
+| `vite` + `@vitejs/plugin-react` | 7.3.8 → 8.4.2, y 4.7.0 → 6.3.1 | Falla el *build* (`manualChunks` en forma de objeto) y se pierden las licencias | S | Sí: #302 |
+| `react-router-dom` → `react-router` | 7.18.7 → 8.5.4 | Las importaciones de unos 76 archivos | S | Sí, prioridad baja: #303 |
+| `motion` | 12.40.0 → 15.0.2 | Nada; el chunk de `MotionScope` crece un 30 % | S | No por ahora |
+| `lucide-react` | 0.511.0 → 1.91.0 | Nada | S | Sí: #304 |
+| `eslint` | 9.39.5 → 10.17.0 | Nada en la configuración; `eslint-plugin-jsx-a11y` no lo admite | S | No hasta que `jsx-a11y` lo admita |
+| `eslint-plugin-react-hooks` | 5.2.0 → 7.1.1 | Nada; las reglas del compilador dan 50 avisos | M | Sí: #305 |
+| `@hookform/resolvers` | 5.9.2 → 7.0.16 | Nada (solo se usa el de Zod) | S | Sí: #306 |
+
+**Vite 8 y `@vitejs/plugin-react` 6.** Vite cambia Rollup y esbuild por Rolldown y Oxc.
+- **Qué rompe:**
+  - Se retira la forma de objeto de `build.rollupOptions.output.manualChunks`, y con la configuración actual el *build* falla. El sustituto es `build.rolldownOptions.output.codeSplitting.groups`.
+  - `esbuild.legalComments: 'inline'` se ignora, con un aviso, y el bundle pasa de 110 comentarios de licencia a ninguno. Se recuperan con `build.rolldownOptions.output.comments: { legal: true }`, probado: salen 111. `legalComments` de Rolldown está obsoleto y no los conserva.
+  - La meta por defecto sube a Chrome 111, Firefox 114 y Safari 16.4. No afecta, porque `build.target` está escrito a mano (§6 de la arquitectura).
+  - `@vitejs/plugin-react` 4.7 solo admite hasta Vite 7. La 6 exige Vite 8 y quita Babel, y Kudos no usa opciones de Babel.
+  - `@tailwindcss/vite` 4.3.5 ya admite Vite 8. El *plugin* `spaAsAppHtml` sigue funcionando.
+- **Tamaño, con `codeSplitting` y los mismos tres grupos.** Lo que se descarga al entrar baja de 216 a 196 kB comprimidos (−9 %):
+
+  | Chunk | Vite 7 | Vite 8 |
+  |---|---|---|
+  | `index` | 210,7 kB (67,4 kB comprimidos) | 178,6 kB (54,5 kB comprimidos) |
+  | `vendor-react` | 319,9 kB | 314,0 kB |
+  | `vendor-ui` | 53,3 kB | 34,2 kB |
+  | `vendor-utils` | 96,9 kB | 94,0 kB |
+
+- **Riesgos:** el minificador de Oxc asume cosas distintas que esbuild. Hay que pasar los E2E y `measure.sh --compare main`.
+- **Hallazgo aparte:** si el *build* falla, `closeBundle` de `spaAsAppHtml` intenta renombrar un `index.html` que no existe, y su `ENOENT` tapa el error real. Pasa también con Vite 7. Se arregla en #302.
+
+**React Router 8.**
+- **Qué rompe:** desaparece `react-router-dom`. Todo se importa de `react-router`, salvo `RouterProvider`, que viene de `react-router/dom`.
+- **Requisitos:** React 19.2.7 o superior (ya está en la 19.3) y Node 22.22 o superior. Todos los entornos usan la última 22.x, que hoy es la 22.23.
+- **Lo que no afecta a Kudos:**
+  - El resto de los cambios son del modo framework y del servidor: `meta`, las URL de datos con barra final, `getLoadContext` y la petición sin normalizar.
+  - El middleware queda siempre activo, pero el único *loader* (`itemDetailLoader`) solo usa `params`.
+- **Probado:** con el cambio de importaciones, el *build* pasa y `vendor-react` crece 9 kB (1,4 kB comprimidos).
+- **Por qué compensa:** el motivo es de mantenimiento: la rama 7 sigue recibiendo parches, pero el paquete que usa Kudos ya está retirado. Conviene hacerlo después de Vite 8, para cambiar los grupos del *build* una sola vez.
+
+**`motion` 13 a 15.**
+- **Qué rompe:** en la 13 se quita la dependencia opcional de `@emotion/is-prop-valid`, que no se usa. En la 14 se quitan API internas. En la 15 los atributos SVG (`cx`, `r`, `strokeWidth`…) se escriben como estilos, y no se anima ningún SVG con `motion`. Además:
+  - una opacidad 0 inicial se pinta como 0,001;
+  - `AnimatePresence` pone `inert` a lo que sale, lo que mejora el foco.
+- **Coste:** con `LazyMotion` y `domMax`, que hace falta por `Reorder` y el arrastre, el chunk perezoso `MotionScope` pasa de 124,0 kB (40,5 kB comprimidos) a 149,1 kB (52,5 kB comprimidos). La carga bajo demanda de `layout` y `drag` que anuncia la 15 no se nota con `domMax`.
+- **No compensa por ahora:** pesa más y no aporta nada que Kudos necesite. La rama 12 no publica desde julio de 2026, pero `motion` solo queda en siete archivos perezosos. Se reevalúa si la 15 baja de tamaño o si se deja `Reorder`, que permitiría usar `domDrag`.
+
+**`lucide-react` 1.x.**
+- **Qué rompe:** se quitan los iconos de marca, y Kudos no usa ninguno.
+- **Comprobado contra los tipos de la 1.91.0:** los 101 nombres que se importan siguen existiendo; los antiguos, como `AlertCircle` o `Loader2`, quedan como alias.
+- **Accesibilidad:** `aria-hidden="true"` pasa a ser el valor por defecto si el icono no lleva `aria-label`, `title` ni `role`. Ningún icono de Kudos lleva esas tres, así que todos quedan ocultos, como ya hacían a mano 43 de los usos.
+- **Tamaño:** `vendor-ui` baja de 53,3 a 41,2 kB, aunque comprimido sube de 13,4 a 14,5 kB.
+- **Por qué compensa:** la rama 0.x ya no se publica.
+
+**ESLint 10.**
+- **Qué rompe:** nada en la configuración de Kudos, que es plana, sin `eslint-env` y con reglas que no son del núcleo. Exige Node 20.19 o 22.13, o superior. Con la misma configuración, ESLint 10 da los mismos 20 avisos.
+- **El freno:** `eslint-plugin-jsx-a11y` 6.10.2, su última versión, declara `eslint: ^3 … ^9`, así que pnpm avisa de la dependencia sin cumplir. Los PR que añaden ESLint 10 llevan abiertos desde febrero de 2026, y el repositorio no cambia desde enero.
+- **No compensa:** no aporta nada a las reglas que usa Kudos. Se reevalúa cuando `jsx-a11y` publique una versión que lo admita.
+
+**`eslint-plugin-react-hooks` 7.**
+- **Qué rompe:** admite ESLint 9. Sus cambios incompatibles solo tocan los *presets*, y `eslint.config.js` activa las dos reglas a mano. Al actualizar sin tocar nada, salen los mismos 20 avisos.
+- **Lo que aporta:** las reglas del compilador de React. Con las del *preset* `recommended` salen 50 avisos nuevos en 19 archivos:
+
+  | Regla | Avisos |
+  |---|---|
+  | `refs` | 36 |
+  | `set-state-in-effect` | 9 |
+  | `static-components` | 4 |
+  | `incompatible-library` | 1 |
+
+  `GlobalSearch.jsx` tiene 16 y `Modal.jsx` 14.
+- **Coste y orden:** la actualización es S; corregir o justificar los avisos es M. Conviene coordinarlo con #278, que rehace el modal.
+
+**`@hookform/resolvers` 7.** Solo hay cambios incompatibles en los *resolvers* de Effect (en la 6) y TypeBox (en la 7). Kudos solo usa el de Zod, en seis formularios, y la 7.0.7 corrige la sobrecarga de Zod 4. El *build* pasa y el tamaño no cambia. La rama 5 ya no se publica.
+
 ## 5. Lo que ya está bien
 
 - Un único componente `Modal` para todos los diálogos, con nombre accesible, `aria-describedby` opcional y bloqueo del cierre mientras se envía: la migración a `<dialog>` se hace en un solo sitio.
@@ -271,4 +360,4 @@ Ordenadas por prioridad: primero lo que desbloquea a las demás y lo que da más
 | 13 | **Frontend: movimiento reducido por componente.** Sustituir la regla global por decisiones por componente | A1 | M | 8 |
 | 14 | **Frontend: `color-scheme` en el HTML y `content-visibility` en la portada y las rejillas largas**, tras medirlo | O1, C1, C2 | S | Medición de la auditoría de rendimiento |
 | 15 | **Frontend: Tailwind 4.** Configuración en CSS, tokens de color, renombres (`outline-none` → `outline-hidden`) y revisión visual de las cuatro paletas | §4.5, A2 | L | 1 |
-| 16 | **Frontend: evaluar las siguientes mayores.** Vite 8, React Router 8, `motion` 13+, `lucide-react` 1.x, ESLint 10 con `react-hooks` 7 y `@hookform/resolvers` 7 | §4.1 | S (evaluación) | 5, 6, 9 |
+| 16 | **Frontend: evaluar las siguientes mayores.** Vite 8, React Router 8, `motion` 13+, `lucide-react` 1.x, ESLint 10 con `react-hooks` 7 y `@hookform/resolvers` 7. Hecha en §4.7, de donde salen #302-#306 | §4.1, §4.7 | S (evaluación) | 5, 6, 9 |
