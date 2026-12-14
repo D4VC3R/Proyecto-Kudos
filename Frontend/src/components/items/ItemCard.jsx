@@ -17,8 +17,9 @@ const MAX_CASCADE_STEP = 7;
 
 /** El póster y el título de la tarjeta. `posterName` es el `view-transition-name` del póster (ver `ItemCardLink`). */
 const ItemCardBody = ({ item, imagePriority, posterName }) => {
-  // Solo la miniatura, sin `srcset`: en un móvil de alta densidad, el navegador elegiría `banner` (hasta 1280 px) para
-  // una tarjeta de unos 200 px y la portada bajaría cuatro veces más bytes de imagen. Hace falta una variante intermedia.
+  // Solo la miniatura, sin `srcset`: en un móvil de alta densidad la tarjeta pide entre 410 y 480 px y `thumb` mide
+  // 400, así que el navegador bajaría una variante mayor. Incluso con una de 800 px, la portada en móvil pasaría de 568
+  // a 1.818 kB de imágenes, y `thumb` ya da más del 80 % de la densidad que pide.
   const imagePath = item.images?.[0]?.variants?.thumb;
 
   return (
