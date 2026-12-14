@@ -209,6 +209,8 @@ Funciona y no merece una issue propia; conviene adoptarlo al tocar cada archivo,
 
 **Recomendación.** Una prueba de concepto (M): instalar Scramble con versión fija, ver qué infiere de cinco rutas representativas (una lista paginada, una ficha, una mutación, un 422 y un 401) y, si el resultado es fiable, sustituir el *job* de phpDocumentor por la exportación del JSON en el CI. Si no lo es, retirar igualmente phpDocumentor, que no aporta a la API, y dejar `api-contract.md` como única referencia.
 
+**Resultado (#244).** Scramble sigue los `respond*` hasta el sobre `{data, meta, links, message}` y los Resources, pero por sí solo documentaba como obligatorias las claves que solo se añaden a veces, publicaba `meta` como un `string` cuando la llamada no la pasa (63 de 89 respuestas), no entendía un estado condicional (`status: $wasExisting ? 200 : 201`) y daba los errores con el formato de Laravel. Dos extensiones en `Backend/app/OpenApi/` lo corrigen, y el *job* de phpDocumentor se ha sustituido por la exportación de la especificación. Quedan 16 avisos `JR001` (Resources sin `@mixin` del modelo, con algunos campos tipados como `string`).
+
 ## 6. Lo que ya está bien
 
 - Errores con un formato único (`bootstrap/app.php`) y respuestas con Resources; validación en Form Requests salvo los dos casos de V1.
@@ -230,5 +232,5 @@ Ordenadas por prioridad: primero lo que tiene fecha límite y lo que desbloquea 
 | 4 | **Backend y frontend: autenticación SPA de Sanctum con cookie `httpOnly`.** Variables de sesión, CORS con credenciales, CSRF, sesiones en `database`, revocación con `remember_token` (incluido `/logout-all`) y despliegue en cuatro pasos alternando la API y el frontend | A1, A6, §3.3 | L | 1, 3 y 5 |
 | 5 | **Backend: registro en una Action y limpieza de código muerto.** `RegisterUserAction`, Resource en la respuesta y borrado de M1-M4 | S1, M1-M4 | S | — |
 | 6 | **Backend: índices de claves foráneas y del orden por popularidad.** Migración con I1 y, tras medir, I3-I4 | I1, I3, I4 | S | — |
-| 7 | **Backend: documentación OpenAPI con Scramble.** Prueba de concepto y, si sirve, sustituir phpDocumentor en el CI | §5 | M | 1 |
+| 7 | **Backend: documentación OpenAPI con Scramble.** Prueba de concepto y, si sirve, sustituir phpDocumentor en el CI. Hecha: sustituido (§5) | §5 | M | 1 |
 | 8 | **Backend: evaluar las siguientes mayores.** Guzzle 8, PHPUnit 13, spatie/laravel-permission 8 e intervention/image 4 | §2.3 | S (evaluación) | 1 |
