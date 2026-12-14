@@ -92,6 +92,14 @@ class OpenApiDocumentationTest extends TestCase
         $this->assertArrayNotHasKey('details', $error['properties']);
     }
 
+    public function test_respond_error_con_details_vacio_no_documenta_la_clave(): void
+    {
+        $error = $this->jsonSchema('/verify-email/{id}/{hash}', 'get', 403)['properties']['error'];
+
+        $this->assertSame(['code', 'message'], $error['required']);
+        $this->assertArrayNotHasKey('details', $error['properties']);
+    }
+
     public function test_las_rutas_autenticadas_piden_el_token_bearer(): void
     {
         $spec = $this->spec();

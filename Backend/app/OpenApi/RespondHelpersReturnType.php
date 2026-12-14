@@ -64,12 +64,17 @@ class RespondHelpersReturnType implements MethodReturnTypeExtension
 
     /**
      * El tipo del argumento si la llamada lo pasa con un valor; null si no (y la clave no se documenta).
+     * Un [] literal cuenta como no pasado: los helpers también quitan la clave cuando el valor es vacío.
      */
     private function passed(MethodCallEvent $event, string $name, int $position): ?Type
     {
         $type = $event->arguments->get($name, $position, null);
 
-        return $type instanceof NullType ? null : $type;
+        if ($type instanceof NullType || ($type instanceof KeyedArrayType && $type->items === [])) {
+            return null;
+        }
+
+        return $type;
     }
 
     /**
