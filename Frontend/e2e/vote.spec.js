@@ -23,6 +23,9 @@ const openItemAsNewUser = async (page, request) => {
   return voteWrites;
 };
 
+// El recuento tal como lo pinta la ficha: sin votos no pone «0 votos».
+const voteCountText = (count) => ({ 0: 'Sin votos', 1: '1 voto' }[count] ?? `${count} votos`);
+
 // Ejecuta `action` y comprueba que la ficha, sin recargar, pinta la nota de la comunidad que devuelve la API después.
 // Otros tests pueden votar a la vez: se compara con esa respuesta y no con un número fijo.
 const expectCommunityScoreRefreshed = async (page, action) => {
@@ -32,7 +35,7 @@ const expectCommunityScoreRefreshed = async (page, action) => {
   await action();
   const { data } = await (await refreshed).json();
   const article = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 1, name: LIST_ITEM.name }) });
-  await expect(article.getByText(data.vote_count === 1 ? '1 voto' : `${data.vote_count} votos`, { exact: true }).first()).toBeVisible();
+  await expect(article.getByText(voteCountText(data.vote_count), { exact: true }).first()).toBeVisible();
   for (const { score, count } of data.vote_count > 0 ? data.vote_distribution : []) {
     await expect(article.locator(`[data-score="${score}"] [data-count]`)).toHaveText(String(count));
   }
