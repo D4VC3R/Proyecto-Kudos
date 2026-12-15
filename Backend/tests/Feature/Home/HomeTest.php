@@ -69,6 +69,7 @@ class HomeTest extends TestCase
         $groups = $response->json('data.for_you.groups');
         $this->assertCount(1, $groups);
         $this->assertNull($groups[0]['because']);
+        $this->assertSame('popular', $groups[0]['reason']);
         // Reparto por turnos entre categorías: 1.º de cada una, después el 2.º
         $this->assertSame([$p1->id, $s1->id, $p2->id, $s2->id], array_column($groups[0]['items'], 'id'));
         $this->assertNotContains($hidden->id, array_column($groups[0]['items'], 'id'));
@@ -101,6 +102,7 @@ class HomeTest extends TestCase
         $response = $this->getJson('/api/home')
             ->assertOk()
             ->assertJsonPath('data.for_you.strategy', 'content')
+            ->assertJsonPath('data.for_you.groups.0.reason', 'rating')
             ->assertJsonPath('data.for_you.groups.0.because.id', $newest->id);
 
         $this->assertContains($similar->id, $response->json('data.for_you.groups.0.items.*.id'));
@@ -120,6 +122,28 @@ class HomeTest extends TestCase
         $ids = $response->json('data.for_you.groups.0.items.*.id');
         $this->assertSame([$free->id], $ids);
         $this->assertNotContains($voted->id, $ids);
+    }
+
+    public function test_marcar_y_desmarcar_un_want_cambia_for_you(): void
+    {
+        $user = $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $wanted = $this->createItem($peliculas, ['name' => 'Pendiente', 'attributes' => ['genres' => ['Terror']]]);
+        $similar = $this->createItem($peliculas, ['name' => 'Similar', 'attributes' => ['genres' => ['Terror']]]);
+        $vote = Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+
+        $this->getJson('/api/home')
+            ->assertOk()
+            ->assertJsonPath('data.for_you.groups.0.reason', 'wishlist')
+            ->assertJsonPath('data.for_you.groups.0.because.id', $wanted->id)
+            ->assertJsonPath('data.for_you.groups.0.items.0.id', $similar->id);
+
+        $vote->delete();
+
+        $this->getJson('/api/home')
+            ->assertOk()
+            ->assertJsonPath('data.for_you.strategy', 'popular')
+            ->assertJsonPath('data.for_you.groups.*.reason', ['popular']);
     }
 
     public function test_con_sesion_las_secciones_cacheadas_llevan_el_voto_del_usuario(): void
