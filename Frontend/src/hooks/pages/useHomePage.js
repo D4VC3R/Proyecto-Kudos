@@ -3,6 +3,7 @@ import { useUserRanking } from '../users/useUserQueries';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { useDocumentMeta } from '../common/useDocumentMeta.js';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../../lib/constants.js';
+import { getForYouRows } from '../../lib/home.js';
 
 /**
  * Hook para la portada: "Para ti" (o populares sin sesión), banda del ranking, novedades, listas
@@ -21,14 +22,7 @@ export const useHomePage = () => {
   const editorialLists = data?.editorial_lists ?? [];
   const topRated = data?.top_rated ?? [];
 
-  // Una fila por grupo; con "because" se titula "Porque te gustó X".
-  const forYouRows = (data?.for_you?.groups ?? [])
-    .filter((group) => group.items?.length)
-    .map((group, index) => ({
-      key: group.because?.id ?? `popular-${index}`,
-      because: group.because?.name ?? null,
-      items: group.items,
-    }));
+  const forYouRows = getForYouRows(data?.for_you?.groups);
 
   // Banda del ranking: el podio y, si el usuario queda fuera, su fila como cuarta. El ranking es global y público;
   // `my_position` solo viene con sesión. El ranking no es imprescindible: si falla, la banda no sale.
