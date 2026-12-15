@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getTodayDateString } from '../../lib/wishlist.js';
@@ -9,7 +9,8 @@ import { useAvailableWishlistTotal, VOTE_KEYS } from './useVoteQueries.js';
  * «Elige por mí»: propone al azar un ítem ya disponible de la wishlist. Lo elige la API entre todos, no solo entre
  * las páginas cargadas.
  *
- * @param {object} filters - Filtros de la lista que se está viendo (`type` y, si lo hay, `category_slug`).
+ * @param {object} filters - Filtros de la lista que se está viendo (`type` y, si lo hay, `category_slug`), memorizados:
+ * al cambiar, se descarta la propuesta en camino.
  * @param {object} options
  * @param {boolean} options.enabled - `false` mientras los filtros no son definitivos.
  * @return {object} `canPick` (hay algo que proponer), `isPicking`, `pick` (el voto propuesto; `null` con el modal
@@ -27,6 +28,9 @@ export const useWishlistPick = (filters, { enabled = true } = {}) => {
 
   // Con el total del filtro anterior aún no se sabe si el nuevo tiene algo.
   const isPicking = isPending || isPlaceholderData;
+
+  // Una propuesta pedida con el filtro anterior puede no cumplir el nuevo: si aún no ha llegado, se descarta.
+  useEffect(() => reset(), [filters, reset]);
 
   const refreshWishlist = () => queryClient.invalidateQueries({ queryKey: VOTE_KEYS.myVotesList() });
 
