@@ -127,3 +127,75 @@ test('una categoría que no existe en la URL no filtra ni da error', async ({ pa
   await expect(card(page, LIST_ITEM)).toBeVisible();
   await expect(categoryFilter(page)).toHaveValue('');
 });
+
+const pickButton = (page) => page.getByRole('button', { name: 'Elige por mí' });
+const pickDialog = (page) => page.getByRole('dialog', { name: 'Elige por mí' });
+
+test('«Elige por mí» propone un ítem, «Otra» da el otro sin repetir y «Ver ficha» lo abre, todo con el teclado', async ({ page, request }) => {
+  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+  const dialog = pickDialog(page);
+  const proposal = dialog.getByRole('heading', { level: 2 });
+  const itemLink = dialog.getByRole('link', { name: 'Ver ficha' });
+
+  await pickButton(page).press('Enter');
+  await expect(itemLink).toBeFocused();
+  const [first, second] = (await proposal.textContent()) === VOTE_ITEM.name ? [VOTE_ITEM, LIST_ITEM] : [LIST_ITEM, VOTE_ITEM];
+  await expect(proposal).toHaveText(first.name);
+  // La primera propuesta se lee con el diálogo; las siguientes las anuncia la misma región, que no se vuelve a montar.
+  await expect(dialog).toHaveAccessibleDescription(new RegExp(first.name));
+  const liveRegion = await dialog.locator('[aria-live="polite"]').elementHandle();
+
+  await page.keyboard.press('Shift+Tab');
+  const another = dialog.getByRole('button', { name: 'Otra' });
+  await expect(another).toBeFocused();
+  for (const expected of [second, first, second]) {
+    await page.keyboard.press('Enter');
+    await expect(proposal).toHaveText(expected.name);
+    await expect(another).toBeFocused();
+    await expect(another).toBeEnabled();
+  }
+  expect(await liveRegion.evaluate((region) => region.isConnected && region.textContent)).toContain(second.name);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(pickButton(page)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(itemLink).toBeFocused();
+  const opened = (await proposal.textContent()) === VOTE_ITEM.name ? VOTE_ITEM : LIST_ITEM;
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(`/${opened.category}/item/${opened.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: opened.name })).toBeVisible();
+});
+
+test('«Elige por mí» respeta el filtro: con un solo ítem no hay «Otra» y, sin ninguno, no hay botón', async ({ page, request }) => {
+  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM], `/wishlist?category=${VOTE_ITEM.category}`);
+
+  await pickButton(page).click();
+  await expect(pickDialog(page).getByRole('heading', { level: 2, name: VOTE_ITEM.name })).toBeVisible();
+  await expect(pickDialog(page).getByText('Series')).toBeVisible();
+  await expect(pickDialog(page).getByRole('button', { name: 'Otra' })).toHaveCount(0);
+  await pickDialog(page).getByRole('button', { name: 'Cerrar modal' }).click();
+  await expect(pickDialog(page)).toHaveCount(0);
+
+  await categoryFilter(page).selectOption(FILTER_ITEM.category);
+  await expect(page.getByRole('heading', { name: 'No tienes nada de Videojuegos en tu wishlist' })).toBeVisible();
+  await expect(pickButton(page)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Quitar filtro' }).click();
+  await expect(pickButton(page)).toBeVisible();
+});
+
+for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
+  test.describe(`con prefers-reduced-motion: ${reducedMotion}`, () => {
+    test.use({ reducedMotion });
+
+    test('la propuesta de «Elige por mí»', async ({ page, request }) => {
+      await openWishlist(page, request, [VOTE_ITEM]);
+      await pickButton(page).click();
+      const proposal = page.locator('[data-wishlist-pick]');
+      await expect(proposal).toBeVisible();
+      expect(await proposal.evaluate((element) => getComputedStyle(element).animationName)).toBe(animation);
+    });
+  });
+}
