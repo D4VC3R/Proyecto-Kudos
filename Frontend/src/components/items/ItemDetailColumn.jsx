@@ -1,17 +1,16 @@
 import React from 'react';
 import { Info } from 'lucide-react';
 import AttributeChips from './AttributeChips.jsx';
+import ItemActionBar from './ItemActionBar.jsx';
 import ItemFacts from './ItemFacts.jsx';
 import ItemPlaceMap from './ItemPlaceMap.jsx';
 import ScoreStamp from '../ui/ScoreStamp.jsx';
 import VoteDistribution from './VoteDistribution.jsx';
 import SectionHead from '../ui/SectionHead.jsx';
 import CommentBox from '../comments/CommentBox.jsx';
-import AddToListButton from '../lists/AddToListButton.jsx';
 import { hasText } from '../../lib/text.js';
 import { getAttributeEntries } from '../../lib/attributes.js';
 import { getPlaceCoordinates, getPlaceMapZoom } from '../../lib/places.js';
-import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
 import { formatScore, formatVotes } from '../../lib/formatters.js';
 
 const PILL = 'inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-small text-ink';
@@ -21,10 +20,6 @@ const ItemDetailColumn = ({ item }) => {
   const description = hasText(item.description) ? item.description.trim() : null;
   // Mapa solo con coordenadas válidas (destinos); el resto de categorías no las tienen.
   const coordinates = getPlaceCoordinates(item.attributes);
-  // Estado del usuario con este ítem: nota, wishlist o "no me interesa". Sin sesión no llega user_vote.
-  const userVote = item.user_vote;
-  const userVoteBadge = userVote ? (VOTE_TYPE_BADGES[userVote.type] ?? null) : null;
-  const userVoteText = userVote?.type === 'vote' && userVote.score != null ? `Tu nota: ${userVote.score}` : userVoteBadge?.label;
   const score = formatScore(item.vote_avg, item.vote_count);
 
   const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
@@ -60,26 +55,14 @@ const ItemDetailColumn = ({ item }) => {
         </div>
       </div>
 
-      {(userVoteBadge || item.creator) && (
-        <div className="flex flex-wrap items-center gap-3">
-          {userVoteBadge && (
-            <span className={PILL}>
-              <userVoteBadge.icon size={16} aria-hidden="true" />
-              {userVoteText}
-            </span>
-          )}
-          {item.creator && (
-            <span className={PILL}>
-              <Info size={16} aria-hidden="true" />
-              Aportado por <strong>{item.creator.name}</strong>
-            </span>
-          )}
-        </div>
+      {item.creator && (
+        <span className={PILL}>
+          <Info size={16} aria-hidden="true" />
+          Aportado por <strong>{item.creator.name}</strong>
+        </span>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <AddToListButton item={item} variant="detail" />
-      </div>
+      <ItemActionBar item={item} className="mt-6" />
 
       {description && (
         <section aria-labelledby="item-about" className="mt-10 flex flex-col gap-4">
