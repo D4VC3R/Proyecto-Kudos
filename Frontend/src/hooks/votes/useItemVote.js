@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateVote, useDeleteVote, useUpdateVote } from './useVoteMutations.js';
@@ -8,12 +8,12 @@ import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { getVoteType } from '../../lib/votes.js';
 
 /**
- * Lógica del voto del usuario desde la ficha de un ítem: poner, cambiar y quitar la nota, y activar o desactivar
- * «La quiero» (`want`) y «No me interesa» (`not_interested`).
+ * Lógica del voto del usuario desde la ficha de un ítem: poner, cambiar y quitar la nota, activar o desactivar
+ * «La quiero» (`want`) y deshacer un «No me interesa» (`not_interested`), que desde aquí no se puede marcar.
  *
  * @param {object} item Ficha completa del ítem, con `user_vote` si el usuario ya ha votado.
  * @returns {object} `state` (sesión, tipo de voto y nota actuales, kudos del último voto y estado del modal de valorar)
- * y `actions`.
+ * `actions` y `refs` (la barra de acciones y el botón «Deshacer»).
  */
 export const useItemVote = (item) => {
   const queryClient = useQueryClient();
@@ -29,6 +29,8 @@ export const useItemVote = (item) => {
   const [isRating, setIsRating] = useState(false);
   const [rateError, setRateError] = useState(null);
   const [kudosAwarded, setKudosAwarded] = useState(0);
+  const barRef = useRef(null);
+  const undoRef = useRef(null);
 
   const userVote = item.user_vote ?? null;
   const voteType = getVoteType(userVote);
@@ -78,6 +80,8 @@ export const useItemVote = (item) => {
     startChange();
     deleteVote(userVote.id, {
       onSuccess: () => {
+        // «Deshacer» desaparece con el voto: si tiene el foco, pasa a la barra para que el Tab siga desde ella.
+        if (undoRef.current && undoRef.current === document.activeElement) barRef.current?.focus({ preventScroll: true });
         saveUserVote(undefined);
         handleCloseRate();
       },
@@ -94,10 +98,10 @@ export const useItemVote = (item) => {
     setVote({ type: 'vote', score });
   };
 
-  const handleToggle = (type) => {
+  const handleToggleWant = () => {
     if (isBusy) return;
-    if (voteType === type) handleRemove();
-    else setVote({ type });
+    if (voteType === 'want') handleRemove();
+    else setVote({ type: 'want' });
   };
 
   return {
@@ -117,8 +121,8 @@ export const useItemVote = (item) => {
       handleCloseRate,
       handleRate,
       handleRemove,
-      handleToggleWant: () => handleToggle('want'),
-      handleToggleNotInterested: () => handleToggle('not_interested'),
+      handleToggleWant,
     },
+    refs: { barRef, undoRef },
   };
 };
