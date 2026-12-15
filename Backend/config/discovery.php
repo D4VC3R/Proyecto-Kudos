@@ -53,6 +53,15 @@ return [
         ],
     ],
 
+    // Filtros del catálogo (GET /api/categories/{slug}/filters, CategoryFiltersService).
+    'filters' => [
+        // Minutos que se cachean los valores de cada atributo. No se borran al importar ni al moderar: el
+        // recuento es orientativo, y el listado filtrado siempre sale de la base de datos.
+        'cache_minutes' => 60,
+        // Valores por atributo, los que tienen más fichas.
+        'max_values' => 50,
+    ],
+
     // "Porque te gustó X" (GET /api/recommendations, RecommendationService).
     'recommendations' => [
         // Nota mínima (0–10) de una valoración para servir de punto de partida.

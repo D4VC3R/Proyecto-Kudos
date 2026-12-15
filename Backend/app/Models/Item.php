@@ -125,6 +125,8 @@ class Item extends Model
     /*
      * Aplica filtros a la consulta de ítems según los parámetros proporcionados.
      * Permite filtrar por categoría (ID o slug), búsqueda por nombre o título original y exclusión de ítems votados por un usuario específico.
+     * 'attributes' es el fragmento JSON que tiene que contener la columna attributes ({"genres": ["Drama"]}): con varias
+     * claves se exigen todas, y la contención (@>) es lo que puede usar el índice GIN items_attributes_gin_idx.
      * Con 'discoverable' excluye además los ítems con ficha pobre (quality_score por debajo del umbral).
      */
     public function scopeApplyFilters($query, array $filters)
@@ -139,6 +141,7 @@ class Item extends Model
                 $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
                     ->orWhere('original_title', 'ilike', $pattern));
             })
+            ->when(! empty($filters['attributes']), fn ($q) => $q->whereJsonContains('attributes', $filters['attributes']))
             ->when(! empty($filters['exclude_voted_by']), fn ($q) => $q->whereDoesntHave('votes', fn ($v) => $v->where('user_id', $filters['exclude_voted_by'])))
             ->when(! empty($filters['discoverable']), fn ($q) => $q->discoverable());
     }
