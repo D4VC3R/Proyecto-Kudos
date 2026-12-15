@@ -101,6 +101,15 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Nombre de usuario con el que las respuestas enlazan al perfil, o null si no es público. En un listado,
+     * quien llama carga antes `username` y `profile.is_public`, para no lanzar una consulta por usuario.
+     */
+    public function publicUsername(): ?string
+    {
+        return $this->hasPublicProfile() ? $this->username : null;
+    }
+
+    /**
      * Cierra todas las sesiones del usuario: borra sus filas de `sessions` y rota remember_token para que
      * ninguna cookie de "Recordarme" vuelva a abrir sesión. Borra también sus tokens, aunque el login ya no
      * los emite: Sanctum seguiría aceptando uno creado a mano.

@@ -34,6 +34,8 @@ class ItemCommentResource extends JsonResource
             'user' => [
                 'id' => $this->user_id,
                 'name' => $this->user?->name,
+                // Solo con perfil público: es lo que permite enlazarlo.
+                'username' => $this->user?->publicUsername(),
                 'avatar' => $this->user?->profile?->avatar,
             ],
             'can_edit' => $this->when($user instanceof User, fn () => $user->can('update', $this->resource)),

@@ -87,6 +87,8 @@ class ItemDetailResource extends JsonResource
             'creator' => $this->whenLoaded('creator', fn () => [
                 'id' => $item->creator->id,
                 'name' => $item->creator->name,
+                // Solo con perfil público: es lo que permite enlazarlo.
+                'username' => $item->creator->publicUsername(),
             ]),
         ];
     }

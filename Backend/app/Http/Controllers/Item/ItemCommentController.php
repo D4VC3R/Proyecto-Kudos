@@ -18,6 +18,9 @@ use Illuminate\Http\JsonResponse;
 
 class ItemCommentController extends Controller
 {
+    /** Lo que ItemCommentResource necesita del autor: nombre, avatar y si se puede enlazar su perfil (User::hasPublicProfile()). */
+    private const AUTHOR_RELATIONS = ['user:id,name,username', 'user.profile:id,user_id,avatar,is_public'];
+
     public function index(ListItemCommentsRequest $request, Item $item): JsonResponse
     {
         $validated = $request->validated();
@@ -45,12 +48,11 @@ class ItemCommentController extends Controller
             ->where('item_id', $item->id)
             ->whereNull('parent_id')
             ->with([
-                'user:id,name',
-                'user.profile:id,user_id,avatar',
+                ...self::AUTHOR_RELATIONS,
                 'vote:id,type,score',
                 'replies' => function ($query) use ($visible) {
                     $visible($query);
-                    $query->with(['user:id,name', 'user.profile:id,user_id,avatar'])->oldest()->orderBy('id');
+                    $query->with(self::AUTHOR_RELATIONS)->oldest()->orderBy('id');
                 },
             ])
             ->tap($visible)
@@ -83,7 +85,7 @@ class ItemCommentController extends Controller
             content: $payload['content'],
             parent: $request->parentComment(),
             reviewVote: $request->reviewVote(),
-        )->load(['user:id,name', 'user.profile:id,user_id,avatar', 'vote:id,type,score']);
+        )->load([...self::AUTHOR_RELATIONS, 'vote:id,type,score']);
 
         return $this->respondMutation(
             message: 'Comentario registrado correctamente.',
@@ -98,7 +100,7 @@ class ItemCommentController extends Controller
 
         return $this->respondMutation(
             message: 'Comentario actualizado correctamente.',
-            data: new ItemCommentResource($comment->fresh(['user:id,name', 'user.profile:id,user_id,avatar'])),
+            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
         );
     }
 
@@ -127,7 +129,7 @@ class ItemCommentController extends Controller
 
         return $this->respondMutation(
             message: 'Comentario ocultado correctamente.',
-            data: new ItemCommentResource($comment->fresh(['user:id,name', 'user.profile:id,user_id,avatar'])),
+            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
         );
     }
 
@@ -137,7 +139,7 @@ class ItemCommentController extends Controller
 
         return $this->respondMutation(
             message: 'Comentario restaurado correctamente.',
-            data: new ItemCommentResource($comment->fresh(['user:id,name', 'user.profile:id,user_id,avatar'])),
+            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
         );
     }
 }
