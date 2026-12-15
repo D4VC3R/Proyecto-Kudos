@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Filter, Loader2 } from 'lucide-react';
+import { Bookmark, Dices, Filter, Loader2 } from 'lucide-react';
 // Componentes
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';
@@ -11,12 +11,14 @@ import Modal from '../components/ui/Modal.jsx';
 import SelectFilter from '../components/ui/SelectFilter.jsx';
 import MyVoteItemCardSkeleton from '../components/ui/skeletons/MyVoteItemCardSkeleton.jsx';
 import WishlistItemCard from '../components/votes/WishlistItemCard.jsx';
+import WishlistPickModal from '../components/votes/WishlistPickModal.jsx';
 import VoteScoreLevels from '../components/votes/VoteScoreLevels.jsx';
 // Hooks
 import { useWishlistPage } from '../hooks/pages/useWishlistPage.js';
 
 const WishlistPage = () => {
   const { state, actions, refs } = useWishlistPage();
+  const { picker } = state;
 
   const renderSection = (id, title, votes) => votes.length > 0 && (
     <section aria-labelledby={id} className="flex flex-col gap-4">
@@ -51,15 +53,29 @@ const WishlistPage = () => {
         </p>
       </PageHeader>
 
-      <div ref={refs.filterRef}>
-        <SelectFilter
-          label="Categoría"
-          icon={Filter}
-          value={state.category?.slug ?? ''}
-          onChange={(event) => actions.handleCategoryChange(event.target.value)}
-          options={state.categoryOptions}
-          defaultOption="Todas las categorías"
-        />
+      {/* El alto del botón, reservado: aparece cuando la API dice si hay algo que proponer. */}
+      <div className="flex min-h-11 items-center gap-3">
+        <div ref={refs.filterRef} className="min-w-0">
+          <SelectFilter
+            label="Categoría"
+            icon={Filter}
+            value={state.category?.slug ?? ''}
+            onChange={(event) => actions.handleCategoryChange(event.target.value)}
+            options={state.categoryOptions}
+            defaultOption="Todas las categorías"
+          />
+        </div>
+        {picker.canPick && (
+          <Button
+            variant="secondary"
+            icon={Dices}
+            className="shrink-0"
+            onClick={picker.handlePick}
+            aria-disabled={picker.isPicking}
+          >
+            Elige por mí
+          </Button>
+        )}
       </div>
 
       <FadeUp className="w-full max-w-4xl">
@@ -119,6 +135,15 @@ const WishlistPage = () => {
           stacked
         />
       </Modal>
+
+      <WishlistPickModal
+        vote={picker.pick}
+        hasAnother={picker.hasAnother}
+        isPicking={picker.isPicking}
+        error={picker.error}
+        onAnother={picker.handlePickAnother}
+        onClose={picker.handleClosePick}
+      />
     </div>
   );
 };

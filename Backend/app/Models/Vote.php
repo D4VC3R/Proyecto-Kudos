@@ -71,7 +71,13 @@ class Vote extends Model
                 $pattern = Like::contains($filters['search']);
                 $q->whereHas('item', fn ($itemQuery) => $itemQuery->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
                     ->orWhere('original_title', 'ilike', $pattern)));
-            });
+            })
+            // Lo que se puede abrir y ya ha salido en esa fecha: sin fecha de lanzamiento cuenta como disponible
+            ->when(! empty($filters['available_on']), function ($q) use ($filters) {
+                $q->whereHas('item', fn ($itemQuery) => $itemQuery->visible()->where(fn ($sub) => $sub->whereNull('released_at')
+                    ->orWhere('released_at', '<=', $filters['available_on'])));
+            })
+            ->when(! empty($filters['exclude_item_id']), fn ($q) => $q->where('item_id', '!=', $filters['exclude_item_id']));
     }
 
     public function user(): BelongsTo

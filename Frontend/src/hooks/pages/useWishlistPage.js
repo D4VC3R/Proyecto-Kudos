@@ -6,6 +6,7 @@ import UndoToast from '../../components/ui/UndoToast.jsx';
 import { useInfiniteScroll } from '../common/useInfiniteScroll.js';
 import { useCategories } from '../categories/useCategoryQueries.js';
 import { useInfiniteMyVotes, VOTE_KEYS } from '../votes/useVoteQueries.js';
+import { useWishlistPick } from '../votes/useWishlistPick.js';
 import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
 import { getNeighborVoteId, removeVoteFromPages, splitWishlistByRelease } from '../../lib/wishlist.js';
 
@@ -17,7 +18,7 @@ const UNDO_DURATION = 10000;
  * Hook personalizado para manejar la lógica de la página "Wishlist".
  *
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
- * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, categoría del filtro (`category`, que vive en la URL: `?category=series`) y sus opciones, estados de carga y de actualización, y el voto que se está valorando.
+ * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, categoría del filtro (`category`, que vive en la URL: `?category=series`) y sus opciones, estados de carga y de actualización, el voto que se está valorando y `picker`, la propuesta de «Elige por mí» (`useWishlistPick`, con sus acciones).
  * - `actions`: abrir y cerrar el modal de valorar, valorar ("Ya lo conozco"), quitar (borra el voto y ofrece deshacerlo) y cambiar o quitar el filtro.
  * - `refs`: referencia para el scroll infinito, el contenedor de la lista y el del filtro.
  * */
@@ -42,6 +43,8 @@ export const useWishlistPage = () => {
     [activeSlug]
   );
 
+  const areFiltersReady = !categorySlug || !isLoadingCategories;
+
   const {
     data: response,
     isPending,
@@ -49,7 +52,9 @@ export const useWishlistPage = () => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage
-  } = useInfiniteMyVotes(filters, WISHLIST_PAGE_SIZE, { enabled: !categorySlug || !isLoadingCategories });
+  } = useInfiniteMyVotes(filters, WISHLIST_PAGE_SIZE, { enabled: areFiltersReady });
+
+  const picker = useWishlistPick(filters, { enabled: areFiltersReady });
 
   const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
   const { mutate: deleteVote, isPending: isDeleting, variables: deletingId } = useDeleteVote({ showSuccessToast: false });
@@ -188,6 +193,7 @@ export const useWishlistPage = () => {
       isUpdating,
       isBusy,
       rateError,
+      picker,
       removingId: isDeleting ? deletingId : null,
     },
     actions: {

@@ -10,7 +10,7 @@ const SelectFilter = ({value, onChange, options, defaultOption = "Todos", icon, 
     icon={icon}
     value={value}
     onChange={onChange}
-    selectClassName="w-auto"
+    selectClassName="w-auto max-w-full text-ellipsis"
   />
 );
 
