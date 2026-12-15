@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles y dos ítems con ID fijo.
+ * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles y cuatro ítems con ID fijo.
  * No crea usuarios: cada test registra el suyo, así los tests no comparten votos ni listas y un
  * reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
@@ -19,6 +19,11 @@ class E2eSeeder extends Seeder
 
     /** Ítem de películas que los tests añaden a una lista. */
     public const LIST_ITEM_ID = '0e2e0000-0000-4000-8000-000000000002';
+
+    /** Los dos únicos videojuegos, sin géneros ni plataformas en común: los tests filtran Explorar por ellos. */
+    public const FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000003';
+
+    public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
 
     /**
      * Siembra las categorías, los permisos, los roles y los ítems de los tests E2E.
@@ -41,10 +46,20 @@ class E2eSeeder extends Seeder
         // Con descripción larga y fecha de estreno, quality_score supera el umbral de la cola de votación.
         $this->createItem(self::VOTE_ITEM_ID, 'series', 'Serie de prueba E2E', '2021-03-14');
         $this->createItem(self::LIST_ITEM_ID, 'peliculas', 'Película de prueba E2E', '2019-10-05');
+        $this->createItem(self::FILTER_ITEM_ID, 'videojuegos', 'Juego de rol E2E', '2020-05-20', [
+            'year' => 2020, 'genres' => ['Rol'], 'platforms' => ['PC'],
+        ]);
+        $this->createItem(self::OTHER_FILTER_ITEM_ID, 'videojuegos', 'Juego de estrategia E2E', '2018-11-09', [
+            'year' => 2018, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
+        ]);
     }
 
-    /** Crea un ítem activo y sin creador, como los importados del catálogo. */
-    private function createItem(string $id, string $categorySlug, string $name, string $releasedAt): void
+    /**
+     * Crea un ítem activo y sin creador, como los importados del catálogo.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createItem(string $id, string $categorySlug, string $name, string $releasedAt, array $attributes = []): void
     {
         $item = new Item([
             'name' => $name,
@@ -53,6 +68,7 @@ class E2eSeeder extends Seeder
             'status' => Item::STATUS_ACTIVE,
             'category_id' => Category::query()->where('slug', $categorySlug)->firstOrFail()->id,
             'released_at' => $releasedAt,
+            'attributes' => $attributes,
         ]);
         $item->id = $id;
         $item->save();

@@ -59,6 +59,18 @@ class E2eSeederTest extends TestCase
             ->assertJsonPath('meta.remaining', 0);
     }
 
+    public function test_cada_videojuego_e2e_sale_solo_con_su_genero(): void
+    {
+        $this->seed(E2eSeeder::class);
+
+        foreach (['Rol' => E2eSeeder::FILTER_ITEM_ID, 'Estrategia' => E2eSeeder::OTHER_FILTER_ITEM_ID] as $genre => $id) {
+            $this->getJson('/api/items?'.http_build_query(['category_slug' => 'videojuegos', 'filters' => ['genres' => $genre]]))
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id', $id);
+        }
+    }
+
     public function test_no_se_ejecuta_en_produccion(): void
     {
         $this->app['env'] = 'production';
