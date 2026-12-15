@@ -18,6 +18,9 @@ class Category extends Model
 {
     use HasFactory, HasUuids;
 
+    /** Tipos del attribute_schema por los que se puede filtrar el catálogo con un valor exacto. */
+    private const FILTER_TYPES = ['tags', 'string'];
+
     protected $table = 'categories';
 
     protected $fillable = [
@@ -52,6 +55,20 @@ class Category extends Model
     public function proposals(): HasMany
     {
         return $this->hasMany(Proposal::class);
+    }
+
+    /**
+     * Atributos del esquema por los que se puede filtrar el catálogo, por clave.
+     * Los numéricos (year) también llevan filterable, pero un valor exacto no sirve para ellos: piden un rango.
+     *
+     * @return array<string, array{key: string, label: string, type: string}>
+     */
+    public function filterableAttributes(): array
+    {
+        return collect($this->attribute_schema ?? [])
+            ->filter(fn (array $attribute) => ($attribute['filterable'] ?? false) && in_array($attribute['type'] ?? null, self::FILTER_TYPES, true))
+            ->keyBy('key')
+            ->all();
     }
 
     /**
