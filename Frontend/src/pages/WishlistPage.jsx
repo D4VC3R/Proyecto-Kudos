@@ -62,11 +62,11 @@ const WishlistPage = () => {
             icon={Bookmark}
             title="Tu wishlist está vacía"
             titleAs="h2"
-            description='Cuando votes "No lo conozco" → "Me interesa", el ítem aparecerá aquí.'
+            description='Cuando descubras algo que no conoces y marques "Me interesa", o pulses "La quiero" en una ficha, aparecerá aquí.'
             customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
           >
-            <Button as={Link} to="/" variant="primary" size="lg">
-              Ir a votar
+            <Button as={Link} to="/descubrir" variant="primary" size="lg">
+              Descubrir
             </Button>
           </FeedbackState>
         ) : (
