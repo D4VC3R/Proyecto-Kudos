@@ -186,6 +186,46 @@ test('«Elige por mí» respeta el filtro: con un solo ítem no hay «Otra» y, 
   await expect(pickButton(page)).toBeVisible();
 });
 
+test('cambiar el filtro descarta la propuesta de «Elige por mí» que aún no ha llegado', async ({ page, request }) => {
+  await openWishlist(page, request, [VOTE_ITEM]);
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route((url) => url.searchParams.get('random') === '1', async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  const sent = page.waitForRequest((pick) => pick.url().includes('random=1'));
+  await pickButton(page).click();
+  await sent;
+  await categoryFilter(page).selectOption(FILTER_ITEM.category);
+  await expect(page.getByRole('heading', { name: 'No tienes nada de Videojuegos en tu wishlist' })).toBeVisible();
+
+  const received = page.waitForResponse((response) => response.url().includes('random=1'));
+  release();
+  await (await received).finished();
+  // Margen para que la página procese la respuesta: sin descartarla, el modal se abriría aquí.
+  await page.waitForTimeout(500);
+  await expect(pickDialog(page)).toHaveCount(0);
+});
+
+test('si «Otra» ya no encuentra nada, desaparece, lo dice y el foco pasa a «Ver ficha»', async ({ page, request }) => {
+  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+  // Como si la wishlist hubiera cambiado en otra pestaña.
+  await page.route((url) => url.searchParams.has('exclude_item_id'), async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({ response, json: { ...body, data: [], meta: { ...body.meta, total: 0 } } });
+  });
+
+  await pickButton(page).press('Enter');
+  const another = pickDialog(page).getByRole('button', { name: 'Otra' });
+  await another.press('Enter');
+  await expect(pickDialog(page).getByRole('alert')).toHaveText('Ya no queda nada más disponible en tu wishlist.');
+  await expect(another).toHaveCount(0);
+  await expect(pickDialog(page).getByRole('link', { name: 'Ver ficha' })).toBeFocused();
+});
+
 for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
   test.describe(`con prefers-reduced-motion: ${reducedMotion}`, () => {
     test.use({ reducedMotion });
