@@ -8,11 +8,13 @@ use App\Http\Requests\Category\ListCategoryRankingRequest;
 use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Requests\Votes\GetNextCategoryItemRequest;
+use App\Http\Resources\CategoryFilterResource;
 use App\Http\Resources\CategoryRankingResource;
 use App\Http\Resources\CategoryResource;
 use App\Http\Resources\CategoryWithItemsResource;
 use App\Http\Resources\ItemDetailResource;
 use App\Models\Category;
+use App\Services\CategoryFiltersService;
 use App\Services\NextCategoryItemService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -101,6 +103,16 @@ class CategoryController extends Controller
         ]), meta: [
             ...$this->paginationMeta($items),
         ]);
+    }
+
+    /**
+     * GET /api/categories/{category}/filters: atributos por los que se puede filtrar GET /api/items, con sus valores más frecuentes.
+     */
+    public function filters(Category $category, CategoryFiltersService $categoryFilters): JsonResponse
+    {
+        $this->ensureActive($category);
+
+        return $this->respondData(CategoryFilterResource::collection($categoryFilters->forCategory($category)));
     }
 
     // El siguiente ítem se obtiene a través de un servicio que selecciona el ítem más adecuado para el usuario, teniendo en cuenta su historial de votos y el estado de los ítems en la categoría.

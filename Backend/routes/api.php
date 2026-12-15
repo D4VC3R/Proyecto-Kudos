@@ -44,6 +44,7 @@ Route::middleware('auth.optional')->group(function () {
         Route::get('/', [CategoryController::class, 'index']);
         Route::get('/{category}', [CategoryController::class, 'show']);
         Route::get('/{category}/ranking', [CategoryController::class, 'ranking']);
+        Route::get('/{category}/filters', [CategoryController::class, 'filters']);
     });
 
     Route::get('/items', [ItemController::class, 'index']);
