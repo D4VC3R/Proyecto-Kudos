@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import toast from 'react-hot-toast';
 import { VOTE_KEYS } from './useVoteQueries';
@@ -69,3 +69,11 @@ export const useDeleteVote = ({ showSuccessToast = true } = {}) => {
     successMessage: showSuccessToast ? 'Voto eliminado' : undefined,
   });
 };
+
+// Saca un voto al azar de los que cumplen los filtros. Solo lee, pero va como mutación: cada pulsación pide otro y
+// nada lo debe repetir ni guardar en caché. Sin avisos: los da quien lo usa, dentro o fuera del modal.
+export const usePickWishlistVote = () => useMutation({
+  mutationFn: ({ filters, excludeItemId }) => axiosClient.get('/votes/my-votes', {
+    params: { ...filters, exclude_item_id: excludeItemId, random: 1, per_page: 1 },
+  }),
+});
