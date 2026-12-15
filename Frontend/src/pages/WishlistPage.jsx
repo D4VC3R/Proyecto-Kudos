@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Loader2 } from 'lucide-react';
+import { Bookmark, Filter, Loader2 } from 'lucide-react';
 // Componentes
 import PageHeader from '../components/ui/PageHeader.jsx';
 import SectionHead from '../components/ui/SectionHead.jsx';
@@ -8,6 +8,7 @@ import FeedbackState from '../components/ui/FeedbackState.jsx';
 import Button from '../components/ui/Button.jsx';
 import FadeUp from '../components/animations/FadeUp.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import SelectFilter from '../components/ui/SelectFilter.jsx';
 import MyVoteItemCardSkeleton from '../components/ui/skeletons/MyVoteItemCardSkeleton.jsx';
 import WishlistItemCard from '../components/votes/WishlistItemCard.jsx';
 import VoteScoreLevels from '../components/votes/VoteScoreLevels.jsx';
@@ -30,7 +31,7 @@ const WishlistPage = () => {
               onRateClick={actions.handleOpenRate}
               onRemoveClick={actions.handleRemove}
               isRemoving={state.removingId === vote.id}
-              isBusy={state.isUpdating}
+              isBusy={state.isBusy}
             />
           </li>
         ))}
@@ -46,39 +47,62 @@ const WishlistPage = () => {
         subtitle="Lo que te interesa y aún no has visto o jugado."
       >
         <p className="text-small text-ink-muted">
-          <span className="font-semibold tabular-nums text-ink">{state.total}</span> en tu lista
+          <span className="font-semibold tabular-nums text-ink">{state.total}</span> {state.category ? `en ${state.category.name}` : 'en tu lista'}
         </p>
       </PageHeader>
 
-      <FadeUp className="flex w-full max-w-4xl flex-col gap-8">
-        {state.showSkeletons ? (
-          <div className="grid gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <MyVoteItemCardSkeleton key={i}/>
-            ))}
-          </div>
-        ) : state.isEmpty ? (
-          <FeedbackState
-            icon={Bookmark}
-            title="Tu wishlist está vacía"
-            titleAs="h2"
-            description='Cuando descubras algo que no conoces y marques "Me interesa", o pulses "La quiero" en una ficha, aparecerá aquí.'
-            customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
-          >
-            <Button as={Link} to="/descubrir" variant="primary" size="lg">
-              Descubrir
-            </Button>
-          </FeedbackState>
-        ) : (
-          <>
-            {renderSection('wishlist-available', 'Ya disponible', state.available)}
-            {renderSection('wishlist-upcoming', 'Próximamente', state.upcoming)}
+      <div ref={refs.filterRef}>
+        <SelectFilter
+          label="Categoría"
+          icon={Filter}
+          value={state.category?.slug ?? ''}
+          onChange={(event) => actions.handleCategoryChange(event.target.value)}
+          options={state.categoryOptions}
+          defaultOption="Todas las categorías"
+        />
+      </div>
 
-            <div ref={refs.lastElementRef} className="flex h-12 w-full items-center justify-center py-4">
-              {state.isFetchingNextPage && <Loader2 aria-hidden="true" className="animate-spin text-accent" size={24}/>}
+      <FadeUp className="w-full max-w-4xl">
+        <div ref={refs.listRef} tabIndex={-1} className="flex flex-col gap-8 outline-hidden">
+          {state.showSkeletons ? (
+            <div className="grid gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <MyVoteItemCardSkeleton key={i}/>
+              ))}
             </div>
-          </>
-        )}
+          ) : state.isEmpty && state.category ? (
+            <FeedbackState
+              icon={Bookmark}
+              title={`No tienes nada de ${state.category.name} en tu wishlist`}
+              titleAs="h2"
+              description="Prueba con otra categoría o quita el filtro para verlo todo."
+              customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+            >
+              <Button variant="secondary" onClick={actions.handleClearCategory}>Quitar filtro</Button>
+            </FeedbackState>
+          ) : state.isEmpty ? (
+            <FeedbackState
+              icon={Bookmark}
+              title="Tu wishlist está vacía"
+              titleAs="h2"
+              description='Cuando descubras algo que no conoces y marques "Me interesa", o pulses "La quiero" en una ficha, aparecerá aquí.'
+              customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+            >
+              <Button as={Link} to="/descubrir" variant="primary" size="lg">
+                Descubrir
+              </Button>
+            </FeedbackState>
+          ) : (
+            <>
+              {renderSection('wishlist-available', 'Ya disponible', state.available)}
+              {renderSection('wishlist-upcoming', 'Próximamente', state.upcoming)}
+
+              <div ref={refs.lastElementRef} className="flex h-12 w-full items-center justify-center py-4">
+                {state.isFetchingNextPage && <Loader2 aria-hidden="true" className="animate-spin text-accent" size={24}/>}
+              </div>
+            </>
+          )}
+        </div>
       </FadeUp>
 
       <Modal

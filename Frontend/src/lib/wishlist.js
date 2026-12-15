@@ -20,3 +20,23 @@ export const splitWishlistByRelease = (votes = [], today = getTodayDateString())
   upcoming.sort((a, b) => a.item.released_at.localeCompare(b.item.released_at));
   return { available, upcoming };
 };
+
+// Voto que recibe el foco cuando se quita otro de la lista: el siguiente o, si era el último, el anterior.
+export const getNeighborVoteId = (votes, voteId) => {
+  const index = votes.findIndex(({ id }) => id === voteId);
+  if (index === -1) return null;
+  return (votes[index + 1] ?? votes[index - 1])?.id ?? null;
+};
+
+// Quita un voto de las páginas de una consulta infinita de votos y lo descuenta del total.
+export const removeVoteFromPages = (data, voteId) => {
+  if (!data?.pages.some((page) => page.data.some(({ id }) => id === voteId))) return data;
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      data: page.data.filter(({ id }) => id !== voteId),
+      meta: page.meta && { ...page.meta, total: page.meta.total - 1 },
+    })),
+  };
+};
