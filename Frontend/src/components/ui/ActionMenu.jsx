@@ -7,10 +7,10 @@ const ActionMenu = ({ categorySlug, name, className = "" }) => (
     <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
       <li>
         <ActionButton
-          title="Votar"
-          description="¡Tu voto cuenta! Ayuda a decidir el ranking de esta categoría."
+          title="Descubrir"
+          description="Te enseñamos fichas que aún no has valorado. ¡Tu voto cuenta!"
           icon={PlayCircle}
-          to={`/${categorySlug}/vote`}
+          to={`/${categorySlug}/descubrir`}
         />
       </li>
       <li>

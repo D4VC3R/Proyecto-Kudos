@@ -50,11 +50,11 @@ export const VotePage = () => {
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
         <div>
           <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
-            Votar · {item.category?.name}
+            Descubrir · {item.category?.name}
           </p>
           {state.remainingCount > 0 && (
             <p className="mt-1 text-small tabular-nums text-ink-muted">
-              {state.remainingCount === 1 ? 'Queda 1 por votar' : `Quedan ${formatCount(state.remainingCount)} por votar`}
+              {state.remainingCount === 1 ? 'Queda 1 por descubrir' : `Quedan ${formatCount(state.remainingCount)} por descubrir`}
             </p>
           )}
         </div>
