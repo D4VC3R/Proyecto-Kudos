@@ -1,9 +1,42 @@
 import { test, expect, login, registerUser } from './support/fixtures.js';
-import { VOTE_ITEM } from './support/env.js';
+import { API_URL, APP_URL, LIST_ITEM, VOTE_ITEM } from './support/env.js';
 
-// La ficha todavía no tiene botones de voto: se vota en la pantalla de votar de la categoría (el único ítem de
-// series sembrado es VOTE_ITEM) y se comprueba en la ficha que el voto ha quedado guardado.
-test('votar un ítem y ver la nota en su ficha', async ({ page, request }) => {
+const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
+
+const actionBar = (page) => page.getByRole('group', { name: 'Acciones' });
+const ratingDialog = (page) => page.getByRole('dialog', { name: LIST_ITEM.name });
+
+// Abre la ficha con una cuenta nueva y guarda las escrituras de votos («POST», «PUT» o «DELETE») que envía la página.
+const openItemAsNewUser = async (page, request) => {
+  await login(page, await registerUser(request));
+  const voteWrites = [];
+  page.on('request', (sent) => {
+    if (sent.url().startsWith(`${API_URL}/api/votes`) && ['POST', 'PUT', 'DELETE'].includes(sent.method())) {
+      voteWrites.push(sent.method());
+    }
+  });
+  await page.goto(ITEM_PATH);
+  await expect(actionBar(page)).toBeVisible();
+  return voteWrites;
+};
+
+// Ejecuta `action` y comprueba que la ficha, sin recargar, pinta la nota de la comunidad que devuelve la API después.
+// Otros tests pueden votar a la vez: se compara con esa respuesta y no con un número fijo.
+const expectCommunityScoreRefreshed = async (page, action) => {
+  const refreshed = page.waitForResponse((response) => (
+    response.url() === `${API_URL}/api/items/${LIST_ITEM.id}` && response.request().method() === 'GET'
+  ));
+  await action();
+  const { data } = await (await refreshed).json();
+  const article = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 1, name: LIST_ITEM.name }) });
+  await expect(article.getByText(data.vote_count === 1 ? '1 voto' : `${data.vote_count} votos`, { exact: true }).first()).toBeVisible();
+  for (const { score, count } of data.vote_count > 0 ? data.vote_distribution : []) {
+    await expect(article.locator(`[data-score="${score}"] [data-count]`)).toHaveText(String(count));
+  }
+  return data;
+};
+
+test('votar un ítem en la cola y ver la nota en su ficha', async ({ page, request }) => {
   await login(page, await registerUser(request));
 
   await page.goto(`/${VOTE_ITEM.category}/vote`);
@@ -18,4 +51,110 @@ test('votar un ítem y ver la nota en su ficha', async ({ page, request }) => {
   await page.goto(`/${VOTE_ITEM.category}/item/${VOTE_ITEM.id}`);
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
   await expect(page.getByText('Tu nota: 10', { exact: true })).toBeVisible();
+});
+
+test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page, request }) => {
+  const voteWrites = await openItemAsNewUser(page, request);
+  const bar = actionBar(page);
+  await page.evaluate(() => { window.__sameDocument = true; });
+
+  await bar.getByRole('button', { name: 'Valorar' }).click();
+  await expect(ratingDialog(page).getByRole('button', { pressed: true })).toHaveCount(0);
+  const voted = await expectCommunityScoreRefreshed(page, () => ratingDialog(page).getByRole('button', { name: 'Me encantó' }).click());
+  expect(voted.user_vote.score).toBe(10);
+  await expect(ratingDialog(page)).toBeHidden();
+
+  const rateButton = bar.getByRole('button', { name: /^Tu nota: 10/ });
+  await expect(rateButton).toBeFocused();
+  await expect(page.getByText(/Tu voto suma \+\d+/)).toBeVisible();
+  // La API no convierte una nota en «La quiero» ni en «No me interesa».
+  await expect(bar.getByRole('button', { name: 'La quiero' })).toBeDisabled();
+  await expect(bar.getByRole('button', { name: 'No me interesa' })).toBeDisabled();
+  // La caja de comentarios ya ofrece la reseña con esa nota.
+  await expect(page.getByLabel('Publicar como reseña (tu nota: 10)')).toBeVisible();
+
+  await rateButton.click();
+  await expect(ratingDialog(page).getByRole('button', { name: 'Me encantó' })).toHaveAttribute('aria-pressed', 'true');
+  await expectCommunityScoreRefreshed(page, () => ratingDialog(page).getByRole('button', { name: 'Flojo' }).click());
+  await expect(page.getByLabel('Publicar como reseña (tu nota: 4)')).toBeVisible();
+
+  await bar.getByRole('button', { name: /^Tu nota: 4/ }).click();
+  const removed = await expectCommunityScoreRefreshed(page, () => ratingDialog(page).getByRole('button', { name: 'Quitar nota' }).click());
+  expect(removed.user_vote).toBeUndefined();
+  await expect(bar.getByRole('button', { name: 'Valorar' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'La quiero' })).toBeEnabled();
+  await expect(page.getByLabel(/Publicar como reseña/)).toHaveCount(0);
+
+  expect(voteWrites).toEqual(['POST', 'PUT', 'DELETE']);
+  expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
+});
+
+test('marcar y desmarcar «La quiero», y pasar a «No me interesa» y a una nota con el mismo voto', async ({ page, request }) => {
+  const voteWrites = await openItemAsNewUser(page, request);
+  const bar = actionBar(page);
+  const want = bar.getByRole('button', { name: 'La quiero' });
+  const notInterested = bar.getByRole('button', { name: 'No me interesa' });
+
+  await want.click();
+  await expect(want).toHaveAttribute('aria-pressed', 'true');
+  await want.click();
+  await expect(want).toHaveAttribute('aria-pressed', 'false');
+  expect(voteWrites).toEqual(['POST', 'DELETE']);
+
+  await want.click();
+  await expect(want).toHaveAttribute('aria-pressed', 'true');
+  await notInterested.click();
+  await expect(notInterested).toHaveAttribute('aria-pressed', 'true');
+  await expect(want).toHaveAttribute('aria-pressed', 'false');
+
+  await bar.getByRole('button', { name: 'Valorar' }).click();
+  await ratingDialog(page).getByRole('button', { name: 'Muy bien' }).click();
+  await expect(bar.getByRole('button', { name: /^Tu nota: 8/ })).toBeVisible();
+  // También suma kudos la primera nota que llega desde otro tipo de voto.
+  await expect(page.getByText(/Tu voto suma \+\d+/)).toBeVisible();
+  expect(voteWrites).toEqual(['POST', 'DELETE', 'POST', 'PUT', 'PUT']);
+
+  await page.reload();
+  await expect(bar.getByRole('button', { name: /^Tu nota: 8/ })).toBeVisible();
+});
+
+test('sin sesión, las acciones de la ficha llevan al login y después se vuelve a ella', async ({ page, request }) => {
+  const user = await registerUser(request);
+  await page.goto(ITEM_PATH);
+  const bar = actionBar(page);
+  for (const name of ['Valorar', 'La quiero', 'No me interesa', 'Añadir a lista']) {
+    await expect(bar.getByRole('link', { name })).toHaveAttribute('href', '/login');
+  }
+
+  await bar.getByRole('link', { name: 'Valorar' }).click();
+  await expect(page).toHaveURL(`${APP_URL}/login`);
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  // Una cuenta nueva pasa antes por el onboarding.
+  await page.getByRole('button', { name: 'Saltar' }).click();
+
+  await expect(page).toHaveURL(ITEM_PATH);
+  await expect(bar.getByRole('button', { name: 'Valorar' })).toBeVisible();
+});
+
+test('con la cuenta sin verificar, las acciones salen desactivadas con el motivo', async ({ page, request }) => {
+  await login(page, await registerUser(request));
+  // En los E2E las cuentas nacen verificadas: se simulan la sesión guardada sin verificar y el 403 de la API.
+  await page.route(`${API_URL}/api/profile/minimal`, (route) => route.fulfill({
+    status: 403,
+    headers: { 'Access-Control-Allow-Origin': APP_URL, 'Access-Control-Allow-Credentials': 'true' },
+    json: { error: { code: 'forbidden', message: 'Tu email no está verificado.' } },
+  }));
+  await page.evaluate(() => {
+    const session = JSON.parse(localStorage.getItem('kudos_session'));
+    session.state.user = { ...session.state.user, email_verified_at: null, is_verified: false };
+    localStorage.setItem('kudos_session', JSON.stringify(session));
+  });
+
+  await page.goto(ITEM_PATH);
+  for (const name of ['Valorar', 'La quiero', 'No me interesa', 'Añadir a lista']) {
+    await expect(actionBar(page).getByRole('button', { name })).toBeDisabled();
+  }
+  await expect(page.getByText('Verifica tu correo para votar y añadir a tus listas.')).toBeVisible();
 });
