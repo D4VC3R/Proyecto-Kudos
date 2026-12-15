@@ -198,7 +198,7 @@ jobs:
 
       - name: Instalar Chromium
         working-directory: Frontend
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       - name: Ejecutar los tests E2E
         working-directory: Frontend
