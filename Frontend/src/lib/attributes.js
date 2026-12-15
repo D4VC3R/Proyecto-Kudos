@@ -68,6 +68,35 @@ export const getAttributeEntries = (schema, attributes, { cardOnly = false } = {
   });
 };
 
+// Tipos por los que GET /api/items filtra con un valor exacto: los mismos que Category::FILTER_TYPES en el backend, que
+// rechaza el resto aunque lleven filterable (el año es un integer).
+const FILTER_TYPES = new Set(['tags', 'string']);
+
+// Atributos del attribute_schema por los que se puede filtrar el catálogo, en su orden.
+export const getFilterableAttributes = (schema) => {
+  if (!Array.isArray(schema)) return [];
+  return schema.filter((field) => field && typeof field === 'object' && hasText(field.key) && field.filterable && FILTER_TYPES.has(field.type));
+};
+
+// Filtros de la URL de Explorar (`?genres=Drama`) como { clave: valor }. Se ignoran los parámetros que no son atributos
+// filtrables (p. ej. los utm_* de un enlace compartido) y los vacíos: la API respondería con un 422.
+export const getActiveFilters = (schema, searchParams) => Object.fromEntries(
+  getFilterableAttributes(schema)
+    .map(({ key }) => [key, searchParams.get(key)?.trim()])
+    .filter(([, value]) => hasText(value)),
+);
+
+// Opciones del selector de un filtro, con su número de fichas. El valor activo siempre está: la API solo devuelve los
+// más frecuentes y, sin su opción, el selector parecería no filtrar.
+export const getFilterOptions = (values = [], activeValue) => {
+  const options = values.map(({ value, items_count: count }) => ({ value, label: `${value} (${count.toLocaleString('es-ES')})` }));
+  if (!activeValue || values.some(({ value }) => value === activeValue)) return options;
+  return [{ value: activeValue, label: activeValue }, ...options];
+};
+
+// Explorar con un filtro puesto.
+export const buildExplorePath = (categorySlug, key, value) => `/${categorySlug}/explore?${new URLSearchParams({ [key]: value })}`;
+
 // La región va en el mismo chip que el país ("Fujian, República Popular China"): en la tarjeta solo caben dos
 // valores y, por separado, la región ocuparía el sitio del país. Sin país (o sin región) no cambia nada.
 export const joinRegionWithCountry = (entries) => {

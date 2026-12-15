@@ -1,19 +1,20 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Chip from '../ui/Chip.jsx';
-import { getAttributeEntries, joinRegionWithCountry } from '../../lib/attributes.js';
+import { buildExplorePath, getAttributeEntries, getFilterableAttributes, joinRegionWithCountry } from '../../lib/attributes.js';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
 
 // Atributos del catálogo a partir de attribute_schema.
 // variant="detail": los valores de los atributos de show_in_card (menos el año, que va en el kicker) como chips; el resto
-// de atributos los pinta ItemFacts. variant="card": el icono de la categoría, el primer valor de los atributos de
+// de atributos los pinta ItemFacts. Los filtrables enlazan a Explorar con ese filtro puesto. variant="card": el icono de la categoría, el primer valor de los atributos de
 // show_in_card y un chip con el segundo (año y género en películas, tipo y "región, país" en destinos: la región se une
-// al país en un solo chip).
+// al país en un solo chip), sin enlaces: la tarjeta ya es uno.
 const AttributeChips = ({ schema, attributes, variant = 'detail', category, className = '' }) => {
   const isCard = variant === 'card';
-  const entries = joinRegionWithCountry(getAttributeEntries(schema, attributes, { cardOnly: true }));
+  const entries = getAttributeEntries(schema, attributes, { cardOnly: true });
 
   if (isCard) {
-    const [first, second] = entries.flatMap((entry) => entry.values.map((value) => ({ label: entry.label, value })));
+    const [first, second] = joinRegionWithCountry(entries).flatMap((entry) => entry.values.map((value) => ({ label: entry.label, value })));
     if (!category && !first) return null;
     const Icon = category ? resolveCategoryIcon(category) : null;
 
@@ -39,12 +40,24 @@ const AttributeChips = ({ schema, attributes, variant = 'detail', category, clas
 
   const chips = entries.filter((entry) => entry.key !== 'year').flatMap((entry) => entry.values.map((value) => ({ ...entry, value })));
   if (chips.length === 0) return null;
+  // La región y el país van en chips separados: solo se puede filtrar por el país.
+  const filterableKeys = new Set(category?.slug ? getFilterableAttributes(schema).map((field) => field.key) : []);
 
   return (
     <div className={`mt-3 flex flex-wrap gap-1.5 ${className}`}>
-      {chips.map((chip, index) => (
+      {chips.map((chip, index) => (filterableKeys.has(chip.key) ? (
+        <Chip
+          key={`${chip.key}-${index}`}
+          as={Link}
+          to={buildExplorePath(category.slug, chip.key, chip.value)}
+          title={chip.label}
+          aria-label={`Ver más de ${chip.value}`}
+        >
+          {chip.value}
+        </Chip>
+      ) : (
         <Chip key={`${chip.key}-${index}`} title={chip.label}>{chip.value}</Chip>
-      ))}
+      )))}
     </div>
   );
 };

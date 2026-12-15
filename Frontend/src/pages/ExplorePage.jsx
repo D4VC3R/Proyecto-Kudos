@@ -3,9 +3,11 @@ import { Compass, Telescope, Flame, Search } from 'lucide-react';
 // Componentes
 import PageHeader from '../components/ui/PageHeader.jsx';
 import BackButton from "../components/ui/BackButton.jsx";
+import Button from '../components/ui/Button.jsx';
 import Input from '../components/ui/Input.jsx';
 import SelectFilter from '../components/ui/SelectFilter.jsx';
 import FeedbackState from '../components/ui/FeedbackState.jsx';
+import ExploreFilters from '../components/items/ExploreFilters.jsx';
 import ItemGrid from '../components/items/ItemGrid.jsx';
 import ErrorPage from './ErrorPage.jsx';
 // Hooks
@@ -46,6 +48,15 @@ const ExplorePage = () => {
           />
         </PageHeader>
 
+        <ExploreFilters
+          ref={refs.filtersRef}
+          filters={state.filters}
+          isLoading={state.isLoadingFilters}
+          hasActiveFilters={state.hasActiveFilters}
+          onChange={actions.handleFilterChange}
+          onClear={actions.handleClearFilters}
+        />
+
         {/* Toda la ventana en cualquier estado: si lo que llega es más bajo, el pie no entra en la primera pantalla. */}
         <div className="min-h-loading">
           {state.isLoading ? (
@@ -58,12 +69,21 @@ const ExplorePage = () => {
               description="Algo no ha ido bien, inténtalo de nuevo más tarde."
               iconColorClass="bg-danger text-canvas"
             />
+          ) : state.flattenedItems.length === 0 && state.hasActiveFilters ? (
+            <FeedbackState
+              icon={Telescope}
+              titleAs="h2"
+              title="No hay resultados con estos filtros"
+              description="Prueba con otra combinación o quítalos para ver todo."
+            >
+              <Button variant="secondary" onClick={actions.handleClearFilters}>Quitar filtros</Button>
+            </FeedbackState>
           ) : state.flattenedItems.length === 0 ? (
             <FeedbackState
               icon={Telescope}
               titleAs="h2"
               title="Buscas cosas muy raras, ¿no?"
-              description="No se encontraron resultados con los filtros actuales."
+              description="No hemos encontrado nada con esta búsqueda."
             />
           ) : (
             <ItemGrid data-explore-grid items={state.flattenedItems} priority />

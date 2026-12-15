@@ -6,3 +6,6 @@ export const APP_URL = 'http://127.0.0.1:4174';
 // IDs fijos de Database\Seeders\E2eSeeder (Backend/database/seeders/E2eSeeder.php).
 export const VOTE_ITEM = { id: '0e2e0000-0000-4000-8000-000000000001', category: 'series', name: 'Serie de prueba E2E' };
 export const LIST_ITEM = { id: '0e2e0000-0000-4000-8000-000000000002', category: 'peliculas', name: 'Película de prueba E2E' };
+// Los dos únicos videojuegos, sin géneros ni plataformas en común.
+export const FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000003', category: 'videojuegos', name: 'Juego de rol E2E', genre: 'Rol', platform: 'PC' };
+export const OTHER_FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000004', category: 'videojuegos', name: 'Juego de estrategia E2E', genre: 'Estrategia', platform: 'Switch' };
