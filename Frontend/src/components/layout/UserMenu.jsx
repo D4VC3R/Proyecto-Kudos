@@ -1,14 +1,15 @@
 import React, { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { LogOut, ShieldPlus, User, UserCircle } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { LogOut, UserCircle } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
-import ThemePicker from './ThemePicker.jsx';
 import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
+import { useMediaQuery } from '../../hooks/common/useMediaQuery.js';
+import { useMyKudosItems } from '../../hooks/common/useMyKudosItems.js';
 import { usePopover } from '../../hooks/common/usePopover.js';
 import { useLogout } from '../../hooks/auth/useAuthMutations.js';
 import { useMinimalProfile } from '../../hooks/users/useUserQueries.js';
-import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore } from '../../store/useSessionStore.js';
 
 const ITEMS = '[role^="menuitem"]:not([disabled])';
 
@@ -17,12 +18,23 @@ const focusItem = (menu, which) => {
   if (items?.length) items[which === 'last' ? items.length - 1 : 0].focus();
 };
 
-// Píldora de la cabecera (nombre, kudos y posición) y su menú: perfil, administración, tema y cierre de sesión.
+const PILL = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`;
+
+const PillContent = ({ name, kudos, rank, avatar }) => (
+  <>
+    <span className="hidden h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full md:grid">
+      <StorageImage src={avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
+    </span>
+    <span className="hidden max-w-40 truncate text-small font-semibold text-ink xl:inline">{name}</span>
+    <KudosBadge value={kudos} showGain />
+    <span className="text-caption font-semibold tabular-nums text-ink-muted">#{rank ?? '-'}</span>
+  </>
+);
+
+// «Mi Kudos» en escritorio: la píldora y su menú, con las páginas personales y el cierre de sesión.
 // Es un botón de menú: se maneja con el teclado como tal (flechas, Inicio, Fin, Escape).
-const UserMenu = () => {
-  const user = useSessionStore((state) => state.user);
-  const isAdmin = useSessionStore(selectIsAdmin);
-  const { data: profile } = useMinimalProfile();
+const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
+  const items = useMyKudosItems();
   const { mutate: logout, isPending } = useLogout();
   const { isOpen, isPanelMounted, open: openPopover, close, containerRef, triggerRef, triggerProps, panelProps } = usePopover();
   const menuRef = useRef(null);
@@ -35,10 +47,6 @@ const UserMenu = () => {
     focusItem(menuRef.current, initialFocus.current);
     initialFocus.current = 'first';
   }, [isOpen]);
-
-  const name = user?.name || 'Mi cuenta';
-  const kudos = user?.total_kudos ?? 0;
-  const rank = profile?.ranking_position || null;
 
   const open = (which) => {
     if (isOpen) {
@@ -91,15 +99,10 @@ const UserMenu = () => {
         type="button"
         onKeyDown={handleButtonKeyDown}
         aria-haspopup="menu"
-        aria-label={`${name}: ${kudos} kudos, posición ${rank ?? 'sin posición'}. Abrir menú de usuario`}
-        className={`inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`}
+        aria-label={`${label}. Abrir Mi Kudos`}
+        className={PILL}
       >
-        <span className="hidden h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full md:grid">
-          <StorageImage src={profile?.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-        </span>
-        <span className="hidden max-w-40 truncate text-small font-semibold text-ink xl:inline">{name}</span>
-        <KudosBadge value={kudos} showGain />
-        <span className="text-caption font-semibold tabular-nums text-ink-muted">#{rank ?? '-'}</span>
+        <PillContent name={name} kudos={kudos} rank={rank} avatar={avatar} />
       </button>
 
       {isPanelMounted && (
@@ -117,19 +120,21 @@ const UserMenu = () => {
             </div>
           </div>
 
-          <div ref={menuRef} role="menu" tabIndex={-1} aria-label="Menú de usuario" onKeyDown={handleMenuKeyDown} className="grid gap-0.5">
-            <Link to="/profile" role="menuitem" tabIndex={-1} onClick={close} className={MENU_ITEM}>
-              <User size={18} aria-hidden="true" />
-              Mi perfil
-            </Link>
-            {isAdmin && (
-              <Link to="/admin" role="menuitem" tabIndex={-1} onClick={close} className={MENU_ITEM}>
-                <ShieldPlus size={18} aria-hidden="true" />
-                Administración
-              </Link>
-            )}
-            <div role="separator" className="my-1.5 border-t border-line" />
-            <ThemePicker variant="menu" />
+          <div ref={menuRef} role="menu" tabIndex={-1} aria-label="Mi Kudos" onKeyDown={handleMenuKeyDown} className="grid gap-0.5">
+            {items.map(({ name: itemName, path, icon: Icon, end }) => (
+              <NavLink
+                key={path}
+                to={path}
+                end={end}
+                role="menuitem"
+                tabIndex={-1}
+                onClick={close}
+                className={`${MENU_ITEM} aria-[current=page]:font-semibold`}
+              >
+                <Icon size={18} aria-hidden="true" />
+                {itemName}
+              </NavLink>
+            ))}
             <div role="separator" className="my-1.5 border-t border-line" />
             <button
               type="button"
@@ -146,6 +151,28 @@ const UserMenu = () => {
         </div>
       )}
     </div>
+  );
+};
+
+// Píldora de la cabecera (nombre, kudos y posición). En escritorio abre «Mi Kudos»; en el móvil esa hoja está en la barra
+// inferior, y la píldora solo enseña los kudos y lleva al perfil. Se monta una de las dos, y no las dos con `hidden`,
+// para que el «+N» de los kudos no se duplique.
+const UserMenu = () => {
+  const user = useSessionStore((state) => state.user);
+  const { data: profile } = useMinimalProfile();
+  const isDesktop = useMediaQuery('(min-width: 48rem)');
+
+  const name = user?.name || 'Mi cuenta';
+  const kudos = user?.total_kudos ?? 0;
+  const rank = profile?.ranking_position || null;
+  const label = `${name}: ${kudos} kudos, posición ${rank ?? 'sin posición'}`;
+  const pill = { name, kudos, rank, avatar: profile?.avatar };
+
+  if (isDesktop) return <MyKudosMenu {...pill} label={label} />;
+  return (
+    <Link to="/profile" aria-label={`${label}. Ver mi perfil`} className={PILL}>
+      <PillContent {...pill} />
+    </Link>
   );
 };
 

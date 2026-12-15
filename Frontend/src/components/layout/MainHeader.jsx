@@ -1,7 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import NavBar from './NavBar.jsx';
-import NavBarMobile from './NavBarMobile.jsx';
 import HeaderLogin from './HeaderLogin.jsx';
 import GlobalSearch from './GlobalSearch.jsx';
 import NotificationBell from './NotificationBell.jsx';
@@ -9,16 +8,19 @@ import ThemeToggle from './ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
 import LogoMark from './LogoMark.jsx';
 import { FOCUS_RING } from './headerStyles.js';
+import { useSearchShortcut } from '../../hooks/common/useSearchShortcut.js';
 import { useSessionStore, selectIsAuthenticated, selectIsVerified } from '../../store/useSessionStore.js';
 
 const MainHeader = () => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isVerified = useSessionStore(selectIsVerified);
 
+  const searchInputRef = useRef(null);
+  useSearchShortcut(searchInputRef, () => searchInputRef.current.focus());
+
   return (
     <header data-site-header className="sticky top-0 z-50 w-full border-b border-line bg-canvas">
       <div className="mx-auto flex h-16 w-full max-w-content items-center gap-1 px-4 md:gap-1.5 md:px-6">
-        <NavBarMobile />
         <Link
           to="/"
           aria-label="Kudos, ir a la portada"
@@ -29,10 +31,11 @@ const MainHeader = () => {
         </Link>
         <NavBar />
         <div className="flex-1" />
-        <div className="hidden md:block md:w-56 xl:w-72">
-          <GlobalSearch />
+        {/* `min-w-0`: en una tableta cede ancho para que quepan la navegación y los controles. */}
+        <div className="hidden min-w-0 md:block md:w-56 xl:w-72">
+          <GlobalSearch inputRef={searchInputRef} />
         </div>
-        <ThemeToggle className="hidden md:inline-grid" />
+        <ThemeToggle className="hidden shrink-0 md:inline-grid" />
         {isAuthenticated ? (
           <>
             {isVerified && <NotificationBell />}

@@ -1,9 +1,9 @@
 import React, { useId } from 'react';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';
 import { useTheme } from '../../hooks/common/useTheme.js';
 import { centerOf, runThemeTransition } from '../../hooks/common/themeTransition.js';
-import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
+import { FOCUS_RING } from './headerStyles.js';
 
 // Acento y lienzo claros de cada paleta, para su muestra. Van aquí y no en el CSS porque son colores de otra
 // paleta distinta de la que está activa.
@@ -20,7 +20,7 @@ const MODE_OPTIONS = [
   { value: 'system', label: 'Sistema', icon: Monitor },
 ];
 
-const INLINE_OPTION = 'inline-flex min-h-11 items-center gap-2 rounded-sm border border-line px-3 text-small text-ink aria-checked:border-ink';
+const OPTION = `inline-flex min-h-11 items-center gap-2 rounded-sm border border-line px-3 text-small text-ink aria-checked:border-ink ${FOCUS_RING}`;
 
 const Swatch = ({ canvas, accent }) => (
   <span
@@ -30,13 +30,11 @@ const Swatch = ({ canvas, accent }) => (
   />
 );
 
-// Selector de paleta y de modo. En `menu` son elementos de un menú (`menuitemradio`, que no lo cierran al elegir);
-// en `inline` (el pie y el menú móvil), dos grupos de radios con las flechas del teclado.
-const ThemePicker = ({ variant = 'inline', className }) => {
+// Selector de paleta y de modo, en el pie: dos grupos de radios que se manejan con las flechas del teclado. En
+// escritorio va todo en una línea.
+const ThemePicker = ({ className }) => {
   const { palette, mode, setPalette, setMode } = useTheme();
   const titleId = useId();
-  const isMenu = variant === 'menu';
-  const role = isMenu ? 'menuitemradio' : 'radio';
 
   const choosePalette = (value) => {
     if (value !== palette) runThemeTransition('palette', () => setPalette(value));
@@ -63,64 +61,36 @@ const ThemePicker = ({ variant = 'inline', className }) => {
     radios[target].click();
   };
 
-  const groupProps = (name) => ({
-    ...(isMenu ? { role: 'group' } : { role: 'radiogroup', onKeyDown: handleGroupKeyDown }),
-    ...(name ? { 'aria-label': name } : { 'aria-labelledby': titleId }),
-  });
-
   const optionProps = (checked) => ({
     type: 'button',
-    role,
+    role: 'radio',
     'aria-checked': checked,
-    // En el menú el foco lo mueven las flechas del menú; en los radios, solo el activo entra por Tab.
-    tabIndex: !isMenu && checked ? 0 : -1,
+    // Solo el activo entra por Tab; entre los demás se pasa con las flechas.
+    tabIndex: checked ? 0 : -1,
+    className: OPTION,
   });
 
-  const title = (
-    <p
-      id={titleId}
-      role={isMenu ? 'presentation' : undefined}
-      className={twMerge('text-caption font-semibold uppercase tracking-wider text-kicker', isMenu && 'px-2.5 pb-1 pt-2')}
-    >
-      Cambiar tema
-    </p>
-  );
+  // El foco va a los radios, no al grupo: las flechas se escuchan en él porque burbujean.
+  const groupProps = { role: 'radiogroup', onKeyDown: handleGroupKeyDown };
 
   return (
-    <div className={twMerge(isMenu ? 'grid gap-0.5' : 'grid gap-3', className)}>
-      {title}
+    <div className={twMerge('grid gap-3 lg:flex lg:items-center lg:gap-5', className)}>
+      <p id={titleId} className="shrink-0 text-caption font-semibold uppercase tracking-wider text-kicker">
+        Cambiar tema
+      </p>
 
-      <div {...groupProps()} className={isMenu ? 'grid gap-0.5' : 'flex flex-wrap gap-2'}>
-        {PALETTE_OPTIONS.map(({ value, label, accent, canvas }) => {
-          const checked = palette === value;
-          return (
-            <button
-              key={value}
-              {...optionProps(checked)}
-              onClick={() => choosePalette(value)}
-              className={isMenu ? MENU_ITEM : twMerge(INLINE_OPTION, FOCUS_RING)}
-            >
-              <Swatch canvas={canvas} accent={accent} />
-              <span>{label}</span>
-              {isMenu && checked && <Check size={16} aria-hidden="true" className="ml-auto" />}
-            </button>
-          );
-        })}
+      <div {...groupProps} aria-labelledby={titleId} className="flex flex-wrap gap-2">
+        {PALETTE_OPTIONS.map(({ value, label, accent, canvas }) => (
+          <button key={value} {...optionProps(palette === value)} onClick={() => choosePalette(value)}>
+            <Swatch canvas={canvas} accent={accent} />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
-      <div
-        {...groupProps('Modo')}
-        className={isMenu ? 'grid grid-cols-3 gap-0.5' : 'flex flex-wrap gap-2'}
-      >
+      <div {...groupProps} aria-label="Modo" className="flex flex-wrap gap-2 lg:ml-auto">
         {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
-          <button
-            key={value}
-            {...optionProps(mode === value)}
-            onClick={(e) => chooseMode(value, e)}
-            className={isMenu
-              ? twMerge(MENU_ITEM, 'flex-col justify-center gap-1 border border-transparent px-1 text-center text-caption aria-checked:border-ink')
-              : twMerge(INLINE_OPTION, FOCUS_RING)}
-          >
+          <button key={value} {...optionProps(mode === value)} onClick={(e) => chooseMode(value, e)}>
             <Icon size={16} aria-hidden="true" />
             <span>{label}</span>
           </button>

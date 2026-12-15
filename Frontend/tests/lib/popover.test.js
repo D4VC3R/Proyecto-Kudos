@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { menuPosition, sheetPosition, supportsInvokerCommands, supportsPopover } from '../../src/lib/popover.js';
+import { menuPosition, supportsInvokerCommands, supportsPopover } from '../../src/lib/popover.js';
 
 const viewport = { width: 1000, height: 800 };
 const panel = { width: 200, height: 150 };
@@ -34,11 +34,6 @@ test('si no cabe en ningún lado, se queda debajo', () => {
 
 test('respeta la separación pedida', () => {
   assert.equal(menuPosition({ anchor: button(500, 100), panel, viewport, gap: 4 }).top, 144);
-});
-
-test('el panel a todo el ancho va justo bajo la cabecera', () => {
-  const header = { left: 0, right: 1000, top: 0, bottom: 64 };
-  assert.deepEqual(sheetPosition({ anchor: header, viewport }), { left: 0, top: 64, width: 1000 });
 });
 
 test('sin DOM no hay popover ni invoker commands', () => {

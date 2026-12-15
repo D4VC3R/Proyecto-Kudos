@@ -4,13 +4,11 @@ import { Link } from 'react-router-dom';
 import LogoMark from './LogoMark.jsx';
 import ThemePicker from './ThemePicker.jsx';
 import { FOCUS_RING } from './headerStyles.js';
-import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
 const LINK = `rounded-sm underline underline-offset-4 hover:text-ink ${FOCUS_RING}`;
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const isAuthenticated = useSessionStore(selectIsAuthenticated);
 
   return (
     <footer className="mt-auto shrink-0 border-t border-line">
@@ -58,7 +56,7 @@ const Footer = () => {
           </a>
         </div>
 
-        {!isAuthenticated && <ThemePicker className="border-t border-line py-5" />}
+        <ThemePicker className="border-t border-line py-5" />
 
         <div className="grid gap-2.5 border-t border-line pb-8 pt-5 text-caption text-ink-muted">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">

@@ -30,6 +30,9 @@ const REDUCED_MOTION_TOAST_OPTIONS = {
   error: { icon: <CircleX size={20} aria-hidden="true" className="shrink-0 text-danger" /> },
 };
 
+// Los 16 px de la librería, por encima de la barra inferior del móvil.
+const TOASTER_STYLE = { bottom: 'calc(16px + var(--mobile-nav-space))' };
+
 /**
  * Proveedores globales de la aplicación (errores, alertas toast, React Query)
  * */
@@ -42,7 +45,7 @@ export const AppProviders = ({ children }) => {
     <AppErrorBoundary>
       <QueryClientProvider client={queryClient}>
         {children}
-        <Toaster position="bottom-center" toastOptions={reduceMotion ? REDUCED_MOTION_TOAST_OPTIONS : TOAST_OPTIONS} />
+        <Toaster position="bottom-center" containerStyle={TOASTER_STYLE} toastOptions={reduceMotion ? REDUCED_MOTION_TOAST_OPTIONS : TOAST_OPTIONS} />
       </QueryClientProvider>
     </AppErrorBoundary>
   );
