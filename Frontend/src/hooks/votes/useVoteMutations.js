@@ -13,6 +13,24 @@ import { useBaseMutation } from '../common/useBaseMutation';
 // las fichas, el ranking de usuarios, el perfil (incluye las estadísticas y el perfil mínimo), la portada y las listas.
 const VOTE_INVALIDATE_KEYS = [VOTE_KEYS.myVotesList(), ['categories'], ITEM_KEYS.all, USER_KEYS.ranking, USER_KEYS.profile, HOME_KEYS.all, LIST_KEYS.all];
 
+// Lleva el total de kudos de la respuesta a la sesión y al perfil mínimo, para que la píldora de la cabecera suba al momento.
+const syncTotalKudos = (queryClient, response) => {
+  const tk = response.meta?.total_kudos;
+  if (tk === undefined) return;
+  useSessionStore.getState().patchUser({ total_kudos: tk });
+
+  queryClient.setQueryData(USER_KEYS.minimalProfile, (old) => {
+    if (!old) return old;
+    return {
+      ...old,
+      data: {
+        ...old.data,
+        total_kudos: tk
+      }
+    };
+  });
+};
+
 // showSuccessToast = false lo usa el speed-rating del onboarding, que vota de seguido sin avisos.
 export const useCreateVote = ({ showSuccessToast = true } = {}) => {
   const queryClient = useQueryClient();
@@ -21,21 +39,7 @@ export const useCreateVote = ({ showSuccessToast = true } = {}) => {
     mutationFn: (voteData) => axiosClient.post('/votes', voteData),
     invalidateKeys: VOTE_INVALIDATE_KEYS,
     onSuccessExtra: (response) => {
-      const tk = response.meta?.total_kudos;
-      if (tk !== undefined) {
-        useSessionStore.getState().patchUser({ total_kudos: tk });
-
-        queryClient.setQueryData(USER_KEYS.minimalProfile, (old) => {
-          if (!old) return old;
-          return {
-            ...old,
-            data: {
-              ...old.data,
-              total_kudos: tk
-            }
-          };
-        });
-      }
+      syncTotalKudos(queryClient, response);
 
       if (showSuccessToast && ['vote', 'want'].includes(response.meta?.vote_type) && response.message) {
         toast.success(response.message);
@@ -45,11 +49,15 @@ export const useCreateVote = ({ showSuccessToast = true } = {}) => {
 };
 
 export const useUpdateVote = () => {
+  const queryClient = useQueryClient();
+
   return useBaseMutation({
     mutationFn: ({ id, data }) => axiosClient.put(`/votes/${id}`, data),
     invalidateKeys: VOTE_INVALIDATE_KEYS,
     // El backend devuelve un mensaje distinto al valorar y al marcar "no me interesa".
     successMessage: (response) => response?.message || 'Voto actualizado',
+    // La primera nota de un ítem de la wishlist o descartado también da kudos.
+    onSuccessExtra: (response) => syncTotalKudos(queryClient, response),
   });
 };
 
