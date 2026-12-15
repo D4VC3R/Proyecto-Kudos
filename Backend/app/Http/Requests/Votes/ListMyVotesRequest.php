@@ -23,6 +23,10 @@ class ListMyVotesRequest extends FormRequest
             'category_slug' => ['sometimes', 'nullable', 'string', 'exists:categories,slug'],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            // La fecha la pone el cliente: "hoy" depende de su zona horaria, y la API va en UTC
+            'available_on' => ['sometimes', 'date_format:Y-m-d'],
+            'exclude_item_id' => ['sometimes', 'uuid'],
+            'random' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -40,6 +44,9 @@ class ListMyVotesRequest extends FormRequest
             'per_page.integer' => 'El campo resultados por página debe ser un número entero.',
             'per_page.min' => 'El campo resultados por página debe tener al menos 1 caracteres/elementos.',
             'per_page.max' => 'El campo resultados por página no puede superar los 100 caracteres/elementos.',
+            'available_on.date_format' => 'La fecha de disponibilidad debe tener el formato AAAA-MM-DD.',
+            'exclude_item_id.uuid' => 'El ítem que se excluye no es válido.',
+            'random.boolean' => 'El campo orden al azar debe ser verdadero o falso.',
         ];
     }
 }

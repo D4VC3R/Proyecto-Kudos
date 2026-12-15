@@ -3,6 +3,7 @@
 namespace Tests\Feature\Votes;
 
 use App\Models\Category;
+use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -182,5 +183,81 @@ class WishlistTest extends TestCase
             ->assertJsonPath('meta.total', 1);
 
         $this->assertSame([$wanted->id], $this->wishlistItemIds($response));
+    }
+
+    public function test_available_on_deja_lo_que_ya_ha_salido_en_esa_fecha_o_no_tiene_fecha(): void
+    {
+        $user = $this->actingAsUser();
+        $undated = $this->createWant($user, '2026-01-10 10:00:00', ['released_at' => null]);
+        $past = $this->createWant($user, '2026-01-11 10:00:00', ['released_at' => '2020-05-01']);
+        $sameDay = $this->createWant($user, '2026-01-12 10:00:00', ['released_at' => '2026-03-12']);
+        $this->createWant($user, '2026-01-13 10:00:00', ['released_at' => '2026-03-13']);
+
+        $response = $this->getJson('/api/votes/my-votes?type=want&available_on=2026-03-12')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 3);
+
+        $this->assertSame([$sameDay->item_id, $past->item_id, $undated->item_id], $this->wishlistItemIds($response));
+    }
+
+    public function test_available_on_deja_fuera_los_items_que_no_se_pueden_abrir(): void
+    {
+        $user = $this->actingAsUser();
+        $this->createWant($user)->item->update(['status' => Item::STATUS_INACTIVE]);
+        $this->createWant($user)->item->delete();
+        $hidden = $this->createItem($this->createCategory('series', 'Series'));
+        Vote::factory()->byUser($user)->forItem($hidden)->create(['type' => 'want', 'score' => null]);
+        $hidden->category->update(['is_active' => false]);
+
+        $this->getJson('/api/votes/my-votes?type=want&available_on='.today()->toDateString())
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_random_elige_entre_toda_la_wishlist_y_no_solo_entre_lo_mas_reciente(): void
+    {
+        $user = $this->actingAsUser();
+        $wants = collect(range(1, 4))->map(fn () => $this->createWant($user));
+
+        $picked = collect(range(1, 60))
+            ->flatMap(fn () => $this->wishlistItemIds(
+                $this->getJson('/api/votes/my-votes?type=want&random=1&per_page=1')->assertOk()->assertJsonPath('meta.total', 4)
+            ))
+            ->unique()
+            ->values();
+
+        // La probabilidad de que falte alguno en 60 intentos es de 1 entre 7 millones
+        $this->assertEqualsCanonicalizing($wants->pluck('item_id')->all(), $picked->all());
+    }
+
+    public function test_random_respeta_la_categoria_la_fecha_y_el_item_excluido(): void
+    {
+        $user = $this->actingAsUser();
+        $this->createWant($user);
+        $series = $this->createCategory('series', 'Series');
+        [$previous, $other, $upcoming] = [
+            $this->createItem($series, ['released_at' => '2020-01-01']),
+            $this->createItem($series, ['released_at' => null]),
+            $this->createItem($series, ['released_at' => '2026-03-13']),
+        ];
+        foreach ([$previous, $other, $upcoming] as $item) {
+            Vote::factory()->byUser($user)->forItem($item)->create(['type' => 'want', 'score' => null]);
+        }
+
+        $response = $this->getJson('/api/votes/my-votes?type=want&category_slug=series&available_on=2026-03-12'
+            ."&random=1&per_page=1&exclude_item_id={$previous->id}")
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1);
+
+        $this->assertSame([$other->id], $this->wishlistItemIds($response));
+    }
+
+    public function test_los_parametros_de_elegir_se_validan(): void
+    {
+        $this->actingAsUser();
+
+        $this->getJson('/api/votes/my-votes?available_on=12-03-2026&exclude_item_id=no-es-uuid&random=quizas')
+            ->assertUnprocessable()
+            ->assertJsonStructure(['error' => ['details' => ['available_on', 'exclude_item_id', 'random']]]);
     }
 }
