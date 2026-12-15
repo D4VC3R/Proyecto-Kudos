@@ -18,7 +18,7 @@ class UserRankingController extends Controller
         $perPage = 10;
 
         $topPaginator = $ranking->paginate($perPage, $page);
-        $topPaginator->getCollection()->load('profile:id,user_id,avatar');
+        $topPaginator->getCollection()->load('profile:id,user_id,avatar,is_public');
 
         // Preparar los datos del usuario autenticado (si existe)
         $myRank = null;
@@ -29,7 +29,7 @@ class UserRankingController extends Controller
             $myRank = $ranking->rankOf($authenticatedUser);
             $myPage = (int) ceil($myRank / $perPage);
             $myPagePaginator = $ranking->paginate($perPage, $myPage);
-            $myPagePaginator->getCollection()->load('profile:id,user_id,avatar');
+            $myPagePaginator->getCollection()->load('profile:id,user_id,avatar,is_public');
         }
 
         return $this->respondList(

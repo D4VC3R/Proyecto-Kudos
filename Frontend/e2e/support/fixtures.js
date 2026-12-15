@@ -53,23 +53,27 @@ export const registerUser = async (request) => {
 };
 
 // Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN) en el `request` del
-// test, sin pasar por el navegador. Devuelve `post`, que escribe con esa sesión.
+// test, sin pasar por el navegador. Devuelve `post` y `put`, que escriben con esa sesión.
 export const apiSession = async (request, { email, password }) => {
   const headers = { Accept: 'application/json', Origin: APP_URL, Referer: `${APP_URL}/` };
   // El login cambia el token CSRF: se lee de la cookie en cada escritura.
-  const post = async (path, data) => {
+  const write = async (method, path, data) => {
     const { cookies } = await request.storageState();
     const xsrf = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN');
-    return request.post(`${API_URL}/api${path}`, {
+    return request.fetch(`${API_URL}/api${path}`, {
+      method,
       headers: { ...headers, 'X-XSRF-TOKEN': decodeURIComponent(xsrf?.value ?? '') },
       data,
     });
   };
 
+  const post = (path, data) => write('POST', path, data);
+  const put = (path, data) => write('PUT', path, data);
+
   await request.get(`${API_URL}/sanctum/csrf-cookie`, { headers });
   const session = await post('/login', { email, password });
   expect(session.status(), await session.text()).toBe(200);
-  return { post };
+  return { post, put };
 };
 
 // Inicia sesión con el formulario. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta.

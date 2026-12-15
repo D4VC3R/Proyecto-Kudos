@@ -6,6 +6,7 @@ import Button from '../ui/Button.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
 import Chip from '../ui/Chip.jsx';
 import Textarea from '../ui/Textarea.jsx';
+import UserLink from '../ui/UserLink.jsx';
 import ReportMenu from '../reports/ReportMenu.jsx';
 // Hooks
 import { useComment } from '../../hooks/items/useComment.js';
@@ -29,7 +30,9 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
 
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="truncate text-small font-semibold text-ink">{isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')}</span>
+              <UserLink username={author?.username} className="truncate text-small font-semibold text-ink">
+                {isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')}
+              </UserLink>
               {comment.is_review && (
                 <Chip className="shrink-0 gap-1">
                   <Star size={12} aria-hidden="true" className="fill-kudos text-kudos" />

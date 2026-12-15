@@ -61,7 +61,7 @@ class NextCategoryItemService
         }
 
         $item = Item::query()
-            ->with(['category', 'creator'])
+            ->with(['category', 'creator.profile:id,user_id,is_public'])
             ->find($nextItemId);
 
         // Por si el ítem fue borrado por un admin mientras estaba en la cola de alguien

@@ -59,14 +59,14 @@ class ItemController extends Controller
 
         $data = array_merge($request->validated(), ['creator_id' => $user->id]);
 
-        $item = Item::create($data)->load(['category', 'creator']);
+        $item = Item::create($data)->load(['category', 'creator.profile:id,user_id,is_public']);
 
         return $this->respondMutation('Item creado correctamente.', new ItemDetailResource($item), status: 201);
     }
 
     public function show(ShowItemRequest $request, Item $item): JsonResponse
     {
-        $item->load(['category', 'creator']);
+        $item->load(['category', 'creator.profile:id,user_id,is_public']);
 
         if ($user = $request->user()) {
             $item->load(['userVote' => fn ($q) => $q->where('user_id', $user->id)]);
