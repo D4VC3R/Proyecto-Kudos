@@ -1,6 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import KudosBadge from '../KudosBadge.jsx';
+import UserLink from '../UserLink.jsx';
 
 // Fila del ranking de usuarios (portada y /ranking): el primero se agranda y el usuario, si sale, va resaltado.
 const UserRankingRow = ({ user }) => {
@@ -20,10 +21,11 @@ const UserRankingRow = ({ user }) => {
       >
         {user.rank}
       </span>
-      <span className={clsx('min-w-0 flex-1 truncate font-display font-semibold leading-tight', first ? 'text-2xl' : 'text-lg')}>
+      <span className={clsx('flex min-w-0 flex-1 items-baseline font-display font-semibold leading-tight', first ? 'text-2xl' : 'text-lg')}>
         <span className="sr-only">Puesto {user.rank}: </span>
-        {user.name}
-        {user.isMe && <span className="ml-1.5 font-sans text-caption font-semibold text-ink-muted">(tú)</span>}
+        {/* Se recorta el nombre y no la fila, que cortaría el anillo de foco del enlace. */}
+        <UserLink username={user.username} className="truncate">{user.name}</UserLink>
+        {user.isMe && <span className="ml-1.5 shrink-0 font-sans text-caption font-semibold text-ink-muted">(tú)</span>}
       </span>
       <KudosBadge value={user.total_kudos} />
     </li>

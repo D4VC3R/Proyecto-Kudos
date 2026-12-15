@@ -7,6 +7,7 @@ import ItemPlaceMap from './ItemPlaceMap.jsx';
 import ScoreStamp from '../ui/ScoreStamp.jsx';
 import VoteDistribution from './VoteDistribution.jsx';
 import SectionHead from '../ui/SectionHead.jsx';
+import UserLink from '../ui/UserLink.jsx';
 import CommentBox from '../comments/CommentBox.jsx';
 import { hasText } from '../../lib/text.js';
 import { getAttributeEntries } from '../../lib/attributes.js';
@@ -58,7 +59,10 @@ const ItemDetailColumn = ({ item }) => {
       {item.creator && (
         <span className={PILL}>
           <Info size={16} aria-hidden="true" />
-          Aportado por <strong>{item.creator.name}</strong>
+          <span>
+            Aportado por{' '}
+            <strong><UserLink username={item.creator.username} underlined>{item.creator.name}</UserLink></strong>
+          </span>
         </span>
       )}
 
