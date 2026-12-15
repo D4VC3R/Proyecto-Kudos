@@ -5,6 +5,7 @@ namespace App\Http\Requests\Items;
 use App\Models\Category;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 /**
  * Gestiona y valida las peticiones de listado de ítems por parte de usuarios.
@@ -17,7 +18,7 @@ class ListItemsRequest extends FormRequest
     }
 
     /** Define las reglas de validación para listar los ítems.
-     * - El campo 'category_id' es opcional, pero si se proporciona, debe ser una cadena que exista en la columna 'id' de la tabla 'categories'.
+     * - El campo 'category_id' es opcional, pero si se proporciona, debe ser un UUID que exista en la columna 'id' de la tabla 'categories'.
      * - El campo 'category_slug' es opcional, pero si se proporciona, debe ser una cadena que exista en la columna 'slug' de la tabla 'categories'.
      * - El campo 'search' es opcional, pero si se proporciona, debe ser una cadena de entre 2 y 255 caracteres (la búsqueda global y Explorar no envían búsquedas de 1 carácter).
      * - El campo 'sort_by' es opcional, pero si se proporciona, debe ser una cadena que coincida con uno de los valores permitidos: 'vote_avg', 'recent', 'name', o 'random'.
@@ -29,7 +30,7 @@ class ListItemsRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'category_id' => ['nullable', 'string', 'exists:categories,id'],
+            'category_id' => ['nullable', 'uuid', 'exists:categories,id'],
             'category_slug' => ['nullable', 'string', 'exists:categories,slug'],
             'search' => ['nullable', 'string', 'min:2', 'max:255'],
             'sort_by' => ['nullable', 'string', 'in:vote_avg,recent,name,random'],
@@ -99,13 +100,16 @@ class ListItemsRequest extends FormRequest
     private function category(): ?Category
     {
         return once(function () {
-            foreach (['category_id' => 'id', 'category_slug' => 'slug'] as $input => $column) {
-                if ($this->filled($input)) {
-                    return is_string($this->input($input)) ? Category::where($column, $this->input($input))->first() : null;
-                }
+            if ($this->filled('category_id')) {
+                $id = $this->input('category_id');
+
+                // rules() llega aquí antes de validar, y PostgreSQL da un error si el valor no se puede convertir a uuid.
+                return Str::isUuid($id) ? Category::find($id) : null;
             }
 
-            return null;
+            $slug = $this->input('category_slug');
+
+            return $this->filled('category_slug') && is_string($slug) ? Category::where('slug', $slug)->first() : null;
         });
     }
 
@@ -115,7 +119,7 @@ class ListItemsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'category_id.string' => 'El campo categoría debe ser texto.',
+            'category_id.uuid' => 'El campo categoría debe ser un identificador válido.',
             'category_id.exists' => 'El categoría seleccionado no es válido o no existe.',
             'category_slug.string' => 'El campo categoría debe ser texto.',
             'category_slug.exists' => 'El categoría seleccionado no es válido o no existe.',

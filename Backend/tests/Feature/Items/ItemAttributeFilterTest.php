@@ -167,11 +167,21 @@ class ItemAttributeFilterTest extends TestCase
         );
     }
 
-    public function test_un_filtro_con_una_categoria_inexistente_solo_da_el_error_de_la_categoria(): void
+    #[DataProvider('categorias_no_validas')]
+    public function test_un_filtro_con_una_categoria_no_valida_solo_da_el_error_de_la_categoria(string $field, string $value): void
     {
-        $response = $this->listItems(['category_slug' => 'no-existe', 'filters' => ['genres' => 'Drama']])->assertUnprocessable();
+        $response = $this->listItems([$field => $value, 'filters' => ['genres' => 'Drama']])->assertUnprocessable();
 
-        $this->assertSame(['category_slug'], array_keys($response->json('error.details')));
+        $this->assertSame([$field], array_keys($response->json('error.details')));
+    }
+
+    public static function categorias_no_validas(): array
+    {
+        return [
+            'slug que no existe' => ['category_slug', 'no-existe'],
+            'id que no es un UUID' => ['category_id', 'abc'],
+            'id que no existe' => ['category_id', '00000000-0000-4000-8000-000000000000'],
+        ];
     }
 
     #[DataProvider('valores_no_validos')]
