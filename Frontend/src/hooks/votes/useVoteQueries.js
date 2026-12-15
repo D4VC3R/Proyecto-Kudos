@@ -7,7 +7,7 @@ export const VOTE_KEYS = {
   infiniteMyVotes: (filters) => [...VOTE_KEYS.myVotesList(), 'infinite', { filters }],
 };
 
-export const useInfiniteMyVotes = (filters = {}, perPage = 15) => {
+export const useInfiniteMyVotes = (filters = {}, perPage = 15, options = {}) => {
   return useInfiniteQuery({
     queryKey: VOTE_KEYS.infiniteMyVotes(filters),
     queryFn: ({ pageParam }) =>
@@ -21,5 +21,6 @@ export const useInfiniteMyVotes = (filters = {}, perPage = 15) => {
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
+    ...options,
   });
 };

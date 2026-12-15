@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { Star, X } from 'lucide-react';
+import { Loader2, Star, X } from 'lucide-react';
 import { formatDate, resolveCategoryIcon } from '../../lib/formatters';
 import { buildItemUrl } from '../../lib/search.js';
 import Button from '../ui/Button.jsx';
@@ -9,15 +9,25 @@ import StorageImage from "../ui/StorageImage.jsx";
 import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 
-// Tarjeta de un ítem de la wishlist: solo pinta; las acciones llegan por props.
+const RemovingIcon = (props) => <Loader2 {...props} className="shrink-0 animate-spin" />;
+
+// Tarjeta de un ítem de la wishlist: solo pinta; las acciones llegan por props. Recibe el foco al quitar la de al lado.
+// Los botones usan `aria-disabled`: con `disabled`, el pulsado perdería el foco del teclado mientras se envía.
 const WishlistItemCard = ({ vote, onRateClick, onRemoveClick, isRemoving, isBusy }) => {
   const item = vote.item;
   const imageUrl = item.images?.[0]?.variants?.thumb || item.images?.[0]?.variants?.banner;
   const itemUrl = buildItemUrl(item);
   const CategoryIcon = resolveCategoryIcon(item.category);
+  const titleId = useId();
 
   return (
-    <article data-wishlist-card className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:flex-row sm:items-center">
+    <article
+      data-wishlist-card
+      data-vote-id={vote.id}
+      tabIndex={-1}
+      aria-labelledby={titleId}
+      className={clsx('flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:flex-row sm:items-center', FOCUS_RING)}
+    >
       <div className="flex min-w-0 flex-1 items-start gap-4">
         <span className="block w-12 shrink-0 overflow-hidden rounded-sm border border-line bg-surface aspect-poster">
           <StorageImage
@@ -40,7 +50,7 @@ const WishlistItemCard = ({ vote, onRateClick, onRemoveClick, isRemoving, isBusy
         </span>
 
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-h3 text-ink line-clamp-2">
+          <h3 id={titleId} className="font-display text-h3 text-ink line-clamp-2">
             {itemUrl ? (
               <Link to={itemUrl} className={clsx('rounded-sm underline-offset-3 hover:underline', FOCUS_RING)}>{item.name}</Link>
             ) : (
@@ -66,18 +76,17 @@ const WishlistItemCard = ({ vote, onRateClick, onRemoveClick, isRemoving, isBusy
           variant="primary"
           icon={Star}
           onClick={() => onRateClick(vote)}
-          disabled={isBusy}
+          aria-disabled={isBusy}
           aria-label={`Ya lo conozco: valorar «${item.name}»`}
         >
           Ya lo conozco
         </Button>
         <Button
           variant="ghost"
-          icon={X}
+          icon={isRemoving ? RemovingIcon : X}
           className="text-danger"
-          onClick={() => onRemoveClick(vote)}
-          isLoading={isRemoving}
-          disabled={isBusy}
+          onClick={(event) => onRemoveClick(vote, event)}
+          aria-disabled={isBusy}
           aria-label={`Quitar «${item.name}» de la wishlist`}
         >
           Quitar

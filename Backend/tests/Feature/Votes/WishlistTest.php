@@ -153,4 +153,34 @@ class WishlistTest extends TestCase
         $this->getJson('/api/votes/my-votes?type=want')->assertOk()->assertJsonPath('meta.total', 0);
         $this->assertDatabaseMissing('votes', ['id' => $voteId]);
     }
+
+    public function test_un_item_quitado_de_la_wishlist_vuelve_a_la_cola_de_descubrir(): void
+    {
+        $user = $this->actingAsUser();
+        $want = $this->createWant($user);
+        $url = "/api/categories/{$this->category->slug}/next-item";
+
+        $this->getJson($url)->assertNoContent();
+
+        $this->deleteJson("/api/votes/{$want->id}")->assertOk();
+
+        $this->getJson($url)->assertOk()->assertJsonPath('data.id', $want->item_id);
+    }
+
+    public function test_la_wishlist_se_filtra_por_categoria(): void
+    {
+        $user = $this->actingAsUser();
+        $this->createWant($user);
+        $series = $this->createCategory('series', 'Series');
+        $wanted = $this->createItem($series);
+        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => 'want', 'score' => null]);
+        $voted = $this->createItem($series);
+        Vote::factory()->byUser($user)->forItem($voted)->withScore(8)->create();
+
+        $response = $this->getJson('/api/votes/my-votes?type=want&category_slug=series')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1);
+
+        $this->assertSame([$wanted->id], $this->wishlistItemIds($response));
+    }
 }

@@ -61,10 +61,11 @@ export const useUpdateVote = () => {
   });
 };
 
-export const useDeleteVote = () => {
+// showSuccessToast = false lo usa la wishlist, que pone su propio aviso con «Deshacer».
+export const useDeleteVote = ({ showSuccessToast = true } = {}) => {
   return useBaseMutation({
     mutationFn: (id) => axiosClient.delete(`/votes/${id}`),
     invalidateKeys: VOTE_INVALIDATE_KEYS,
-    successMessage: 'Voto eliminado',
+    successMessage: showSuccessToast ? 'Voto eliminado' : undefined,
   });
 };
