@@ -1,5 +1,7 @@
 import React from 'react';
+import clsx from 'clsx';
 import Skeleton from './Skeleton.jsx';
+import { ITEM_ACTIONS_ROW } from '../../items/itemActionStyles.js';
 
 // Columna de la ficha mientras llega el ítem completo: el nombre y la categoría ya vienen de la tarjeta, y el resto
 // guarda el sitio de la nota, las acciones y la descripción para que la página no salte al llegar.
@@ -28,7 +30,12 @@ const ItemDetailColumnSkeleton = ({ item }) => {
         </div>
       </div>
 
-      <Skeleton className="mt-6 h-11 w-40 rounded-sm" />
+      <div className={clsx('mt-6', ITEM_ACTIONS_ROW)}>
+        <Skeleton className="h-11 rounded-sm sm:w-28" />
+        <Skeleton className="h-11 rounded-sm sm:w-32" />
+        <Skeleton className="h-11 rounded-sm sm:w-44" />
+        <Skeleton className="h-11 rounded-sm sm:w-40" />
+      </div>
 
       <div className="mt-10 flex flex-col gap-3">
         <Skeleton className="h-6 w-32" />

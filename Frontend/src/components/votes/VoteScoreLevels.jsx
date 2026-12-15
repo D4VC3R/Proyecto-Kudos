@@ -5,10 +5,14 @@ import Button from '../ui/Button.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';
 import { KBD } from './voteStyles.js';
 import { VOTE_LEVELS } from '../../lib/constants.js';
+import { getScoreLevel } from '../../lib/votes.js';
 
 // Paso 2a de la votación: cinco niveles de valoración. Reutilizable fuera de la página de votar:
 // `showKeys` oculta las teclas donde no hay atajos y `stacked` mantiene la columna también en escritorio (p. ej. dentro de un modal).
-const VoteScoreLevels = ({ onRate, onBack, isPending, showKeys = true, stacked = false, autoFocus = false }) => {
+// `currentScore` marca el nivel de la nota que ya tiene el usuario.
+const VoteScoreLevels = ({ onRate, onBack, isPending, currentScore = null, showKeys = true, stacked = false, autoFocus = false }) => {
+  const currentLevel = getScoreLevel(currentScore);
+
   return (
     <div className="motion-safe:animate-rise motion-reduce:animate-fade-short">
       <VoteStepTitle autoFocus={autoFocus}>¿Qué te ha parecido?</VoteStepTitle>
@@ -19,6 +23,7 @@ const VoteScoreLevels = ({ onRate, onBack, isPending, showKeys = true, stacked =
             key={level.score}
             onClick={() => onRate(level.score)}
             disabled={isPending}
+            aria-pressed={currentLevel ? level === currentLevel : undefined}
             variant="secondary"
             size="lg"
             className={clsx(
