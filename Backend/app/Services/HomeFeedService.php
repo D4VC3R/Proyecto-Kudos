@@ -41,7 +41,7 @@ class HomeFeedService
      *
      * @param  User|null  $viewer  Usuario con sesión o null.
      * @return array{
-     *     for_you: array{strategy: string, groups: array<int, array{because: Item|null, items: Collection<int, Item>}>},
+     *     for_you: array{strategy: string, groups: array<int, array{reason: string, because: Item|null, items: Collection<int, Item>}>},
      *     new_releases: Collection<int, Item>,
      *     editorial_lists: Collection<int, UserList>,
      *     top_rated: Collection<int, Item>,
@@ -58,7 +58,11 @@ class HomeFeedService
             $items = $this->hydrateItems($ids['popular'], null);
             $forYou = [
                 'strategy' => RecommendationService::STRATEGY_POPULAR,
-                'groups' => $items->isEmpty() ? [] : [['because' => null, 'items' => $items]],
+                'groups' => $items->isEmpty() ? [] : [[
+                    'reason' => RecommendationService::REASON_POPULAR,
+                    'because' => null,
+                    'items' => $items,
+                ]],
             ];
         }
 

@@ -62,17 +62,19 @@ return [
         'max_values' => 50,
     ],
 
-    // "Porque te gustó X" (GET /api/recommendations, RecommendationService).
+    // "Porque te gustó X" y "Porque quieres ver X" (GET /api/recommendations, RecommendationService).
     'recommendations' => [
         // Nota mínima (0–10) de una valoración para servir de punto de partida.
         'min_score' => 8,
-        // Con menos valoraciones así se devuelven populares de sus intereses.
+        // Con menos valoraciones así no hay filas de valoraciones: salen las de la wishlist y los populares de sus intereses.
         'min_liked' => 3,
-        // Últimas valoraciones altas que se usan (una fila por cada una).
+        // Máximo de filas de similares (una por valoración alta o ítem de la wishlist, de lo más reciente a lo más antiguo).
         'seeds' => 5,
+        // De esas filas, cuántas salen como mucho de los últimos votos want (0 = ninguna).
+        'wishlist_seeds' => 2,
         // Ítems por fila.
         'items_per_group' => 12,
-        // Ítems de la fila de populares (fallback).
+        // Ítems de la fila de populares.
         'popular_limit' => 12,
     ],
 

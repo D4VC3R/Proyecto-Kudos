@@ -60,9 +60,9 @@ const HomePage = () => {
                   <HomeRowGroup
                     key={row.key}
                     id={`home-for-you-${row.key}`}
+                    title={row.title}
                     because={row.because}
                     items={row.items}
-                    labelledBy="home-for-you"
                     priority={index === 0}
                   />
                 ))}

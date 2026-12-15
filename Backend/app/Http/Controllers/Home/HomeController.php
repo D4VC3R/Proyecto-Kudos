@@ -27,6 +27,7 @@ class HomeController extends Controller
             'for_you' => [
                 'strategy' => $result['for_you']['strategy'],
                 'groups' => array_map(fn (array $group) => [
+                    'reason' => $group['reason'],
                     'because' => $group['because'] ? new ItemListResource($group['because']) : null,
                     'items' => ItemListResource::collection($group['items']),
                 ], $result['for_you']['groups']),

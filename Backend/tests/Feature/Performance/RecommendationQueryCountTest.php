@@ -11,7 +11,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Las recomendaciones "Porque te gustó X" no lanzan consultas por fila: con los similares ya en caché, el número
+ * Las recomendaciones "Porque te gustó X" y "Porque quieres ver X" no lanzan consultas por fila: con los similares ya en caché, el número
  * de consultas no depende de cuántas filas salgan.
  */
 class RecommendationQueryCountTest extends TestCase
@@ -41,8 +41,21 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addLikedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
+        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_VOTE, 'score' => 9]);
+    }
+
+    /**
+     * Ítem de ese género en la wishlist, más un candidato del mismo género que forma su fila.
+     */
+    private function addWantedGenre(User $user, Category $category, string $genre, int $daysAgo): void
+    {
+        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_WANT, 'score' => null]);
+    }
+
+    private function addSeed(User $user, Category $category, string $genre, int $daysAgo, array $vote): void
+    {
         $seed = $this->createItem($category, ['name' => "Origen {$genre}", 'attributes' => ['genres' => [$genre]]]);
-        $vote = Vote::factory()->byUser($user)->forItem($seed)->rated(9)->create();
+        $vote = Vote::factory()->byUser($user)->forItem($seed)->create($vote);
         DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
 
         $this->createItem($category, ['name' => "Candidato {$genre}", 'attributes' => ['genres' => [$genre]]]);
@@ -70,6 +83,28 @@ class RecommendationQueryCountTest extends TestCase
         });
 
         $this->assertSame($few, $many);
+    }
+
+    public function test_las_filas_de_la_wishlist_no_suman_consultas(): void
+    {
+        $user = $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $series = $this->createCategory('series', 'Series');
+        foreach (['Drama', 'Comedia', 'Terror'] as $i => $genre) {
+            $this->addLikedGenre($user, $peliculas, $genre, 10 - $i);
+        }
+
+        $countRows = fn (int $rows) => $this->countWarmQueries(
+            fn () => $this->getJson('/api/recommendations')->assertOk()->assertJsonCount($rows, 'data')
+        );
+
+        $withoutWishlist = $countRows(3);
+        $this->addWantedGenre($user, $series, 'Western', 2);
+        $oneRow = $countRows(4);
+        $this->addWantedGenre($user, $peliculas, 'Musical', 1);
+        $twoRows = $countRows(5);
+
+        $this->assertSame([$withoutWishlist, $withoutWishlist], [$oneRow, $twoRows]);
     }
 
     public function test_los_similares_llevan_su_categoria_y_se_pueden_votar(): void

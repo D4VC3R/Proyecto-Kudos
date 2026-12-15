@@ -120,7 +120,7 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
     // Onboarding: ítems populares de las categorías elegidas para el speed-rating.
     Route::get('/onboarding/items', [OnboardingController::class, 'items']);
 
-    // Recomendaciones por contenido: "Porque te gustó X" o populares de sus intereses.
+    // Recomendaciones por contenido: "Porque te gustó X", "Porque quieres ver X" o populares de sus intereses.
     Route::get('/recommendations', [RecommendationController::class, 'index']);
 
     // Proposals de usuario

@@ -21,9 +21,10 @@ class OnboardingItemsService
      * @param  User|null  $user  Usuario que hace el onboarding, o null (portada sin sesión): sin usuario no se excluye nada.
      * @param  array<int, string>  $categorySlugs  Slugs de las categorías elegidas.
      * @param  int|null  $limit  Máximo de ítems (por defecto discovery.onboarding_items).
+     * @param  array<int, string>  $excludeIds  Ítems que no deben salir.
      * @return Collection<int, Item>
      */
-    public function popularItems(?User $user, array $categorySlugs, ?int $limit = null): Collection
+    public function popularItems(?User $user, array $categorySlugs, ?int $limit = null, array $excludeIds = []): Collection
     {
         $limit ??= (int) config('discovery.onboarding_items', 10);
 
@@ -48,6 +49,7 @@ class OnboardingItemsService
             ->where('status', Item::STATUS_ACTIVE)
             ->discoverable()
             ->when($user, fn ($query) => $query->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $user->id)))
+            ->when($excludeIds !== [], fn ($query) => $query->whereNotIn('id', $excludeIds))
             ->orderByDesc('popularity')
             ->orderBy('id')
             ->limit($limit)
