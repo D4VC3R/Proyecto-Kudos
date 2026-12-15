@@ -1,37 +1,26 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { BookmarkCheck, BookmarkPlus, CircleCheck, EyeOff, ListPlus, Star, Trash2 } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, ListPlus, Star, Trash2 } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import Modal from '../ui/Modal.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
 import VoteScoreLevels from '../votes/VoteScoreLevels.jsx';
-import { ITEM_ACTIONS_ROW } from './itemActionStyles.js';
+import { ITEM_ACTION, ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';
 import { useItemVote } from '../../hooks/votes/useItemVote.js';
 import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
 
-// Las cuatro acciones tal como se ven sin votar: con ellas se pintan los enlaces al login y la barra desactivada.
-const ACTIONS = [
-  { label: 'Valorar', icon: Star, variant: 'primary' },
-  { label: 'La quiero', icon: BookmarkPlus, variant: 'secondary' },
-  { label: 'No me interesa', icon: EyeOff, variant: 'secondary' },
-  { label: 'Añadir a lista', icon: ListPlus, variant: 'secondary' },
-];
-
-// En la rejilla de móvil, «No me interesa» no cabe en una línea con el relleno normal.
-const ACTION = 'px-2 sm:px-4';
-
-// Icono y texto de un botón que se marca y se desmarca. Los dos estados ocupan la misma celda, para que el botón mida
-// siempre lo que el más largo: si cambiara de ancho, en algunos anchos la fila se partiría en dos y la página saltaría.
-// El estado que no toca lleva `invisible`, que también lo quita del nombre accesible.
-const ToggleContent = ({ isPressed, off, on }) => (
+// Icono y texto de «La quiero». Los dos estados ocupan la misma celda, para que el botón mida siempre lo que el más largo:
+// si cambiara de ancho al marcarlo, movería al de al lado. El que no toca lleva `invisible`, que también lo quita del
+// nombre accesible. Marcado, dice el estado y no la acción («Quitar»), que contradiría a `aria-pressed`.
+const WantContent = ({ isWanted = false }) => (
   <span className="grid justify-items-center">
-    {[off, on].map(({ label, icon: Icon }, index) => (
-      <span
-        key={label}
-        className={clsx('col-start-1 row-start-1 inline-flex items-center gap-2', isPressed !== (index === 1) && 'invisible')}
-      >
+    {[
+      { label: 'La quiero', icon: BookmarkPlus, isCurrent: !isWanted },
+      { label: VOTE_TYPE_BADGES.want.label, icon: BookmarkCheck, isCurrent: isWanted },
+    ].map(({ label, icon: Icon, isCurrent }) => (
+      <span key={label} className={clsx('col-start-1 row-start-1 inline-flex items-center gap-2', !isCurrent && 'invisible')}>
         <Icon size={18} className="shrink-0" />
         {label}
       </span>
@@ -39,26 +28,32 @@ const ToggleContent = ({ isPressed, off, on }) => (
   </span>
 );
 
-// Barra de acciones de la ficha: valorar, wishlist, «No me interesa» y añadir a una lista. Los botones no se desactivan
-// mientras se envía el voto (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
+// Las tres acciones tal como se ven sin votar: con ellas se pintan los enlaces al login y la barra desactivada.
+const ACTIONS = [
+  { id: 'rate', content: 'Valorar', icon: Star, variant: 'primary', className: ITEM_ACTION_MAIN },
+  { id: 'want', content: <WantContent />, variant: 'secondary', className: ITEM_ACTION },
+  { id: 'list', content: 'Añadir a lista', icon: ListPlus, variant: 'secondary', className: ITEM_ACTION },
+];
+
+// Barra de acciones de la ficha: valorar, wishlist y añadir a una lista. «No me interesa» solo se marca en la cola de
+// «Descubrir»; aquí, si ya lo está, se dice y se puede deshacer. Los botones no se desactivan mientras se envía el voto
+// (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
 const ItemActionBar = ({ item, className }) => {
-  const { state, actions } = useItemVote(item);
+  const { state, actions, refs } = useItemVote(item);
   const hintId = useId();
+  const dismissedId = useId();
   const isRated = state.score !== null;
   const isWanted = state.voteType === 'want';
-  const isNotInterested = state.voteType === 'not_interested';
 
   if (!state.isAuthenticated || !state.isVerified) {
     return (
       <div className={className}>
         <div role="group" aria-label="Acciones" aria-describedby={state.isAuthenticated ? hintId : undefined} className={ITEM_ACTIONS_ROW}>
-          {ACTIONS.map(({ label, icon, variant }) => (
+          {ACTIONS.map(({ id, content, ...buttonProps }) => (
             state.isAuthenticated ? (
-              <Button key={label} disabled variant={variant} icon={icon} className={ACTION}>{label}</Button>
+              <Button key={id} disabled {...buttonProps}>{content}</Button>
             ) : (
-              <Button key={label} as={Link} to="/login" state={state.loginLinkState} variant={variant} icon={icon} className={ACTION}>
-                {label}
-              </Button>
+              <Button key={id} as={Link} to="/login" state={state.loginLinkState} {...buttonProps}>{content}</Button>
             )
           ))}
         </div>
@@ -71,13 +66,20 @@ const ItemActionBar = ({ item, className }) => {
 
   return (
     <div className={className}>
-      <div role="group" aria-label="Acciones" aria-describedby={isRated ? hintId : undefined} className={ITEM_ACTIONS_ROW}>
+      <div
+        ref={refs.barRef}
+        role="group"
+        aria-label="Acciones"
+        aria-describedby={isRated ? hintId : undefined}
+        tabIndex={-1}
+        className={clsx(ITEM_ACTIONS_ROW, 'outline-hidden')}
+      >
         <Button
           onClick={actions.handleOpenRate}
           aria-haspopup="dialog"
           variant={isRated ? 'secondary' : 'primary'}
           icon={Star}
-          className={ACTION}
+          className={ITEM_ACTION_MAIN}
         >
           {isRated ? (
             <span><span>Tu nota: {state.score}</span><span className="sr-only">. Cambiar o quitar</span></span>
@@ -85,40 +87,30 @@ const ItemActionBar = ({ item, className }) => {
             'Valorar'
           )}
         </Button>
-        {/* La API no convierte una nota en «La quiero» ni en «No me interesa»: primero hay que quitarla.
-            Marcados, su texto dice el estado y no la acción («Quitar»), que contradiría a `aria-pressed`. */}
+        {/* La API no convierte una nota en «La quiero»: primero hay que quitarla. */}
         <Button
           onClick={actions.handleToggleWant}
           aria-pressed={isWanted}
           disabled={isRated}
           variant="secondary"
-          className={ACTION}
+          className={ITEM_ACTION}
         >
-          <ToggleContent
-            isPressed={isWanted}
-            off={{ label: 'La quiero', icon: BookmarkPlus }}
-            on={{ label: VOTE_TYPE_BADGES.want.label, icon: BookmarkCheck }}
-          />
+          <WantContent isWanted={isWanted} />
         </Button>
-        <Button
-          onClick={actions.handleToggleNotInterested}
-          aria-pressed={isNotInterested}
-          disabled={isRated}
-          variant="secondary"
-          className={ACTION}
-        >
-          <ToggleContent
-            isPressed={isNotInterested}
-            off={{ label: 'No me interesa', icon: EyeOff }}
-            on={{ label: VOTE_TYPE_BADGES.not_interested.label, icon: CircleCheck }}
-          />
-        </Button>
-        <AddToListButton item={item} variant="detail" />
+        <AddToListButton item={item} variant="detail" className={ITEM_ACTION} />
       </div>
 
+      {state.voteType === 'not_interested' && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-small text-ink-muted">
+          <span id={dismissedId}>Lo marcaste como «No me interesa».</span>
+          <Button ref={refs.undoRef} onClick={actions.handleRemove} variant="link" aria-describedby={dismissedId} className="min-h-8">
+            Deshacer
+          </Button>
+        </p>
+      )}
       {isRated && (
         <p id={hintId} className="mt-2 text-small text-ink-muted">
-          Para usar «La quiero» o «No me interesa», quita antes tu nota.
+          Para usar «La quiero», quita antes tu nota.
         </p>
       )}
       <p role="status" className="text-small text-ink-muted">

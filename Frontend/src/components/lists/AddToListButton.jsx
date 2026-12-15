@@ -6,8 +6,8 @@ import { useAddToListStore } from '../../store/useAddToListStore.js';
 import { selectIsAuthenticated, selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
 
 // Botón "Añadir a lista": abre el modal global. Solo se pinta con sesión verificada.
-// variant: 'card' (botón de icono bajo la tarjeta) o 'detail' (botón con texto en la ficha).
-const AddToListButton = ({ item, variant = 'card' }) => {
+// variant: 'card' (botón de icono bajo la tarjeta) o 'detail' (botón con texto en la ficha, que acepta `className`).
+const AddToListButton = ({ item, variant = 'card', className }) => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isVerified = useSessionStore(selectIsVerified);
   const openAddToList = useAddToListStore((state) => state.openAddToList);
@@ -18,7 +18,7 @@ const AddToListButton = ({ item, variant = 'card' }) => {
 
   if (variant === 'detail') {
     return (
-      <Button onClick={handleClick} variant="secondary" icon={ListPlus}>
+      <Button onClick={handleClick} variant="secondary" icon={ListPlus} className={className}>
         Añadir a lista
       </Button>
     );

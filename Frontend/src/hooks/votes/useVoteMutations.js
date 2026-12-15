@@ -31,13 +31,8 @@ const syncTotalKudos = (queryClient, response) => {
   });
 };
 
-// La API responde a un «No me interesa» nuevo con un texto de la cola («Item pasado…»): la ficha muestra el mismo aviso
-// que al cambiar un voto que ya existía.
-const NOT_INTERESTED_MESSAGE = 'Ítem marcado como "no me interesa".';
-
 // showSuccessToast = false lo usa el speed-rating del onboarding, que vota de seguido sin avisos.
-// notInterestedToast = true lo usa la ficha; en la cola, descartar un ítem ya trae el siguiente y el aviso sobra.
-export const useCreateVote = ({ showSuccessToast = true, notInterestedToast = false } = {}) => {
+export const useCreateVote = ({ showSuccessToast = true } = {}) => {
   const queryClient = useQueryClient();
 
   return useBaseMutation({
@@ -49,7 +44,6 @@ export const useCreateVote = ({ showSuccessToast = true, notInterestedToast = fa
       if (showSuccessToast && ['vote', 'want'].includes(response.meta?.vote_type) && response.message) {
         toast.success(response.message);
       }
-      if (notInterestedToast && response.meta?.vote_type === 'not_interested') toast.success(NOT_INTERESTED_MESSAGE);
     }
   });
 };
