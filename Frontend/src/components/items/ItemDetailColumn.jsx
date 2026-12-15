@@ -46,7 +46,7 @@ const ItemDetailColumn = ({ item }) => {
         </p>
       )}
 
-      <AttributeChips schema={schema} attributes={item.attributes} />
+      <AttributeChips schema={schema} attributes={item.attributes} category={item.category} />
       <ItemFacts entries={facts} />
 
       <div className="my-6 flex items-center gap-6">
