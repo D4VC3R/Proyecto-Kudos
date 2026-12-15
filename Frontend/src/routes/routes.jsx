@@ -1,5 +1,5 @@
 import {Loader2} from 'lucide-react';
-import {Navigate} from 'react-router-dom';
+import {Navigate, useParams} from 'react-router-dom';
 import App from '../App.jsx';
 import RequireGuest from './guards/RequireGuest.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
@@ -36,6 +36,12 @@ const lazyPage = (load, props = {}) => ({
   HydrateFallback: RouteFallback,
 });
 
+// La cola de descubrimiento se llamaba `/vote`: los enlaces y marcadores viejos siguen llegando a ella.
+const LegacyVoteRedirect = () => {
+  const {categorySlug} = useParams();
+  return <Navigate to={`/${categorySlug}/descubrir`} replace/>;
+};
+
 /**
  * Rutas del router de datos (`createBrowserRouter` en `main.jsx`). `App` es la ruta raíz: la cabecera, el pie y los
  * elementos globales, con la página en su `<Outlet>`. Los guardas son rutas de *layout* sin `path`.
@@ -64,6 +70,7 @@ export const routes = [
       {path: '/privacidad', ...lazyPage(() => import('../pages/legal/PrivacyPage.jsx'))},
       {path: '/aviso-legal', ...lazyPage(() => import('../pages/legal/LegalNoticePage.jsx'))},
       {path: '/:categorySlug', element: <CategoryPage/>},
+      {path: '/:categorySlug/vote', element: <LegacyVoteRedirect/>},
       {path: '/:categorySlug/explore', element: <ExplorePage/>},
       {
         path: '/:categorySlug/item/:itemId',
@@ -91,7 +98,8 @@ export const routes = [
               path: '/:categorySlug/proposals/:proposalId/edit',
               ...lazyPage(() => import('../pages/NewProposalPage.jsx'), {isEdit: true}),
             },
-            {path: '/:categorySlug/vote', ...lazyPage(() => import('../pages/VotePage.jsx'))},
+            {path: '/descubrir', ...lazyPage(() => import('../pages/DiscoverPage.jsx'))},
+            {path: '/:categorySlug/descubrir', ...lazyPage(() => import('../pages/VotePage.jsx'))},
 
             {
               element: <RequireAdmin/>,

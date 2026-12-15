@@ -14,6 +14,8 @@ Disallow: /admin
 Disallow: /forbidden
 Disallow: /buscar
 Disallow: /*/proposals/
+Disallow: /descubrir
+Disallow: /*/descubrir$
 Disallow: /*/vote$
 
 Sitemap: https://kudos.dcerdan.es/sitemap.xml

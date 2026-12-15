@@ -47,14 +47,14 @@ for (const expected of CASES) {
       });
 
       test('el paso de la votación', async ({ page }) => {
-        await page.goto(`/${VOTE_ITEM.category}/vote`);
+        await page.goto(`/${VOTE_ITEM.category}/descubrir`);
         const step = page.getByRole('heading', { level: 2, name: '¿Lo conoces?' }).locator('..');
         await expect(step).toBeVisible();
         expect(await computed(step, 'animationName')).toBe(expected.step);
       });
 
       test('el toast de votar', async ({ page }) => {
-        await page.goto(`/${VOTE_ITEM.category}/vote`);
+        await page.goto(`/${VOTE_ITEM.category}/descubrir`);
         await page.getByRole('button', { name: /^Sí/ }).click();
         await page.getByRole('button', { name: /Me encantó/ }).click();
 
