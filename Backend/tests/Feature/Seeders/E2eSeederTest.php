@@ -71,6 +71,17 @@ class E2eSeederTest extends TestCase
         }
     }
 
+    public function test_cada_videojuego_e2e_es_el_unico_similar_del_otro(): void
+    {
+        $this->seed(E2eSeeder::class);
+
+        foreach ([E2eSeeder::FILTER_ITEM_ID => E2eSeeder::OTHER_FILTER_ITEM_ID, E2eSeeder::OTHER_FILTER_ITEM_ID => E2eSeeder::FILTER_ITEM_ID] as $id => $similarId) {
+            $this->getJson("/api/items/{$id}/similar")
+                ->assertOk()
+                ->assertJsonPath('data.*.id', [$similarId]);
+        }
+    }
+
     public function test_no_se_ejecuta_en_produccion(): void
     {
         $this->app['env'] = 'production';

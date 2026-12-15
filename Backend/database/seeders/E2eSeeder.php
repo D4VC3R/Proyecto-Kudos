@@ -20,7 +20,10 @@ class E2eSeeder extends Seeder
     /** Ítem de películas que los tests añaden a una lista. */
     public const LIST_ITEM_ID = '0e2e0000-0000-4000-8000-000000000002';
 
-    /** Los dos únicos videojuegos, sin géneros ni plataformas en común: los tests filtran Explorar por ellos. */
+    /**
+     * Los dos únicos videojuegos, sin géneros ni plataformas en común: los tests filtran Explorar por ellos. Son de
+     * la misma década, así que cada uno es el único similar del otro: guardar uno en la wishlist recomienda el otro.
+     */
     public const FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000003';
 
     public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
@@ -49,8 +52,8 @@ class E2eSeeder extends Seeder
         $this->createItem(self::FILTER_ITEM_ID, 'videojuegos', 'Juego de rol E2E', '2020-05-20', [
             'year' => 2020, 'genres' => ['Rol'], 'platforms' => ['PC'],
         ]);
-        $this->createItem(self::OTHER_FILTER_ITEM_ID, 'videojuegos', 'Juego de estrategia E2E', '2018-11-09', [
-            'year' => 2018, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
+        $this->createItem(self::OTHER_FILTER_ITEM_ID, 'videojuegos', 'Juego de estrategia E2E', '2022-11-09', [
+            'year' => 2022, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
         ]);
     }
 
