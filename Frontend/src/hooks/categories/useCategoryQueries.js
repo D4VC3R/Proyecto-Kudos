@@ -12,6 +12,7 @@ const CATEGORIES_KEYS = {
   detail: (slug) => ['categories', slug],
   ranking: (slug, page, limit) => ['categories', slug, 'ranking', page, limit],
   nextItem: (slug) => ['categories', slug, 'next-item'],
+  filters: (slug) => ['categories', slug, 'filters'],
 };
 
 // Hook para obtener la lista de categorías. Devuelve un array de categorías con su información básica (id, name, description, slug).
@@ -47,6 +48,17 @@ export const useNextCategoryItem = (categorySlug) => {
     enabled: !!categorySlug,
     // Una categoría inexistente no aparece al reintentar; el resto conserva el reintento global.
     retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
+  });
+};
+
+// Atributos por los que se puede filtrar una categoría, con sus valores y su número de fichas. El backend los cachea 1 h.
+export const useCategoryFilters = (categorySlug, options = {}) => {
+  return useQuery({
+    queryKey: CATEGORIES_KEYS.filters(categorySlug),
+    queryFn: () => axiosClient.get(`/categories/${categorySlug}/filters`),
+    select: (response) => response.data,
+    staleTime: 1000 * 60 * 60,
+    ...options,
   });
 };
 
