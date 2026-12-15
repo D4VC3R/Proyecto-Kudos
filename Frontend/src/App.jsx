@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import MainHeader from "./components/layout/MainHeader.jsx";
+import BottomNav from "./components/layout/BottomNav.jsx";
 import Footer from "./components/layout/Footer.jsx";
 import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
@@ -35,7 +36,7 @@ const App = () => {
   useRouteFocus(mainRef);
 
   return (
-    <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh">
+    <div className="bg-canvas text-ink flex flex-col font-sans min-h-dvh pb-mobile-nav">
       {/* Primer elemento enfocable: con teclado, salta la cabecera y lleva al contenido de la página. */}
       <a
         href="#contenido"
@@ -52,6 +53,7 @@ const App = () => {
       </main>
 
       <Footer />
+      <BottomNav />
       <ScrollToTopButton />
       <ScrollRestoration />
     </div>

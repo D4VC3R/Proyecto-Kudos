@@ -17,9 +17,10 @@ import {
 const PREVIEW_SIZE = 6;
 
 /**
- * Hook del buscador global de la cabecera: vista previa con debounce y navegación a `/buscar`.
+ * Hook del buscador global (cabecera y barra inferior): vista previa con debounce y navegación a `/buscar`.
  *
- * @param onNavigate - Función opcional que se ejecuta tras navegar (p. ej. cerrar el menú móvil).
+ * @param onNavigate - Función opcional que se ejecuta tras navegar (p. ej. cerrar el panel que lo contiene).
+ * @param inputRef - `ref` opcional para el input, si quien lo pinta tiene que enfocarlo (Ctrl+K).
  *
  * @return {object} Objeto con el estado y las acciones del buscador.
  * - `state`: texto del input y su `ref`, término buscado (tras el debounce), si el desplegable está abierto, si el listbox
@@ -29,12 +30,13 @@ const PREVIEW_SIZE = 6;
  *   del desenfoque (va en el formulario, no en el input), del envío (Enter), del clic en un resultado y de Escape
  *   con el foco en "Ver todos los resultados" (`handleSeeAllKeyDown`).
  * */
-export const useGlobalSearch = ({ onNavigate } = {}) => {
+export const useGlobalSearch = ({ onNavigate, inputRef: externalInputRef } = {}) => {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(NO_ACTIVE_OPTION);
   const baseId = useId();
-  const inputRef = useRef(null);
+  const ownInputRef = useRef(null);
+  const inputRef = externalInputRef ?? ownInputRef;
   const listboxId = `${baseId}-results`;
 
   const {

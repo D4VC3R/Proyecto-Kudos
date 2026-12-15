@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/common/useTheme.js';
 import { centerOf, runThemeTransition } from '../../hooks/common/themeTransition.js';
 import { ICON_BUTTON } from './headerStyles.js';
 
-// Alterna entre claro y oscuro desde la cabecera; la paleta y el modo "Sistema" se eligen en el menú de usuario.
+// Alterna entre claro y oscuro desde la cabecera; la paleta y el modo "Sistema" se eligen en el pie.
 const ThemeToggle = ({ className }) => {
   const { isDark, setMode } = useTheme();
   const label = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';

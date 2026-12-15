@@ -7,15 +7,16 @@ import { useGlobalSearch } from '../../hooks/common/useGlobalSearch.js';
 import { getOptionId } from '../../lib/combobox.js';
 import { FOCUS_RING } from './headerStyles.js';
 
-const GlobalSearch = ({ className = '', onNavigate }) => {
-  const { state, actions } = useGlobalSearch({ onNavigate });
+// `inline`: los resultados van a continuación del campo, dentro del panel que lo contiene, en vez de en un desplegable.
+const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) => {
+  const { state, actions } = useGlobalSearch({ onNavigate, inputRef });
 
   return (
     <form role="search" onSubmit={actions.handleSubmit} onBlur={actions.handleBlur} className={twMerge('relative w-full', className)}>
       <Search
         size={18}
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+        className="pointer-events-none absolute left-3 top-5 -translate-y-1/2 text-ink-muted"
       />
       <input
         ref={state.inputRef}
@@ -31,9 +32,10 @@ const GlobalSearch = ({ className = '', onNavigate }) => {
         aria-controls={state.isListboxOpen ? state.listboxId : undefined}
         aria-activedescendant={state.activeOptionId}
         aria-label="Buscar en Kudos"
+        aria-keyshortcuts="Control+K Meta+K"
         autoComplete="off"
         enterKeyHint="search"
-        className={`h-10 w-full rounded-sm border border-line-strong bg-surface pl-9 pr-3 text-small text-ink placeholder:text-ink-muted ${FOCUS_RING}`}
+        className={`h-10 w-full rounded-sm border border-line-strong bg-surface pl-9 pr-3 text-small text-ink text-ellipsis placeholder:text-ink-muted ${FOCUS_RING}`}
       />
       {/* Región viva: anuncia "Buscando…", "Sin resultados" o el número de resultados al lector de pantalla. */}
       <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{state.statusMessage}</p>
@@ -41,7 +43,7 @@ const GlobalSearch = ({ className = '', onNavigate }) => {
       {state.isOpen && (
         // El preventDefault evita que el input pierda el foco al hacer clic en el desplegable (el foco se queda en el combobox).
         <div
-          className="absolute left-0 right-0 top-full z-50 mt-2 rounded-md border border-line bg-surface p-1.5 shadow-raised"
+          className={inline ? 'mt-2' : 'absolute left-0 right-0 top-full z-50 mt-2 rounded-md border border-line bg-surface p-1.5 shadow-raised'}
           onMouseDown={(e) => e.preventDefault()}
         >
           {state.isLoading ? (

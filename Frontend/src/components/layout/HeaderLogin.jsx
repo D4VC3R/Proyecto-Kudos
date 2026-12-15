@@ -11,7 +11,7 @@ const HeaderLogin = () => {
 
   return (
     <div className="flex items-center gap-2">
-      {/* Padding algo menor en móvil para que quepan junto al logo y el menú. */}
+      {/* Padding algo menor en móvil para que quepan junto al logo. */}
       <Button as={Link} to="/login" state={linkState} variant="ghost" className="whitespace-nowrap px-3 sm:px-4">
         Entrar
       </Button>

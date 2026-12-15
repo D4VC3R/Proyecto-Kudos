@@ -174,9 +174,14 @@
   /* El `Modal`: 32 rem, con 1 rem de aire a cada lado en pantallas estrechas. */
   --container-modal: min(32rem, calc(100% - 2rem));
 
-  /* Alto máximo de un panel que se abre bajo la cabecera (64 px): así no se sale de la pantalla y su final se ve al
-     desplazarlo. */
-  --max-height-below-header: calc(100dvh - 4rem);
+  /* Alto de la barra inferior del móvil (`h-mobile-nav`) y el hueco que le dejan la página y las hojas; desde `md`, 0. */
+  --spacing-mobile-nav: var(--mobile-nav-space);
+  /* El botón «Volver arriba»: 2 rem sobre el borde de la ventana o sobre la barra inferior. */
+  --inset-above-nav: calc(2rem + var(--mobile-nav-space));
+
+  /* Alto máximo de una hoja del móvil: el hueco entre la cabecera (64 px) y la barra inferior. Así no se sale de la
+     pantalla y su final se ve al desplazarla. */
+  --max-height-sheet: calc(100dvh - 4rem - var(--mobile-nav-space));
   /* Alto máximo de una tabla: sus filas se desplazan por dentro y la cabecera queda fija. */
   --max-height-table: 70vh;
   /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */
@@ -231,6 +236,16 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Lo que ocupa la barra inferior del móvil (56 px, su filete y la zona segura del dispositivo). */
+    --mobile-nav-space: 0px;
+    /* Lo que recibe el foco con el teclado no queda debajo de la barra. */
+    scroll-padding-bottom: var(--mobile-nav-space);
+  }
+
+  @media (width < 48rem) {
+    :root {
+      --mobile-nav-space: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   .dark {
@@ -397,6 +412,8 @@
 body {
   margin: 0;
   min-width: 320px;
+  /* Con `viewport-fit=cover` (index.html) la página llega a los bordes: en apaisado, el contenido esquiva la muesca. */
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 /* Con movimiento reducido, los indicadores de carga (`animate-spin`) giran más despacio en vez de pararse: quietos no
@@ -413,8 +430,9 @@ body {
 [data-stagger] > :nth-child(n+5) { --i: 4; }
 
 /* Cambio de tema: el modo nuevo se abre en círculo desde el botón pulsado (lo anima `themeTransition.js`). Durante el
-   cambio de tema o de paleta, la cabecera va dentro de la captura de la página y no hay transiciones CSS. */
+   cambio de tema o de paleta, la cabecera y la barra inferior van dentro de la captura de la página y no hay transiciones CSS. */
 html:not([data-vt="theme"]):not([data-vt="palette"]) [data-site-header] { view-transition-name: site-header; }
+html:not([data-vt="theme"]):not([data-vt="palette"]) [data-bottom-nav] { view-transition-name: bottom-nav; }
 html[data-vt="theme"]::view-transition-old(root), html[data-vt="theme"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-vt="palette"]::view-transition-old(root), html[data-vt="palette"]::view-transition-new(root) { animation-duration: .35s; }
 html[data-theme-switch] *, html[data-theme-switch] *::before, html[data-theme-switch] *::after { transition: none !important; }

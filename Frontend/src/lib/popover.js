@@ -20,6 +20,3 @@ export const menuPosition = ({ anchor, panel, viewport, gap = 8, margin = 8 }) =
 
   return { left, top };
 };
-
-// Posición de un panel a todo el ancho justo bajo `anchor` (la cabecera), como el menú móvil.
-export const sheetPosition = ({ anchor, viewport }) => ({ left: 0, top: anchor.bottom, width: viewport.width });

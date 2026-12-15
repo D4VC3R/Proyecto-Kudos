@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser } from './support/fixtures.js';
+import { test, expect, login, registerUser, userMenuButton } from './support/fixtures.js';
 import { API_URL, LIST_ITEM, VOTE_ITEM } from './support/env.js';
 
 const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
@@ -157,7 +157,8 @@ test('las pestañas del perfil cambian la URL sin mover el scroll ni sacar el fo
 
 test('volver atrás con un modal de la página abierto lo cierra y el foco pasa a la página anterior', async ({ page, request }) => {
   await loginWithoutDailyReward(page, request);
-  await page.getByRole('link', { name: 'Mis listas', exact: true }).click();
+  await userMenuButton(page).click();
+  await page.getByRole('menuitem', { name: 'Mis listas' }).click();
   await expect(page).toHaveURL(/\/mis-listas$/);
 
   await page.getByRole('button', { name: 'Nueva lista' }).click();

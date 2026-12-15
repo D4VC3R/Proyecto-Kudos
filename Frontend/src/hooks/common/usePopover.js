@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { menuPosition, sheetPosition, supportsInvokerCommands, supportsPopover } from '../../lib/popover.js';
+import { menuPosition, supportsInvokerCommands, supportsPopover } from '../../lib/popover.js';
 import { useDismiss } from './useDismiss.js';
 
 const HAS_POPOVER = supportsPopover();
@@ -9,19 +9,13 @@ const VIEWPORT_MARGIN = 16;
 
 // En la capa superior el panel ya no se coloca respecto a su contenedor: va `fixed`, con coordenadas del viewport.
 // Los estilos en línea ganan a las clases de posición del panel, que quedan para cuando no hay popover.
+// Una hoja (`sheet`) ya va `fixed` con sus clases: no hay nada que medir.
 const place = (panel, trigger, placement, gap) => {
-  if (!panel || !trigger) return;
+  if (placement === 'sheet' || !panel || !trigger) return;
   const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
   // Se mide desde la esquina: con `left` y `top` en `auto`, Firefox y Safari lo dejan en su posición estática (junto a
   // su botón) y un panel de ancho `fit-content` mediría solo el hueco que queda hasta el borde derecho.
   Object.assign(panel.style, { position: 'fixed', inset: 'auto', margin: '0', left: '0px', top: '0px' });
-
-  if (placement === 'sheet') {
-    const header = trigger.closest('[data-site-header]') ?? trigger;
-    const { left, top, width } = sheetPosition({ anchor: header.getBoundingClientRect(), viewport });
-    Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, width: `${width}px` });
-    return;
-  }
 
   // El ancho máximo va antes de medir: en un móvil estrecho el panel se encoge en vez de salirse.
   panel.style.maxWidth = `${viewport.width - 2 * VIEWPORT_MARGIN}px`;
@@ -40,7 +34,7 @@ const place = (panel, trigger, placement, gap) => {
 // existen, con `popovertarget`. Sin popover, el panel se monta y se desmonta con estado de React y `useDismiss` hace el
 // clic fuera y Escape. En los dos casos se cierra cuando el foco sale del contenedor (el botón y el panel).
 //
-// `placement`: `menu` (bajo el botón) o `sheet` (a todo el ancho bajo la cabecera). Uso: `triggerProps` en el botón,
+// `placement`: `menu` (junto al botón, medido desde script) o `sheet` (a todo el ancho, colocado con sus clases). Uso: `triggerProps` en el botón,
 // `panelProps` en el panel, que va justo después del botón y solo se pinta si `isPanelMounted`, y `containerRef` en el
 // elemento que envuelve a los dos.
 export const usePopover = ({ placement = 'menu', gap = 8 } = {}) => {
@@ -67,8 +61,9 @@ export const usePopover = ({ placement = 'menu', gap = 8 } = {}) => {
   const handleBeforeToggle = (event) => {
     const panel = event.currentTarget;
     if (event.newState === 'open') {
-      // Hasta colocarlo en `toggle` no se ve: el navegador lo pintaría centrado en la pantalla.
-      panel.style.visibility = 'hidden';
+      // Hasta colocarlo en `toggle` no se ve: el navegador lo pintaría centrado en la pantalla. Una hoja ya está en su
+      // sitio, y oculta no podría enfocar su campo con `autofocus` al abrirse.
+      if (placement !== 'sheet') panel.style.visibility = 'hidden';
     } else if (panel.contains(document.activeElement)) {
       // El navegador devuelve el foco a quien lo tenía al abrir, que no siempre es el botón (en Safari un clic no
       // lo enfoca). Al cerrar desde dentro (Escape, elegir una opción), el foco no se queda en un panel oculto.
