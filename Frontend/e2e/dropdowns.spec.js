@@ -1,7 +1,7 @@
 import { test, expect, apiSession, login, registerUser, userMenuButton } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
-// Los cuatro desplegables (menú de usuario, menú «⋯» de reporte, notificaciones y menú móvil) son `popover="auto"`:
+// Los desplegables («Mi Kudos» en escritorio y en el móvil, menú «⋯» de reporte, notificaciones) son `popover="auto"`:
 // el navegador los pone en la capa superior y los cierra con Escape y con un clic fuera. Se prueban con el teclado.
 
 const isPopoverOpen = (locator) => locator.evaluate((element) => element.matches(':popover-open'));
@@ -26,9 +26,9 @@ test.beforeEach(async ({ page, request }) => {
 test.describe('en escritorio', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test('menú de usuario: flechas, Inicio, Fin, Escape y Tab', async ({ page }) => {
+  test('Mi Kudos: flechas, Inicio, Fin, Escape y Tab', async ({ page }) => {
     const trigger = userMenuButton(page);
-    const menu = page.getByRole('menu', { name: 'Menú de usuario' });
+    const menu = page.getByRole('menu', { name: 'Mi Kudos' });
     const items = menu.locator('[role^="menuitem"]');
 
     // Intro abre y enfoca el primer elemento; la flecha arriba da la vuelta hasta el último.
@@ -37,7 +37,7 @@ test.describe('en escritorio', () => {
     await expect(menu).toBeVisible();
     expect(await isPopoverOpen(menu.locator('xpath=..'))).toBe(true);
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.getByRole('menuitem', { name: 'Mi perfil' })).toBeFocused();
+    await expect(menu.getByRole('menuitem', { name: 'Perfil' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(menu.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeFocused();
     await page.keyboard.press('Home');
@@ -58,9 +58,8 @@ test.describe('en escritorio', () => {
     await expect(menu).toBeHidden();
     expect(await trigger.evaluate((element) => element.contains(document.activeElement))).toBe(false);
 
-    // Elegir un tema no lo cierra; un clic fuera, sí.
+    // Un clic fuera también lo cierra.
     await trigger.click();
-    await menu.getByRole('menuitemradio', { name: 'Oscuro' }).click();
     await expect(menu).toBeVisible();
     await clickOutside(page);
     await expect(menu).toBeHidden();
@@ -168,38 +167,41 @@ test.describe('en el móvil', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
   });
 
-  test('menú ☰: navegación bajo la cabecera, se recorre con Tab sin atrapar el foco y Escape lo cierra', async ({ page }) => {
-    const trigger = page.getByRole('button', { name: 'Abrir menú', exact: true });
+  test('Mi Kudos: hoja sobre la barra inferior, se recorre con Tab sin atrapar el foco y Escape la cierra', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Mi Kudos', exact: true });
     const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
-    const nav = panel.getByRole('navigation', { name: 'Principal (móvil)' });
+    const list = panel.getByRole('list', { name: 'Mi Kudos' });
 
     await trigger.focus();
     await page.keyboard.press('Enter');
-    await expect(nav).toBeVisible();
+    await expect(list).toBeVisible();
     expect(await isPopoverOpen(panel)).toBe(true);
-    await expect(page.getByRole('button', { name: 'Cerrar menú', exact: true })).toBeFocused();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('menu')).toHaveCount(0);
 
-    // Ocupa todo el ancho, justo bajo la cabecera.
-    const headerBox = await page.locator('[data-site-header]').boundingBox();
+    // Ocupa todo el ancho, justo encima de la barra.
+    const barBox = await page.locator('[data-bottom-nav]').boundingBox();
     const panelBox = await panel.boundingBox();
-    expect(Math.round(panelBox.y)).toBe(Math.round(headerBox.y + headerBox.height));
+    expect(Math.round(panelBox.y + panelBox.height)).toBe(Math.round(barBox.y));
     expect(Math.round(panelBox.width)).toBe(390);
 
-    // El Tab entra en el panel (el buscador es lo primero) y recorre los enlaces.
+    // El Tab entra en la hoja y recorre los enlaces.
     await page.keyboard.press('Tab');
-    expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await expect(list.getByRole('link', { name: 'Perfil' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(nav).toBeHidden();
+    await expect(list).toBeHidden();
     await expect(trigger).toBeFocused();
 
-    // Sin trampa de foco: tras el último elemento, el Tab sale del panel y lo cierra.
+    // Sin trampa de foco: antes del botón, Shift+Tab sale de la hoja y la cierra. Un clic fuera, también.
     await page.keyboard.press('Enter');
-    await expect(nav).toBeVisible();
-    await panel.getByRole('button', { name: 'Cerrar sesión' }).focus();
-    await page.keyboard.press('Tab');
-    await expect(nav).toBeHidden();
-    expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(false);
+    await expect(list).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(list).toBeHidden();
+    await trigger.click();
+    await expect(list).toBeVisible();
+    await clickOutside(page);
+    await expect(list).toBeHidden();
   });
 });
 
@@ -209,9 +211,7 @@ for (const { title, missing, popovers } of [
   { title: 'sin popover (con estado de React)', missing: ['HTMLElement.prototype.popover', 'HTMLButtonElement.prototype.command'], popovers: false },
 ]) {
   test.describe(title, () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test('el menú de usuario y el ☰ se abren, se cierran con Escape y con Tab', async ({ page }) => {
+    const removeApis = async (page) => {
       await page.addInitScript((paths) => {
         paths.forEach((path) => {
           const [owner, , property] = path.split('.');
@@ -219,37 +219,57 @@ for (const { title, missing, popovers } of [
         });
       }, missing);
       await page.reload();
+    };
 
-      const userMenu = userMenuButton(page);
-      await expect(userMenu).not.toHaveAttribute('commandfor');
-      if (popovers) await expect(userMenu).toHaveAttribute('popovertarget');
+    test('Mi Kudos de escritorio se abre y se cierra con Escape y al salir el foco', async ({ page }) => {
+      await removeApis(page);
+
+      const trigger = userMenuButton(page);
+      await expect(trigger).not.toHaveAttribute('commandfor');
+      if (popovers) await expect(trigger).toHaveAttribute('popovertarget');
       else await expect(page.locator('[popover]')).toHaveCount(0);
-      const menu = page.getByRole('menu', { name: 'Menú de usuario' });
-      await userMenu.focus();
+      const menu = page.getByRole('menu', { name: 'Mi Kudos' });
+      await trigger.focus();
       await page.keyboard.press('Enter');
-      await expect(menu.getByRole('menuitem', { name: 'Mi perfil' })).toBeFocused();
+      await expect(menu.getByRole('menuitem', { name: 'Perfil' })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
-      await expect(userMenu).toBeFocused();
+      await expect(trigger).toBeFocused();
 
-      await userMenu.click();
+      await trigger.click();
       await expect(menu).toBeVisible();
       await page.getByRole('link', { name: 'Kudos, ir a la portada' }).focus();
       await expect(menu).toBeHidden();
+    });
 
-      const trigger = page.getByRole('button', { name: 'Abrir menú', exact: true });
-      const nav = page.getByRole('navigation', { name: 'Principal (móvil)' });
-      await trigger.focus();
-      await page.keyboard.press('Enter');
-      await expect(nav).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(nav).toBeHidden();
-      await expect(trigger).toBeFocused();
+    test.describe('en el móvil', () => {
+      test.use({ viewport: { width: 390, height: 844 } });
 
-      await page.keyboard.press('Enter');
-      await page.getByRole('button', { name: 'Cerrar sesión' }).focus();
-      await page.keyboard.press('Tab');
-      await expect(nav).toBeHidden();
+      test('las hojas de Mi Kudos y de Buscar se abren y se cierran con Escape y al salir el foco', async ({ page }) => {
+        await removeApis(page);
+
+        const trigger = page.getByRole('button', { name: 'Mi Kudos', exact: true });
+        const list = page.getByRole('list', { name: 'Mi Kudos' });
+        await trigger.focus();
+        await page.keyboard.press('Enter');
+        await expect(list).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(list).toBeHidden();
+        await expect(trigger).toBeFocused();
+
+        await page.keyboard.press('Enter');
+        await expect(list).toBeVisible();
+        await page.keyboard.press('Shift+Tab');
+        await expect(list).toBeHidden();
+
+        const search = page.getByRole('button', { name: 'Buscar', exact: true });
+        const field = page.getByRole('combobox', { name: 'Buscar en Kudos' });
+        await search.click();
+        await expect(field).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(field).toBeHidden();
+        await expect(search).toBeFocused();
+      });
     });
   });
 }

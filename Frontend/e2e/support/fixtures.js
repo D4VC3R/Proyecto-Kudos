@@ -87,7 +87,10 @@ export const login = async (page, { email, password }, { remember = false } = {}
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByRole('button', { name: 'Saltar' }).click();
   await expect(page).toHaveURL(`${APP_URL}/`);
-  await expect(userMenuButton(page)).toBeVisible();
+  await expect(userPill(page)).toBeVisible();
 };
 
-export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir menú de usuario/ });
+// La píldora de la cabecera: en escritorio es el botón de «Mi Kudos» y en el móvil, un enlace al perfil.
+export const userPill = (page) => page.getByLabel(/kudos, posición/);
+
+export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir Mi Kudos/ });
