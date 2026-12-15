@@ -45,12 +45,17 @@ test.describe('en el móvil', () => {
 
   test('la barra queda fija abajo y no tapa el final del pie', async ({ page }) => {
     await page.goto('/privacidad');
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // La página se carga bajo demanda: hasta que llega su código, el pie está debajo de «Cargando…».
+    await expect(page.getByRole('heading', { level: 1, name: 'Política de privacidad' })).toBeVisible();
 
-    const barBox = await bar(page).boundingBox();
-    expect(Math.round(barBox.y + barBox.height)).toBe(MOBILE.height);
-    const footerBox = await page.getByRole('contentinfo').boundingBox();
-    expect(Math.round(footerBox.y + footerBox.height)).toBeLessThanOrEqual(Math.round(barBox.y));
+    // Se baja y se mide en el mismo paso: al llegar las fuentes, la página cambia de alto y el final se mueve.
+    const edges = await page.getByRole('contentinfo').evaluate((footer) => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const barBox = document.querySelector('[data-bottom-nav]').getBoundingClientRect();
+      return { barTop: barBox.top, barBottom: barBox.bottom, footerBottom: footer.getBoundingClientRect().bottom };
+    });
+    expect(Math.round(edges.barBottom)).toBe(MOBILE.height);
+    expect(Math.round(edges.footerBottom)).toBeLessThanOrEqual(Math.round(edges.barTop));
   });
 
   test('Buscar abre el buscador enfocado y un resultado lleva a su ficha', async ({ page }) => {
