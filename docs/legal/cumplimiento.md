@@ -23,7 +23,7 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 
 - **Wikipedia (CC BY-SA):** un texto modificado sigue bajo CC BY-SA y se atribuye igual. Nunca se presenta como contenido propio.
 - **Descripciones de Steam:** son texto promocional del editor sin licencia explícita (riesgo aceptado). Solo se guarda la `short_description` (en español, o en inglés si no hay otra fuente), atribuida y enlazada, y se deja de usar si Valve o el editor lo piden.
-- **Imágenes:** se guardan reducidas (`thumb`/`banner`), con `license`, `author` y `source_url`. Las portadas comerciales (TMDB, IGDB) llevan `license: "© titular de derechos"` y solo ilustran la ficha. Las fotos de Commons llevan su pie en la ficha (§1); en tarjetas, listados y `/votar` no se repite (la tarjeta enlaza a la ficha; pendiente de validar por el humano).
+- **Imágenes:** se guardan reducidas (`thumb`/`banner`), con `license`, `author` y `source_url`. Las portadas comerciales (TMDB, IGDB) llevan `license: "© titular de derechos"` y solo ilustran la ficha. Las fotos de Commons llevan su pie en la ficha (§1); en tarjetas, listados y la cola de descubrimiento no se repite (la tarjeta enlaza a la ficha; pendiente de validar por el humano).
 
 ## 3. DSA (Ley de Servicios Digitales)
 

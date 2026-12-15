@@ -36,10 +36,10 @@ const expectCommunityScoreRefreshed = async (page, action) => {
   return data;
 };
 
-test('votar un ítem en la cola y ver la nota en su ficha', async ({ page, request }) => {
+test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page, request }) => {
   await login(page, await registerUser(request));
 
-  await page.goto(`/${VOTE_ITEM.category}/vote`);
+  await page.goto(`/${VOTE_ITEM.category}/descubrir`);
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
 
   await page.getByRole('button', { name: /^Sí/ }).click();
@@ -51,6 +51,30 @@ test('votar un ítem en la cola y ver la nota en su ficha', async ({ page, reque
   await page.goto(`/${VOTE_ITEM.category}/item/${VOTE_ITEM.id}`);
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
   await expect(page.getByText('Tu nota: 10', { exact: true })).toBeVisible();
+});
+
+test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({ page, request }) => {
+  await login(page, await registerUser(request));
+
+  await page.goto('/descubrir');
+  await expect(page.getByRole('heading', { level: 1, name: 'Descubrir' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Categorías' }).getByRole('link', { name: /^Series/ }).click();
+
+  await expect(page).toHaveURL(`/${VOTE_ITEM.category}/descubrir`);
+  await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
+  await expect(page.getByText(/^Descubrir · /)).toBeVisible();
+});
+
+test('«/:categorySlug/vote» redirige a la cola nueva sin dejar la ruta vieja en el historial', async ({ page, request }) => {
+  await login(page, await registerUser(request));
+  await page.goto('/');
+
+  await page.goto(`/${VOTE_ITEM.category}/vote`);
+  await expect(page).toHaveURL(`/${VOTE_ITEM.category}/descubrir`);
+  await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL('/');
 });
 
 test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page, request }) => {
