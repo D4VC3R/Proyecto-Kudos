@@ -60,6 +60,7 @@ class ReservedCategorySlugTest extends TestCase
         $reserved = config('catalog.reserved_slugs');
         $this->assertNotEmpty($reserved);
         $this->assertContains('buscar', $reserved);
+        $this->assertContains('descubrir', $reserved);
 
         foreach ($reserved as $slug) {
             $response = $this->postJson('/api/categories', [
