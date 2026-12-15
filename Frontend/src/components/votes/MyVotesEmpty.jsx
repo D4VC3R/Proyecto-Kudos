@@ -14,7 +14,7 @@ const MyVotesEmpty = () => {
         description="Aún no has valorado ningún ítem."
         customLayoutClass="rounded-md border border-line bg-surface p-12"
     >
-      <Button as={Link} to="/" variant="primary" size="lg">
+      <Button as={Link} to="/descubrir" variant="primary" size="lg">
         Comenzar a votar
       </Button>
     </FeedbackState>
