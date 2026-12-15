@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { BookmarkCheck, BookmarkPlus, EyeOff, ListPlus, Star, Trash2 } from 'lucide-react';
+import clsx from 'clsx';
+import { BookmarkCheck, BookmarkPlus, CircleCheck, EyeOff, ListPlus, Star, Trash2 } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import Modal from '../ui/Modal.jsx';
@@ -8,6 +9,7 @@ import AddToListButton from '../lists/AddToListButton.jsx';
 import VoteScoreLevels from '../votes/VoteScoreLevels.jsx';
 import { ITEM_ACTIONS_ROW } from './itemActionStyles.js';
 import { useItemVote } from '../../hooks/votes/useItemVote.js';
+import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
 
 // Las cuatro acciones tal como se ven sin votar: con ellas se pintan los enlaces al login y la barra desactivada.
 const ACTIONS = [
@@ -20,12 +22,31 @@ const ACTIONS = [
 // En la rejilla de móvil, «No me interesa» no cabe en una línea con el relleno normal.
 const ACTION = 'px-2 sm:px-4';
 
+// Icono y texto de un botón que se marca y se desmarca. Los dos estados ocupan la misma celda, para que el botón mida
+// siempre lo que el más largo: si cambiara de ancho, en algunos anchos la fila se partiría en dos y la página saltaría.
+// El estado que no toca lleva `invisible`, que también lo quita del nombre accesible.
+const ToggleContent = ({ isPressed, off, on }) => (
+  <span className="grid justify-items-center">
+    {[off, on].map(({ label, icon: Icon }, index) => (
+      <span
+        key={label}
+        className={clsx('col-start-1 row-start-1 inline-flex items-center gap-2', isPressed !== (index === 1) && 'invisible')}
+      >
+        <Icon size={18} className="shrink-0" />
+        {label}
+      </span>
+    ))}
+  </span>
+);
+
 // Barra de acciones de la ficha: valorar, wishlist, «No me interesa» y añadir a una lista. Los botones no se desactivan
 // mientras se envía el voto (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
 const ItemActionBar = ({ item, className }) => {
   const { state, actions } = useItemVote(item);
   const hintId = useId();
   const isRated = state.score !== null;
+  const isWanted = state.voteType === 'want';
+  const isNotInterested = state.voteType === 'not_interested';
 
   if (!state.isAuthenticated || !state.isVerified) {
     return (
@@ -64,26 +85,33 @@ const ItemActionBar = ({ item, className }) => {
             'Valorar'
           )}
         </Button>
-        {/* La API no convierte una nota en «La quiero» ni en «No me interesa»: primero hay que quitarla. */}
+        {/* La API no convierte una nota en «La quiero» ni en «No me interesa»: primero hay que quitarla.
+            Marcados, su texto dice el estado y no la acción («Quitar»), que contradiría a `aria-pressed`. */}
         <Button
           onClick={actions.handleToggleWant}
-          aria-pressed={state.voteType === 'want'}
+          aria-pressed={isWanted}
           disabled={isRated}
           variant="secondary"
-          icon={state.voteType === 'want' ? BookmarkCheck : BookmarkPlus}
           className={ACTION}
         >
-          La quiero
+          <ToggleContent
+            isPressed={isWanted}
+            off={{ label: 'La quiero', icon: BookmarkPlus }}
+            on={{ label: VOTE_TYPE_BADGES.want.label, icon: BookmarkCheck }}
+          />
         </Button>
         <Button
           onClick={actions.handleToggleNotInterested}
-          aria-pressed={state.voteType === 'not_interested'}
+          aria-pressed={isNotInterested}
           disabled={isRated}
           variant="secondary"
-          icon={EyeOff}
           className={ACTION}
         >
-          No me interesa
+          <ToggleContent
+            isPressed={isNotInterested}
+            off={{ label: 'No me interesa', icon: EyeOff }}
+            on={{ label: VOTE_TYPE_BADGES.not_interested.label, icon: CircleCheck }}
+          />
         </Button>
         <AddToListButton item={item} variant="detail" />
       </div>

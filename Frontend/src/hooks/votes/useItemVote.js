@@ -21,7 +21,7 @@ export const useItemVote = (item) => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isVerified = useSessionStore(selectIsVerified);
 
-  const { mutate: createVote, isPending: isCreating } = useCreateVote();
+  const { mutate: createVote, isPending: isCreating } = useCreateVote({ notInterestedToast: true });
   const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
   const { mutate: deleteVote, isPending: isDeleting } = useDeleteVote();
   const isBusy = isCreating || isUpdating || isDeleting;
