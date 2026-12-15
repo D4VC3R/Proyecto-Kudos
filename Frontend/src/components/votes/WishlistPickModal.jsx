@@ -38,8 +38,9 @@ const PickPoster = ({ item }) => {
 const PickActions = ({ item, hasAnother, isPicking, onAnother }) => {
   const itemLinkRef = useRef(null);
 
-  // Al abrirse, el foco va a la acción principal. React no aplica `autoFocus` a un enlace.
-  useEffect(() => itemLinkRef.current?.focus(), []);
+  // El foco va a la acción principal al abrirse (React no aplica `autoFocus` a un enlace) y cuando «Otra», que lo
+  // tenía, desaparece porque ya no queda nada más.
+  useEffect(() => itemLinkRef.current?.focus(), [hasAnother]);
 
   return (
     <>
