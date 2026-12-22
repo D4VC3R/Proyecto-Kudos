@@ -64,7 +64,7 @@ class ReviewProposalAction
                 $this->handleRejectedProposal($lockedProposal);
             }
 
-            return $lockedProposal->fresh(['creator:id,name', 'category:id,name,slug', 'reviewer:id,name']);
+            return $lockedProposal->fresh(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']);
         });
     }
 

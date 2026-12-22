@@ -35,7 +35,7 @@ class AdminReportResource extends ReportResource
      */
     private function person(?User $user): ?array
     {
-        return $user ? ['id' => $user->id, 'name' => $user->name] : null;
+        return $user ? ['id' => $user->id, 'name' => $user->username] : null;
     }
 
     /**
@@ -75,7 +75,7 @@ class AdminReportResource extends ReportResource
             $biography = $reportable->profile?->biography;
 
             return [
-                'excerpt' => $reportable->name.($biography ? ' — '.Str::limit($biography, 150) : ''),
+                'excerpt' => $reportable->username.($biography ? ' — '.Str::limit($biography, 150) : ''),
                 'author' => $this->person($reportable),
                 'is_hidden' => false,
                 'is_deleted' => false,

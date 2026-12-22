@@ -134,7 +134,7 @@ class InAppNotificationsTest extends TestCase
     {
         $user = User::factory()->create();
         $item = $this->createItem($this->createCategory('peliculas'));
-        $replier = User::factory()->create(['name' => 'Marta']);
+        $replier = User::factory()->create(['username' => 'marta']);
         $reply = ItemComment::factory()->create([
             'item_id' => $item->id,
             'user_id' => $replier->id,
@@ -147,17 +147,17 @@ class InAppNotificationsTest extends TestCase
 
         $this->assertSame('comment_replied', $data['kind']);
         $this->assertSame("/peliculas/item/{$item->id}", $data['url']);
-        $this->assertSame('Marta', $data['replier_name']);
+        $this->assertSame('marta', $data['replier_name']);
         $this->assertSame('Totalmente de acuerdo contigo', $data['excerpt']);
         $this->assertSame($item->id, $data['item_id']);
-        $this->assertStringContainsString('Marta', $data['message']);
+        $this->assertStringContainsString('marta', $data['message']);
     }
 
     public function test_list_liked_enlaza_a_la_lista(): void
     {
         $user = User::factory()->create();
         $list = UserList::factory()->create();
-        $liker = User::factory()->create(['name' => 'Pablo']);
+        $liker = User::factory()->create(['name' => 'Nombre antiguo', 'username' => 'pablo']);
 
         $user->notify(new ListLikedNotification($list, $liker));
 
@@ -165,9 +165,9 @@ class InAppNotificationsTest extends TestCase
 
         $this->assertSame('list_liked', $data['kind']);
         $this->assertSame("/listas/{$list->slug}", $data['url']);
-        $this->assertSame('Pablo', $data['liker_name']);
+        $this->assertSame('pablo', $data['liker_name']);
         $this->assertSame($list->id, $data['list_id']);
-        $this->assertStringContainsString('Pablo', $data['message']);
+        $this->assertStringContainsString('pablo', $data['message']);
     }
 
     public function test_wishlist_released_enlaza_a_la_ficha(): void

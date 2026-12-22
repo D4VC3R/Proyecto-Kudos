@@ -45,7 +45,7 @@ class ProposalDetailResource extends JsonResource
             'updated_at' => $proposal->updated_at?->toIso8601String(),
             'creator' => $this->when($proposal->relationLoaded('creator'), fn () => [
                 'id' => $proposal->creator?->id,
-                'name' => $proposal->creator?->name,
+                'name' => $proposal->creator?->username,
                 'email' => $proposal->creator?->email,
             ]),
             'category' => $this->when($proposal->relationLoaded('category'), fn () => [
@@ -55,7 +55,7 @@ class ProposalDetailResource extends JsonResource
             ]),
             'reviewer' => $this->when($proposal->relationLoaded('reviewer'), fn () => [
                 'id' => $proposal->reviewer?->id,
-                'name' => $proposal->reviewer?->name,
+                'name' => $proposal->reviewer?->username,
             ]),
         ];
     }

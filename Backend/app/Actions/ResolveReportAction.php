@@ -103,7 +103,7 @@ class ResolveReportAction
                 $contentType = 'profile';
                 $author = $reportable;
                 $profile = $reportable->profile;
-                $excerpt = (string) ($profile?->biography ?: $reportable->name);
+                $excerpt = (string) ($profile?->biography ?: $reportable->username);
 
                 if ($profile !== null) {
                     $avatar = $profile->avatar;

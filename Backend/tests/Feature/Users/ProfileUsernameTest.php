@@ -4,7 +4,6 @@ namespace Tests\Feature\Users;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -16,37 +15,25 @@ class ProfileUsernameTest extends TestCase
 {
     use InteractsWithUsers, RefreshDatabase;
 
-    public function test_un_perfil_nuevo_es_privado_y_sin_nombre_de_usuario(): void
+    public function test_un_perfil_nuevo_es_privado_y_con_el_nombre_de_usuario_del_registro(): void
     {
-        // Usuario creado por el registro (no por la factoría); se registra antes de autenticar a nadie.
-        Notification::fake();
+        // Se registra antes de autenticar a nadie.
         $this->postJson('/api/register', [
-            'name' => 'Usuario Nuevo',
-            'email' => 'nuevo@kudos.test',
+            'username' => 'usuario_nuevo',
             'password' => 'Secreta123!',
             'password_confirmation' => 'Secreta123!',
             'accept_privacy' => true,
             'age_confirmation' => true,
         ])->assertCreated();
 
-        $registered = User::query()->where('email', 'nuevo@kudos.test')->firstOrFail();
+        $registered = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
         Sanctum::actingAs($registered);
 
         $this->getJson('/api/profile')
             ->assertOk()
             ->assertJsonPath('data.is_public', false)
-            ->assertJsonPath('data.username', null);
+            ->assertJsonPath('data.username', 'usuario_nuevo');
         $this->assertDatabaseHas('profiles', ['user_id' => $registered->id, 'is_public' => false]);
-        $this->assertNull($registered->fresh()->username);
-
-        // Usuario de la factoría
-        $user = $this->actingAsUser();
-
-        $this->getJson('/api/profile')
-            ->assertOk()
-            ->assertJsonPath('data.is_public', false)
-            ->assertJsonPath('data.username', null);
-        $this->assertDatabaseHas('profiles', ['user_id' => $user->id, 'is_public' => false]);
     }
 
     public function test_put_profile_guarda_username_e_is_public(): void
@@ -116,6 +103,7 @@ class ProfileUsernameTest extends TestCase
     public function test_no_se_puede_hacer_publico_un_perfil_sin_username(): void
     {
         $user = $this->actingAsUser();
+        $user->forceFill(['username' => null])->save();
 
         $this->putJson('/api/profile', ['is_public' => true])
             ->assertStatus(422)
@@ -124,23 +112,18 @@ class ProfileUsernameTest extends TestCase
         $this->assertFalse((bool) $user->profile->fresh()->is_public);
     }
 
-    public function test_no_se_puede_quitar_el_username_de_un_perfil_publico(): void
+    public function test_el_username_no_se_puede_vaciar(): void
     {
         $user = $this->actingAsUser();
         $user->forceFill(['username' => 'ana_99'])->save();
-        $user->profile->update(['is_public' => true]);
 
-        $this->putJson('/api/profile', ['username' => null])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['username']]]);
+        foreach ([null, '', '  '] as $empty) {
+            $this->putJson('/api/profile', ['username' => $empty])
+                ->assertStatus(422)
+                ->assertJsonPath('error.details.username.0', 'El nombre de usuario es obligatorio.');
+        }
 
-        $this->putJson('/api/profile', ['username' => null, 'is_public' => false])
-            ->assertOk()
-            ->assertJsonPath('data.username', null)
-            ->assertJsonPath('data.is_public', false);
-
-        $this->assertNull($user->fresh()->username);
-        $this->assertFalse((bool) $user->profile->fresh()->is_public);
+        $this->assertSame('ana_99', $user->fresh()->username);
     }
 
     public function test_sin_las_claves_no_se_tocan(): void

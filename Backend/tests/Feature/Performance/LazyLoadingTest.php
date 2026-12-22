@@ -34,6 +34,6 @@ class LazyLoadingTest extends TestCase
 
         $response->assertOk()->assertJsonCount(2, 'data');
         $this->assertSame(['peliculas', 'peliculas'], collect($response->json('data'))->pluck('categorySlug')->all());
-        $this->assertContains($admin->name, collect($response->json('data'))->pluck('reviewer.name')->all());
+        $this->assertContains($admin->username, collect($response->json('data'))->pluck('reviewer.name')->all());
     }
 }

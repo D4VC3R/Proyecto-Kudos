@@ -65,8 +65,8 @@ class AdminReportTest extends TestCase
 
     public function test_lista_los_reportes_y_filtra_por_estado(): void
     {
-        $author = User::factory()->create(['name' => 'Autora']);
-        $reporter = User::factory()->create(['name' => 'Denunciante']);
+        $author = User::factory()->create(['username' => 'autora']);
+        $reporter = User::factory()->create(['username' => 'denunciante']);
         $list = UserList::factory()->editorial()->create();
 
         $this->reportOf($this->commentBy($author, 'Texto reportado'), $reporter, 'acoso', ['status' => Report::STATUS_RESOLVED, 'created_at' => now()->subDay()]);
@@ -83,9 +83,9 @@ class AdminReportTest extends TestCase
             ->assertJsonPath('data.0.reportable_type', 'comment')
             ->assertJsonPath('data.0.reason_label', 'Discurso de odio')
             ->assertJsonPath('data.0.content.excerpt', 'Otro texto')
-            ->assertJsonPath('data.0.content.author.name', 'Autora')
+            ->assertJsonPath('data.0.content.author.name', 'autora')
             ->assertJsonPath('data.0.content.url', "/peliculas/item/{$this->item->id}");
-        $this->assertSame(['Denunciante'], array_values(array_unique($all->json('data.*.reporter.name'))));
+        $this->assertSame(['denunciante'], array_values(array_unique($all->json('data.*.reporter.name'))));
 
         $this->getJson('/api/admin/reports?status=pending')
             ->assertOk()

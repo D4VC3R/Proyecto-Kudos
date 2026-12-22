@@ -23,6 +23,13 @@ class KudosConfigTest extends TestCase
         $this->assertSame(30, $this->loadWithEnv('KUDOS_AUTH_PER_MINUTE', '30')['auth']['per_minute']);
     }
 
+    public function test_el_limite_de_cuentas_nuevas_se_lee_de_la_variable_y_vale_20_si_no_es_valida(): void
+    {
+        foreach (['' => 20, 'veinte' => 20, '0' => 20, '50' => 50] as $value => $expected) {
+            $this->assertSame($expected, $this->loadWithEnv('KUDOS_REGISTRATIONS_PER_DAY', (string) $value)['auth']['registrations_per_day'], (string) $value);
+        }
+    }
+
     /**
      * Carga config/kudos.php con la variable fijada y deja $_ENV y $_SERVER como estaban.
      */

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { loginSchema } from '../../lib/schemas';
-import {  Mail, Lock } from 'lucide-react';
+import { Lock, User } from 'lucide-react';
 
 import Input from '../ui/Input.jsx';
 import Button from '../ui/Button.jsx';
@@ -44,15 +44,17 @@ const LoginForm = () => {
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <Input
-        label="Email"
-        type="email"
-        icon={Mail}
-        placeholder="tu@email.com"
+        label="Nombre de usuario"
+        type="text"
+        icon={User}
+        placeholder=""
         autoComplete="username"
+        autoCorrect="off"
+        autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="next"
-        registration={register('email')}
-        error={errors.email}
+        registration={register('username')}
+        error={errors.username}
       />
 
       <Input

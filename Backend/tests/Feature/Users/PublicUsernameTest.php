@@ -98,7 +98,7 @@ class PublicUsernameTest extends TestCase
 
         $this->getJson("/api/items/{$item->id}")
             ->assertOk()
-            ->assertJsonPath('data.creator.name', $creator->name)
+            ->assertJsonPath('data.creator.name', $creator->username)
             ->assertJsonPath('data.creator.username', $expected)
             ->assertJsonStructure(['data' => ['creator' => ['username']]]);
     }

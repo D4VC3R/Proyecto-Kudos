@@ -34,7 +34,7 @@ class ProposalController extends Controller
 
     public function myProposals(Request $request): JsonResponse
     {
-        $proposals = Proposal::with(['category:id,name,slug', 'reviewer:id,name'])
+        $proposals = Proposal::with(['category:id,name,slug', 'reviewer:id,username'])
             ->where('creator_id', $request->user()->id)
             ->latest()
             ->get();
@@ -54,7 +54,7 @@ class ProposalController extends Controller
     public function show(ShowProposalRequest $request, Proposal $proposal): JsonResponse
     {
         return $this->respondData(
-            new ProposalDetailResource($proposal->load(['creator:id,name', 'category:id,name,slug', 'reviewer:id,name']))
+            new ProposalDetailResource($proposal->load(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']))
         );
     }
 
@@ -79,7 +79,7 @@ class ProposalController extends Controller
         $validated = $request->validated();
         $perPage = (int) ($validated['per_page'] ?? 15);
 
-        $pending = Proposal::with(['creator:id,name', 'category:id,name,slug'])
+        $pending = Proposal::with(['creator:id,username', 'category:id,name,slug'])
             ->where('status', Proposal::STATUS_PENDING)
             ->latest()
             ->paginate($perPage);
@@ -105,7 +105,7 @@ class ProposalController extends Controller
         ];
 
         $perPage = (int) ($validated['per_page'] ?? 15);
-        $proposals = Proposal::with(['creator:id,name', 'category:id,name,slug', 'reviewer:id,name'])
+        $proposals = Proposal::with(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'])
             ->adminApplyFilters($filters)
             ->latest()
             ->paginate(min(max($perPage, 1), 100));

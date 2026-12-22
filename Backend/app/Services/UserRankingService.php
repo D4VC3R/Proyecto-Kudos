@@ -16,7 +16,7 @@ class UserRankingService
     public function paginate(int $perPage = 10, int $page = 1): LengthAwarePaginator
     {
         return User::query()
-            ->select(['id', 'name', 'username', 'total_kudos', 'created_at'])
+            ->select(['id', 'username', 'total_kudos', 'created_at'])
             ->orderByDesc('total_kudos')
             ->orderBy('created_at')
             ->orderBy('id')

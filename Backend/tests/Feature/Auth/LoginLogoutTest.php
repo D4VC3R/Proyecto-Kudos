@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,55 @@ class LoginLogoutTest extends TestCase
             ->assertJsonMissingPath('data.access_token')
             ->assertJsonMissingPath('data.token_type');
         $this->assertSame(0, DB::table('personal_access_tokens')->count());
+    }
+
+    public function test_login_por_nombre_de_usuario_o_por_correo(): void
+    {
+        $user = User::factory()->create(['username' => 'ana_99', 'email' => 'ana@kudos.test']);
+
+        foreach (['ana_99', 'Ana_99', 'ana@kudos.test'] as $username) {
+            $this->postJson('/api/login', ['username' => $username, 'password' => 'password'])
+                ->assertOk()
+                ->assertJsonPath('data.user.id', $user->id)
+                ->assertJsonPath('data.user.name', 'ana_99')
+                ->assertJsonPath('data.user.username', 'ana_99');
+            $this->app['auth']->guard('web')->logout();
+        }
+    }
+
+    public function test_login_de_una_cuenta_sin_correo(): void
+    {
+        User::factory()->create(['username' => 'ana_99', 'email' => null]);
+
+        $this->postJson('/api/login', ['username' => 'ana_99', 'password' => 'password'])
+            ->assertOk()
+            ->assertJsonPath('data.user.email', null);
+    }
+
+    public function test_el_error_no_dice_si_la_cuenta_existe_y_siempre_calcula_un_hash(): void
+    {
+        User::factory()->create(['username' => 'ana_99']);
+
+        Hash::shouldReceive('check')->once()->andReturnFalse();
+        $wrongPassword = $this->postJson('/api/login', ['username' => 'ana_99', 'password' => 'incorrecta'])->assertStatus(401);
+
+        Hash::shouldReceive('make')->once()->andReturn('hash');
+        $unknown = $this->postJson('/api/login', ['username' => 'nadie', 'password' => 'incorrecta'])->assertStatus(401);
+
+        $this->assertSame($wrongPassword->json('error'), $unknown->json('error'));
+    }
+
+    public function test_los_intentos_se_limitan_por_usuario_escrito(): void
+    {
+        config(['kudos.auth.per_minute' => 100]);
+        User::factory()->create(['username' => 'ana_99']);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->postJson('/api/login', ['username' => 'ana_99', 'password' => 'incorrecta'])->assertStatus(401);
+        }
+
+        $this->postJson('/api/login', ['username' => 'ANA_99', 'password' => 'password'])->assertStatus(429);
+        $this->postJson('/api/login', ['username' => 'otra', 'password' => 'incorrecta'])->assertStatus(401);
     }
 
     public function test_login_lee_el_usuario_una_sola_vez(): void
@@ -68,17 +118,17 @@ class LoginLogoutTest extends TestCase
         $login = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
 
         $this->assertEqualsCanonicalizing([
-            'id', 'name', 'email', 'email_verified_at', 'total_kudos', 'creations_accepted',
+            'id', 'name', 'username', 'email', 'email_verified_at', 'total_kudos', 'creations_accepted',
             'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'interests',
         ], array_keys($login->json('data.user')));
 
         $minimal = $this->actingAs($user)->getJson('/api/profile/minimal')->assertOk();
 
         $this->assertEqualsCanonicalizing([
-            'id', 'name', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',
+            'id', 'name', 'username', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',
         ], array_keys($minimal->json('data')));
 
-        foreach (['id', 'name', 'email_verified_at', 'total_kudos', 'role', 'is_admin'] as $field) {
+        foreach (['id', 'name', 'username', 'email_verified_at', 'total_kudos', 'role', 'is_admin'] as $field) {
             $this->assertSame($login->json("data.user.{$field}"), $minimal->json("data.{$field}"), $field);
         }
     }
@@ -104,7 +154,7 @@ class LoginLogoutTest extends TestCase
         $this->postJson('/api/login', [])
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['email', 'password']]]);
+            ->assertJsonStructure(['error' => ['details' => ['username', 'password']]]);
     }
 
     public function test_login_de_una_cuenta_baneada_da_403_sin_token(): void

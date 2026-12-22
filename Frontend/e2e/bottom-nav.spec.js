@@ -100,7 +100,7 @@ test.describe('en el móvil', () => {
     await bar(page).getByRole('link', { name: 'Mi Kudos' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    await page.getByLabel('Email').fill(user.email);
+    await page.getByLabel('Nombre de usuario').fill(user.username);
     await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     await page.getByRole('button', { name: 'Saltar' }).click();
@@ -164,9 +164,9 @@ test.describe('en escritorio', () => {
     await expect(searchField(page)).toBeFocused();
 
     await page.goto('/login');
-    await page.getByLabel('Email').focus();
+    await page.getByLabel('Nombre de usuario').focus();
     await page.keyboard.press('Control+k');
-    await expect(page.getByLabel('Email')).toBeFocused();
+    await expect(page.getByLabel('Nombre de usuario')).toBeFocused();
   });
 });
 

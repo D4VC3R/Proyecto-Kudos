@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password y /api/reset-password.
+ * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password y /api/reset-password,
+ * y límite diario de cuentas nuevas.
  */
 class AuthRateLimitTest extends TestCase
 {
@@ -94,5 +95,36 @@ class AuthRateLimitTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
             ->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])
             ->assertOk();
+    }
+
+    public function test_las_cuentas_nuevas_se_limitan_por_ip_y_dia(): void
+    {
+        config(['kudos.auth.per_minute' => 100, 'kudos.auth.registrations_per_day' => 2]);
+
+        $register = fn (string $username) => $this->postJson('/api/register', [
+            'username' => $username,
+            'password' => 'Secreta123!',
+            'password_confirmation' => 'Secreta123!',
+            'accept_privacy' => true,
+            'age_confirmation' => true,
+        ]);
+
+        $register('cuenta_1')->assertCreated();
+        // Un registro rechazado no gasta el cupo.
+        $register('cuenta_1')->assertStatus(422);
+        $register('cuenta_2')->assertCreated();
+
+        $register('cuenta_3')
+            ->assertStatus(429)
+            ->assertJsonPath('error.code', 'too_many_requests')
+            ->assertJsonPath('error.message', 'Se han creado demasiadas cuentas desde tu conexión. Vuelve a intentarlo mañana.')
+            ->assertHeader('Retry-After');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $register('cuenta_3')->assertCreated();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->travel(25)->hours();
+        $register('cuenta_4')->assertCreated();
     }
 }

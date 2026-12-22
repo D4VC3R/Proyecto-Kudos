@@ -175,13 +175,13 @@ class SessionLoginTest extends TestCase
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'already_authenticated');
         $this->browse('POST', '/api/register', $jar, [
-            'name' => 'otra', 'email' => 'otra@kudos.test', 'password' => 'password-larga-1',
+            'username' => 'otra', 'password' => 'password-larga-1',
             'password_confirmation' => 'password-larga-1', 'accept_privacy' => true, 'age_confirmation' => true,
         ])
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'already_authenticated');
 
-        $this->assertFalse(User::where('email', 'otra@kudos.test')->exists());
+        $this->assertFalse(User::where('username', 'otra')->exists());
         // La sesión sigue abierta: el frontend decide si la cierra.
         $this->browse('GET', '/api/profile/minimal', $jar)->assertOk()->assertJsonPath('data.id', $user->id);
     }

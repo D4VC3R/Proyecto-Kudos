@@ -38,7 +38,7 @@ class DatabaseSeederTest extends TestCase
         Cache::flush();
 
         config([
-            'kudos.seed_admin' => ['name' => 'kudosAdmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba'],
+            'kudos.seed_admin' => ['username' => 'kudosadmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba'],
             'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
             'catalog.providers.tmdb.token' => 'token-de-prueba',
             'catalog.providers.igdb.client_id' => 'id-de-prueba',

@@ -26,26 +26,25 @@ const validProfile = {
   biography: null,
   city: null,
   birthdate: null,
-  username: '',
+  username: 'ana',
   is_public: false,
 };
 
-test('login: el email vacío dice que es obligatorio antes que el formato', () => {
-  assert.deepEqual(firstErrors(loginSchema, { email: '', password: '' }), {
-    email: 'El email es obligatorio',
+test('login: el usuario y la contraseña son obligatorios', () => {
+  assert.deepEqual(firstErrors(loginSchema, { username: ' ', password: '' }), {
+    username: 'El nombre de usuario es obligatorio',
     password: 'La contraseña es obligatoria',
   });
 });
 
-test('login: un email mal formado avisa del formato', () => {
-  assert.deepEqual(firstErrors(loginSchema, { email: 'ana@', password: 'x' }), { email: 'Email no válido' });
-  assert.equal(loginSchema.safeParse({ email: 'ana@kudos.es', password: 'x' }).success, true);
+test('login: acepta un nombre de usuario o un correo', () => {
+  assert.equal(loginSchema.safeParse({ username: 'ana_99', password: 'x' }).success, true);
+  assert.equal(loginSchema.safeParse({ username: 'ana@kudos.es', password: 'x' }).success, true);
 });
 
 test('registro: valida longitudes, casillas y que las contraseñas coincidan', () => {
   const valid = {
-    name: 'Ana',
-    email: 'ana@kudos.es',
+    username: 'Ana',
     password: '12345678',
     password_confirmation: '12345678',
     accept_privacy: true,
@@ -53,8 +52,8 @@ test('registro: valida longitudes, casillas y que las contraseñas coincidan', (
   };
   assert.equal(registerSchema.safeParse(valid).success, true);
 
-  assert.deepEqual(firstErrors(registerSchema, { ...valid, name: 'A', password: '123', accept_privacy: false, age_confirmation: false }), {
-    name: 'El nombre debe tener al menos 2 caracteres',
+  assert.deepEqual(firstErrors(registerSchema, { ...valid, username: 'a', password: '123', accept_privacy: false, age_confirmation: false }), {
+    username: 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo',
     password: 'La contraseña debe tener al menos 8 caracteres',
     accept_privacy: 'Debes aceptar la política de privacidad',
     age_confirmation: 'Debes confirmar que tienes 14 años o más',
@@ -70,17 +69,12 @@ test('perfil: el nombre de usuario se pasa a minúsculas y se recorta antes de v
   assert.equal(result.data.username, 'ana_99');
 });
 
-test('perfil: rechaza un nombre de usuario con caracteres no permitidos', () => {
-  assert.deepEqual(firstErrors(profileSchema, { ...validProfile, username: 'añá' }), {
-    username: 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo',
-  });
-});
-
-test('perfil: un perfil público exige nombre de usuario', () => {
-  assert.deepEqual(firstErrors(profileSchema, { ...validProfile, is_public: true }), {
-    is_public: 'Elige un nombre de usuario para hacer público tu perfil',
-  });
-  assert.equal(profileSchema.safeParse({ ...validProfile, is_public: true, username: 'ana' }).success, true);
+test('perfil: rechaza un nombre de usuario vacío o con caracteres no permitidos', () => {
+  for (const username of ['', 'añá']) {
+    assert.deepEqual(firstErrors(profileSchema, { ...validProfile, username }), {
+      username: 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo',
+    });
+  }
 });
 
 test('perfil: el avatar admite una URL, vacío o null, y los textos tienen máximo', () => {

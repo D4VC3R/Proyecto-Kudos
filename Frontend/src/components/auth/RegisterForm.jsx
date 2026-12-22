@@ -1,7 +1,7 @@
 import React from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {zodResolver} from '@hookform/resolvers/zod';
-import {Mail, Lock, User} from 'lucide-react';
+import {Lock, User} from 'lucide-react';
 import {registerSchema} from '../../lib/schemas';
 
 import Input from '../ui/Input.jsx';
@@ -43,25 +43,13 @@ const RegisterForm = () => {
         type="text"
         icon={User}
         placeholder=""
-        autoComplete="nickname"
+        autoComplete="username"
         autoCorrect="off"
         autoCapitalize="none"
         spellCheck={false}
         enterKeyHint="next"
-        registration={register('name')}
-        error={errors.name}
-      />
-
-      <Input
-        label="Email"
-        type="email"
-        icon={Mail}
-        placeholder="tu@email.com"
-        autoComplete="email"
-        spellCheck={false}
-        enterKeyHint="next"
-        registration={register('email')}
-        error={errors.email}
+        registration={register('username')}
+        error={errors.username}
       />
 
       <Input

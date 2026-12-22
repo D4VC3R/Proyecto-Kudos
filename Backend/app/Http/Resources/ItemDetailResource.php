@@ -86,7 +86,7 @@ class ItemDetailResource extends JsonResource
             'category' => new CategoryResource($this->whenLoaded('category')),
             'creator' => $this->whenLoaded('creator', fn () => [
                 'id' => $item->creator->id,
-                'name' => $item->creator->name,
+                'name' => $item->creator->username,
                 // Solo con perfil público: es lo que permite enlazarlo.
                 'username' => $item->creator->publicUsername(),
             ]),

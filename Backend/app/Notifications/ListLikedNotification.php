@@ -21,13 +21,13 @@ class ListLikedNotification extends InAppNotification
         return [
             'kind' => 'list_liked',
             'title' => 'A alguien le gusta tu lista',
-            'message' => "A {$this->liker->name} le gusta tu lista «{$this->list->title}».",
+            'message' => "A {$this->liker->username} le gusta tu lista «{$this->list->title}».",
             'url' => "/listas/{$this->list->slug}",
             'list_id' => $this->list->id,
             'list_slug' => $this->list->slug,
             'list_title' => $this->list->title,
             'liker_id' => $this->liker->id,
-            'liker_name' => $this->liker->name,
+            'liker_name' => $this->liker->username,
         ];
     }
 }

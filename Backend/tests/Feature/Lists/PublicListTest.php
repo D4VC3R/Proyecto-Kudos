@@ -120,7 +120,7 @@ class PublicListTest extends TestCase
 
     public function test_la_lista_muestra_al_autor_con_perfil_publico(): void
     {
-        $user = User::factory()->create(['name' => 'Ana']);
+        $user = User::factory()->create();
         $user->forceFill(['username' => 'ana_99'])->save();
         $user->profile->update(['is_public' => true]);
         $list = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
@@ -128,7 +128,7 @@ class PublicListTest extends TestCase
         $this->getJson("/api/lists/{$list->slug}")
             ->assertOk()
             ->assertJsonPath('data.author.username', 'ana_99')
-            ->assertJsonPath('data.author.name', 'Ana');
+            ->assertJsonPath('data.author.name', 'ana_99');
     }
 
     public function test_el_autor_es_null_si_su_perfil_es_privado_o_la_lista_es_editorial(): void

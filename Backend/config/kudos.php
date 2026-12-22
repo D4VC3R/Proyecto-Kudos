@@ -110,11 +110,14 @@ return [
 
     // Registro, login y recuperación de contraseña: peticiones por IP y minuto a POST /api/register, /api/login,
     // /api/forgot-password y /api/reset-password (comparten el límite, y cuenta también los logins correctos).
-    // Frena las altas masivas, el envío de correos en bucle y probar contraseñas contra muchos correos.
+    // Frena el envío de correos en bucle y probar contraseñas contra muchas cuentas.
     // Se puede subir sin desplegar código (KUDOS_AUTH_PER_MINUTE) si muchos usuarios comparten IP, como en un aula.
     // Un valor vacío, no entero o menor que 1 vale 6: con (int) "seis" daría 0 y las cuatro rutas responderían siempre 429.
     'auth' => [
         'per_minute' => filter_var(env('KUDOS_AUTH_PER_MINUTE'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 6,
+        // Cuentas nuevas por IP y día (solo cuentan los registros completados). Sin correo que confirmar, es el
+        // freno a las altas masivas. Se sube con KUDOS_REGISTRATIONS_PER_DAY; un valor no válido vale 20.
+        'registrations_per_day' => filter_var(env('KUDOS_REGISTRATIONS_PER_DAY'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 20,
     ],
 
     // GET /api/health: minutos que puede esperar el job listo más viejo de cada cola antes de dar la API por
@@ -140,7 +143,8 @@ return [
     // Credenciales del administrador que crea UserSeeder. Se leen aquí (y no con env() en el seeder)
     // porque con la configuración cacheada env() devuelve null fuera de config/.
     'seed_admin' => [
-        'name' => env('SEED_ADMIN_NAME', 'kudosAdmin'),
+        // En minúsculas, como todos los nombres de usuario.
+        'username' => strtolower(env('SEED_ADMIN_NAME') ?: 'kudosadmin'),
         'email' => env('SEED_ADMIN_EMAIL'),
         'password' => env('SEED_ADMIN_PASSWORD'),
     ],

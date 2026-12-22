@@ -33,7 +33,7 @@ class ItemCommentResource extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
             'user' => [
                 'id' => $this->user_id,
-                'name' => $this->user?->name,
+                'name' => $this->user?->username,
                 // Solo con perfil público: es lo que permite enlazarlo.
                 'username' => $this->user?->publicUsername(),
                 'avatar' => $this->user?->profile?->avatar,

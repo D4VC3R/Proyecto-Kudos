@@ -26,7 +26,8 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/` y el *layout* de los correos en `lang/es.json`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
-- **Verificación de email:** se apaga con `AUTH_EMAIL_VERIFICATION`; entonces el registro marca la cuenta como verificada. El middleware `verified` comprueba siempre.
+- **Registro sin correo:** se pide nombre de usuario y contraseña, y la cuenta nace verificada, valga lo que valga `AUTH_EMAIL_VERIFICATION`. El middleware `verified` comprueba siempre. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
+- **Inicio de sesión:** `username` admite el nombre de usuario o, si lleva `@`, el correo; `email` se acepta mientras quede alguna web anterior abierta. La respuesta no revela si la cuenta existe, tampoco por el tiempo: si no existe, se calcula igualmente un hash (listener de `Failed` en `AppServiceProvider`).
 
 ## 2. Reglas por dominio
 
@@ -63,8 +64,8 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - El aviso de «me gusta» sale como mucho una vez al día por lista.
 
 **Usuarios y perfil público**
-- `users.name` no es único: el identificador público es `username`, que solo se escribe con `forceFill`.
-- `User::hasPublicProfile()` decide si se enlaza a alguien. Las respuestas dan su `username` si el perfil es público y `null` si no; quien liste usuarios carga antes `username` y `profile.is_public` para no lanzar una consulta por fila. Un perfil privado da 404 a todos menos a su dueño, también a los admins.
+- El nombre visible de una persona es su `username`: es lo que sale en el campo `name` de todas las respuestas. La columna `users.name` es un resto y no se muestra; solo sale en la exportación de los datos propios. `username` no es asignable en masa. Su formato está en `ValidatesUsername`, común al registro y al perfil, donde se cambia pero no se vacía.
+- `User::hasPublicProfile()` decide si se enlaza a alguien. El campo `username` de las respuestas sirve para ese enlace: lleva el nombre si el perfil es público y `null` si no (la sesión propia lo lleva siempre); quien liste usuarios carga antes `username` y `profile.is_public` para no lanzar una consulta por fila. Un perfil privado da 404 a todos menos a su dueño, también a los admins.
 - El perfil público nunca incluye el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
 - El registro exige aceptar la privacidad y confirmar que se tienen 14 años.

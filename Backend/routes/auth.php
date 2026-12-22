@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
  * Rutas relacionadas con el login
  */
 Route::post('/register', [RegisteredUserController::class, 'store'])
-    ->middleware(['guest', 'throttle:auth'])
+    ->middleware(['guest', 'throttle:auth', 'throttle:registrations'])
     ->name('register');
 
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])

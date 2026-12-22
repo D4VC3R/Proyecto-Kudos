@@ -41,7 +41,7 @@ class UserListResource extends JsonResource
             // Autor de una lista de usuario, solo con perfil público y nombre de usuario (privacidad por defecto).
             'author' => $this->whenLoaded('user', fn () => ! $this->is_editorial && $this->user?->hasPublicProfile() ? [
                 'username' => $this->user->username,
-                'name' => $this->user->name,
+                'name' => $this->user->username,
                 'avatar' => $this->user->profile?->avatar,
             ] : null),
             // Entradas en orden: posición, nota y el ítem como tarjeta. Solo si se ha cargado listItems; en los índices

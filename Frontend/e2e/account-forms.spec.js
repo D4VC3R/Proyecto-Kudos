@@ -1,4 +1,4 @@
-import { test, expect, login, newUserData, registerUser } from './support/fixtures.js';
+import { test, expect, login, registerUser } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
 // La región aria-live de cada formulario (FormErrorAnnouncer).
@@ -7,25 +7,23 @@ const errorRegion = (form) => form.locator('[aria-live="polite"]');
 test('el login valida solo con Zod, lleva el foco al primer error y anuncia los que cambian', async ({ page }) => {
   await page.goto('/login');
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Iniciar sesión' }) });
-  const email = form.getByLabel('Email');
+  const username = form.getByLabel('Nombre de usuario');
   const password = form.getByLabel('Contraseña', { exact: true });
 
   await expect(form).toHaveAttribute('novalidate', '');
-  await expect(email).toHaveAttribute('autocomplete', 'username');
-  await expect(email).toHaveAttribute('spellcheck', 'false');
-  await expect(email).toHaveAttribute('enterkeyhint', 'next');
+  await expect(username).toHaveAttribute('autocomplete', 'username');
+  await expect(username).toHaveAttribute('spellcheck', 'false');
+  await expect(username).toHaveAttribute('enterkeyhint', 'next');
   await expect(password).toHaveAttribute('autocomplete', 'current-password');
   await expect(password).toHaveAttribute('enterkeyhint', 'done');
 
-  // Un email mal escrito y la contraseña vacía, enviando con Enter desde la contraseña. Sin `noValidate`, la
-  // burbuja del navegador pararía el envío y no saldría el mensaje de Zod.
-  await email.fill('no-es-un-email');
+  // Los dos campos vacíos, enviando con Enter desde la contraseña.
   await password.focus();
   await page.keyboard.press('Enter');
 
-  await expect(email).toBeFocused();
-  await expect(email).toHaveAttribute('aria-invalid', 'true');
-  await expect(email).toHaveAccessibleDescription('Email no válido');
+  await expect(username).toBeFocused();
+  await expect(username).toHaveAttribute('aria-invalid', 'true');
+  await expect(username).toHaveAccessibleDescription('El nombre de usuario es obligatorio');
   await expect(password).toHaveAccessibleDescription('La contraseña es obligatoria');
 
   // Los errores del envío los lee el lector al llegar el foco al campo: la región no los repite.
@@ -33,12 +31,14 @@ test('el login valida solo con Zod, lleva el foco al primer error y anuncia los 
   await expect(errorRegion(form)).toHaveText('');
 
   // Un error que cambia al corregir el campo sí se anuncia, y se retira cuando el campo es válido.
-  await email.fill('');
-  await expect(email).toHaveAccessibleDescription('El email es obligatorio');
-  await expect(errorRegion(form)).toHaveText('Email: El email es obligatorio');
+  await username.fill('alguien');
+  await expect(username).not.toHaveAttribute('aria-invalid', 'true');
+  await username.fill('');
+  await expect(username).toHaveAccessibleDescription('El nombre de usuario es obligatorio');
+  await expect(errorRegion(form)).toHaveText('Nombre de usuario: El nombre de usuario es obligatorio');
 
-  await email.fill('alguien@kudos.test');
-  await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await username.fill('alguien@kudos.test');
+  await expect(username).not.toHaveAttribute('aria-invalid', 'true');
   await expect(errorRegion(form)).toHaveText('');
 });
 
@@ -54,14 +54,14 @@ test('los campos del login siguen activos mientras se envía', async ({ page, re
   });
 
   await page.goto('/login');
-  const email = page.getByLabel('Email');
+  const username = page.getByLabel('Nombre de usuario');
   const password = page.getByLabel('Contraseña', { exact: true });
-  await email.fill(user.email);
+  await username.fill(user.username);
   await password.fill(user.password);
   await password.press('Enter');
 
   await expect(page.getByRole('button', { name: 'Iniciar sesión' })).toBeDisabled();
-  await expect(email).toBeEnabled();
+  await expect(username).toBeEnabled();
   await expect(password).toBeEnabled();
   await expect(password).toBeFocused();
 
@@ -70,27 +70,23 @@ test('los campos del login siguen activos mientras se envía', async ({ page, re
 });
 
 test('el registro autocompleta bien y anuncia el error del backend', async ({ page, request }) => {
-  const existing = await registerUser(request);
-  const user = { ...newUserData(), email: existing.email };
+  const user = await registerUser(request);
 
   await page.goto('/register');
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Registrarse' }) });
-  const name = form.getByLabel('Nombre de usuario');
-  const email = form.getByLabel('Email');
+  const username = form.getByLabel('Nombre de usuario');
   const password = form.getByLabel('Contraseña', { exact: true });
   const confirmation = form.getByLabel('Confirmar contraseña');
 
   await expect(form).toHaveAttribute('novalidate', '');
-  await expect(name).toHaveAttribute('autocomplete', 'nickname');
-  await expect(name).toHaveAttribute('autocorrect', 'off');
-  await expect(name).toHaveAttribute('autocapitalize', 'none');
-  await expect(email).toHaveAttribute('autocomplete', 'email');
+  await expect(username).toHaveAttribute('autocomplete', 'username');
+  await expect(username).toHaveAttribute('autocorrect', 'off');
+  await expect(username).toHaveAttribute('autocapitalize', 'none');
   await expect(password).toHaveAttribute('autocomplete', 'new-password');
   await expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
   await expect(confirmation).toHaveAttribute('enterkeyhint', 'done');
 
-  await name.fill(user.name);
-  await email.fill(user.email);
+  await username.fill(user.username);
   await password.fill(user.password);
   await confirmation.fill(user.password);
   await form.getByLabel(/acepto la política de privacidad/).check();
@@ -98,8 +94,8 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
   await form.getByRole('button', { name: 'Registrarse' }).press('Enter');
 
   // El 422 marca el campo sin llevarle el foco: la región lo anuncia.
-  await expect(email).toHaveAttribute('aria-invalid', 'true');
-  await expect(errorRegion(form)).toHaveText(/^Email: .*ya está en uso/);
+  await expect(username).toHaveAttribute('aria-invalid', 'true');
+  await expect(errorRegion(form)).toHaveText(/^Nombre de usuario: .*ya está en uso/);
   await expect(page).toHaveURL(/\/register$/);
 });
 

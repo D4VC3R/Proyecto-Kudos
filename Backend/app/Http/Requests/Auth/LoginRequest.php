@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Gestiona y valida las peticiones de inicio de sesión.
+ * `username` admite el nombre de usuario o, si lleva @, el correo de las cuentas que lo tienen.
  * Abre la sesión con el guard 'web' (cookie de Sanctum) y limita los intentos contra la fuerza bruta.
  */
 class LoginRequest extends FormRequest
@@ -21,10 +22,18 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // La web anterior, que puede seguir abierta en una pestaña, manda el correo en `email`.
+        if (! $this->has('username')) {
+            $this->merge(['username' => $this->input('email')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'username' => ['bail', 'required', 'string', $this->hasEmail() ? 'email' : 'regex:/^[a-z0-9_]+$/iD'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
         ];
@@ -46,7 +55,7 @@ class LoginRequest extends FormRequest
 
         // El callback solo se ejecuta con las credenciales correctas: decide si se abre la sesión.
         $loggedIn = $guard->attemptWhen(
-            $this->only('email', 'password'),
+            [...$this->identifier(), 'password' => $this->input('password')],
             function (User $user) use (&$banned) {
                 $banned = $user->isCurrentlyBanned();
 
@@ -59,13 +68,31 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
+                'username' => __('auth.failed'),
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
 
         return $guard->getLastAttempted();
+    }
+
+    /** Lo escrito es un correo, no un nombre de usuario (que no admite la @). */
+    private function hasEmail(): bool
+    {
+        return is_string($this->input('username')) && str_contains($this->input('username'), '@');
+    }
+
+    /**
+     * Columna y valor con los que se busca la cuenta. Los nombres de usuario se guardan en minúsculas.
+     *
+     * @return array<string, string>
+     */
+    private function identifier(): array
+    {
+        $username = $this->input('username');
+
+        return $this->hasEmail() ? ['email' => $username] : ['username' => Str::lower($username)];
     }
 
     /**
@@ -84,11 +111,11 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Genera una clave única para limitar los intentos de inicio de sesión por email e IP.
+     * Genera una clave única para limitar los intentos de inicio de sesión por usuario escrito e IP.
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower($this->input('username')).'|'.$this->ip());
     }
 
     /**
@@ -97,9 +124,10 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'El campo correo electrónico es obligatorio.',
-            'email.string' => 'El campo correo electrónico debe ser texto.',
-            'email.email' => 'El campo correo electrónico debe ser un correo electrónico válido.',
+            'username.required' => 'El nombre de usuario es obligatorio.',
+            'username.string' => 'El nombre de usuario debe ser texto.',
+            'username.email' => 'El correo electrónico no es válido.',
+            'username.regex' => 'El nombre de usuario solo tiene letras sin tildes, números y guiones bajos.',
             'password.required' => 'El campo contraseña es obligatorio.',
             'password.string' => 'El campo contraseña debe ser texto.',
             'remember.boolean' => 'El campo recordarme debe ser verdadero o falso.',
