@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Conversation;
+use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,10 @@ use SensitiveParameter;
  */
 class ChatService
 {
-    public function __construct(private readonly ConnectionService $connectionService) {}
+    public function __construct(
+        private readonly ConnectionService $connectionService,
+        private readonly AffinityService $affinityService,
+    ) {}
 
     /**
      * Personas conectadas con las que el usuario tiene mensajes, con el último y los que no ha leído.
@@ -57,6 +61,22 @@ class ChatService
     {
         return $this->connectionService->connectedTo($user)->with('profile:id,user_id,avatar,is_public')->find($partnerId)
             ?? throw $this->notFound();
+    }
+
+    /**
+     * Las mismas coincidencias que enseña «Almas gemelas»: solo el título. Los desacuerdos no salen, porque el aviso que se
+     * acepta al activarla dice que no se ve el resto de los votos.
+     *
+     * @return Collection<int, Item>
+     *
+     * @throws ModelNotFoundException<Conversation> si no están conectadas.
+     */
+    public function matches(User $user, string $partnerId): Collection
+    {
+        $partner = $this->partner($user, $partnerId);
+        $matches = $this->affinityService->matchesWithMany($user, [$partner->id], config('affinity.soulmates.matches'));
+
+        return Item::query()->whereKey($matches->flatten()->all())->orderBy('name')->get(['id', 'name']);
     }
 
     /**

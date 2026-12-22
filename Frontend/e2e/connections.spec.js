@@ -1,28 +1,10 @@
-import { test, expect, apiSession, login, registerUser } from './support/fixtures.js';
-import { API_URL, DRAMA_ITEM_IDS } from './support/env.js';
+import { test, expect, apiSession, createVoter, login, skipDailyReward } from './support/fixtures.js';
 
 const CONTENT = '#contenido';
-
-// Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad. `request` guarda una sola
-// sesión: hay que cerrarla antes de crear la siguiente.
-const createVoter = async (request, settings) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  for (const id of DRAMA_ITEM_IDS) {
-    expect((await api.post('/votes', { item_id: id, type: 'vote', rating: 90 })).status()).toBe(201);
-  }
-  expect((await api.put('/profile', settings)).status()).toBe(200);
-  return { ...user, api };
-};
 
 const ENABLED = { soulmates_enabled: true, birthdate: '1990-05-01' };
 
 const personCard = (page, name) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) });
-
-// La recompensa diaria se da por recogida: con el teclado no salta el cierre de fixtures.js.
-const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-  json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-}));
 
 test.beforeEach(({ page }) => skipDailyReward(page));
 

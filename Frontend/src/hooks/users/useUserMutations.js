@@ -83,7 +83,6 @@ export const useGenerateRecoveryCode = () => {
 
 // Borrado de la cuenta: DELETE /profile con la contraseña. Al terminar se sale de /profile y se cierra la sesión.
 export const useDeleteAccount = () => {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   return useBaseMutation({
@@ -93,10 +92,7 @@ export const useDeleteAccount = () => {
       // Primero se navega: si se limpiara antes la sesión, RequireAuth llevaría a /login. React Router aplica la
       // navegación en una transición, así que la sesión se limpia un instante después, ya fuera de /profile.
       navigate('/', { replace: true });
-      setTimeout(() => {
-        useSessionStore.getState().clearSession();
-        queryClient.clear();
-      }, 100);
+      setTimeout(() => useSessionStore.getState().clearSession(), 100);
     },
   });
 };

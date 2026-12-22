@@ -21,10 +21,12 @@ export const REPORTABLE_TYPE_OPTIONS = [
   { value: 'comment', label: 'Comentarios' },
   { value: 'list', label: 'Listas' },
   { value: 'user', label: 'Perfiles' },
+  { value: 'message', label: 'Mensajes' },
 ];
 
 export const REPORTABLE_TYPE_LABELS = {
   comment: 'Comentario',
   list: 'Lista',
   user: 'Perfil',
+  message: 'Mensaje',
 };

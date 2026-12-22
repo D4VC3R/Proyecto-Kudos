@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Chat;
 
+use App\Models\Category;
+use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
+use App\Models\Vote;
 use App\Services\ConnectionService;
 use Closure;
 use Illuminate\Database\Connection;
@@ -185,6 +188,27 @@ class ChatTest extends TestCase
         $this->send($this->ana, $this->berto, 'Cuatro');
     }
 
+    public function test_para_empezar_a_hablar_salen_los_titulos_en_los_que_coinciden_sin_notas_ni_desacuerdos(): void
+    {
+        $this->as($this->ana)->getJson("/api/conversations/{$this->berto->id}/matches")->assertOk()->assertExactJson(['data' => []]);
+
+        $category = Category::factory()->create();
+        $titles = collect(['Dune' => [90, 85], 'Arrival' => [80, 80], 'Cats' => [100, 10], 'Alien' => [79, 95]])
+            ->map(function (array $ratings, string $name) use ($category) {
+                $item = Item::factory()->create(['name' => $name, 'category_id' => $category->id]);
+                foreach ([$this->ana, $this->berto] as $i => $user) {
+                    Vote::factory()->byUser($user)->forItem($item)->create(['rating' => $ratings[$i]]);
+                }
+
+                return $item->id;
+            });
+
+        $this->getJson("/api/conversations/{$this->berto->id}/matches")->assertOk()->assertExactJson(['data' => [
+            ['id' => $titles['Arrival'], 'name' => 'Arrival'],
+            ['id' => $titles['Dune'], 'name' => 'Dune'],
+        ]]);
+    }
+
     public function test_nadie_mas_entra_en_la_conversacion_tampoco_la_administracion(): void
     {
         $id = $this->send($this->ana, $this->berto, 'Hola')->json('data.id');
@@ -364,6 +388,7 @@ class ChatTest extends TestCase
         foreach ([
             $this->getJson($this->url($partner)),
             $this->getJson("{$this->url($partner)}?after=0"),
+            $this->getJson("/api/conversations/{$partner->id}/matches"),
             $this->postJson($this->url($partner), ['client_id' => (string) Str::uuid(), 'body' => 'Hola']),
             $this->postJson("/api/conversations/{$partner->id}/read", ['position' => 1]),
             $this->deleteJson("{$this->url($partner)}/{$messageId}"),

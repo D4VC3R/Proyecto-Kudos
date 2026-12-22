@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { useSessionStore } from '../store/useSessionStore.js';
 
 /** Configuración global del cliente de React Query, con opciones predeterminadas para todas las consultas.
  * - `refetchOnWindowFocus: false` evita que las consultas se vuelvan a ejecutar automáticamente al enfocar la ventana.
@@ -14,4 +15,10 @@ export const queryClient = new QueryClient({
       staleTime: 1000 * 60,
     },
   },
+});
+
+// Al acabar la sesión, por la vía que sea (cerrarla, un 401 o borrar la cuenta), no queda nada suyo en memoria: ni los
+// mensajes privados ni las copias de los reportados.
+useSessionStore.subscribe((state, previous) => {
+  if (previous.user && !state.user) queryClient.clear();
 });

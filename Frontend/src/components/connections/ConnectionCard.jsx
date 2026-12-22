@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { formatDate } from '../../lib/formatters.js';
 import PersonCardHeader from '../users/PersonCardHeader.jsx';
 import Button from '../ui/Button.jsx';
@@ -14,14 +15,18 @@ const ConnectionCard = ({ connection, onBreakClick, onBlocked }) => (
   <Card as="li" className="flex flex-col gap-4 p-6">
     <PersonCardHeader person={connection} onBlocked={onBlocked} />
     <p className="text-small text-ink-muted">Conexión desde el {formatDate(connection.connected_at)}</p>
-    <Button
-      variant="secondary"
-      className="mt-auto self-start"
-      aria-label={`Romper conexión: ${connection.name}`}
-      onClick={() => onBreakClick(connection)}
-    >
-      Romper conexión
-    </Button>
+    <div className="mt-auto flex flex-wrap gap-2">
+      <Button as={Link} to={`/mensajes/${connection.id}`} aria-label={`Escribir a ${connection.name}`}>
+        Escribir
+      </Button>
+      <Button
+        variant="secondary"
+        aria-label={`Romper conexión: ${connection.name}`}
+        onClick={() => onBreakClick(connection)}
+      >
+        Romper conexión
+      </Button>
+    </div>
   </Card>
 );
 

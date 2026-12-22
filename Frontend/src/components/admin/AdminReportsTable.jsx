@@ -4,9 +4,13 @@ import Button from '../ui/Button.jsx';
 import Chip from '../ui/Chip.jsx';
 import DataTable from '../ui/DataTable.jsx';
 import AdminStatusChip from './AdminStatusChip.jsx';
+import ReportedConversation from './ReportedConversation.jsx';
 import { formatDate } from '../../lib/formatters.js';
 import { REPORTABLE_TYPE_LABELS } from '../../lib/reports.js';
 import { hasText } from '../../lib/text.js';
+
+// Un perfil no se oculta: se vacía. Un mensaje, que solo ven dos personas, se retira del todo.
+const HIDEABLE_TYPES = ['comment', 'list'];
 
 const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
   const columns = [
@@ -35,7 +39,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
     {
       id: 'content',
       header: 'Contenido',
-      cell: ({ content }) => (content ? (
+      cell: ({ content, reporter }) => (content ? (
         <>
           <p className="line-clamp-3 max-w-sm wrap-break-word">{content.excerpt}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-caption text-ink-muted">
@@ -50,6 +54,9 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
             >
               Ver contenido
             </Link>
+          )}
+          {content.messages && (
+            <ReportedConversation messages={content.messages} author={content.author} reporter={reporter}/>
           )}
         </>
       ) : (
@@ -82,7 +89,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
       align: 'end',
       cell: (report) => report.status === 'pending' && (
         <div className="flex flex-wrap justify-end gap-2">
-          {report.reportable_type !== 'user' && (
+          {HIDEABLE_TYPES.includes(report.reportable_type) && (
             <Button variant="secondary" onClick={() => onHide(report)}>Ocultar</Button>
           )}
           <Button variant="ghost" className="text-danger" onClick={() => onDelete(report)}>

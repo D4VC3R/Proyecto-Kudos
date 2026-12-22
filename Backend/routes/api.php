@@ -123,6 +123,7 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::get('/', [ConversationController::class, 'index']);
         Route::get('/unread-count', [ConversationController::class, 'unreadCount']);
         Route::get('/{partner}/messages', [ConversationController::class, 'messages']);
+        Route::get('/{partner}/matches', [ConversationController::class, 'matches']);
         Route::post('/{partner}/messages', [ConversationController::class, 'store'])->middleware('throttle:messages');
         Route::delete('/{partner}/messages/{message}', [ConversationController::class, 'destroy']);
         Route::post('/{partner}/read', [ConversationController::class, 'read']);

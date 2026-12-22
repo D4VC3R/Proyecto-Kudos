@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  announcement, appendMessages, flattenMessages, formatMessageTime, lastPosition, messageExcerpt, openingPhrases,
+  removeMessage, sendErrorText,
+} from '../../src/lib/chat.js';
+
+const message = (position) => ({ id: `m${position}`, position });
+const page = (...positions) => ({ data: positions.map(message), meta: { has_more: false } });
+const positions = (data) => flattenMessages(data.pages).map(({ position }) => position);
+
+test('las páginas, que llegan de la más nueva a la más vieja, se leen en orden', () => {
+  assert.deepEqual(positions({ pages: [page(5, 6), page(3, 4), page(1, 2)] }), [1, 2, 3, 4, 5, 6]);
+});
+
+test('la última posición de una conversación vacía es 0', () => {
+  assert.equal(lastPosition([]), 0);
+  assert.equal(lastPosition([message(1), message(4)]), 4);
+});
+
+test('los mensajes nuevos van al final y no se repiten los que ya estaban', () => {
+  const data = { pages: [page(3, 4), page(1, 2)], pageParams: [undefined, 3] };
+  const updated = appendMessages(data, [message(4), message(5)]);
+  assert.deepEqual(positions(updated), [1, 2, 3, 4, 5]);
+  assert.deepEqual(updated.pageParams, data.pageParams);
+  // La misma referencia: sin novedades no se vuelve a pintar.
+  assert.equal(appendMessages(data, [message(4)]), data);
+});
+
+test('se quita un mensaje de cualquiera de las páginas', () => {
+  assert.deepEqual(positions(removeMessage({ pages: [page(3, 4), page(1, 2)] }, 'm2')), [1, 3, 4]);
+});
+
+test('hay una frase para empezar por cada coincidencia, tres como mucho', () => {
+  const titles = ['Dune', 'Arcane', 'Celeste', 'Roma'].map((name) => ({ name }));
+  assert.deepEqual(openingPhrases([]), []);
+  assert.equal(openingPhrases(titles.slice(0, 1)).length, 1);
+  const phrases = openingPhrases(titles);
+  assert.equal(phrases.length, 3);
+  phrases.forEach((phrase, index) => assert.ok(phrase.includes(`«${titles[index].name}»`)));
+});
+
+test('de un mensaje largo se da solo el principio', () => {
+  assert.equal(messageExcerpt('Hola'), 'Hola');
+  assert.equal(messageExcerpt('a'.repeat(60)), `${'a'.repeat(40)}…`);
+});
+
+test('se leen los mensajes que llegan o, si son muchos, cuántos son', () => {
+  const arrived = ['Hola', '¿Qué tal?', 'Yo bien', '¿Estás?'].map((body) => ({ body }));
+  assert.equal(announcement(arrived.slice(0, 2), 'Ana'), 'Ana: Hola. Ana: ¿Qué tal?');
+  assert.equal(announcement(arrived, 'Ana'), '4 mensajes nuevos de Ana');
+});
+
+test('de un envío fallido se da el motivo de la API solo si es un 4xx', () => {
+  const generic = 'No se ha podido enviar. Comprueba tu conexión e inténtalo de nuevo.';
+  assert.equal(sendErrorText({ status: 429, message: 'Espera un minuto.' }), 'Espera un minuto.');
+  assert.equal(sendErrorText({ status: 0, message: 'Network Error' }), generic);
+  assert.equal(sendErrorText({ status: 502, message: 'Request failed with status code 502' }), generic);
+});
+
+test('la hora lleva el día si no es de hoy, y el año si no es de este', () => {
+  const now = new Date(2026, 11, 22, 18, 0);
+  assert.equal(formatMessageTime(new Date(2026, 11, 22, 9, 5).toISOString(), now), '09:05');
+  assert.equal(formatMessageTime(new Date(2026, 11, 20, 9, 5).toISOString(), now), '20 dic, 09:05');
+  assert.equal(formatMessageTime(new Date(2025, 0, 3, 9, 5).toISOString(), now), '3 ene 2025, 09:05');
+});

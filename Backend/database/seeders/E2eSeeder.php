@@ -10,9 +10,9 @@ use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, diez ítems con ID fijo y una
- * cuenta con correo, que ya no se puede crear por la API. Los demás tests registran su propia cuenta, así no
- * comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
+ * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, diez ítems con ID fijo, una
+ * cuenta con correo y una administradora, que no se pueden crear por la API. Los demás tests registran su
+ * propia cuenta, así no comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
 class E2eSeeder extends Seeder
 {
@@ -45,8 +45,11 @@ class E2eSeeder extends Seeder
     /** Cuenta con correo, que el registro no pide, con el aviso de su nombre de usuario. */
     public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
 
+    /** Administradora que modera en los tests. */
+    public const ADMIN_USER = ['username' => 'administradora_e2e', 'password' => 'contrasena-e2e-1234'];
+
     /**
-     * Siembra las categorías, los permisos, los roles, los ítems y la cuenta de los tests E2E.
+     * Siembra las categorías, los permisos, los roles, los ítems y las cuentas de los tests E2E.
      *
      * @throws RuntimeException Si se ejecuta en producción.
      */
@@ -80,6 +83,8 @@ class E2eSeeder extends Seeder
         $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
         $user->update(['email' => self::EMAIL_USER['email']]);
         $user->notify(new UsernameAssignedNotification);
+
+        app(RegisterUserAction::class)->execute(self::ADMIN_USER)->syncRoles('admin');
     }
 
     /**

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import NavBar from './NavBar.jsx';
 import HeaderLogin from './HeaderLogin.jsx';
 import GlobalSearch from './GlobalSearch.jsx';
+import MessagesLink from './MessagesLink.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
@@ -37,6 +38,7 @@ const MainHeader = () => {
         <ThemeToggle className="hidden shrink-0 md:inline-grid" />
         {isAuthenticated ? (
           <>
+            <MessagesLink />
             <NotificationBell />
             <UserMenu />
           </>

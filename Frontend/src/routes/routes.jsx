@@ -96,6 +96,8 @@ export const routes = [
           {path: '/importar/tmdb', ...lazyPage(() => import('../pages/TmdbReturnPage.jsx'))},
           {path: '/almas-gemelas', ...lazyPage(() => import('../pages/SoulmatesPage.jsx'))},
           {path: '/conexiones', ...lazyPage(() => import('../pages/ConnectionsPage.jsx'))},
+          // Una sola ruta: al abrir una conversación, la lista sigue montada.
+          {path: '/mensajes/:partnerId?', ...lazyPage(() => import('../pages/MessagesPage.jsx'))},
           {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
           {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
           {

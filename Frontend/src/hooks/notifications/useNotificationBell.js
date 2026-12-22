@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { formatUnreadCount } from '../../lib/notifications.js';
 import { usePopover } from '../common/usePopover.js';
 import { useNotifications } from './useNotificationQueries.js';
 import { useMarkNotificationRead, useMarkAllNotificationsRead } from './useNotificationMutations.js';
@@ -30,7 +29,6 @@ export const useNotificationBell = () => {
       isPanelMounted: panel.isPanelMounted,
       notifications,
       unreadCount,
-      badgeLabel: formatUnreadCount(unreadCount),
       isLoading,
       isError,
       isMarkingAll: markAll.isPending,

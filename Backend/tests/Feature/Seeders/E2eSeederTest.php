@@ -43,8 +43,9 @@ class E2eSeederTest extends TestCase
 
         // El ítem de votar es el único de su categoría: la cola E2E es determinista.
         $this->assertSame(1, Item::query()->where('category_id', $voteItem->category_id)->count());
-        // Solo la cuenta con correo: los demás tests E2E registran la suya.
-        $this->assertSame([E2eSeeder::EMAIL_USER['email']], User::query()->pluck('email')->all());
+        // Solo la cuenta con correo y la administradora: los demás tests E2E registran la suya.
+        $this->assertSame([E2eSeeder::EMAIL_USER['email'], null], User::query()->orderBy('email')->pluck('email')->all());
+        $this->assertSame([E2eSeeder::ADMIN_USER['username']], User::role('admin')->pluck('username')->all());
         $this->assertTrue(Role::query()->where('name', 'user')->exists());
     }
 

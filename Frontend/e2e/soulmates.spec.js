@@ -1,5 +1,5 @@
-import { test, expect, apiSession, login, registerUser } from './support/fixtures.js';
-import { API_URL, DRAMA_ITEM_IDS } from './support/env.js';
+import { test, expect, apiSession, createVoter, login, registerUser, skipDailyReward } from './support/fixtures.js';
+import { API_URL } from './support/env.js';
 
 const CONTENT = '#contenido';
 
@@ -8,24 +8,9 @@ const NOTICE = 'Otras personas con gustos parecidos verán tu nombre de usuario,
   + 'que coincidís. Si tu perfil es público, también verán tu biografía y un enlace a tu perfil. No verán el resto de tus votos ni tu '
   + 'wishlist. Puedes desactivarlo cuando quieras.';
 
-// Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad.
-const createVoter = async (request) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  for (const id of DRAMA_ITEM_IDS) {
-    expect((await api.post('/votes', { item_id: id, type: 'vote', rating: 90 })).status()).toBe(201);
-  }
-  return { ...user, api };
-};
-
 const personCard = (page, name) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) });
 
-// La recompensa diaria se da por recogida: con el teclado no salta el cierre de fixtures.js.
-test.beforeEach(async ({ page }) => {
-  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-    json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-  }));
-});
+test.beforeEach(({ page }) => skipDailyReward(page));
 
 test('activar, ver a una persona afín, descartarla y desactivar', async ({ page, request }) => {
   const other = await createVoter(request);
