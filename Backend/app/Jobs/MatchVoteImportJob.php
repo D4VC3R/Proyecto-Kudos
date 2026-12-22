@@ -14,7 +14,7 @@ use Throwable;
 
 /**
  * Busca los títulos de una importación. Trabaja por tramos cortos y se vuelve a encolar con una pausa: 10.000 filas
- * son más de una hora de peticiones, y así los avisos y la cola 'catalog' avanzan entre un tramo y otro.
+ * pueden necesitar decenas de miles de peticiones, y así los avisos y la cola 'catalog' avanzan entre un tramo y otro.
  * Va en 'default' porque en 'catalog' esperaría horas detrás de la carga nocturna.
  */
 class MatchVoteImportJob implements ShouldQueue
