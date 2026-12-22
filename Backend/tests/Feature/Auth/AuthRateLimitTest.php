@@ -3,23 +3,14 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password, /api/reset-password y
- * /api/recover, y límite diario de cuentas nuevas.
+ * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login y /api/recover, y límite diario de cuentas nuevas.
  */
 class AuthRateLimitTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Notification::fake();
-    }
 
     public function test_register_responde_429_con_el_formato_de_la_api_al_superar_el_limite_auth(): void
     {
@@ -29,20 +20,6 @@ class AuthRateLimitTest extends TestCase
         $this->postJson('/api/register', [])->assertStatus(422);
 
         $this->postJson('/api/register', [])
-            ->assertStatus(429)
-            ->assertJsonPath('error.code', 'too_many_requests')
-            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
-            ->assertHeader('Retry-After');
-    }
-
-    public function test_forgot_password_responde_429_con_el_formato_de_la_api_al_superar_el_limite_auth(): void
-    {
-        config(['kudos.auth.per_minute' => 2]);
-
-        $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])->assertOk();
-        $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])->assertOk();
-
-        $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
@@ -64,27 +41,6 @@ class AuthRateLimitTest extends TestCase
             ->assertHeader('Retry-After');
     }
 
-    public function test_reset_password_responde_429_al_superar_el_limite_auth(): void
-    {
-        config(['kudos.auth.per_minute' => 2]);
-
-        $payload = [
-            'token' => 'token-falso',
-            'email' => 'nadie@kudos.test',
-            'password' => 'NuevaClave123!',
-            'password_confirmation' => 'NuevaClave123!',
-        ];
-
-        $this->postJson('/api/reset-password', $payload)->assertStatus(422);
-        $this->postJson('/api/reset-password', $payload)->assertStatus(422);
-
-        $this->postJson('/api/reset-password', $payload)
-            ->assertStatus(429)
-            ->assertJsonPath('error.code', 'too_many_requests')
-            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
-            ->assertHeader('Retry-After');
-    }
-
     public function test_recover_responde_429_al_superar_el_limite_auth(): void
     {
         config(['kudos.auth.per_minute' => 1]);
@@ -99,12 +55,12 @@ class AuthRateLimitTest extends TestCase
     {
         config(['kudos.auth.per_minute' => 1]);
 
-        $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])->assertOk();
-        $this->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])->assertStatus(429);
+        $this->postJson('/api/register', [])->assertStatus(422);
+        $this->postJson('/api/register', [])->assertStatus(429);
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
-            ->postJson('/api/forgot-password', ['email' => 'nadie@kudos.test'])
-            ->assertOk();
+            ->postJson('/api/register', [])
+            ->assertStatus(422);
     }
 
     public function test_las_cuentas_nuevas_se_limitan_por_ip_y_dia(): void

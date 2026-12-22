@@ -38,13 +38,12 @@ trait InteractsWithUsers
     }
 
     /**
-     * Crea un usuario verificado y sin ban y lo autentica con Sanctum.
+     * Crea un usuario sin ban y lo autentica con Sanctum.
      * No le asigna rol: el registro de la app tampoco lo hace.
      */
     protected function actingAsUser(array $attrs = []): User
     {
         $user = User::factory()->create(array_merge([
-            'email_verified_at' => now(),
             'is_banned' => false,
         ], $attrs));
 

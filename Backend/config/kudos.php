@@ -104,14 +104,15 @@ return [
     ],
 
     // Edición del perfil y envío de propuestas: peticiones por usuario y minuto a PUT /api/profile y
-    // POST /api/proposals (comparten el límite). Las dos pueden traer una imagen que se procesa durante la petición.
+    // POST /api/proposals (comparten el límite). Las dos pueden traer una imagen que se procesa durante la petición, y
+    // el perfil, la contraseña actual.
     'image_uploads' => [
         'per_minute' => 10,
     ],
 
-    // Registro, login y recuperación de contraseña: peticiones por IP y minuto a POST /api/register, /api/login,
-    // /api/forgot-password, /api/reset-password y /api/recover (comparten el límite, y cuenta también los logins
-    // correctos). Frena el envío de correos en bucle y probar contraseñas contra muchas cuentas.
+    // Registro, login y recuperación de la cuenta: peticiones por IP y minuto a POST /api/register, /api/login y
+    // /api/recover (comparten el límite, y cuenta también los logins correctos). Frena probar contraseñas contra
+    // muchas cuentas.
     // Se puede subir sin desplegar código (KUDOS_AUTH_PER_MINUTE) si muchos usuarios comparten IP, como en un aula.
     // Un valor vacío, no entero o menor que 1 vale 6: con (int) "seis" daría 0 y todas esas rutas responderían siempre 429.
     'auth' => [

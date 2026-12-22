@@ -19,7 +19,7 @@ class UserListModerationTest extends TestCase
 
     public function test_una_lista_ocultada_por_moderacion_no_puede_volver_a_publicarse(): void
     {
-        $owner = User::factory()->create(['email_verified_at' => now(), 'is_banned' => false]);
+        $owner = User::factory()->create(['is_banned' => false]);
         $list = UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
 
         // Otro usuario la reporta

@@ -28,7 +28,6 @@ class SmokeTest extends TestCase
     public function test_los_helpers_autentican_usuarios_y_administradores(): void
     {
         $user = $this->actingAsUser();
-        $this->assertTrue($user->hasVerifiedEmail());
         $this->assertFalse($user->is_banned);
         $this->assertFalse($user->hasRole('admin'));
 

@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\AuthenticateOptionally;
-use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\RejectIfAuthenticated;
@@ -13,7 +12,6 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
-use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -39,7 +37,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         $middleware->alias([
-            'verified' => EnsureEmailIsVerified::class,
             'admin' => EnsureUserIsAdmin::class,
             'auth.optional' => AuthenticateOptionally::class,
             'not_banned' => EnsureUserIsNotBanned::class,
@@ -68,18 +65,6 @@ return Application::configure(basePath: dirname(__DIR__))
                     'error' => [
                         'code' => 'forbidden',
                         'message' => 'No tienes permisos para realizar esta acción.',
-                    ],
-                ], 403);
-            }
-        });
-
-        // Error de verificación de email caducada
-        $exceptions->render(function (InvalidSignatureException $e, $request) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'invalid_signature',
-                        'message' => 'El enlace proporcionado es inválido o ha expirado.',
                     ],
                 ], 403);
             }

@@ -83,17 +83,6 @@ class CatalogImportApiTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_sin_email_verificado_responde_403(): void
-    {
-        Http::fake();
-        $this->actingAsUser(['email_verified_at' => null]);
-
-        $this->importar()->assertForbidden();
-
-        $this->assertSame(0, Item::query()->count());
-        Http::assertNothingSent();
-    }
-
     public function test_un_usuario_baneado_responde_403(): void
     {
         Http::fake();

@@ -4,10 +4,8 @@ namespace Tests\Feature\Errors;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -78,14 +76,11 @@ class ErrorResponseFormatTest extends TestCase
 
     public function test_un_throttle_sin_nombre_responde_429_con_el_formato_de_la_api(): void
     {
-        Notification::fake();
-        Sanctum::actingAs(User::factory()->unverified()->create());
+        Route::middleware('throttle:1,1')->get('/api/pruebas/con-limite', fn () => 'ok');
 
-        foreach (range(1, 6) as $intento) {
-            $this->postJson('/api/email/verification-notification')->assertSuccessful();
-        }
+        $this->getJson('/api/pruebas/con-limite')->assertOk();
 
-        $this->postJson('/api/email/verification-notification')
+        $this->getJson('/api/pruebas/con-limite')
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiadas peticiones. Espera un momento y vuelve a intentarlo.')

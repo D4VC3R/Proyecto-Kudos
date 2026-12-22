@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # API de los tests E2E de Playwright (docs/frontend/e2e.md): rehace la base de datos de los E2E con
 # E2eSeeder y sirve la API en el puerto 8000. La usan el CI y Frontend/compose.e2e.yml; el entorno
-# (base de datos, caché, correo…) llega por variables, que mandan sobre el .env.
+# (base de datos, caché…) llega por variables, que mandan sobre el .env.
 #
 # Uso: DB_DATABASE=kudos_e2e … Backend/scripts/e2e-api.sh
 set -euo pipefail

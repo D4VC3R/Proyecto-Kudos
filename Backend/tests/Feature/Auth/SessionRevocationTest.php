@@ -5,7 +5,6 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Tests\Concerns\BrowsesAsFrontend;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -33,7 +32,7 @@ class SessionRevocationTest extends TestCase
         $this->setUpFrontendSession();
 
         // Dos dispositivos con "Recordarme".
-        $this->user = User::factory()->create(['email' => 'ana@kudos.test', 'email_verified_at' => now()]);
+        $this->user = User::factory()->create(['email' => 'ana@kudos.test']);
         $this->phone = $this->loginFromFrontend('ana@kudos.test', remember: true);
         $this->laptop = $this->loginFromFrontend('ana@kudos.test', remember: true);
         $this->assertSame(2, $this->sessionRowsOf($this->user->id));
@@ -78,21 +77,6 @@ class SessionRevocationTest extends TestCase
 
         $this->patchJson("/api/admin/users/{$this->user->id}/ban", ['days' => 7, 'reason' => 'Spam reiterado'])
             ->assertOk();
-
-        $this->assertAllSessionsRevoked($rememberToken);
-    }
-
-    public function test_restablecer_la_contrasena_cierra_todas_las_sesiones(): void
-    {
-        $rememberToken = $this->user->fresh()->remember_token;
-        $token = Password::broker()->createToken($this->user);
-
-        $this->postJson('/api/reset-password', [
-            'token' => $token,
-            'email' => $this->user->email,
-            'password' => 'NuevaClave123!',
-            'password_confirmation' => 'NuevaClave123!',
-        ])->assertOk();
 
         $this->assertAllSessionsRevoked($rememberToken);
     }

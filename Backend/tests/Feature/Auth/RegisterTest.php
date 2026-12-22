@@ -5,11 +5,8 @@ namespace Tests\Feature\Auth;
 use App\Models\Profile;
 use App\Models\User;
 use App\Support\RecoveryCode;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
@@ -20,14 +17,6 @@ use Tests\TestCase;
 class RegisterTest extends TestCase
 {
     use RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // El evento Registered nunca debe enviar nada real.
-        Notification::fake();
-    }
 
     private function validPayload(array $overrides = []): array
     {
@@ -129,10 +118,8 @@ class RegisterTest extends TestCase
         $this->assertSame(0, User::query()->count());
     }
 
-    public function test_registro_asigna_el_rol_user_crea_el_perfil_y_lanza_registered_una_vez(): void
+    public function test_registro_asigna_el_rol_user_y_crea_el_perfil(): void
     {
-        Event::fake([Registered::class]);
-
         $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
         $user = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
@@ -140,18 +127,13 @@ class RegisterTest extends TestCase
         $this->assertTrue($user->hasRole('user'));
         $this->assertNotNull($user->profile);
         $this->assertTrue(Hash::check('Secreta123!', $user->password));
-        Event::assertDispatchedTimes(Registered::class, 1);
-        Event::assertDispatched(Registered::class, fn (Registered $event) => $event->user->is($user));
     }
 
-    public function test_la_cuenta_nace_verificada_aunque_la_verificacion_este_encendida(): void
+    public function test_la_cuenta_nace_con_la_fecha_que_exige_la_version_anterior(): void
     {
-        config(['auth.verification.enabled' => true]);
-
         $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
         $this->assertNotNull(User::query()->where('username', 'usuario_nuevo')->value('email_verified_at'));
-        Notification::assertNothingSent();
     }
 
     public function test_si_falla_el_perfil_no_queda_el_usuario(): void

@@ -58,8 +58,8 @@ services:
           memory: 1G
     memswap_limit: 1G
 
-  # Procesa las colas (tabla jobs de PostgreSQL) por orden de prioridad: primero default (correos y
-  # avisos de estreno de la wishlist) y después catalog (importaciones, imágenes del catálogo y
+  # Procesa las colas (tabla jobs de PostgreSQL) por orden de prioridad: primero default (avisos de
+  # estreno de la wishlist) y después catalog (importaciones, imágenes del catálogo y
   # recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: los procesa app.
   # --max-time recicla el proceso cada hora (restart lo vuelve a levantar) para no acumular memoria.
   worker:

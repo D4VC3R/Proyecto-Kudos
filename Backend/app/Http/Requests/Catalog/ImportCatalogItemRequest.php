@@ -15,7 +15,7 @@ class ImportCatalogItemRequest extends FormRequest
 {
     use ValidatesCatalogCategory;
 
-    /** Los middlewares de la ruta ya exigen sesión, correo verificado y usuario no baneado. */
+    /** Los middlewares de la ruta ya exigen sesión y usuario no baneado. */
     public function authorize(): bool
     {
         return true;

@@ -23,6 +23,7 @@ class MeResource extends JsonResource
             'id' => $this->id,
             'name' => $this->username,
             'username' => $this->username,
+            // Para la web anterior, que puede seguir abierta en una pestaña: sin fecha, bloquea la cuenta.
             'email_verified_at' => $this->email_verified_at,
             'total_kudos' => $this->total_kudos,
             'role' => $isAdmin ? 'admin' : 'user',

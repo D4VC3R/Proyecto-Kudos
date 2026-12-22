@@ -180,6 +180,29 @@ class AdminUserBanTest extends TestCase
             ->assertJsonPath('data.email', $target->email);
     }
 
+    public function test_el_panel_funciona_con_cuentas_sin_correo(): void
+    {
+        $this->actingAsAdmin(['email' => 'admin@kudos.test']);
+        $target = User::factory()->create(['email' => null]);
+
+        // Sin correo van al final en los dos sentidos.
+        foreach (['asc', 'desc'] as $direction) {
+            $this->getJson("/api/admin/users?sort_by=email&sort_direction={$direction}")
+                ->assertOk()
+                ->assertJsonPath('data.1.id', $target->id)
+                ->assertJsonPath('data.1.email', null);
+        }
+
+        $this->getJson('/api/admin/users?search='.$target->username)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $target->id);
+
+        $this->getJson("/api/admin/users/{$target->id}")
+            ->assertOk()
+            ->assertJsonPath('data.email', null);
+    }
+
     public function test_un_usuario_normal_recibe_403_en_las_rutas_de_usuarios_del_panel(): void
     {
         $target = User::factory()->create();

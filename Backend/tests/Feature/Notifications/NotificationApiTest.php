@@ -47,15 +47,6 @@ class NotificationApiTest extends TestCase
             ->assertJsonPath('error.code', 'unauthenticated');
     }
 
-    public function test_sin_email_verificado_da_403(): void
-    {
-        $this->actingAsUser(['email_verified_at' => null]);
-
-        $this->getJson('/api/notifications')->assertStatus(403);
-        $this->postJson('/api/notifications/read-all')->assertStatus(403);
-        $this->postJson('/api/notifications/'.Str::uuid().'/read')->assertStatus(403);
-    }
-
     public function test_lista_las_no_leidas_primero_y_despues_por_fecha(): void
     {
         $user = $this->actingAsUser();

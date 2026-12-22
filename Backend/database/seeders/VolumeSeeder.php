@@ -172,9 +172,9 @@ class VolumeSeeder extends Seeder
     private function createUsers(): void
     {
         DB::insert(<<<'SQL'
-            INSERT INTO users (id, name, email, email_verified_at, password, total_kudos, created_at, updated_at,
+            INSERT INTO users (id, name, email, password, total_kudos, created_at, updated_at,
                 privacy_accepted_at, username)
-            SELECT gen_random_uuid(), 'Usuario ' || s.n, 'perf' || s.n || '@example.test', s.ts, ?, 0, s.ts, s.ts,
+            SELECT gen_random_uuid(), 'Usuario ' || s.n, 'perf' || s.n || '@example.test', ?, 0, s.ts, s.ts,
                 s.ts, 'perf_' || s.n
             FROM (
                 SELECT g.n, (localtimestamp - random() * interval '365 days')::timestamp(0) AS ts

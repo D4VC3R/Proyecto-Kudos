@@ -151,19 +151,6 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
-    public function test_un_usuario_sin_verificar_no_puede_votar(): void
-    {
-        $this->actingAsUser(['email_verified_at' => null]);
-        $item = $this->createItem($this->createCategory());
-
-        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
-
-        $response->assertForbidden()
-            ->assertJsonPath('error.code', 'forbidden');
-
-        $this->assertDatabaseCount('votes', 0);
-    }
-
     public function test_el_voto_bloquea_el_item_antes_de_comprobar_e_insertar_el_voto(): void
     {
         $this->actingAsUser();

@@ -111,7 +111,7 @@ class AdminReportTest extends TestCase
     public function test_flujo_completo_reportar_ocultar_y_notificar_al_autor(): void
     {
         $author = User::factory()->create();
-        $reporter = User::factory()->create(['email_verified_at' => now()]);
+        $reporter = User::factory()->create();
         $comment = $this->commentBy($author, 'Comprad mis cosas aquí');
 
         $this->actingAs($reporter, 'sanctum')

@@ -31,15 +31,10 @@ class OwnListCrudTest extends TestCase
         return $entry;
     }
 
-    public function test_sin_sesion_da_401_y_sin_verificar_403(): void
+    public function test_sin_sesion_da_401(): void
     {
         $this->getJson('/api/profile/lists')->assertStatus(401);
         $this->postJson('/api/profile/lists', ['title' => 'Una'])->assertStatus(401);
-
-        $this->actingAsUser(['email_verified_at' => null]);
-
-        $this->getJson('/api/profile/lists')->assertForbidden();
-        $this->postJson('/api/profile/lists', ['title' => 'Una'])->assertForbidden();
         $this->assertDatabaseCount('lists', 0);
     }
 

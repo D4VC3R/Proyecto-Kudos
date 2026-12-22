@@ -2,11 +2,8 @@
 
 namespace App\Models;
 
-use App\Notifications\Auth\QueuedResetPassword;
-use App\Notifications\Auth\QueuedVerifyEmail;
 use App\Support\Like;
 use App\Support\RecoveryCode;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -25,7 +22,7 @@ use Spatie\Permission\Traits\HasRoles;
  * Un user puede ganar puntos Kudos votando elementos (ítems) de distintas categorías
  * y creando nuevos ítems si un usuario administrador los acepta.
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
 
@@ -64,22 +61,6 @@ class User extends Authenticatable implements MustVerifyEmail
             'banned_until' => 'datetime',
             'privacy_accepted_at' => 'datetime',
         ];
-    }
-
-    /**
-     * Envía el correo de verificación de email a través de la cola.
-     */
-    public function sendEmailVerificationNotification(): void
-    {
-        $this->notify(new QueuedVerifyEmail);
-    }
-
-    /**
-     * Envía el correo de restablecimiento de contraseña a través de la cola.
-     */
-    public function sendPasswordResetNotification($token): void
-    {
-        $this->notify(new QueuedResetPassword($token));
     }
 
     /**
@@ -202,13 +183,6 @@ class User extends Authenticatable implements MustVerifyEmail
                     ->orWhere('email', 'ilike', $pattern));
             })
             ->when(isset($filters['is_banned']), fn ($q) => $q->where('is_banned', filter_var($filters['is_banned'], FILTER_VALIDATE_BOOLEAN)))
-            ->when(isset($filters['is_verified']), function ($q) use ($filters) {
-                if (filter_var($filters['is_verified'], FILTER_VALIDATE_BOOLEAN)) {
-                    $q->whereNotNull('email_verified_at');
-                } else {
-                    $q->whereNull('email_verified_at');
-                }
-            })
             ->when(! empty($filters['ban_state']), function ($q) use ($filters, $now) {
                 match ($filters['ban_state']) {
                     'temporary' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now),
@@ -233,7 +207,7 @@ class User extends Authenticatable implements MustVerifyEmail
         $sortDirection = ($filters['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
         match ($sortBy) {
-            'email' => $query->orderByRaw("lower(users.email) {$sortDirection}"),
+            'email' => $query->orderByRaw("lower(users.email) {$sortDirection} NULLS LAST"),
             'status' => $query->orderByRaw(
                 "CASE
                     WHEN is_banned = false THEN 'activo'
