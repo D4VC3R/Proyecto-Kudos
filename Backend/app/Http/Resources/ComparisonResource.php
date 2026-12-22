@@ -15,7 +15,7 @@ class ComparisonResource extends JsonResource
 {
     /**
      * @param  User  $resource  Quien invita, con `profile` y `rated_count` cargados.
-     * @param  array|null  $comparison  Resultado de ComparisonService::compare(), o null si no hay con quién comparar.
+     * @param  array|null  $comparison  Resultado de ComparisonService::compare() y `connection_status`, o null si no hay con quién comparar.
      */
     public function __construct(User $resource, private readonly bool $isOwner, private readonly ?array $comparison)
     {
@@ -32,6 +32,8 @@ class ComparisonResource extends JsonResource
             ],
             'is_owner' => $this->isOwner,
             'comparison' => $this->comparison === null ? null : [
+                // connected, interested (ha pulsado quien mira; si solo ha pulsado quien invita, no se dice) o null.
+                'connection_status' => $this->comparison['connection_status'],
                 'percentage' => $this->comparison['percentage'],
                 'common' => $this->comparison['common'],
                 'missing' => $this->comparison['missing'],

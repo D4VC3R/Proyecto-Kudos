@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Category\CategoryController;
 use App\Http\Controllers\Comparison\ComparisonController;
+use App\Http\Controllers\Connection\ConnectionController;
 use App\Http\Controllers\Health\HealthController;
 use App\Http\Controllers\Home\HomeController;
 use App\Http\Controllers\Import\TmdbImportController;
@@ -110,6 +111,11 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     // «Almas gemelas». Se activa con soulmates_enabled en PUT /profile.
     Route::get('/soulmates', [SoulmateController::class, 'index']);
     Route::post('/soulmates/{user}/dismiss', [SoulmateController::class, 'dismiss'])->whereUuid('user');
+    Route::get('/connections', [ConnectionController::class, 'index']);
+    Route::post('/connections/{user}', [ConnectionController::class, 'store'])->whereUuid('user')->middleware('throttle:connections');
+    Route::delete('/connections/{user}', [ConnectionController::class, 'destroy'])->whereUuid('user');
+    Route::post('/comparisons/{code}/connection', [ConnectionController::class, 'storeFromComparison'])->whereAlphaNumeric('code')->middleware('throttle:connections');
+    Route::delete('/comparisons/{code}/connection', [ConnectionController::class, 'destroyFromComparison'])->whereAlphaNumeric('code');
 
     // Notificaciones dentro de la app: solo canal database, sin correo.
     Route::prefix('notifications')->group(function () {

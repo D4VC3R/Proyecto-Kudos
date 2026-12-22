@@ -1,0 +1,34 @@
+import { useQueryClient } from '@tanstack/react-query';
+import axiosClient from '../../core/axiosClient.js';
+import { useBaseMutation } from '../common/useBaseMutation.js';
+import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
+import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
+import { SOULMATE_KEYS } from '../soulmates/useSoulmateQueries.js';
+import { USER_KEYS } from '../users/useUserQueries.js';
+import { CONNECTION_KEYS } from './useConnectionQueries.js';
+
+const INVALIDATE_KEYS = [CONNECTION_KEYS.all, SOULMATE_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all];
+
+// Las dos reciben la ruta, porque una comparación no da el id de quien invita: `/connections/{id}` o
+// `/comparisons/{code}/connection`.
+
+export const useConnect = () => {
+  const queryClient = useQueryClient();
+
+  return useBaseMutation({
+    mutationFn: (path) => axiosClient.post(path),
+    invalidateKeys: INVALIDATE_KEYS,
+    successMessage: (response) => response.message,
+    // El perfil está en caché: si «Almas gemelas» se ha desactivado en otra pestaña, lo dice esta respuesta.
+    onErrorExtra: (error) => {
+      if (error.code === 'soulmates_disabled') queryClient.invalidateQueries({ queryKey: USER_KEYS.profile });
+    },
+  });
+};
+
+// Retira el interés o rompe la conexión.
+export const useDisconnect = () => useBaseMutation({
+  mutationFn: (path) => axiosClient.delete(path),
+  invalidateKeys: INVALIDATE_KEYS,
+  successMessage: (response) => response.message,
+});

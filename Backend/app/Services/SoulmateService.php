@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,14 +29,15 @@ class SoulmateService
      *
      * @return LengthAwarePaginator<int, array{
      *     user: User,
+     *     interested: bool,
      *     percentage: int,
      *     categories: Collection<int, array{category: Category, percentage: int}>,
      *     matches: Collection<int, Item>
      * }>
      */
-    public function paginate(User $viewer, string $ageGroup, ?string $categorySlug, int $page): LengthAwarePaginator
+    public function paginate(User $viewer, ?string $categorySlug, int $page): LengthAwarePaginator
     {
-        $candidateIds = $this->candidateIds($viewer, $ageGroup);
+        $candidateIds = $this->candidateIds($viewer);
         $affinities = $this->affinityService->withMany($viewer, $candidateIds);
         $categories = Category::query()->active()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'slug', 'icon']);
         $categoryId = $categorySlug === null ? null : $categories->firstWhere('slug', $categorySlug)->id;
@@ -59,6 +61,8 @@ class SoulmateService
             ->with('profile:id,user_id,avatar,biography,is_public')
             ->get(['id', 'username'])
             ->keyBy('id');
+        $interestedIds = DB::table('connection_interests')->where('user_id', $viewer->id)->whereIn('target_id', $userIds)
+            ->pluck('target_id');
         $matches = $this->affinityService->matchesWithMany($viewer, $userIds, config('affinity.soulmates.matches'));
         $items = Item::query()->whereKey($matches->flatten()->unique()->all())->with('category:id,name,slug')
             ->get(['id', 'name', 'category_id'])->keyBy('id');
@@ -66,6 +70,7 @@ class SoulmateService
         return new LengthAwarePaginator(
             $entries->map(fn (array $entry) => [
                 'user' => $users[$entry['user_id']],
+                'interested' => $interestedIds->contains($entry['user_id']),
                 'percentage' => $entry['affinity']['percentage'],
                 'categories' => $categories
                     ->map(fn (Category $category) => [
@@ -95,16 +100,42 @@ class SoulmateService
     }
 
     /**
+     * Personas a las que el usuario puede ver y con las que puede conectar: los dos tienen «Almas gemelas» activado y son
+     * del mismo grupo de edad, y no hay suspensión ni bloqueo.
+     *
+     * @return Builder<User>
+     */
+    public function reachableFrom(User $viewer): Builder
+    {
+        $viewer->loadMissing('profile');
+        $ageGroup = $viewer->profile->ageGroup();
+
+        if (! $viewer->profile->soulmates_enabled || $ageGroup === null || $viewer->isCurrentlyBanned()) {
+            return User::query()->whereRaw('FALSE');
+        }
+
+        return User::query()
+            ->notCurrentlyBanned()
+            ->whereNotIn('users.id', $this->userBlockService->blockedIds($viewer))
+            ->whereHas('profile', fn ($profile) => $profile->where('soulmates_enabled', true)->inAgeGroup($ageGroup));
+    }
+
+    /**
+     * Afines que el usuario no ha descartado, con quienes no está conectado y que no han roto hace poco con él.
+     *
      * @return list<string>
      */
-    private function candidateIds(User $viewer, string $ageGroup): array
+    private function candidateIds(User $viewer): array
     {
-        return User::query()
+        return $this->reachableFrom($viewer)
             ->whereIn('id', DB::table('user_affinities')->where('user_id', $viewer->id)->select('affine_user_id'))
-            ->notCurrentlyBanned()
-            ->whereNotIn('id', $this->userBlockService->blockedIds($viewer))
             ->whereNotIn('id', DB::table('soulmate_dismissals')->where('user_id', $viewer->id)->select('dismissed_user_id'))
-            ->whereHas('profile', fn ($profile) => $profile->where('soulmates_enabled', true)->inAgeGroup($ageGroup))
+            ->whereNotIn('id', DB::table('connections')->where('user_a_id', $viewer->id)->select('user_b_id'))
+            ->whereNotIn('id', DB::table('connections')->where('user_b_id', $viewer->id)->select('user_a_id'))
+            ->whereNotIn('id', DB::table('connection_breaks')
+                ->where('target_id', $viewer->id)
+                ->where('created_at', '>', now()->subDays(config('affinity.connections.hidden_days_after_break')))
+                ->select('user_id'))
             ->pluck('id')
             ->all();
     }

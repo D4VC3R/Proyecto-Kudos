@@ -1,6 +1,7 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Save, MapPin, Calendar, AtSign, Lock, Mail, Image as ImageIcon} from 'lucide-react';
+import {getAgeGroup} from '../../lib/ageGroup.js';
 import {profileSchema, USERNAME_FORMAT} from '../../lib/schemas';
 //  Componentes
 import Card from '../ui/Card.jsx';
@@ -8,6 +9,7 @@ import Input from '../ui/Input.jsx';
 import Textarea from '../ui/Textarea.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
 import Button from '../ui/Button.jsx';
+import ConfirmModal from '../ui/ConfirmModal.jsx';
 import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 // Hooks
 import {useForm} from 'react-hook-form';
@@ -36,7 +38,10 @@ const ProfileEditForm = ({profile}) => {
     }
   });
 
-  const {mutate: updateProfile, isPending} = useUpdateProfile({setError});
+  const updateProfile = useUpdateProfile({setError});
+  const {isPending} = updateProfile;
+  // Los datos que esperan confirmación, o null.
+  const [unconfirmed, setUnconfirmed] = useState(null);
 
   const birthdateText = formatBirthdate(watch('birthdate'));
 
@@ -55,7 +60,15 @@ const ProfileEditForm = ({profile}) => {
       email: data.email || null,
       is_public: data.is_public,
     };
-    updateProfile(payload);
+
+    // La API desactiva «Almas gemelas» en los dos casos. Con menos de 14 años no guarda nada: no hay qué confirmar.
+    const ageGroup = getAgeGroup(payload.birthdate);
+    const changesAgeGroup = ageGroup !== null && ageGroup !== getAgeGroup(profile?.birthdate);
+    if (profile?.soulmates_enabled && (!payload.birthdate || changesAgeGroup)) {
+      setUnconfirmed(payload);
+    } else {
+      updateProfile.mutate(payload);
+    }
   };
 
   return (
@@ -104,7 +117,7 @@ const ProfileEditForm = ({profile}) => {
               icon={Calendar}
               registration={register('birthdate')}
               error={errors.birthdate}
-              hint="Si pasas de menor a mayor de edad, o al revés, se desactiva «Almas gemelas». Solo puedes hacerlo una vez."
+              hint="Si la borras, o si pasas de menor a mayor de edad o al revés, se desactiva «Almas gemelas» y se rompen tus conexiones. Entre menor y mayor de edad solo puedes cambiar una vez."
               disabled={isPending}
             />
             {birthdateText && (
@@ -186,6 +199,22 @@ const ProfileEditForm = ({profile}) => {
 
         <FormErrorAnnouncer errors={errors} submitCount={submitCount} />
       </form>
+
+      <ConfirmModal
+        isOpen={unconfirmed !== null}
+        onClose={() => setUnconfirmed(null)}
+        title="¿Guardar y desactivar «Almas gemelas»?"
+        confirmText="Guardar y desactivar"
+        actionStyle="danger"
+        mutation={updateProfile}
+        variables={unconfirmed}
+      >
+        {unconfirmed?.birthdate
+          ? 'Con esta fecha pasas de menor a mayor de edad, o al revés, y eso solo se puede cambiar una vez.'
+          : 'Sin tu fecha de nacimiento no puedes usar «Almas gemelas».'}
+        {' '}Dejarás de aparecer ante otras personas y se romperán tus conexiones. Si lo activas de nuevo, tendréis que volver a
+        conectar. No se lo diremos a nadie.
+      </ConfirmModal>
     </Card>
   );
 };

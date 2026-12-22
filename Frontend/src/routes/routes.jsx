@@ -95,6 +95,7 @@ export const routes = [
           {path: '/importar', ...lazyPage(() => import('../pages/ImportPage.jsx'))},
           {path: '/importar/tmdb', ...lazyPage(() => import('../pages/TmdbReturnPage.jsx'))},
           {path: '/almas-gemelas', ...lazyPage(() => import('../pages/SoulmatesPage.jsx'))},
+          {path: '/conexiones', ...lazyPage(() => import('../pages/ConnectionsPage.jsx'))},
           {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
           {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
           {

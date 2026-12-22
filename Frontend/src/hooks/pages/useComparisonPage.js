@@ -57,6 +57,7 @@ export const useComparisonPage = () => {
 
   return {
     state: {
+      code,
       inviter: data?.inviter,
       isOwner: Boolean(data?.is_owner),
       comparison,

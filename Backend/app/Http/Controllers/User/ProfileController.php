@@ -12,6 +12,7 @@ use App\Http\Resources\AccountExportResource;
 use App\Http\Resources\CulturalDnaResource;
 use App\Http\Resources\MinimalProfileResource;
 use App\Http\Resources\ProfileResource;
+use App\Services\ConnectionService;
 use App\Services\CulturalDnaService;
 use App\Services\UserRankingService;
 use App\Services\UserStatisticsService;
@@ -60,7 +61,7 @@ class ProfileController extends Controller
      * Exporta en JSON los datos del usuario (RGPD: acceso y portabilidad).
      * Incluye lo borrado con borrado suave que aún se guarda y los ítems borrados que aparecen en sus datos.
      */
-    public function export(Request $request): JsonResponse
+    public function export(Request $request, ConnectionService $connections): JsonResponse
     {
         $withTrashed = fn ($query) => $query->withTrashed();
 
@@ -76,11 +77,14 @@ class ProfileController extends Controller
             'likedLists' => fn ($query) => $query->withTrashed()->orderBy('list_likes.created_at'),
             'blockedUsers' => fn ($query) => $query->orderBy('user_blocks.created_at'),
             'dismissedSoulmates' => fn ($query) => $query->orderBy('soulmate_dismissals.created_at'),
+            'connectionInterests' => fn ($query) => $query->orderBy('connection_interests.created_at'),
+            'brokenConnections' => fn ($query) => $query->orderBy('connection_breaks.created_at'),
             'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
             'proposals.category:id,slug',
             'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
             'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
         ]);
+        $user->setRelation('connections', $connections->storedOf($user)->orderBy('connected_at')->get());
 
         return $this->respondData(new AccountExportResource($user));
     }

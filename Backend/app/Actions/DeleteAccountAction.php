@@ -11,6 +11,7 @@ use App\Models\UserList;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Notifications\CommentRepliedNotification;
+use App\Notifications\ConnectedNotification;
 use App\Notifications\ListLikedNotification;
 use App\Services\ItemStatsService;
 use Illuminate\Support\Facades\DB;
@@ -95,9 +96,9 @@ class DeleteAccountAction
                 ->whereIn('id', DB::table('user_affinities')->where('affine_user_id', $userId)->select('user_id'))
                 ->toBase()->update(['affinity_signature' => null]);
 
-            // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus bloqueos y sus descartes
-            //     de «Almas gemelas» (hechos y recibidos) y sus afinidades, y deja en null reports.reporter_id,
-            //     items.creator_id y el resto de referencias de moderación.
+            // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
+            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar y sus
+            //     rupturas, y deja en null reports.reporter_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
         }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 
@@ -121,6 +122,11 @@ class DeleteAccountAction
         DB::table('notifications')
             ->where('type', ListLikedNotification::class)
             ->whereRaw("data::jsonb ->> 'liker_id' = ?", [$user->id])
+            ->delete();
+
+        DB::table('notifications')
+            ->where('type', ConnectedNotification::class)
+            ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
             ->delete();
 
         if ($replyIds !== []) {

@@ -28,6 +28,8 @@ class SoulmateResource extends JsonResource
             'username' => $user->publicUsername(),
             'avatar' => $user->profile->avatar,
             'biography' => $user->hasPublicProfile() ? $user->profile->biography : null,
+            // Si quien mira ya ha pulsado «Conectar». Si lo ha pulsado esta persona, no se dice.
+            'interested' => $this->resource['interested'],
             'percentage' => $this->resource['percentage'],
             'categories' => $this->resource['categories']->map(fn (array $entry) => [
                 'category' => [

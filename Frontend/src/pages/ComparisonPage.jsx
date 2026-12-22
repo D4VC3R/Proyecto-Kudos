@@ -7,6 +7,7 @@ import FeedbackState from '../components/ui/FeedbackState.jsx';
 import HeaderSkeleton from '../components/ui/skeletons/HeaderSkeleton.jsx';
 import SliderSkeleton from '../components/ui/skeletons/SliderSkeleton.jsx';
 import ProfileIdentityCard from '../components/profile/ProfileIdentityCard.jsx';
+import ComparisonConnection from '../components/comparison/ComparisonConnection.jsx';
 import ComparisonRatings from '../components/comparison/ComparisonRatings.jsx';
 import ComparisonResult from '../components/comparison/ComparisonResult.jsx';
 import RateModal from '../components/votes/RateModal.jsx';
@@ -69,6 +70,7 @@ const ComparisonPage = () => {
 
       {comparison && (
         <>
+          <ComparisonConnection code={state.code} inviterName={inviter.name} status={comparison.connection_status} />
           <ComparisonResult
             comparison={comparison}
             inviterName={inviter.name}

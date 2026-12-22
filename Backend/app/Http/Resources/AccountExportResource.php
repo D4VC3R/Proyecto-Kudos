@@ -111,6 +111,22 @@ class AccountExportResource extends JsonResource
                 'username' => $dismissed->username,
                 'dismissed_at' => Carbon::parse($dismissed->pivot->created_at)->toIso8601String(),
             ])->values()->all(),
+            'connections' => $this->connections->map(fn ($connection) => [
+                'user_id' => $connection->id,
+                'username' => $connection->username,
+                'connected_at' => $connection->connected_at->toIso8601String(),
+            ])->values()->all(),
+            // Solo los intereses propios: que alguien se haya interesado por el usuario no se le dice.
+            'connection_interests' => $this->connectionInterests->map(fn ($target) => [
+                'user_id' => $target->id,
+                'username' => $target->username,
+                'created_at' => Carbon::parse($target->pivot->created_at)->toIso8601String(),
+            ])->values()->all(),
+            'broken_connections' => $this->brokenConnections->map(fn ($target) => [
+                'user_id' => $target->id,
+                'username' => $target->username,
+                'broken_at' => Carbon::parse($target->pivot->created_at)->toIso8601String(),
+            ])->values()->all(),
             'proposals' => $this->proposals->map(fn ($proposal) => [
                 'id' => $proposal->id,
                 'name' => $proposal->name,
