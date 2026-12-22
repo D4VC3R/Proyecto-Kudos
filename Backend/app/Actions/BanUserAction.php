@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Jobs\RecalculateUserAffinitiesJob;
 use App\Models\User;
 use App\Services\ModerationAuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,9 @@ class BanUserAction
 
             $user->revokeAllSessions();
         });
+
+        // Sin esperar a la noche: deja de salir entre las personas afines de los demás.
+        RecalculateUserAffinitiesJob::dispatch([$user->id]);
 
         $this->moderationAuditLogger->logUserBanChange($user, $admin, 'ban', [
             'is_permanent' => $isPermanent,

@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Vote;
 use App\Services\ItemStatsService;
 use App\Services\KudosService;
+use App\Services\UserAffinityService;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ChangeVoteAction
 {
-    public function __construct(protected ItemStatsService $itemStatsService, protected KudosService $kudosService) {}
+    public function __construct(protected ItemStatsService $itemStatsService, protected KudosService $kudosService, protected UserAffinityService $userAffinityService) {}
 
     /**
      * Aplica el cambio de nota y/o de tipo al voto y recalcula la media del ítem asociado con AVG sobre los votos reales.
@@ -49,6 +50,7 @@ class ChangeVoteAction
                 // vote -> vote no llama a KudosService: incrementaría el contador diario sin dar nada.
                 if (! in_array($previousType, Vote::RATED_TYPES, true)) {
                     $kudosAwarded = $this->kudosService->processFirstTimeVote($vote->user, $vote->item_id);
+                    $this->userAffinityService->itemRated($vote->user_id);
                 }
 
                 $this->itemStatsService->recalculate($vote->item_id);
