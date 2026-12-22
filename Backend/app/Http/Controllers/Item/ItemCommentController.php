@@ -65,7 +65,8 @@ class ItemCommentController extends Controller
                 ->whereNull('user_id')
                 ->orWhereNotIn('user_id', $blockedIds)
                 ->orWhereHas('replies', $visibleReplies)))
-            ->orderByRaw('vote_id IS NULL')
+            // Una reseña bloqueada se ordena como un comentario sin nota: en el sitio de las reseñas delataría el bloqueo.
+            ->orderByRaw('vote_id IS NULL OR user_id = ANY(?::uuid[])', ['{'.implode(',', $blockedIds).'}'])
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);

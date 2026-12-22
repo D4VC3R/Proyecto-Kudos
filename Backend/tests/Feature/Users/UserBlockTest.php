@@ -223,6 +223,39 @@ class UserBlockTest extends TestCase
         $this->assertDatabaseCount('item_comments', 1);
     }
 
+    public function test_responder_a_un_comentario_anonimizado_da_el_mismo_error_que_a_uno_bloqueado(): void
+    {
+        $parent = $this->comment($this->berto, attrs: ItemComment::ANONYMIZED_ATTRIBUTES);
+        Sanctum::actingAs($this->ana);
+
+        $this->postJson("/api/items/{$this->item->id}/comments", ['content' => 'Hola', 'parent_id' => $parent->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.message', 'El comentario al que respondes no existe en este ítem.');
+    }
+
+    #[DataProvider('directions')]
+    public function test_el_hueco_de_una_resena_se_ordena_como_un_comentario_sin_nota(bool $viewerBlocks): void
+    {
+        $carla = $this->publicUser('carla');
+        $review = function (User $author, int $daysAgo): ItemComment {
+            $vote = Vote::factory()->forItem($this->item)->byUser($author)->rated(8)->create();
+
+            return $this->comment($author, attrs: ['vote_id' => $vote->id, 'created_at' => now()->subDays($daysAgo)]);
+        };
+        $newest = $this->comment($carla, attrs: ['created_at' => now()]);
+        $blocked = $review($this->berto, daysAgo: 1);
+        $this->comment($carla, $blocked);
+        $oldest = $this->comment($carla, attrs: ['created_at' => now()->subDays(2)]);
+        $visibleReview = $review($carla, daysAgo: 3);
+        $ids = fn () => $this->getJson("/api/items/{$this->item->id}/comments")->assertOk()->json('data.*.id');
+
+        Sanctum::actingAs($this->ana);
+        $this->assertSame([$blocked->id, $visibleReview->id, $newest->id, $oldest->id], $ids());
+
+        $this->block($viewerBlocks);
+        $this->assertSame([$visibleReview->id, $newest->id, $blocked->id, $oldest->id], $ids());
+    }
+
     #[DataProvider('directions')]
     public function test_el_enlace_de_comparacion_responde_como_uno_que_no_existe_y_no_ordena_el_onboarding(bool $viewerBlocks): void
     {
