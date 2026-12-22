@@ -68,6 +68,8 @@ class UpdateProfileAction
         DB::transaction(function () use ($user, $data) {
             // Lo exige disconnectFromAll().
             User::query()->whereKey($user->id)->lockForUpdate()->first();
+            // Si la transacción se repite, el modelo ya daría por guardado lo que se deshizo.
+            $user->refresh();
 
             try {
                 $user->forceFill(Arr::only($data, ['username', 'email']))->save();
@@ -86,7 +88,7 @@ class UpdateProfileAction
             if ($wasEnabled && ! $profile->soulmates_enabled) {
                 $this->connectionService->disconnectFromAll($user);
             }
-        });
+        }, 3); // Si una persona conectada borra a la vez su cuenta, bloquea lo mismo en otro orden (deadlock): se repite.
     }
 
     /**
