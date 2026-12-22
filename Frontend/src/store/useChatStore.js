@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { unsentText } from '../lib/chat.js';
 import { useSessionStore } from './useSessionStore.js';
 
 const EMPTY = { drafts: {}, outbox: [] };
@@ -16,6 +17,15 @@ export const useChatStore = create((set) => ({
   removeFromOutbox: (clientIds) => set((state) => ({
     outbox: state.outbox.filter(({ clientId }) => !clientIds.includes(clientId)),
   })),
+  // La otra persona ha borrado su cuenta: lo que no se envió pasa a la conversación que queda, y nada lleva ya su id.
+  moveUnsent: (partnerId, conversationId) => set((state) => {
+    const { [partnerId]: draft, ...drafts } = state.drafts;
+    const text = unsentText(state.outbox.filter((entry) => entry.partnerId === partnerId), draft);
+    return {
+      drafts: text ? { ...drafts, [conversationId]: text } : drafts,
+      outbox: state.outbox.filter((entry) => entry.partnerId !== partnerId),
+    };
+  }),
 }));
 
 useSessionStore.subscribe((state, previous) => {

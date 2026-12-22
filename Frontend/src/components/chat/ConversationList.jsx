@@ -10,16 +10,17 @@ import StorageImage from '../ui/StorageImage.jsx';
 /**
  * @param {object} props
  * @param {object[]} props.conversations Las de GET /conversations.
- * @param {string | undefined} props.activeId Con quién es la conversación abierta.
+ * @param {string | undefined} props.activeId La conversación abierta, por el id que lleva su ruta.
  */
 const ConversationList = ({ conversations, activeId, hasMore, isLoadingMore, onLoadMore }) => (
   <>
     <ul aria-label="Conversaciones" className="divide-y divide-line">
-      {conversations.map(({ partner, last_message: lastMessage, unread_count: unreadCount }) => (
-        <li key={partner.id}>
+      {conversations.map(({ id, partner, last_message: lastMessage, unread_count: unreadCount }) => (
+        <li key={id}>
           <Link
-            to={`/mensajes/${partner.id}`}
-            aria-current={partner.id === activeId ? 'page' : undefined}
+            // Quien borró su cuenta ya no tiene id.
+            to={`/mensajes/${partner.id ?? id}`}
+            aria-current={(partner.id ?? id) === activeId ? 'page' : undefined}
             className="flex items-center gap-3 px-4 py-3 hover:bg-line/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset aria-[current]:bg-line/50"
           >
             <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">

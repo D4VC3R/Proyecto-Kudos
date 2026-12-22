@@ -97,7 +97,8 @@ const PrivacyPage = () => {
           </li>
           <li>
             Mensajes privados: mientras exista la conexión. Si uno de los dos la rompe, la conversación deja de verse y se
-            borra a los 30 días. Si borras tu cuenta, se borran tus mensajes.
+            borra a los 30 días. Si borras tu cuenta, la otra persona conserva la conversación, sin tu nombre ni tu
+            avatar, hasta que la borre o borre su cuenta.
           </li>
           <li>Mensajes reportados: la copia que acompaña al reporte, 12 meses.</li>
           <li>Registro de auditoría de moderación (acciones sobre reportes): 30 días.</li>

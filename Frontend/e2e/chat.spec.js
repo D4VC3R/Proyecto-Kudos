@@ -199,3 +199,53 @@ test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningú
   const stored = await bertoPage.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
   expect(stored).not.toMatch(/Mensaje número|Llega abajo|Otra persona/);
 });
+
+test('si la otra persona borra su cuenta, la conversación se queda sin su nombre, solo para leerla, y se puede borrar', async ({ page, browser, request }) => {
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
+  const send = (body) => ana.api.post(`/conversations/${berto.id}/messages`, { client_id: crypto.randomUUID(), body });
+  expect((await send('Hola, Berto')).status()).toBe(201);
+
+  await bertoPage.goto(`/mensajes/${ana.id}`);
+  await field(bertoPage).fill('Hola, Ana');
+  await field(bertoPage).press('Enter');
+  await expect(message(bertoPage, 'Hola, Ana').getByRole('button', { name: /^Eliminar mensaje/ })).toBeVisible(ARRIVES);
+  await field(bertoPage).fill('Lo estaba escribiendo');
+
+  await page.goto('/profile/privacy');
+  await page.getByRole('button', { name: 'Borrar mi cuenta' }).click();
+  const deleting = page.getByRole('dialog');
+  await expect(deleting).toContainText('conservarán la conversación, sin tu nombre ni tu avatar');
+  await deleting.getByRole('button', { name: 'Sí, continuar' }).click();
+  await deleting.getByLabel('Contraseña').fill(ana.password);
+  await deleting.getByRole('button', { name: 'Borrar definitivamente' }).click();
+  await expect(page.getByRole('button', { name: 'Borrar mi cuenta' })).toHaveCount(0);
+
+  // Con la conversación abierta, cambia sola, con el foco en la explicación y sin perder lo que se escribía.
+  await expect(bertoPage.getByRole('heading', { level: 2, name: 'Cuenta borrada' })).toBeVisible(ARRIVES);
+  await expect(bertoPage.getByText('Puedes leer la conversación, pero no responder.')).toBeFocused();
+  await expect(bertoPage.getByRole('textbox', { name: 'No se ha enviado' })).toHaveValue('Lo estaba escribiendo');
+  await expect(message(bertoPage, 'Cuenta borrada: Hola, Berto')).toBeVisible();
+  await expect(message(bertoPage, 'Tú: Hola, Ana')).toBeVisible();
+  await expect(field(bertoPage)).toHaveCount(0);
+  await expect(bertoPage.getByRole('button', { name: /^(Más opciones de la conversación|Eliminar mensaje)/ })).toHaveCount(0);
+  const conversations = bertoPage.getByRole('list', { name: 'Conversaciones' });
+  await expect(conversations.getByRole('link', { name: 'Cuenta borrada' })).toHaveAttribute('aria-current', 'page');
+  expect(bertoPage.url()).not.toContain(ana.id);
+  // Tampoco en los avisos de la cabecera, que ya estaban cargados.
+  await expect(async () => {
+    const html = await bertoPage.content();
+    expect(html.includes(ana.username) || html.includes(ana.id)).toBe(false);
+  }).toPass({ timeout: 10_000 });
+
+  await bertoPage.reload();
+  await bertoPage.getByRole('button', { name: 'Reportar mensaje: Hola, Berto' }).click();
+  const report = bertoPage.getByRole('dialog');
+  await report.getByRole('radio', { name: 'Acoso' }).check();
+  await report.getByRole('button', { name: /reporte/i }).click();
+  await expect(report).toBeHidden();
+
+  await bertoPage.getByRole('button', { name: 'Borrar conversación' }).click();
+  await bertoPage.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click();
+  await expect(bertoPage).toHaveURL(/\/mensajes$/);
+  await expect(bertoPage.getByRole('heading', { level: 2, name: 'Aún no tienes conversaciones' })).toBeVisible();
+});

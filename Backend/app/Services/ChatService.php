@@ -16,7 +16,10 @@ use SensitiveParameter;
 
 /**
  * Chat privado entre personas conectadas. Todo empieza por comprobar la conexión, y sin ella el error es siempre el mismo:
- * no dice si la otra persona rompió, bloqueó, desactivó «Almas gemelas», está suspendida o borró su cuenta.
+ * no dice si la otra persona rompió, bloqueó, desactivó «Almas gemelas» o está suspendida.
+ *
+ * Si borró su cuenta, quien se queda conserva la conversación solo para leerla: ya no hay persona por la que pedirla, así que
+ * se identifica con el id de la propia conversación.
  */
 class ChatService
 {
@@ -26,9 +29,9 @@ class ChatService
     ) {}
 
     /**
-     * Personas conectadas con las que el usuario tiene mensajes, con el último y los que no ha leído.
+     * Conversaciones con mensajes que el usuario puede leer, con el último y los que no ha leído.
      *
-     * @return Builder<User>
+     * @return Builder<Conversation>
      */
     public function conversationsOf(User $user): Builder
     {
@@ -38,9 +41,9 @@ class ChatService
             ->orderByDesc('position')
             ->limit(1);
 
-        return $this->withConversation($user)
+        return $this->readableBy($user)
             ->joinLateral($lastMessage, 'last_message')
-            ->addSelect('last_message.*')
+            ->select('conversations.*', 'last_message.*')
             ->selectSub($this->unread($user), 'unread_count')
             ->withCasts(['last_message_at' => 'datetime'])
             ->orderByDesc('last_message_at')
@@ -49,18 +52,19 @@ class ChatService
 
     public function unreadCount(User $user): int
     {
-        return (int) $this->withConversation($user)->joinLateral($this->unread($user), 'unread')->sum('unread.unread_count');
+        return (int) $this->readableBy($user)->joinLateral($this->unread($user), 'unread')->sum('unread.unread_count');
     }
 
     /**
-     * La otra persona de la conversación.
+     * La otra persona de la conversación (Conversation::partnerOf()).
+     *
+     * @param  string  $id  el suyo o, si borró su cuenta, el de la conversación
      *
      * @throws ModelNotFoundException<Conversation> si no están conectadas.
      */
-    public function partner(User $user, string $partnerId): User
+    public function partner(User $user, string $id): User
     {
-        return $this->connectionService->connectedTo($user)->with('profile:id,user_id,avatar,is_public')->find($partnerId)
-            ?? throw $this->notFound();
+        return $this->leftTo($user)->find($id)?->partnerOf($user) ?? $this->connectedPartner($user, $id);
     }
 
     /**
@@ -73,7 +77,7 @@ class ChatService
      */
     public function matches(User $user, string $partnerId): Collection
     {
-        $partner = $this->partner($user, $partnerId);
+        $partner = $this->connectedPartner($user, $partnerId);
         $matches = $this->affinityService->matchesWithMany($user, [$partner->id], config('affinity.soulmates.matches'));
 
         return Item::query()->whereKey($matches->flatten()->all())->orderBy('name')->get(['id', 'name']);
@@ -83,11 +87,13 @@ class ChatService
      * Página de mensajes en orden: los posteriores a $after, los anteriores a $before o los últimos. La conexión y los
      * mensajes van en la misma consulta porque el frontend pregunta cada pocos segundos.
      *
-     * @return array{messages: Collection<int, Message>, has_more: bool}
+     * @param  string  $id  como en partner()
+     * @return array{conversation_id: string|null, messages: Collection<int, Message>, has_more: bool} sin conversation_id
+     *                                                                                                 hasta el primer mensaje.
      *
      * @throws ModelNotFoundException<Conversation> si no están conectadas.
      */
-    public function messages(User $user, string $partnerId, ?int $before, ?int $after): array
+    public function messages(User $user, string $id, ?int $before, ?int $after): array
     {
         $perPage = config('kudos.chat.messages_per_page');
         $page = DB::table('messages')
@@ -98,20 +104,23 @@ class ChatService
             ->limit($perPage + 1);
 
         // Sin conexión no hay filas; con conexión y sin mensajes hay una vacía.
-        $rows = $this->withConversation($user, 'left')
-            ->whereKey($partnerId)
+        $rowsOf = fn (Builder $conversation) => $conversation
+            ->whereKey($id)
             ->leftJoinLateral($page, 'page')
-            ->select('page.*')
+            ->select('page.*', 'conversations.id AS open_conversation_id')
             ->toBase()
             ->get();
+        $rows = $rowsOf($this->connectedWithConversation($user))->whenEmpty(fn () => $rowsOf($this->leftTo($user)));
 
         if ($rows->isEmpty()) {
             throw $this->notFound();
         }
 
+        $conversationId = $rows->first()->open_conversation_id;
         $rows = $rows->whereNotNull('id')->sortBy('position', descending: $after === null);
 
         return [
+            'conversation_id' => $conversationId,
             'messages' => Message::hydrate($rows->take($perPage)->sortBy('position')->values()->all()),
             'has_more' => $rows->count() > $perPage,
         ];
@@ -124,7 +133,7 @@ class ChatService
      */
     public function send(User $user, string $partnerId, string $clientId, #[SensitiveParameter] string $body): Message
     {
-        $partner = $this->partner($user, $partnerId);
+        $partner = $this->connectedPartner($user, $partnerId);
 
         return DB::transaction(function () use ($user, $partner, $clientId, $body) {
             try {
@@ -159,15 +168,23 @@ class ChatService
     /**
      * Marca como leídos los mensajes hasta $position, incluido. Nunca retrocede.
      *
+     * @param  string  $id  como en partner()
+     *
      * @throws ModelNotFoundException<Conversation> si no están conectadas.
      */
-    public function markRead(User $user, string $partnerId, int $position): void
+    public function markRead(User $user, string $id, int $position): void
     {
-        $pair = $this->connectionService->pair($user, $this->partner($user, $partnerId));
-        $column = $pair['user_a_id'] === $user->id ? 'user_a_read_position' : 'user_b_read_position';
+        $conversation = $this->leftTo($user)->find($id)
+            ?? Conversation::query()->open()
+                ->where($this->connectionService->pair($user, $this->connectedPartner($user, $id)))
+                ->first();
 
-        Conversation::query()->open()->where($pair)
-            ->update([$column => DB::raw("GREATEST({$column}, LEAST({$position}, last_position))")]);
+        if ($conversation === null) {
+            return;
+        }
+
+        $column = $conversation->user_a_id === $user->id ? 'user_a_read_position' : 'user_b_read_position';
+        Conversation::query()->whereKey($conversation->id)->update([$column => DB::raw("GREATEST({$column}, LEAST({$position}, last_position))")]);
     }
 
     /**
@@ -177,7 +194,7 @@ class ChatService
      */
     public function delete(User $user, string $partnerId, string $messageId): void
     {
-        $pair = $this->connectionService->pair($user, $this->partner($user, $partnerId));
+        $pair = $this->connectionService->pair($user, $this->connectedPartner($user, $partnerId));
 
         Conversation::query()->open()->where($pair)->firstOrFail()
             ->messages()->where('sender_id', $user->id)->findOrFail($messageId)
@@ -185,7 +202,48 @@ class ChatService
     }
 
     /**
-     * Mensajes enviados que siguen guardados, con su destinatario, para la exportación de los datos propios.
+     * Borra del todo una conversación que dejó quien borró su cuenta (sus mensajes caen por la FK).
+     *
+     * @throws ModelNotFoundException<Conversation> si no es suya o la otra cuenta sigue existiendo.
+     */
+    public function deleteConversation(User $user, string $conversationId): void
+    {
+        $this->leftTo($user)->findOrFail($conversationId)->delete();
+    }
+
+    /**
+     * Quita de sus conversaciones a quien va a borrar su cuenta: la otra persona las conserva, sin nada que lo identifique.
+     * Las que en este momento no se ven (una suspensión, otro grupo de edad) se cierran para que no reaparezcan, y su plazo
+     * empieza ahora. Las que no tienen mensajes o ya había dejado la otra persona no se tocan: caen con la cuenta.
+     *
+     * Quien llama tiene bloqueada su fila de `users`: así ningún envío se queda a medias.
+     */
+    public function leaveConversations(User $user): void
+    {
+        $ids = Conversation::query()
+            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+            ->whereNotNull(['user_a_id', 'user_b_id'])
+            ->whereHas('messages')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        Conversation::query()->whereKey($ids)->open()
+            ->whereNotIn('id', $this->readableBy($user->fresh())->select('conversations.id'))
+            ->update(['closed_at' => now()]);
+        Message::query()->whereIn('conversation_id', $ids)->where('sender_id', $user->id)->update(['sender_id' => null]);
+        foreach (['user_a_id', 'user_b_id'] as $column) {
+            Conversation::query()->whereKey($ids)->where($column, $user->id)->update([$column => null]);
+        }
+    }
+
+    /**
+     * Mensajes enviados que siguen guardados, con su destinatario (null si borró su cuenta), para la exportación de los datos
+     * propios.
      *
      * @return Collection<int, Message>
      */
@@ -194,7 +252,7 @@ class ChatService
         return Message::query()
             ->where('sender_id', $user->id)
             ->join('conversations', 'conversations.id', '=', 'messages.conversation_id')
-            ->join('users AS recipients', fn (JoinClause $join) => $join
+            ->leftJoin('users AS recipients', fn (JoinClause $join) => $join
                 ->whereRaw('recipients.id = CASE WHEN user_a_id = sender_id THEN user_b_id ELSE user_a_id END'))
             ->orderBy('messages.created_at')
             ->orderBy('messages.conversation_id')
@@ -203,16 +261,52 @@ class ChatService
     }
 
     /**
-     * Personas conectadas con el usuario, unidas a su conversación abierta.
+     * @throws ModelNotFoundException<Conversation> si no están conectadas.
+     */
+    private function connectedPartner(User $user, string $partnerId): User
+    {
+        return $this->connectionService->connectedTo($user)->with('profile:id,user_id,avatar,is_public')->find($partnerId)
+            ?? throw $this->notFound();
+    }
+
+    /**
+     * Conversaciones abiertas del usuario con una persona conectada o que borró su cuenta.
+     *
+     * @return Builder<Conversation>
+     */
+    private function readableBy(User $user): Builder
+    {
+        $connected = $this->connectionService->connectedTo($user)
+            ->whereRaw('users.id IN (conversations.user_a_id, conversations.user_b_id)');
+
+        return Conversation::query()->open()
+            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+            ->where(fn (Builder $query) => $query->whereNull('user_a_id')->orWhereNull('user_b_id')->orWhereExists($connected));
+    }
+
+    /**
+     * Conversaciones que conserva el usuario de quien borró su cuenta.
+     *
+     * @return Builder<Conversation>
+     */
+    private function leftTo(User $user): Builder
+    {
+        return Conversation::query()->open()
+            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+            ->where(fn (Builder $query) => $query->whereNull('user_a_id')->orWhereNull('user_b_id'));
+    }
+
+    /**
+     * Personas conectadas con el usuario, unidas a su conversación abierta si la hay.
      *
      * @return Builder<User>
      */
-    private function withConversation(User $user, string $joinType = 'inner'): Builder
+    private function connectedWithConversation(User $user): Builder
     {
-        return $this->connectionService->connectedTo($user)->join('conversations', fn (JoinClause $join) => $join
+        return $this->connectionService->connectedTo($user)->leftJoin('conversations', fn (JoinClause $join) => $join
             ->whereRaw('conversations.user_a_id = LEAST(users.id, ?::uuid)', [$user->id])
             ->whereRaw('conversations.user_b_id = GREATEST(users.id, ?::uuid)', [$user->id])
-            ->whereNull('conversations.closed_at'), type: $joinType);
+            ->whereNull('conversations.closed_at'));
     }
 
     private function unread(User $user): QueryBuilder
@@ -220,7 +314,8 @@ class ChatService
         return DB::table('messages')
             ->selectRaw('COUNT(*) AS unread_count')
             ->whereColumn('conversation_id', 'conversations.id')
-            ->where('sender_id', '!=', $user->id)
+            // null: quien borró su cuenta.
+            ->whereRaw('sender_id IS DISTINCT FROM ?', [$user->id])
             ->whereRaw(
                 'position > CASE WHEN conversations.user_a_id = ? THEN conversations.user_a_read_position ELSE conversations.user_b_read_position END',
                 [$user->id],

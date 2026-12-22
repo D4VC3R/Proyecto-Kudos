@@ -18,6 +18,20 @@ export const openingPhrases = (titles) => OPENING_PHRASES
   .slice(0, titles.length)
   .map((phrase, index) => phrase(titles[index].name));
 
+/** El borrador al elegir una frase: sustituye a otra frase, no a lo que se haya escrito, y cabe en un mensaje. */
+export const draftWithPhrase = (draft, phrase, phrases) => (
+  !draft || phrases.includes(draft) ? phrase : `${draft} ${phrase}`.slice(0, MESSAGE_MAX_LENGTH)
+);
+
+/** Lo que no se ha llegado a enviar de una conversación: los mensajes de `useChatStore` y el borrador. */
+export const unsentText = (outbox, draft) => [
+  ...outbox.filter(({ status }) => status !== 'sent').map(({ body }) => body),
+  draft,
+].filter(Boolean).join('\n\n');
+
+/** Página de la API con la posición desde la que pedir la anterior, que no cambia si se borran sus mensajes. */
+export const messagesPage = ({ data, meta }) => ({ data, meta, before: meta.has_more ? data[0].position : undefined });
+
 /** Mensajes de todas las páginas, del más viejo al más nuevo. */
 export const flattenMessages = (pages) => [...pages].reverse().flatMap((page) => page.data);
 

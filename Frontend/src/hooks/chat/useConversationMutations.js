@@ -55,6 +55,13 @@ export const useMarkAsRead = (partnerId) => {
   });
 };
 
+// Solo la que dejó quien borró su cuenta.
+export const useDeleteConversation = () => useBaseMutation({
+  mutationFn: (conversationId) => axiosClient.delete(`/conversations/${conversationId}`),
+  invalidateKeys: [CHAT_KEYS.conversations, CHAT_KEYS.unread],
+  successMessage: (response) => response.message,
+});
+
 export const useDeleteMessage = (partnerId) => {
   const queryClient = useQueryClient();
   const userId = useSessionStore((state) => state.user?.id ?? null);

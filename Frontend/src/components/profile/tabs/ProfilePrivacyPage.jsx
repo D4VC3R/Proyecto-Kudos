@@ -97,7 +97,9 @@ const ProfilePrivacyPage = () => {
           </div>
         ) : (
           <p className="text-ink">
-            ¿Seguro que quieres borrar tu cuenta? Perderás todos tus datos y no podrás recuperarlos.
+            ¿Seguro que quieres borrar tu cuenta? Perderás todos tus datos y no podrás recuperarlos. Las personas con las
+            que hayas hablado conservarán la conversación, sin tu nombre ni tu avatar, hasta que la borren o borren su
+            cuenta.
           </p>
         )}
       </Modal>

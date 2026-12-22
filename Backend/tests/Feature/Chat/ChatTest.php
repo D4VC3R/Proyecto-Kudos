@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Chat;
 
+use App\Actions\DeleteAccountAction;
 use App\Models\Category;
+use App\Models\Conversation;
 use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
@@ -47,6 +49,7 @@ class ChatTest extends TestCase
             'data' => [],
             'meta' => [
                 'partner' => ['id' => $this->berto->id, 'name' => 'berto', 'username' => 'berto', 'avatar' => null],
+                'conversation_id' => null,
                 'has_more' => false,
             ],
         ]);
@@ -71,6 +74,7 @@ class ChatTest extends TestCase
 
         $this->as($this->ana)->getJson('/api/conversations')->assertOk()->assertExactJson([
             'data' => [[
+                'id' => Conversation::query()->sole()->id,
                 'partner' => ['id' => $this->berto->id, 'name' => 'berto', 'username' => 'berto', 'avatar' => null],
                 'last_message' => ['body' => 'Bien', 'is_mine' => false, 'created_at' => now()->toIso8601String()],
                 'unread_count' => 1,
@@ -225,8 +229,7 @@ class ChatTest extends TestCase
     }
 
     /**
-     * @return array<string, array{Closure(self): mixed, bool, 2?: bool}> lo que hace Berto, si cierra la conversación
-     *                                                                    y si la borra.
+     * @return array<string, array{Closure(self): mixed, bool}> lo que hace Berto y si cierra la conversación.
      */
     public static function endings(): array
     {
@@ -236,12 +239,11 @@ class ChatTest extends TestCase
             'desactiva «Almas gemelas»' => [fn (self $test) => $test->as($test->berto)->putJson('/api/profile', ['soulmates_enabled' => false])->assertOk(), true],
             'cambia de grupo de edad' => [fn (self $test) => $test->as($test->berto)->putJson('/api/profile', ['birthdate' => '2010-05-10'])->assertOk(), true],
             'es suspendido' => [fn (self $test) => $test->berto->forceFill(['is_banned' => true])->save(), false],
-            'borra su cuenta' => [fn (self $test) => $test->as($test->berto)->deleteJson('/api/profile', ['password' => 'password'])->assertSuccessful(), false, true],
         ];
     }
 
     #[DataProvider('endings')]
-    public function test_sin_conexion_la_conversacion_deja_de_verse_y_no_se_sabe_por_que(Closure $end, bool $closes, bool $deletes = false): void
+    public function test_sin_conexion_la_conversacion_deja_de_verse_y_no_se_sabe_por_que(Closure $end, bool $closes): void
     {
         $id = $this->send($this->ana, $this->berto, 'Hola')->json('data.id');
         $this->send($this->berto, $this->ana, 'Adiós');
@@ -251,13 +253,8 @@ class ChatTest extends TestCase
         $this->assertClosedFor($this->ana, $this->berto, $id);
         $this->getJson('/api/conversations')->assertJsonPath('meta.total', 0);
         $this->getJson('/api/conversations/unread-count')->assertJsonPath('data.unread_count', 0);
-        if (! $deletes) {
-            $this->assertDatabaseCount('messages', 2);
-            $this->assertSame($closes, DB::table('conversations')->sole()->closed_at !== null);
-        } else {
-            $this->assertDatabaseCount('conversations', 0);
-            $this->assertDatabaseCount('messages', 0);
-        }
+        $this->assertDatabaseCount('messages', 2);
+        $this->assertSame($closes, DB::table('conversations')->sole()->closed_at !== null);
     }
 
     public function test_si_la_suspension_acaba_la_conversacion_vuelve(): void
@@ -295,7 +292,7 @@ class ChatTest extends TestCase
     {
         return [
             'rompe' => [fn (self $test) => app(ConnectionService::class)->disconnect($test->berto, $test->ana)],
-            'borra la cuenta' => [fn (self $test) => $test->berto->delete()],
+            'borra la cuenta' => [fn (self $test) => app(DeleteAccountAction::class)->execute($test->berto)],
         ];
     }
 

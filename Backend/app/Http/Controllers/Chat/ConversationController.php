@@ -14,8 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Chat privado entre conexiones. La conversación se identifica con el id de la otra persona, que llega como texto y no como
- * User: con el modelo enlazado, una cuenta borrada daría otro 404 y se sabría el motivo.
+ * Chat privado entre conexiones. {partner} es el id de la otra persona o, si borró su cuenta, el de la conversación, que
+ * entonces es de solo lectura. Llega como texto y no como User: con el modelo enlazado habría otro 404 y se sabría el motivo.
  */
 class ConversationController extends Controller
 {
@@ -27,7 +27,7 @@ class ConversationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $conversations = $this->chatService->conversationsOf($request->user())
-            ->with('profile:id,user_id,avatar,is_public')
+            ->with(['userA.profile:id,user_id,avatar,is_public', 'userB.profile:id,user_id,avatar,is_public'])
             ->paginate(config('kudos.chat.conversations_per_page'));
 
         return $this->respondList(ConversationResource::collection($conversations->getCollection()), $this->paginationMeta($conversations));
@@ -53,7 +53,11 @@ class ConversationController extends Controller
         $meta = $after === null ? ['partner' => new ChatPartnerResource($this->chatService->partner($user, $partner))] : [];
         $page = $this->chatService->messages($user, $partner, $before, $after);
 
-        return $this->respondList(MessageResource::collection($page['messages']), [...$meta, 'has_more' => $page['has_more']]);
+        return $this->respondList(MessageResource::collection($page['messages']), [
+            ...$meta,
+            'conversation_id' => $page['conversation_id'],
+            'has_more' => $page['has_more'],
+        ]);
     }
 
     /**
@@ -101,5 +105,15 @@ class ConversationController extends Controller
         $this->chatService->delete($request->user(), $partner, $message);
 
         return $this->respondMutation('Mensaje eliminado.');
+    }
+
+    /**
+     * DELETE /api/conversations/{conversation}: borra del todo la conversación que dejó quien borró su cuenta. Solo esas.
+     */
+    public function destroyConversation(Request $request, string $conversation): JsonResponse
+    {
+        $this->chatService->deleteConversation($request->user(), $conversation);
+
+        return $this->respondMutation('Conversación borrada.');
     }
 }

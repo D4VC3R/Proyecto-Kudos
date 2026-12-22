@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { appendMessages, flattenMessages, lastPosition, MESSAGES_REFETCH_MS } from '../../lib/chat.js';
+import { appendMessages, flattenMessages, lastPosition, MESSAGES_REFETCH_MS, messagesPage } from '../../lib/chat.js';
 import { CHAT_KEYS, CONVERSATIONS_REFETCH_MS } from './useUnreadMessages.js';
 
 // Sin red, una petición sin límite de espera dejaría parados el sondeo o la cola de envíos.
@@ -25,15 +25,16 @@ export const useConversations = () => useInfiniteQuery({
 
 // Mensajes de una conversación. Al salir de ella no se quedan en la caché, y al volver a la pestaña se piden de nuevo:
 // el sondeo solo trae los que llegan, no los que la otra persona ha borrado.
-export const useMessages = (partnerId) => useInfiniteQuery({
+export const useMessages = (partnerId, { enabled = true } = {}) => useInfiniteQuery({
   queryKey: CHAT_KEYS.messages(useUserId(), partnerId),
-  queryFn: ({ pageParam, signal }) => axiosClient.get(`/conversations/${partnerId}/messages`, {
+  queryFn: async ({ pageParam, signal }) => messagesPage(await axiosClient.get(`/conversations/${partnerId}/messages`, {
     params: { before: pageParam },
     signal,
     timeout: CHAT_TIMEOUT_MS,
-  }),
+  })),
+  enabled,
   initialPageParam: undefined,
-  getNextPageParam: ({ data, meta }) => (meta.has_more ? data[0]?.position : undefined),
+  getNextPageParam: ({ before }) => before,
   refetchOnWindowFocus: 'always',
   staleTime: Infinity,
   gcTime: 0,
@@ -43,7 +44,8 @@ export const useMessages = (partnerId) => useInfiniteQuery({
 
 /**
  * Sondeo de los mensajes nuevos, que añade a los de `useMessages`. Para con la pestaña oculta, mientras se pide la
- * conversación (su respuesta los pisaría) y cuando la conversación deja de existir.
+ * conversación (su respuesta los pisaría) y cuando la conversación deja de existir. Su resultado es el id de la
+ * conversación, que no existe hasta el primer mensaje.
  */
 export const useMessageUpdates = (partnerId, { enabled }) => {
   const queryClient = useQueryClient();
@@ -54,6 +56,7 @@ export const useMessageUpdates = (partnerId, { enabled }) => {
     queryKey: CHAT_KEYS.updates(userId, partnerId),
     queryFn: async ({ signal }) => {
       let hasMore = true;
+      let conversationId = null;
       while (hasMore) {
         const loaded = queryClient.getQueryData(messagesKey);
         // La sesión se ha cerrado mientras tanto.
@@ -65,8 +68,9 @@ export const useMessageUpdates = (partnerId, { enabled }) => {
         });
         queryClient.setQueryData(messagesKey, (current) => current && appendMessages(current, data));
         hasMore = meta.has_more;
+        conversationId = meta.conversation_id;
       }
-      return null;
+      return conversationId;
     },
     enabled,
     refetchInterval: (query) => (isClosedError(query.state.error) ? false : MESSAGES_REFETCH_MS),

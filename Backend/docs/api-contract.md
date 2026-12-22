@@ -294,15 +294,18 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 
 `{partner}` es el id de la otra persona. Si no hay conexión con efecto con ella, todas las rutas dan el mismo `404` («La conversación no existe.»), sin decir el motivo.
 
+Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, que solo se puede leer, marcar como leída, reportar y borrar: enviar, pedir coincidencias y borrar un mensaje dan `404`. En `partner`, el `name` es «Cuenta borrada» y lo demás, `null`; **`partner.id` a `null` es lo que dice que es de solo lectura**. El id antiguo de esa persona da `404` en todas las rutas.
+
 | Ruta | Qué hace |
 |---|---|
-| `GET /api/conversations` | Conversaciones con mensajes, de la más reciente a la más antigua: `partner`, `last_message` y `unread_count`. Paginada con `page` |
+| `GET /api/conversations` | Conversaciones con mensajes, de la más reciente a la más antigua: `id` (el de la conversación), `partner`, `last_message` y `unread_count`. Paginada con `page` |
 | `GET /api/conversations/unread-count` | `data.unread_count`: mensajes sin leer entre todas |
 | `GET /api/conversations/{partner}/messages` | Los 50 últimos, en orden. `before=<position>`: los anteriores. `after=<position>`: solo los posteriores, para el sondeo |
 | `GET /api/conversations/{partner}/matches` | Hasta 3 títulos (`id` y `name`) a los que las dos personas han dado 80 o más, para proponer cómo empezar |
 | `POST /api/conversations/{partner}/messages` | Envía `body` (texto, hasta 1000 caracteres) con un `client_id` (uuid) |
 | `POST /api/conversations/{partner}/read` | Marca como leídos los mensajes hasta `position`, incluido. Nunca retrocede |
 | `DELETE /api/conversations/{partner}/messages/{message}` | Borra un mensaje propio, para las dos personas |
+| `DELETE /api/conversations/{conversation}` | Borra del todo la conversación de quien borró su cuenta. Con cualquier otra, `404` |
 
 ```json
 {
@@ -311,6 +314,7 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
   ],
   "meta": {
     "partner": { "id": "…", "name": "ana", "username": null, "avatar": null },
+    "conversation_id": "…",
     "has_more": false
   }
 }
@@ -319,6 +323,7 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 - `client_id` solo sale en los mensajes propios. Al reintentar un envío se repite el mismo: si ya se había guardado, la respuesta es `200` con ese mensaje en lugar de `201`.
 - `position` crece dentro de la conversación y tiene huecos si se borran mensajes. Con `has_more` a `true` se pide la página siguiente desde el primero (`before`) o el último (`after`) recibido.
 - `after=0` sirve para una conversación vacía. Con `after` no viene `meta.partner`.
+- `meta.conversation_id` es `null` hasta el primer mensaje. Con él se vuelve a pedir la conversación tras un `404`: si responde, la otra persona ha borrado su cuenta.
 - El sondeo no dice qué mensajes se han borrado: desaparecen al volver a cargar la conversación.
 - Si dos personas rompen y vuelven a conectar, la conversación es otra y las posiciones empiezan de nuevo en 1: tras un `404` hay que cargarla desde el principio.
 - `partner.username` es `null` si su perfil no es público; el nombre visible es `name`.

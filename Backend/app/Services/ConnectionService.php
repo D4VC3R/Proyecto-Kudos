@@ -185,11 +185,11 @@ class ConnectionService
 
     /**
      * La conversación acaba con la conexión: si vuelven a conectar empieza otra, y esta se borra al pasar su plazo
-     * (kudos.chat.closed_retention_days).
+     * (kudos.chat.closed_retention_days). La que dejó quien borró su cuenta no se toca: ya no depende de ninguna conexión.
      */
     private function closeConversations(QueryBuilder $conversations): void
     {
-        $conversations->whereNull('closed_at')->update(['closed_at' => now()]);
+        $conversations->whereNotNull(['user_a_id', 'user_b_id'])->whereNull('closed_at')->update(['closed_at' => now()]);
     }
 
     private function interest(User $user, User $target): QueryBuilder
