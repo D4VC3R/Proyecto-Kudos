@@ -34,11 +34,11 @@ const AdminItemsTable = ({ items, onModerate, onDelete }) => {
       id: 'score',
       header: 'Puntuación',
       cell: (item) => {
-        const score = formatScore(item.vote_avg, item.vote_count);
+        const score = formatScore(item.rating_avg);
         return (
           <div className="flex items-center gap-2">
             <ScoreStamp score={score}/>
-            {score && <span className="text-caption text-ink-muted">({formatVotes(item.vote_count)})</span>}
+            {score !== null && <span className="text-caption text-ink-muted">({formatVotes(item.vote_count)})</span>}
           </div>
         );
       },

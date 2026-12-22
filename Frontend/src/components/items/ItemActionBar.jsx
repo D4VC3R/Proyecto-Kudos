@@ -1,12 +1,11 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { BookmarkCheck, BookmarkPlus, ListPlus, Star, Trash2 } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, ListPlus, Star } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import KudosBadge from '../ui/KudosBadge.jsx';
-import Modal from '../ui/Modal.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
-import VoteScoreLevels from '../votes/VoteScoreLevels.jsx';
+import RateModal from '../votes/RateModal.jsx';
 import { ITEM_ACTION, ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';
 import { useItemVote } from '../../hooks/votes/useItemVote.js';
 import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
@@ -42,7 +41,7 @@ const ItemActionBar = ({ item, className }) => {
   const { state, actions, refs } = useItemVote(item);
   const hintId = useId();
   const dismissedId = useId();
-  const isRated = state.score !== null;
+  const isRated = state.rating !== null;
   const isWanted = state.voteType === 'want';
 
   if (!state.isAuthenticated) {
@@ -75,7 +74,7 @@ const ItemActionBar = ({ item, className }) => {
           className={ITEM_ACTION_MAIN}
         >
           {isRated ? (
-            <span><span>Tu nota: {state.score}</span><span className="sr-only">. Cambiar o quitar</span></span>
+            <span><span>Tu nota: {state.rating}</span><span className="sr-only"> de 100. Cambiar o quitar</span></span>
           ) : (
             'Valorar'
           )}
@@ -114,26 +113,16 @@ const ItemActionBar = ({ item, className }) => {
         )}
       </p>
 
-      <Modal
+      <RateModal
         isOpen={state.isRating}
         onClose={actions.handleCloseRate}
-        title={item.name}
+        itemName={item.name}
+        savedRating={state.rating}
+        onRate={actions.handleRate}
+        onRemove={isRated ? actions.handleRemove : undefined}
         isBusy={state.isBusy}
         error={state.rateError}
-        footer={isRated && (
-          <Button onClick={actions.handleRemove} disabled={state.isBusy} variant="ghost" icon={Trash2} className="text-danger">
-            Quitar nota
-          </Button>
-        )}
-      >
-        <VoteScoreLevels
-          onRate={actions.handleRate}
-          isPending={state.isBusy}
-          currentScore={state.score}
-          showKeys={false}
-          stacked
-        />
-      </Modal>
+      />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useCategories } from '../categories/useCategoryQueries.js';
 import { useOnboardingItems } from '../onboarding/useOnboardingQueries.js';
 import { useUpdateInterests } from '../users/useUserMutations.js';
+import { useRatingInput } from '../votes/useRatingInput.js';
 import { useCreateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { getReturnPath } from '../../lib/authRedirect.js';
@@ -12,7 +13,7 @@ const NO_ITEMS = [];
 
 /**
  * Lógica de la página de onboarding: paso 1, elegir intereses (categorías); paso 2, speed-rating de
- * los ítems populares de esas categorías con los mismos niveles que la votación.
+ * los ítems populares de esas categorías con el dial de la votación.
  *
  * - Terminar lleva a la portada; saltar, a la página de origen del login. En ambos casos el aviso
  *   se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
@@ -31,6 +32,7 @@ export const useOnboardingPage = () => {
     return Array.isArray(interests) ? interests : [];
   });
   const [index, setIndex] = useState(0);
+  const ratingInput = useRatingInput();
 
   const { data: categories = NO_ITEMS, isLoading: isLoadingCategories } = useCategories();
   // Los slugs en el orden de las categorías; así se descartan los que ya no existen o están inactivos.
@@ -69,16 +71,18 @@ export const useOnboardingPage = () => {
 
   const item = items[index] ?? null;
 
-  // Valora y pasa al siguiente sin esperar la respuesta.
-  const rate = (score) => {
-    if (!item) return;
-    submitVote({ item_id: item.id, type: 'vote', score });
+  // "No lo conozco": no envía nada.
+  const skipItem = () => {
+    ratingInput.change(null);
     setIndex((prev) => prev + 1);
   };
 
-  // "No lo conozco": no envía nada.
-  const skipItem = () => {
-    setIndex((prev) => prev + 1);
+  // Valora y pasa al siguiente sin esperar la respuesta.
+  const confirmRating = () => {
+    submitVote({ item_id: item.id, type: 'vote', rating: ratingInput.rating });
+    skipItem();
+    // Sin nota, el botón pulsado se desactiva y perdería el foco.
+    ratingInput.dialRef.current.focus({ preventScroll: true });
   };
 
   const skipOnboarding = () => leave(getReturnPath(location.state?.from));
@@ -101,6 +105,7 @@ export const useOnboardingPage = () => {
       isSavingInterests,
       item,
       index,
+      ratingInput,
       total: items.length,
       isLoadingItems,
       isItemsError,
@@ -109,7 +114,7 @@ export const useOnboardingPage = () => {
     actions: {
       toggleCategory,
       submitInterests,
-      rate,
+      confirmRating,
       skipItem,
       skipOnboarding,
       finish,

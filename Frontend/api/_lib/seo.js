@@ -224,9 +224,9 @@ export function buildItemMeta(item, { origin, env = {} }) {
     ...(Number(item.vote_count) > 0 ? {
       aggregateRating: {
         '@type': 'AggregateRating',
-        ratingValue: Math.round(Number(item.vote_avg) * 10) / 10,
+        ratingValue: Math.round(Number(item.rating_avg)),
         ratingCount: Number(item.vote_count),
-        bestRating: 10,
+        bestRating: 100,
         worstRating: 0,
       },
     } : {}),

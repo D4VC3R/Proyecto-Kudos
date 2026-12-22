@@ -36,7 +36,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
               {comment.is_review && (
                 <Chip className="shrink-0 gap-1">
                   <Star size={12} aria-hidden="true" className="fill-kudos text-kudos" />
-                  Reseña{comment.score != null ? ` · ${comment.score}` : ''}
+                  <span>Reseña{comment.rating != null && <> · {comment.rating}<span className="sr-only"> de 100</span></>}</span>
                 </Chip>
               )}
               {isEdited && <span className="shrink-0 text-caption italic text-ink-muted">(editado)</span>}

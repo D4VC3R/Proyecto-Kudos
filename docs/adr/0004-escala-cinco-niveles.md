@@ -18,7 +18,7 @@ La interfaz ofrece **cinco niveles** con texto, y cada uno se guarda como una no
 | 4 | Muy bien | 8 |
 | 5 | Me encantó | 10 |
 
-La API sigue aceptando cualquier nota de 0 a 10 en pasos de 0,5 (`multiple_of:0.5`). Los niveles están en `VOTE_LEVELS` (`Frontend/src/lib/constants.js`) y en `Vote::SCORE_LEVELS` (el reparto de votos de la ficha).
+La API sigue aceptando cualquier nota de 0 a 10 en pasos de 0,5 (`multiple_of:0.5`). Los niveles están en `VOTE_LEVELS` (`Frontend/src/lib/constants.js`, ya retirado) y en `Vote::SCORE_LEVELS` (el reparto de votos de la ficha).
 
 ## Consecuencias
 

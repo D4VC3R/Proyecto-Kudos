@@ -158,8 +158,8 @@
   --grid-template-columns-band: minmax(0, 1fr) minmax(0, 1.1fr);
   /* Póster y texto de la ficha: el póster ocupa hasta 360 px y el resto es del texto. */
   --grid-template-columns-detail: minmax(0, 360px) minmax(0, 1fr);
-  /* Fila del reparto de notas de la ficha: etiqueta del nivel, barra y recuento (hasta cinco cifras). */
-  --grid-template-columns-dist: 5.5rem minmax(0, 1fr) 2.5rem;
+  /* Fila del reparto de notas de la ficha: tramo, barra y recuento (hasta cinco cifras). */
+  --grid-template-columns-dist: 3.5rem minmax(0, 1fr) 2.5rem;
   /* Póster y texto de votar: el póster ocupa hasta 280 px (340 px en escritorio) y el resto es de la pregunta. */
   --grid-template-columns-vote: minmax(0, 280px) minmax(0, 1fr);
   --grid-template-columns-vote-lg: minmax(0, 340px) minmax(0, 1fr);

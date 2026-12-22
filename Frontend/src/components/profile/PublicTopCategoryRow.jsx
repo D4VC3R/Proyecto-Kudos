@@ -17,7 +17,7 @@ const PublicTopCategoryRow = ({ group, priority = false }) => {
           <li key={entry.item.id} className="w-36 shrink-0 snap-start sm:w-44">
             <div className="flex flex-col gap-2">
               <ItemCard item={entry.item} index={i} imagePriority={getCardImagePriority(i, priority)} />
-              <p className="text-small text-ink">Su nota: {entry.score}</p>
+              <p className="text-small text-ink">Su nota: {entry.rating}<span className="sr-only"> de 100</span></p>
             </div>
           </li>
         ))}

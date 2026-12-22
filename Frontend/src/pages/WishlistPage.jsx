@@ -7,12 +7,11 @@ import SectionHead from '../components/ui/SectionHead.jsx';
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 import Button from '../components/ui/Button.jsx';
 import FadeUp from '../components/animations/FadeUp.jsx';
-import Modal from '../components/ui/Modal.jsx';
 import SelectFilter from '../components/ui/SelectFilter.jsx';
 import MyVoteItemCardSkeleton from '../components/ui/skeletons/MyVoteItemCardSkeleton.jsx';
 import WishlistItemCard from '../components/votes/WishlistItemCard.jsx';
 import WishlistPickModal from '../components/votes/WishlistPickModal.jsx';
-import VoteScoreLevels from '../components/votes/VoteScoreLevels.jsx';
+import RateModal from '../components/votes/RateModal.jsx';
 // Hooks
 import { useWishlistPage } from '../hooks/pages/useWishlistPage.js';
 
@@ -121,20 +120,14 @@ const WishlistPage = () => {
         </div>
       </FadeUp>
 
-      <Modal
+      <RateModal
         isOpen={!!state.voteToRate}
         onClose={actions.handleCloseRate}
-        title={state.voteToRate?.item?.name}
+        itemName={state.voteToRate?.item?.name}
+        onRate={actions.handleRate}
         isBusy={state.isUpdating}
         error={state.rateError}
-      >
-        <VoteScoreLevels
-          onRate={actions.handleRate}
-          isPending={state.isUpdating}
-          showKeys={false}
-          stacked
-        />
-      </Modal>
+      />
 
       <WishlistPickModal
         vote={picker.pick}

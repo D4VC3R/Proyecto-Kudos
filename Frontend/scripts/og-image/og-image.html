@@ -3,7 +3,7 @@
   Fuente de public/og.png, la imagen que ven las redes al compartir la portada, las categorías y las páginas sin imagen propia.
   Se regenera con scripts/og-image/og-image.sh. Colores y medidas de la paleta Azulejo (src/index.css) y de la ficha:
   ScoreStamp (sello `lg`) y VoteDistribution, a mayor tamaño para que se lean en una miniatura pequeña.
-  Los datos de la tarjeta son de ejemplo: 80 votos que dan una media de 8,6.
+  Los datos de la tarjeta son de ejemplo: 80 votos que dan una media de 86.
 -->
 <html lang="es">
   <head>
@@ -29,6 +29,9 @@
         --ink: #0f1733;
         --ink-muted: #4a5372;
         --line: #dde3f0;
+        --rating-low: #c9302c;
+        --rating-mid: #a37800;
+        --rating-high: #1e8045;
       }
 
       * {
@@ -162,11 +165,11 @@
         color: var(--ink-muted);
       }
 
-      /* VoteDistribution: etiqueta, barra y recuento. */
+      /* VoteDistribution: tramo, barra y recuento. */
       .votes ul {
         display: grid;
-        gap: 9px;
-        margin-top: 16px;
+        gap: 3px;
+        margin-top: 14px;
         padding: 0;
         list-style: none;
         font-size: 19px;
@@ -174,7 +177,7 @@
 
       .votes li {
         display: grid;
-        grid-template-columns: 116px minmax(0, 1fr) 28px;
+        grid-template-columns: 72px minmax(0, 1fr) 28px;
         align-items: center;
         gap: 10px;
       }
@@ -192,7 +195,7 @@
         display: block;
         width: var(--w);
         height: 100%;
-        background: var(--ink-muted);
+        background: var(--zone);
       }
 
       .votes li span:last-child {
@@ -214,8 +217,8 @@
 
       <div class="score">
         <div class="stamp">
-          <b class="display">8,6</b>
-          <span>de 10</span>
+          <b class="display">86</b>
+          <span>de 100</span>
         </div>
         <div class="votes">
           <header>
@@ -223,11 +226,16 @@
             <p>80 votos</p>
           </header>
           <ul>
-            <li><span>Me encantó</span><i style="--w: 100%"></i><span>45</span></li>
-            <li><span>Muy bien</span><i style="--w: 48.9%"></i><span>22</span></li>
-            <li><span>Bien</span><i style="--w: 17.8%"></i><span>8</span></li>
-            <li><span>Flojo</span><i style="--w: 6.7%"></i><span>3</span></li>
-            <li><span>No me gustó</span><i style="--w: 4.4%"></i><span>2</span></li>
+            <li><span>90–100</span><i style="--w: 100%; --zone: var(--rating-high)"></i><span>38</span></li>
+            <li><span>80–89</span><i style="--w: 63.2%; --zone: var(--rating-high)"></i><span>24</span></li>
+            <li><span>70–79</span><i style="--w: 26.3%; --zone: var(--rating-mid)"></i><span>10</span></li>
+            <li><span>60–69</span><i style="--w: 10.5%; --zone: var(--rating-mid)"></i><span>4</span></li>
+            <li><span>50–59</span><i style="--w: 5.3%; --zone: var(--rating-mid)"></i><span>2</span></li>
+            <li><span>40–49</span><i style="--w: 2.6%; --zone: var(--rating-low)"></i><span>1</span></li>
+            <li><span>30–39</span><i style="--w: 0%; --zone: var(--rating-low)"></i><span>0</span></li>
+            <li><span>20–29</span><i style="--w: 2.6%; --zone: var(--rating-low)"></i><span>1</span></li>
+            <li><span>10–19</span><i style="--w: 0%; --zone: var(--rating-low)"></i><span>0</span></li>
+            <li><span>0–9</span><i style="--w: 0%; --zone: var(--rating-low)"></i><span>0</span></li>
           </ul>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { twMerge } from '../../lib/twMerge.js';
 // `sm` es el sello de una tarjeta y `lg` el de la ficha, que se estampa al aparecer.
 const ScoreStamp = ({ score, size = 'sm', className }) => {
   if (size === 'lg') {
-    if (!score) {
+    if (score === null) {
       return (
         <div className={twMerge(clsx(
           'grid h-28 w-28 shrink-0 -rotate-3 place-content-center rounded-full border-2 border-line-strong text-center',
@@ -20,7 +20,7 @@ const ScoreStamp = ({ score, size = 'sm', className }) => {
     return (
       <div
         role="img"
-        aria-label={`Nota media ${score} de 10`}
+        aria-label={`Nota media ${score} de 100`}
         className={twMerge(clsx(
           'relative grid h-28 w-28 shrink-0 -rotate-3 place-content-center rounded-full border-2 border-stamp text-center text-stamp motion-safe:animate-stamp',
           className,
@@ -28,12 +28,12 @@ const ScoreStamp = ({ score, size = 'sm', className }) => {
       >
         <span aria-hidden="true" className="absolute inset-1 rounded-full border border-stamp" />
         <b className="font-display text-4xl font-semibold leading-none tabular-nums">{score}</b>
-        <span className="text-caption text-ink-muted">de 10</span>
+        <span className="text-caption text-ink-muted">de 100</span>
       </div>
     );
   }
 
-  if (!score) {
+  if (score === null) {
     return (
       <span className={twMerge(clsx(
         'inline-block rounded border border-line-strong px-1.5 py-1 text-caption font-medium leading-none text-ink-muted',
@@ -50,7 +50,7 @@ const ScoreStamp = ({ score, size = 'sm', className }) => {
       className,
     ))}>
       <span aria-hidden="true">{score}</span>
-      <span className="sr-only">Nota {score} de 10</span>
+      <span className="sr-only">Nota {score} de 100</span>
     </span>
   );
 };

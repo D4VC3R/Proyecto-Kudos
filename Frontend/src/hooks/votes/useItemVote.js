@@ -63,8 +63,8 @@ export const useItemVote = (item) => {
     startChange();
     const callbacks = {
       onSuccess: (response) => {
-        const { id, type, score, voted_at } = response.data;
-        saveUserVote({ id, type, score, voted_at });
+        const { id, type, rating, voted_at } = response.data;
+        saveUserVote({ id, type, rating, voted_at });
         setKudosAwarded(response.meta?.kudos_awarded ?? 0);
         handleCloseRate();
       },
@@ -88,13 +88,13 @@ export const useItemVote = (item) => {
     });
   };
 
-  const handleRate = (score) => {
+  const handleRate = (rating) => {
     if (isBusy) return;
-    if (voteType === 'vote' && userVote.score === score) {
+    if (voteType === 'vote' && userVote.rating === rating) {
       handleCloseRate();
       return;
     }
-    setVote({ type: 'vote', score });
+    setVote({ type: 'vote', rating });
   };
 
   const handleToggleWant = () => {
@@ -108,7 +108,7 @@ export const useItemVote = (item) => {
       isAuthenticated,
       loginLinkState: buildAuthLinkState(location),
       voteType,
-      score: voteType === 'vote' ? userVote.score : null,
+      rating: voteType === 'vote' ? userVote.rating : null,
       kudosAwarded,
       isBusy,
       isRating,

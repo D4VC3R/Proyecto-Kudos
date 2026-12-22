@@ -8,8 +8,8 @@ import { useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
  * Hook personalizado para manejar la lógica de la página "Mis Votos".
  *
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página de "Mis Votos".
- * - `state`: Contiene el estado actual de la página, incluyendo el tipo de vista, categoría seleccionada, lista de votos, meta información, estados de carga y eliminación/actualización.
- * - `actions`: Funciones para actualizar los filtros, manejar la apertura/cierre del modal de eliminación y confirmar la eliminación de un voto.
+ * - `state`: Contiene el estado actual de la página, incluyendo el tipo de vista, categoría seleccionada, lista de votos, meta información, estados de carga y eliminación/actualización, y los votos abiertos en los modales de eliminar y de cambiar la nota.
+ * - `actions`: Funciones para actualizar los filtros, abrir y cerrar cada modal, confirmar la eliminación de un voto y cambiar su nota.
  * - `refs`: Referencias necesarias para implementar el scroll infinito.
  * */
 export const useMyVotesPage = () => {
@@ -19,6 +19,8 @@ export const useMyVotesPage = () => {
 
   const [voteToDelete, setVoteToDelete] = useState(null);
   const [deleteError, setDeleteError] = useState(null);
+  const [voteToRate, setVoteToRate] = useState(null);
+  const [rateError, setRateError] = useState(null);
   const currentView = filters.type || 'all';
   const currentCategory = filters.category_slug;
 
@@ -83,6 +85,27 @@ export const useMyVotesPage = () => {
     }
   };
 
+  const handleOpenRate = (vote) => {
+    setRateError(null);
+    setVoteToRate(vote);
+  };
+  const handleCloseRate = () => {
+    setRateError(null);
+    setVoteToRate(null);
+  };
+
+  const handleRate = (rating) => {
+    if (rating === voteToRate.rating) {
+      handleCloseRate();
+      return;
+    }
+    setRateError(null);
+    updateVote({ id: voteToRate.id, data: { type: 'vote', rating } }, {
+      onSuccess: () => handleCloseRate(),
+      onError: (error) => setRateError(error.message)
+    });
+  };
+
   return {
     state: {
       currentView,
@@ -96,14 +119,18 @@ export const useMyVotesPage = () => {
       voteToDelete,
       isDeleting,
       deleteError,
+      voteToRate,
       isUpdating,
+      rateError,
     },
     actions: {
       updateParams,
       handleOpenDeleteModal,
       handleCloseDeleteModal,
       handleConfirmDelete,
-      updateVote,
+      handleOpenRate,
+      handleCloseRate,
+      handleRate,
     },
     refs: {
       lastElementRef,

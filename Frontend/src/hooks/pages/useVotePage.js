@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNextCategoryItem } from '../categories/useCategoryQueries.js';
+import { useRatingInput } from '../votes/useRatingInput.js';
 import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { VOTE_STEPS } from '../../lib/constants.js';
-import { typeDigit } from '../../lib/ratingDial.js';
 import { isTextField } from '../../lib/shortcuts.js';
 
 // Las teclas de atajo no se aplican mientras se escribe (p. ej., en los comentarios).
@@ -20,18 +20,14 @@ const isTypingTarget = (target) => isTextField(target) || target.tagName === 'SE
  * Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
  *
  * @returns {object} Objeto con el estado y funciones necesarias para la página de votación.
- * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, estados de carga, `isNotFound` (la categoría no existe) y `remainingCount` (cuántos quedan por votar, o null si el backend no lo envía).
- * - actions: Funciones para avanzar/volver entre pasos, elegir la nota, confirmarla o quitarla, votar (wishlist o "no me interesa") y el toggle de comentarios.
- * - refs: `dial`, el control de la nota.
+ * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, la nota elegida sin confirmar (`ratingInput`, de `useRatingInput`), si se están mostrando los comentarios, estados de carga, `isNotFound` (la categoría no existe) y `remainingCount` (cuántos quedan por votar, o null si el backend no lo envía).
+ * - actions: Funciones para avanzar/volver entre pasos, confirmar la nota o quitarla, votar (wishlist o "no me interesa") y el toggle de comentarios.
  * */
 export const useVotePage = () => {
   const { categorySlug } = useParams();
   const [showComments, setShowComments] = useState(false);
   const [step, setStep] = useState(VOTE_STEPS.KNOW);
-  // Nota elegida sin confirmar, y lo que se lleva escrito de ella con el teclado (null si se ha elegido de otra forma).
-  const [rating, setRating] = useState(null);
-  const typedRef = useRef(null);
-  const dialRef = useRef(null);
+  const ratingInput = useRatingInput();
   // Voto guardado del ítem en pantalla (`{ itemId, kudosAwarded }`) y si ya se ha pulsado algo (para llevar el foco a la pregunta).
   const [done, setDone] = useState(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -58,8 +54,9 @@ export const useVotePage = () => {
   useEffect(() => {
     setShowComments(false);
     setStep(VOTE_STEPS.KNOW);
-    setRating(savedRating);
-    typedRef.current = null;
+    ratingInput.change(savedRating);
+    // Solo al cambiar de ítem o de voto guardado: `ratingInput` es otro en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, savedRating]);
 
   const handleKnown = () => {
@@ -88,13 +85,8 @@ export const useVotePage = () => {
     else createVote({ item_id: itemId, categorySlug, ...payload }, callbacks);
   };
 
-  const handleRatingChange = (value) => {
-    typedRef.current = null;
-    setRating(value);
-  };
-
   const handleConfirm = () => {
-    submit({ type: 'vote', rating });
+    submit({ type: 'vote', rating: ratingInput.rating });
   };
 
   const handleRemove = () => {
@@ -140,16 +132,7 @@ export const useVotePage = () => {
       }
 
       if (step === VOTE_STEPS.RATE) {
-        if (/^\d$/.test(key)) {
-          event.preventDefault();
-          typedRef.current = typeDigit(typedRef.current, Number(key));
-          setRating(typedRef.current);
-          // Con el foco en el dial, el lector de pantalla lee la nota escrita y las flechas la ajustan.
-          dialRef.current?.focus({ preventScroll: true });
-        } else if (key === 'enter' && rating !== null && !event.target.closest('a, button')) {
-          event.preventDefault();
-          handleConfirm();
-        }
+        ratingInput.handleKey(event, handleConfirm);
         return;
       }
 
@@ -164,14 +147,14 @@ export const useVotePage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, step, rating, isBusy, isDone, categorySlug, createVote, updateVote]);
+  }, [item, step, ratingInput.rating, isBusy, isDone, categorySlug, createVote, updateVote]);
 
   return {
     state: {
       categorySlug,
       item,
       step,
-      rating,
+      ratingInput,
       hasSavedRating: savedRating !== null,
       showComments,
       isLoading,
@@ -189,13 +172,11 @@ export const useVotePage = () => {
       handleKnown,
       handleUnknown,
       handleBack,
-      handleRatingChange,
       handleConfirm,
       handleRemove,
       handleWant,
       handleNotInterested,
       toggleComments,
     },
-    refs: { dial: dialRef },
   };
 };

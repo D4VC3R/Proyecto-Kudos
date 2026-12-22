@@ -1,4 +1,4 @@
-import React, {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import React, {Fragment, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {X} from 'lucide-react';
 import Button from './Button.jsx';
 
@@ -16,6 +16,8 @@ const Modal = ({
   // El contenido se monta con el diálogo ya abierto, para que el `autoFocus` de dentro encuentre visible su
   // elemento, y se desmonta al acabar la animación de salida, como antes de abrirlo.
   const [isContentMounted, setIsContentMounted] = useState(false);
+  // Sirve de `key` del contenido: si se reabre durante la salida, también se monta de nuevo, sin el estado de antes.
+  const [openCount, setOpenCount] = useState(0);
   // Lo último que se pintó abierto. Quien lo usa suele vaciar sus datos al cerrar (o cambiar de paso): durante
   // la animación de salida se sigue pintando esto, para que el diálogo no se quede vacío ni cambie de texto.
   const lastOpenRef = useRef(null);
@@ -28,6 +30,7 @@ const Modal = ({
     const dialog = dialogRef.current;
     if (!dialog.open) dialog.showModal();
     setIsContentMounted(true);
+    setOpenCount((count) => count + 1);
 
     // También al desmontarse abierto: se cierra antes de salir del DOM para que el navegador devuelva el foco.
     return () => {
@@ -110,7 +113,7 @@ const Modal = ({
       </div>
 
       {isContentMounted && (
-        <>
+        <Fragment key={openCount}>
           <div id={bodyId} className="min-h-0 overflow-y-auto p-6">
             {shown.children}
           </div>
@@ -126,7 +129,7 @@ const Modal = ({
               {shown.footer}
             </div>
           )}
-        </>
+        </Fragment>
       )}
     </dialog>
   );

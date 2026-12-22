@@ -112,11 +112,11 @@ export const useWishlistPage = () => {
     setVoteToRate(null);
   };
 
-  const handleRate = (score) => {
+  const handleRate = (rating) => {
     if (!voteToRate) return;
     setRateError(null);
     updateVote(
-      { id: voteToRate.id, data: { type: 'vote', score } },
+      { id: voteToRate.id, data: { type: 'vote', rating } },
       {
         onSuccess: () => setVoteToRate(null),
         onError: (error) => setRateError(error.message),
