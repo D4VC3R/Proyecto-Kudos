@@ -124,6 +124,18 @@ return [
         'recoveries_per_hour' => 5,
     ],
 
+    // Importación de valoraciones de otros servicios (POST /api/imports). El tamaño vale también para el ratings.csv
+    // del ZIP ya descomprimido. max_new_items son los títulos que faltan en Kudos y crea cada importación: cada uno
+    // gasta varias peticiones a las fuentes y suma al refresco del catálogo (catalog.refresh_batch).
+    'imports' => [
+        'max_file_kb' => 5120,
+        'max_rows' => 10000,
+        'max_new_items' => 500,
+        'per_day' => 5,
+        // Días que se guardan las filas de una importación que no se confirma ni se cancela.
+        'retention_days' => 7,
+    ],
+
     // GET /api/health: minutos que puede esperar el job listo más viejo de cada cola antes de dar la API por
     // enferma (503). El worker atiende siempre antes 'default'; en 'catalog' son normales horas de cola tras las
     // importaciones nocturnas. Los mismos valores que JOB_MAX_AGE_*_MIN de deploy/monitor.sh.

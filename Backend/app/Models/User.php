@@ -299,6 +299,11 @@ class User extends Authenticatable
         return $this->hasMany(Vote::class);
     }
 
+    public function voteImports(): HasMany
+    {
+        return $this->hasMany(VoteImport::class);
+    }
+
     public function kudosTransactions(): HasMany
     {
         return $this->hasMany(KudosTransaction::class);
