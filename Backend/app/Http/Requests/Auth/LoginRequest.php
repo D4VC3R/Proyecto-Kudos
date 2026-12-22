@@ -84,15 +84,13 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Columna y valor con los que se busca la cuenta. Los nombres de usuario se guardan en minúsculas.
+     * Columna y valor con los que se busca la cuenta. Los dos se guardan en minúsculas.
      *
      * @return array<string, string>
      */
     private function identifier(): array
     {
-        $username = $this->input('username');
-
-        return $this->hasEmail() ? ['email' => $username] : ['username' => Str::lower($username)];
+        return [$this->hasEmail() ? 'email' : 'username' => Str::lower($this->input('username'))];
     }
 
     /**
