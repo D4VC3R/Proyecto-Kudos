@@ -13,7 +13,7 @@ const useBlockChange = (mutationFn) => {
 
   return useBaseMutation({
     mutationFn,
-    invalidateKeys: [USER_KEYS.blocks, ITEM_KEYS.details(), LIST_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all],
+    invalidateKeys: [USER_KEYS.blocks, USER_KEYS.ranking, ITEM_KEYS.details(), LIST_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all],
     successMessage: (response) => response.message,
     // Los perfiles se piden desde cero: con solo invalidarlos, el bloqueado seguiría en pantalla hasta el 404.
     onSuccessExtra: () => queryClient.resetQueries({ queryKey: ['users', 'public'] }),

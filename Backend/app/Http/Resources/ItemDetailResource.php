@@ -6,6 +6,7 @@ use App\Catalog\Support\Sources;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\ItemStatsService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -95,8 +96,8 @@ class ItemDetailResource extends JsonResource
             'creator' => $this->whenLoaded('creator', fn () => [
                 'id' => $item->creator->id,
                 'name' => $item->creator->username,
-                // Solo con perfil público: es lo que permite enlazarlo.
-                'username' => $item->creator->publicUsername(),
+                // Solo con perfil público y sin un bloqueo con quien mira: es lo que permite enlazarlo.
+                'username' => app(UserBlockService::class)->isBlocked($user, $item->creator) ? null : $item->creator->publicUsername(),
             ]),
         ];
     }

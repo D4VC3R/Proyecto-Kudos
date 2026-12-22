@@ -36,8 +36,8 @@ class UserRankingDataResource extends JsonResource
                     'rank' => $offset + $index + 1,
                     'id' => $user->id,
                     'name' => $user->username,
-                    // Solo con perfil público: es lo que permite enlazarlo.
-                    'username' => $user->publicUsername(),
+                    // Solo con perfil público y sin un bloqueo con quien mira: es lo que permite enlazarlo.
+                    'username' => in_array($user->id, $this->resource['blocked_ids'], true) ? null : $user->publicUsername(),
                     'total_kudos' => $user->total_kudos,
                     'avatar' => $user->profile?->avatar,
                     'created_at' => $user->created_at?->toIso8601String(),

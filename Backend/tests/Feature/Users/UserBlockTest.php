@@ -257,6 +257,38 @@ class UserBlockTest extends TestCase
     }
 
     #[DataProvider('directions')]
+    public function test_el_ranking_y_el_autor_de_la_ficha_siguen_saliendo_sin_enlace_al_perfil(bool $viewerBlocks): void
+    {
+        $this->item->update(['creator_id' => $this->berto->id]);
+        $ranking = fn () => $this->getJson('/api/users/ranking')->assertOk()->json('data');
+        $creatorPaths = [
+            "/api/items/{$this->item->id}",
+            "/api/categories/{$this->item->category->slug}/next-item",
+        ];
+
+        Sanctum::actingAs($this->ana);
+        $expected = $ranking();
+        foreach (array_keys($expected) as $page) {
+            $row = array_search($this->berto->id, array_column($expected[$page], 'id'), true);
+            $this->assertSame('berto', $expected[$page][$row]['username']);
+            $expected[$page][$row]['username'] = null;
+        }
+
+        $this->block($viewerBlocks);
+
+        $this->assertSame($expected, $ranking());
+        foreach ($creatorPaths as $path) {
+            $this->getJson($path)
+                ->assertOk()
+                ->assertJsonPath('data.creator', ['id' => $this->berto->id, 'name' => 'berto', 'username' => null]);
+        }
+
+        $this->app['auth']->forgetGuards();
+        $this->getJson($creatorPaths[0])->assertJsonPath('data.creator.username', 'berto');
+        $this->assertContains('berto', array_column($ranking()['top_page'], 'username'));
+    }
+
+    #[DataProvider('directions')]
     public function test_el_enlace_de_comparacion_responde_como_uno_que_no_existe_y_no_ordena_el_onboarding(bool $viewerBlocks): void
     {
         config(['discovery.onboarding_items' => 1]);
