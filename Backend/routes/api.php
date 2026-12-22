@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Category\CategoryController;
+use App\Http\Controllers\Chat\ConversationController;
 use App\Http\Controllers\Comparison\ComparisonController;
 use App\Http\Controllers\Connection\ConnectionController;
 use App\Http\Controllers\Health\HealthController;
@@ -116,6 +117,16 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     Route::delete('/connections/{user}', [ConnectionController::class, 'destroy'])->whereUuid('user');
     Route::post('/comparisons/{code}/connection', [ConnectionController::class, 'storeFromComparison'])->whereAlphaNumeric('code')->middleware('throttle:connections');
     Route::delete('/comparisons/{code}/connection', [ConnectionController::class, 'destroyFromComparison'])->whereAlphaNumeric('code');
+
+    // Chat entre conexiones: {partner} es la otra persona.
+    Route::prefix('conversations')->whereUuid(['partner', 'message'])->group(function () {
+        Route::get('/', [ConversationController::class, 'index']);
+        Route::get('/unread-count', [ConversationController::class, 'unreadCount']);
+        Route::get('/{partner}/messages', [ConversationController::class, 'messages']);
+        Route::post('/{partner}/messages', [ConversationController::class, 'store'])->middleware('throttle:messages');
+        Route::delete('/{partner}/messages/{message}', [ConversationController::class, 'destroy']);
+        Route::post('/{partner}/read', [ConversationController::class, 'read']);
+    });
 
     // Notificaciones dentro de la app: solo canal database, sin correo.
     Route::prefix('notifications')->group(function () {

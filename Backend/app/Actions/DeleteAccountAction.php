@@ -97,8 +97,9 @@ class DeleteAccountAction
                 ->toBase()->update(['affinity_signature' => null]);
 
             // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
-            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar y sus
-            //     rupturas, y deja en null reports.reporter_id, items.creator_id y el resto de referencias de moderación.
+            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar, sus
+            //     rupturas y sus conversaciones con los mensajes de los dos, y deja en null reports.reporter_id,
+            //     reports.message_author_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
         }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 

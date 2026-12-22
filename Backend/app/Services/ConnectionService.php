@@ -123,6 +123,8 @@ class ConnectionService
                 return;
             }
 
+            $this->closeConversations(DB::table('conversations')->where($this->pair($user, $target)));
+
             // Pudo guardarlo mientras la conexión no tenía efecto: si se quedara, volverían a conectar sin que lo pidiese.
             $this->interest($target, $user)->delete();
             DB::table('connection_breaks')->upsert(
@@ -147,6 +149,8 @@ class ConnectionService
             ->whereIn('user_id', $this->storedOf($user)->select('users.id'))
             ->delete();
         DB::table('connections')->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)->delete();
+        $this->closeConversations(DB::table('conversations')
+            ->where(fn (QueryBuilder $query) => $query->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)));
         $this->connectedNotifications($user)->delete();
         DB::table('notifications')
             ->where('type', ConnectedNotification::class)
@@ -162,7 +166,7 @@ class ConnectionService
      *
      * @throws ModelNotFoundException si una de las dos cuentas se acaba de borrar.
      */
-    private function lockPair(User $user, User $other): array
+    public function lockPair(User $user, User $other): array
     {
         $users = User::query()->whereKey([$user->id, $other->id])->orderBy('id')->lockForUpdate()->with('profile')->get()->keyBy('id');
 
@@ -170,11 +174,22 @@ class ConnectionService
     }
 
     /**
+     * Las dos personas como se guardan en `connections` y `conversations`: primero el id menor.
+     *
      * @return array{user_a_id: string, user_b_id: string}
      */
-    private function pair(User $user, User $other): array
+    public function pair(User $user, User $other): array
     {
         return ['user_a_id' => min($user->id, $other->id), 'user_b_id' => max($user->id, $other->id)];
+    }
+
+    /**
+     * La conversación acaba con la conexión: si vuelven a conectar empieza otra, y esta se borra al pasar su plazo
+     * (kudos.chat.closed_retention_days).
+     */
+    private function closeConversations(QueryBuilder $conversations): void
+    {
+        $conversations->whereNull('closed_at')->update(['closed_at' => now()]);
     }
 
     private function interest(User $user, User $target): QueryBuilder
