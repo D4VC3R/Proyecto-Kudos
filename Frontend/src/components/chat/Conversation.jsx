@@ -15,6 +15,7 @@ import StorageImage from '../ui/StorageImage.jsx';
 import UserLink from '../ui/UserLink.jsx';
 import ClosedConversation from './ClosedConversation.jsx';
 import ConversationMenu from './ConversationMenu.jsx';
+import DeletedAccountNotice from './DeletedAccountNotice.jsx';
 import MessageComposer from './MessageComposer.jsx';
 import MessageList from './MessageList.jsx';
 
@@ -23,6 +24,7 @@ const Conversation = ({ partnerId }) => {
   const { state, actions } = useConversation(partnerId);
   const { partner } = state;
   const navigate = useNavigate();
+  const goToList = () => navigate('/mensajes', { replace: true });
   const isAdmin = useSessionStore(selectIsAdmin);
   const fieldRef = useRef(null);
   const listRef = useRef(null);
@@ -61,12 +63,14 @@ const Conversation = ({ partnerId }) => {
 
     return (
       <>
-        <Button
-          onClick={() => fieldRef.current.focus()}
-          className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:inline-flex focus:px-4"
-        >
-          Saltar al campo de escritura
-        </Button>
+        {!state.isReadOnly && (
+          <Button
+            onClick={() => fieldRef.current.focus()}
+            className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-10 focus:inline-flex focus:px-4"
+          >
+            Saltar al campo de escritura
+          </Button>
+        )}
         <MessageList
           state={state}
           actions={actions}
@@ -85,13 +89,17 @@ const Conversation = ({ partnerId }) => {
         <p role="status" className="px-4 text-caption text-ink-muted">
           {state.isOffline && 'Ahora mismo no llegan mensajes nuevos. Lo seguimos intentando.'}
         </p>
-        <MessageComposer
-          name={partner.name}
-          draft={state.draft}
-          fieldRef={fieldRef}
-          onChange={actions.changeDraft}
-          onSend={actions.send}
-        />
+        {state.isReadOnly ? (
+          <DeletedAccountNotice conversationId={partnerId} unsentText={state.unsentText} onDeleted={goToList} />
+        ) : (
+          <MessageComposer
+            name={partner.name}
+            draft={state.draft}
+            fieldRef={fieldRef}
+            onChange={actions.changeDraft}
+            onSend={actions.send}
+          />
+        )}
       </>
     );
   };
@@ -118,7 +126,7 @@ const Conversation = ({ partnerId }) => {
             <h2 className="min-w-0 flex-1 truncate font-display text-h3 text-ink">
               <UserLink username={partner.username}>{partner.name}</UserLink>
             </h2>
-            <ConversationMenu partner={partner} onClosed={() => navigate('/mensajes', { replace: true })} />
+            {!state.isReadOnly && <ConversationMenu partner={partner} onClosed={goToList} />}
           </>
         )}
       </div>

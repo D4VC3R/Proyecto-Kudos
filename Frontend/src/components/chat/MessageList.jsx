@@ -95,7 +95,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                 >
                   <div className="flex items-center gap-1 text-caption text-ink-muted">
                     <time dateTime={message.created_at}>{formatMessageTime(message.created_at)}</time>
-                    {message.is_mine && (
+                    {message.is_mine && !state.isReadOnly && (
                       <Button
                         variant="ghost"
                         icon={Trash2}

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useChatStore } from '../../store/useChatStore.js';
-import { announcement, draftWithPhrase, flattenMessages, lastPosition, openingPhrases } from '../../lib/chat.js';
+import { announcement, draftWithPhrase, flattenMessages, lastPosition, openingPhrases, unsentText } from '../../lib/chat.js';
+import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
 import { useMarkAsRead, useSendMessage } from './useConversationMutations.js';
 import { isClosedError, useConversationMatches, useMessages, useMessageUpdates } from './useConversationQueries.js';
 import { CHAT_KEYS } from './useUnreadMessages.js';
@@ -10,24 +12,34 @@ import { CHAT_KEYS } from './useUnreadMessages.js';
 /**
  * Una conversación abierta: sus mensajes, los que están por enviar y el borrador.
  *
- * @param {string} partnerId Id de la otra persona, que es el de la conversación.
+ * @param {string} partnerId Id de la otra persona o, si borró su cuenta, el de la conversación, que solo se puede leer.
  */
 export const useConversation = (partnerId) => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const query = useMessages(partnerId);
-  const updates = useMessageUpdates(partnerId, { enabled: Boolean(query.data) && !query.isFetching });
-  const isClosed = isClosedError(query.error) || isClosedError(updates.error);
+  const partner = query.data?.pages[0].meta.partner;
+  const isReadOnly = partner?.id === null;
+  const updates = useMessageUpdates(partnerId, { enabled: Boolean(query.data) && !query.isFetching && !isReadOnly });
+
+  // Con la conversación abierta, que la otra persona borre su cuenta es el mismo 404 que si rompe la conexión, pero la
+  // conversación sigue existiendo con su propio id.
+  const isGone = isClosedError(query.error) || isClosedError(updates.error);
+  const conversationId = updates.data ?? query.data?.pages[0].meta.conversation_id;
+  const mayBeKept = isGone && !isReadOnly && Boolean(conversationId);
+  const kept = useMessages(conversationId, { enabled: mayBeKept });
+  const isKept = mayBeKept && Boolean(kept.data);
+  const isClosed = isGone && (!mayBeKept || kept.isError);
 
   const { mutate: sendMessage } = useSendMessage(partnerId);
   const { mutate: markAsRead } = useMarkAsRead(partnerId);
-  const { setDraft, addToOutbox, updateOutbox, removeFromOutbox } = useChatStore.getState();
+  const { setDraft, addToOutbox, updateOutbox, removeFromOutbox, moveUnsent } = useChatStore.getState();
   const draft = useChatStore((state) => state.drafts[partnerId] ?? '');
   const outbox = useChatStore((state) => state.outbox);
 
   const messages = useMemo(() => flattenMessages(query.data?.pages ?? []), [query.data]);
   const lastReceived = messages.findLast(({ is_mine: isMine }) => !isMine);
   const lastReceivedPosition = lastReceived?.position ?? 0;
-  const partner = query.data?.pages[0].meta.partner;
 
   // Un mensaje por enviar deja de serlo cuando está entre los de la conversación, también si su envío pareció fallar.
   const arrivedIds = new Set(messages.map(({ client_id: clientId }) => clientId));
@@ -38,7 +50,7 @@ export const useConversation = (partnerId) => {
   }, [messages, outbox, removeFromOutbox]);
 
   const isEmpty = Boolean(query.data) && messages.length === 0 && !query.hasNextPage && pending.length === 0;
-  const { data: matches = [] } = useConversationMatches(partnerId, { enabled: isEmpty && !isClosed });
+  const { data: matches = [] } = useConversationMatches(partnerId, { enabled: isEmpty && !isReadOnly && !isGone });
   const phrases = isEmpty ? openingPhrases(matches) : [];
 
   // Solo cuenta como leído lo que se ve. `dataUpdatedAt` lo repite al volver a la pestaña, que pide los mensajes otra vez.
@@ -65,28 +77,37 @@ export const useConversation = (partnerId) => {
   }, [messages, partner]);
 
   useEffect(() => {
-    if (!isClosed) return;
+    if (!isGone) return;
     queryClient.invalidateQueries({ queryKey: CHAT_KEYS.conversations });
     queryClient.invalidateQueries({ queryKey: CHAT_KEYS.unread });
-  }, [isClosed, queryClient]);
+  }, [isGone, queryClient]);
+
+  useEffect(() => {
+    if (!isKept) return;
+    moveUnsent(partnerId, conversationId);
+    // Cualquier pantalla guardada, y los avisos de la cabecera, pueden llevar el nombre y el avatar de quien se ha ido.
+    queryClient.removeQueries({ type: 'inactive' });
+    queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
+    navigate(`/mensajes/${conversationId}`, { replace: true });
+  }, [isKept, partnerId, conversationId, moveUnsent, queryClient, navigate]);
 
   return {
     state: {
-      isLoading: query.isPending,
+      isLoading: query.isPending || (isGone && !isClosed),
       isError: query.isError && !query.data,
       isClosed,
+      isReadOnly,
       isOffline: updates.isError,
       isLoadingOlder: query.isFetchingNextPage,
       hasOlder: query.hasNextPage,
       isEmpty,
-      isFirstTime: !messages.some(({ is_mine: isMine }) => isMine),
+      isFirstTime: !isReadOnly && !messages.some(({ is_mine: isMine }) => isMine),
       partner,
       messages,
       pending,
       phrases,
       draft,
-      unsentText: [...pending.filter(({ status }) => status !== 'sent').map(({ body }) => body), draft]
-        .filter(Boolean).join('\n\n'),
+      unsentText: unsentText(pending, draft),
       firstPosition: messages[0]?.position ?? 0,
       lastReceivedPosition,
       announced,
