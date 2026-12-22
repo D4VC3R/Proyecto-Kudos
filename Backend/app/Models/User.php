@@ -326,4 +326,12 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(UserList::class, 'list_likes', 'user_id', 'list_id')->withPivot('created_at');
     }
+
+    /**
+     * Personas que este usuario ha bloqueado. Solo sus bloqueos: para saber si dos personas se ven, UserBlockService.
+     */
+    public function blockedUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'user_blocks', 'blocker_id', 'blocked_id')->withPivot('created_at');
+    }
 }

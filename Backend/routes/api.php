@@ -26,6 +26,7 @@ use App\Http\Controllers\Seo\SitemapController;
 use App\Http\Controllers\User\DailyRewardController;
 use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\User\PublicProfileController;
+use App\Http\Controllers\User\UserBlockController;
 use App\Http\Controllers\User\UserRankingController;
 use App\Http\Controllers\Vote\VoteController;
 use Illuminate\Support\Facades\Route;
@@ -100,6 +101,9 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::get('/comparison-link', [ComparisonController::class, 'link']);
         Route::post('/comparison-link', [ComparisonController::class, 'createLink']);
         Route::delete('/comparison-link', [ComparisonController::class, 'revokeLink']);
+        Route::get('/blocks', [UserBlockController::class, 'index']);
+        Route::post('/blocks/{user}', [UserBlockController::class, 'store'])->whereUuid('user');
+        Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy'])->whereUuid('user');
     });
 
     // Notificaciones dentro de la app: solo canal database, sin correo.
