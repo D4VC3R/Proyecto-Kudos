@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Like;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +32,7 @@ class Vote extends Model
     // Tipos que llevan nota y cuentan para las medias y los kudos
     public const RATED_TYPES = [self::TYPE_VOTE];
 
-    /** Niveles de nota de la votación (los botones de VOTE_LEVELS en el frontend): cada nota se agrupa en el más cercano. Van de 2 en 2: el reparto lo calcula con ROUND(score / 2). */
+    /** Niveles de nota de la votación (los botones de VOTE_LEVELS en el frontend): cada nota se agrupa en el más cercano. Van de 2 en 2, y ItemStatsService::distributions() cuenta con ello. */
     public const SCORE_LEVELS = [2, 4, 6, 8, 10];
 
     // not_interested y su valor heredado skip (la API ya no guarda skip, pero el CHECK lo admite)
@@ -42,6 +43,7 @@ class Vote extends Model
         'item_id',
         'type',
         'score',
+        'rating',
     ];
 
     protected $casts = [
@@ -52,6 +54,33 @@ class Vote extends Model
         'created_at',
         'updated_at',
     ];
+
+    /**
+     * Nota de 0 a 100. Al asignarla se escribe también score, y al leerla sale de score: la imagen anterior (durante un
+     * despliegue o al volver a ella) solo escribe ese campo y deja rating vacío o sin actualizar.
+     */
+    protected function rating(): Attribute
+    {
+        return Attribute::make(
+            get: fn (mixed $value, array $attributes) => self::ratingFromScore($attributes['score'] ?? null),
+            set: fn (int|string|null $value) => ['rating' => $value, 'score' => $value === null ? null : $value / 10],
+        );
+    }
+
+    /**
+     * Nota heredada de 0 a 10. Al asignarla se escribe también rating.
+     */
+    protected function score(): Attribute
+    {
+        return Attribute::make(
+            set: fn (int|float|string|null $value) => ['score' => $value, 'rating' => self::ratingFromScore($value)],
+        );
+    }
+
+    private static function ratingFromScore(int|float|string|null $score): ?int
+    {
+        return $score === null ? null : (int) round($score * 10);
+    }
 
     public function scopeApplyFilters($query, array $filters)
     {

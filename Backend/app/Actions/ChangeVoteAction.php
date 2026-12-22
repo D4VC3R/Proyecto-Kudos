@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Models\Vote;
 use App\Services\ItemStatsService;
 use App\Services\KudosService;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +26,7 @@ class ChangeVoteAction
      * Aplica el cambio de nota y/o de tipo al voto y recalcula la media del ítem asociado con AVG sobre los votos reales.
      *
      * @param  Vote  $vote  El voto a actualizar
-     * @param  array  $payload  Los datos validados: type (tipo destino, opcional) y score.
+     * @param  array  $payload  Los datos validados: type (tipo destino, opcional) y la nota, en rating o en score.
      * @return Vote Instancia del voto actualizado, con el atributo kudos_awarded (kudos otorgados en este cambio).
      */
     public function execute(Vote $vote, array $payload): Vote
@@ -39,10 +40,10 @@ class ChangeVoteAction
                 // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos
                 $vote->update(['type' => $newType, 'score' => null]);
             } else {
-                // La nota se guarda como float: los medios puntos no se truncan.
-                $newScore = isset($payload['score']) ? (float) $payload['score'] : $vote->score;
+                // Sin nota en la petición se conserva la que había
+                $newNote = array_filter(Arr::only($payload, ['rating', 'score']), fn ($note) => $note !== null);
 
-                $vote->update(['type' => $newType, 'score' => $newScore]);
+                $vote->update(['type' => $newType, ...$newNote]);
 
                 // Primera valoración desde want/not_interested: kudos idempotentes por (usuario, ítem), como al emitir.
                 // vote -> vote no llama a KudosService: incrementaría el contador diario sin dar nada.

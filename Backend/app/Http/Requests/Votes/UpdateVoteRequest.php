@@ -55,7 +55,9 @@ class UpdateVoteRequest extends FormRequest
         return [
             // skip también se acepta: prepareForValidation() lo convierte en not_interested
             'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
+            // score (0–10) es la escala anterior: si llegan las dos notas, vale rating
             'score' => [
+                Rule::excludeIf($this->filled('rating')),
                 'nullable',
                 'numeric',
                 'min:0',
@@ -63,6 +65,13 @@ class UpdateVoteRequest extends FormRequest
                 'multiple_of:0.5',
                 // Pasar a valoración desde want/not_interested exige nota; cambiar la nota de un vote la deja opcional
                 Rule::requiredIf(fn () => $this->input('type') === Vote::TYPE_VOTE && $this->currentType() !== Vote::TYPE_VOTE),
+                Rule::prohibitedIf(fn () => in_array($this->input('type'), [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED], true)),
+            ],
+            'rating' => [
+                Rule::excludeIf(! $this->filled('rating')),
+                'integer',
+                'min:0',
+                'max:100',
                 Rule::prohibitedIf(fn () => in_array($this->input('type'), [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED], true)),
             ],
         ];
@@ -104,6 +113,7 @@ class UpdateVoteRequest extends FormRequest
             'type.in' => 'El valor seleccionado para tipo no es válido.',
             'score.required' => 'Para valorar el ítem hace falta una puntuación.',
             'score.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',
+            'rating.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',
             'score.numeric' => 'El campo puntuación debe ser numérico.',
             'score.min' => 'El campo puntuación debe tener al menos 0 caracteres/elementos.',
             'score.max' => 'El campo puntuación no puede superar los 10 caracteres/elementos.',

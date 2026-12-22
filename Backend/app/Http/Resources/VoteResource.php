@@ -12,7 +12,9 @@ class VoteResource extends JsonResource
         return [
             'id' => $this->id,
             'type' => $this->type,
+            /** @var float|null */
             'score' => $this->score,
+            'rating' => $this->rating,
             'item_id' => $this->item_id,
             'voted_at' => $this->created_at?->toIso8601String(),
             'item' => $this->whenLoaded('item', [

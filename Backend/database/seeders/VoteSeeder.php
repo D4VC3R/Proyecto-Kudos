@@ -56,12 +56,14 @@ class VoteSeeder extends Seeder
             $voters = $userIds->random(min($numVotes, $userIds->count()));
 
             foreach ($voters as $voterId) {
+                $rating = random_int(0, 100);
                 $createdAt = Carbon::instance($now)->subDays(random_int(1, 60));
 
                 $voteRows[] = [
                     'id' => Str::uuid()->toString(),
                     'type' => Vote::TYPE_VOTE,
-                    'score' => random_int(0, 10),
+                    'score' => $rating / 10,
+                    'rating' => $rating,
                     'user_id' => $voterId,
                     'item_id' => $itemId,
                     'created_at' => $createdAt->toDateTimeString(),
@@ -127,7 +129,7 @@ class VoteSeeder extends Seeder
                     'bayes_score' => $itemStatsService->bayesScore(
                         (int) $item->vote_count,
                         (float) $item->vote_avg,
-                        (float) ($categoryMeans[$item->category_id] ?? config('kudos.ranking.category_mean_fallback'))
+                        $categoryMeans[$item->category_id] ?? $itemStatsService->categoryMean(null)
                     ),
                 ]));
         });

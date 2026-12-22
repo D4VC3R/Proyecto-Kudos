@@ -208,17 +208,18 @@ class VolumeSeeder extends Seeder
     }
 
     /**
-     * Votos de los usuarios sintéticos, sesgados hacia los ítems populares: un 85 % con nota (de 0 a 10), un
+     * Votos de los usuarios sintéticos, sesgados hacia los ítems populares: un 85 % con nota (de 0 a 100), un
      * 10 % "lo quiero" y un 5 % "no me interesa". Las elecciones repetidas se descartan, así que cada usuario
      * queda con algo menos de votes_per_user.
      */
     private function createVotes(): void
     {
         DB::insert(<<<'SQL'
-            INSERT INTO votes (id, type, score, user_id, item_id, created_at, updated_at)
+            INSERT INTO votes (id, type, score, rating, user_id, item_id, created_at, updated_at)
             SELECT gen_random_uuid(),
                 CASE WHEN p.r_type < 0.85 THEN ? WHEN p.r_type < 0.95 THEN ? ELSE ? END,
-                CASE WHEN p.r_type < 0.85 THEN round(p.r_score * 10) END,
+                CASE WHEN p.r_type < 0.85 THEN round(p.r_score * 100) / 10 END,
+                CASE WHEN p.r_type < 0.85 THEN round(p.r_score * 100) END,
                 p.user_id, r.id, p.ts, p.ts
             FROM (
                 SELECT u.id AS user_id, random() AS r_type, random() AS r_score,
@@ -293,7 +294,7 @@ class VolumeSeeder extends Seeder
             ->chunk(1000, function ($items) use ($stats, $means) {
                 $bindings = [];
                 foreach ($items as $item) {
-                    $mean = $means[$item->category_id] ?? (float) config('kudos.ranking.category_mean_fallback');
+                    $mean = $means[$item->category_id] ?? $stats->categoryMean(null);
                     array_push($bindings, $item->id, $stats->bayesScore((int) $item->vote_count, (float) $item->vote_avg, $mean));
                 }
 
