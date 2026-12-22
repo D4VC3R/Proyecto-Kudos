@@ -87,7 +87,7 @@ Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.prod
 
 Rehace producción con el esquema limpio y el catálogo importado de nuevo (es como se puso en marcha Kudos 2.0, el 03-12-2026). Lo ejecuta el humano; ningún agente (R10). **Borra todos los datos:** `migrate:fresh` vacía la base de datos y, con ella, cierra todas las sesiones y revoca los tokens. Solo tiene sentido si los datos son de prueba o hay una copia que se va a restaurar.
 
-**Ventana:** fuera de 02:30–06:00 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
+**Ventana:** fuera de 02:00–06:00 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
 
 **1. Variables.** En `Backend/.env.production` (§3): `TMDB_API_TOKEN`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `CATALOG_USER_AGENT` (con un correo real), `CATALOG_IMPORT_LIMIT=300`, `LEGAL_CONTACT_EMAIL` (un buzón que reciba correo), `SEED_ADMIN_NAME` (el nombre de usuario del administrador), `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` (sin ellas, `UserSeeder` falla). Comprueba que no falta ninguna, sin mostrar valores, desde `~/apps/kudos/Backend` (no debe salir ninguna línea con `<`):
 
@@ -155,7 +155,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 
 **9. Comprobaciones:**
 - `curl -s https://api.kudos.dcerdan.es/api/categories` devuelve 4 categorías, en este orden: `peliculas`, `series`, `videojuegos` y `destinos`. Todas con `image: null` y `attribute_schema`, y `destinos` con `has_catalog_provider: false`. Para verlo de un vistazo (`Controller::respondData` envuelve la lista en `data`): `| python3 -c 'import json,sys; [print(c["slug"], c["image"]) for c in json.load(sys.stdin)["data"]]'`.
-- `dc exec app php artisan schedule:list` muestra 9 tareas (la cifra sale de `grep -c "Schedule::" Backend/routes/console.php`): `notifications:prune` (02:40), `imports:prune` (02:45), `queue:prune-failed --hours=720` (02:50), `items:recalculate-stats` (03:00), `items:recalculate-quality` (lunes, 03:30), `catalog:fetch-new --all` (04:00), `catalog:refresh` (05:00), `catalog:purge-stale` (domingos, 05:30) y `wishlist:notify-releases` (06:00).
+- `dc exec app php artisan schedule:list` muestra 10 tareas (la cifra sale de `grep -c "Schedule::" Backend/routes/console.php`): `affinities:recalculate` (02:00), `notifications:prune` (02:40), `imports:prune` (02:45), `queue:prune-failed --hours=720` (02:50), `items:recalculate-stats` (03:00), `items:recalculate-quality` (lunes, 03:30), `catalog:fetch-new --all` (04:00), `catalog:refresh` (05:00), `catalog:purge-stale` (domingos, 05:30) y `wishlist:notify-releases` (06:00).
 - La cola está vacía y sin fallos: `dc exec app php artisan queue:failed` y `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT queue, count(*) FROM jobs GROUP BY queue;"'`.
 - Recuento por categoría (el umbral 40 es `catalog.min_quality_for_discovery`):
   `dc exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT c.slug, count(i.id) AS items, count(i.description) AS con_descripcion, count(*) FILTER (WHERE i.quality_score >= 40) AS sobre_umbral FROM categories c LEFT JOIN items i ON i.category_id = c.id GROUP BY c.slug ORDER BY c.slug;"'`

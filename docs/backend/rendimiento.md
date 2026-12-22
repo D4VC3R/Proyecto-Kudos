@@ -5,6 +5,8 @@ Dos piezas para medir las consultas de la API con un volumen de datos realista y
 - **`Backend/database/seeders/VolumeSeeder.php`:** amplía una copia de la base de desarrollo al volumen previsto a largo plazo (§2).
 - **`Backend/scripts/perf/count-queries.php`:** cuenta las consultas y mide el tiempo de las rutas principales, en frío y en caliente (§3).
 
+El cálculo nocturno de personas afines se mide aparte (§4).
+
 Todo es local: nada toca producción ni llama a una API externa. Para el CLS y el LCP, el script del frontend: [../frontend/rendimiento.md](../frontend/rendimiento.md).
 
 ## 1. Uso
@@ -71,3 +73,26 @@ Imprime una tabla en Markdown que se pega tal cual en el PR, con el estado HTTP 
 - **Configuración efectiva:** antes de conectar, comprueba que la base de datos, la base de Redis de la caché y el almacén de caché (`redis`) que ha cargado Laravel son los pedidos. Con la configuración cacheada (`config:cache`) las variables de entorno no cuentan y mediría `kudos_db`: en ese caso sale con código 2 sin tocar nada.
 
 **Las cifras.** El número de consultas no depende de la máquina; los tiempos sí. En producción hay PHP-FPM, nginx y opcache, así que los tiempos absolutos cambian: compara siempre las dos versiones en la misma máquina y con la misma base.
+
+## 4. El cálculo de personas afines
+
+`affinities:recalculate` se mide sobre la misma base ampliada, con los límites del *worker* de producción. El pico de memoria es el `VmHWM` de `/proc/<pid>/status` del proceso `queue:work`:
+
+```bash
+# La cola, en la base de datos como en producción
+E="-e DB_DATABASE=kudos_perf_2 -e REDIS_CACHE_DB=15 -e QUEUE_CONNECTION=database"
+docker compose exec -T $E kudos-app php artisan affinities:recalculate --all
+time docker compose exec -T $E kudos-app php -d memory_limit=384M artisan queue:work --queue=default,catalog --stop-when-empty
+```
+
+Con 5.000 usuarios y 45 votos cada uno (22-12-2026, en local):
+
+| Caso | Tiempo | Pico del *worker* | `user_affinities` |
+|---|---|---|---|
+| `VolumeSeeder` tal cual, cálculo completo (51 jobs) | 24 s | 96 MB | 166 filas, 96 kB con índices |
+| Peor caso, cálculo completo (51 jobs) | 287 s; el job más lento, 14 s | 96 MB | 500.000 filas, 64 MB con índices |
+| Peor caso, 500 usuarios cambian un voto (5 jobs) | 35 s | 95 MB | — |
+
+- **Peor caso:** `VolumeSeeder` reparte los votos entre 26.000 títulos y casi nadie llega a cinco en común. Para llenar las listas se han repartido los mismos votos entre solo 300 títulos, con gustos parecidos.
+- El tiempo crece con los títulos en común, no solo con los usuarios. Hay 40 minutos hasta la tarea programada siguiente.
+- Al reescribir muchas filas, la tabla ocupa varias veces más en disco hasta que *autovacuum* recupera el espacio (330 MB tras tres cálculos seguidos del peor caso).

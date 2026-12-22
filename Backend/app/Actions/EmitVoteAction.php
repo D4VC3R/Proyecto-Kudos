@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\ItemStatsService;
 use App\Services\KudosService;
+use App\Services\UserAffinityService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class EmitVoteAction
 {
-    public function __construct(protected KudosService $kudosService, protected ItemStatsService $itemStatsService) {}
+    public function __construct(protected KudosService $kudosService, protected ItemStatsService $itemStatsService, protected UserAffinityService $userAffinityService) {}
 
     /**
      * Emite un voto para un ítem y otorga kudos si es el primer voto del usuario para ese ítem.
@@ -53,6 +54,8 @@ class EmitVoteAction
                 $kudosAwarded = $this->kudosService->processFirstTimeVote($user, $voteData['item_id']);
 
                 $this->itemStatsService->recalculate($voteData['item_id']);
+
+                $this->userAffinityService->itemRated($user->id);
             }
 
             return new EmitVoteResult($vote, wasExisting: false, kudosAwarded: $kudosAwarded);

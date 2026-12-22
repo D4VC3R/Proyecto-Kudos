@@ -10,6 +10,7 @@ use App\Models\ItemSource;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
+use App\Services\UserAffinityService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
@@ -141,5 +142,7 @@ class ImportVotesJob implements ShouldQueue
             ->each(fn ($itemIds) => RecalculateItemStatsJob::dispatch($itemIds->values()->all()));
 
         $import->finish($status);
+
+        app(UserAffinityService::class)->queue($import->user_id);
     }
 }

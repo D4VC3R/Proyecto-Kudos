@@ -155,6 +155,7 @@ final readonly class CatalogItemData
 
 | Comando | Frecuencia | Notas |
 |---|---|---|
+| `affinities:recalculate` | Diaria, 02:00 | Personas afines de quienes han cambiado sus votos, en bloques de 100 ([arquitectura.md](../backend/arquitectura.md) §2) |
 | `items:recalculate-stats` | Diaria, 03:00 | Medias y `bayes_score` |
 | `items:recalculate-quality` | Semanal, lunes 03:30 | Por si cambian las reglas |
 | `catalog:fetch-new --all` | Diaria, 04:00 | `CATALOG_IMPORT_LIMIT` por categoría |

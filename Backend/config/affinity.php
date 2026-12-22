@@ -33,4 +33,10 @@ return [
         'limit' => 5,
     ],
 
+    // Personas afines que se guardan de cada usuario (user_affinities): solo por encima de above, y las limit primeras.
+    'stored' => [
+        'above' => 50,
+        'limit' => 100,
+    ],
+
 ];

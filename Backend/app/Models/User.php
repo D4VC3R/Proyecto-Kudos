@@ -37,6 +37,7 @@ class User extends Authenticatable
         'remember_token',
         'recovery_code_hash',
         'comparison_code',
+        'affinity_signature',
     ];
 
     protected $attributes = [
@@ -191,6 +192,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Usuarios que no están suspendidos, incluidos los que tienen una suspensión ya vencida (como isCurrentlyBanned()).
+     */
+    public function scopeNotCurrentlyBanned($query)
+    {
+        return $query->where(fn ($q) => $q->where('is_banned', false)->orWhere('banned_until', '<=', now()));
+    }
+
+    /**
      * Aplica los filtros de búsqueda y estado para la vista de administración.
      * Soporta filtros combinados y manejo de estados de baneo (temporal, permanente, expirado).
      */
@@ -210,8 +219,7 @@ class User extends Authenticatable
                     'temporary' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now),
                     'permanent' => $q->where('is_banned', true)->whereNull('banned_until'),
                     'expired' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now),
-                    'active' => $q->where(fn ($inner) => $inner->where('is_banned', false)
-                        ->orWhere(fn ($expired) => $expired->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now))),
+                    'active' => $q->notCurrentlyBanned(),
                     default => null,
                 };
             })
