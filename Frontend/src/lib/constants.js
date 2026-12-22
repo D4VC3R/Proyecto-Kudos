@@ -8,7 +8,7 @@ import {
   Disc,
   Mic2,
   Clapperboard, Tv, Gamepad2, Book, Plane, Users, FileText, LayoutGrid, Target, User as UserIcon, List, ThumbsUp,
-  BarChart3, MapPin, BookmarkPlus, EyeOff, ListOrdered, Flag, ShieldCheck, HeartHandshake
+  BarChart3, MapPin, BookmarkPlus, EyeOff, ListOrdered, Flag, ShieldCheck, HeartHandshake, Dna
 } from 'lucide-react';
 
 export const PROPOSAL_STATUS_CONFIG = {
@@ -78,6 +78,7 @@ export const profileTabs = [
   { id: 'proposals', name: 'Mis propuestas', icon: List },
   { id: 'votes', name: 'Historial de votos', icon: ThumbsUp },
   { id: 'stats', name: 'Estadísticas', icon: BarChart3 },
+  { id: 'dna', name: 'Mi ADN', icon: Dna },
   { id: 'compare', name: 'Compara tus gustos', icon: HeartHandshake },
   { id: 'privacy', name: 'Privacidad', icon: ShieldCheck },
 ];

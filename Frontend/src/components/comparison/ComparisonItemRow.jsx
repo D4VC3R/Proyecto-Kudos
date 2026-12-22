@@ -9,7 +9,7 @@ import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 
 // Un título de la comparación. A la derecha (debajo, en móvil) van las dos notas o el botón de valorar.
-const ComparisonItemRow = ({ item, children }) => {
+const ComparisonItemRow = ({ item, titleAs: Title = 'h3', children }) => {
   const CategoryIcon = resolveCategoryIcon(item.category);
 
   return (
@@ -35,11 +35,11 @@ const ComparisonItemRow = ({ item, children }) => {
           />
         </span>
         <div className="min-w-0">
-          <h3 className="line-clamp-2 font-display text-h3 text-ink">
+          <Title className="line-clamp-2 font-display text-h3 text-ink">
             <Link to={buildItemUrl(item)} className={clsx('rounded-sm underline-offset-3 hover:underline', FOCUS_RING)}>
               {item.name}
             </Link>
-          </h3>
+          </Title>
           <p className="mt-1 inline-flex items-center gap-1 text-small text-ink-muted">
             <CategoryIcon size={14} aria-hidden="true" />
             {item.category.name}
