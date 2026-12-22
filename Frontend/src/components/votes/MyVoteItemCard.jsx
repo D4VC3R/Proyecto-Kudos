@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { Trash2 } from 'lucide-react';
+import { Star, Trash2 } from 'lucide-react';
 import { formatDate, resolveCategoryIcon } from '../../lib/formatters';
 import { buildItemUrl } from '../../lib/search.js';
 import Button from '../ui/Button.jsx';
@@ -11,8 +11,8 @@ import ItemPlaceholder from '../ui/ItemPlaceholder.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
 
-// Tarjeta de un voto del historial: solo pinta; el borrado llega por props.
-const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick }) => {
+// Tarjeta de un voto del historial: solo pinta; cambiar la nota y borrar llegan por props.
+const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick, onRateClick }) => {
   const badge = VOTE_TYPE_BADGES[vote.type] ?? VOTE_TYPE_BADGES.vote;
   const isRated = vote.type === 'vote';
   const item = vote.item;
@@ -68,13 +68,24 @@ const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick }) => {
 
           {isRated && (
             <p className="mt-2 text-small text-ink">
-              Tu nota: <span className="font-display font-semibold tabular-nums text-stamp">{vote.score}</span> de 10
+              Tu nota: <span className="font-display font-semibold tabular-nums text-stamp">{vote.rating}</span> de 100
             </p>
           )}
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2 sm:shrink-0">
+        {isRated && (
+          <Button
+            variant="ghost"
+            icon={Star}
+            onClick={() => onRateClick(vote)}
+            aria-haspopup="dialog"
+            aria-label={`Cambiar la nota de «${name}»`}
+          >
+            Cambiar nota
+          </Button>
+        )}
         <Button
           variant="ghost"
           icon={Trash2}

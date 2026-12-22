@@ -22,7 +22,7 @@ import { hasText } from '../lib/text.js';
 import { formatCount } from '../lib/formatters.js';
 
 export const VotePage = () => {
-  const { state, actions, refs } = useVotePage();
+  const { state, actions } = useVotePage();
   const { item } = state;
 
   if (state.isLoading) {
@@ -109,9 +109,7 @@ export const VotePage = () => {
                   )}
                   {state.step === VOTE_STEPS.RATE && (
                     <VoteRatingStep
-                      rating={state.rating}
-                      dialRef={refs.dial}
-                      onChange={actions.handleRatingChange}
+                      input={state.ratingInput}
                       onConfirm={actions.handleConfirm}
                       onBack={actions.handleBack}
                       onRemove={state.hasSavedRating ? actions.handleRemove : undefined}

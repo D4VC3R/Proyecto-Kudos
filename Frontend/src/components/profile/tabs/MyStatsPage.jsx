@@ -59,7 +59,7 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="Puntuación media"
-              value={formatScore(stats.average_score, stats.total_votes) ?? '-'}
+              value={formatScore(stats.average_rating) ?? '-'}
               icon={Star}
             />
             <ProfileStatCard

@@ -38,7 +38,8 @@ const OnboardingPage = () => {
           item={state.item}
           index={state.index}
           total={state.total}
-          onRate={actions.rate}
+          ratingInput={state.ratingInput}
+          onConfirm={actions.confirmRating}
           onSkipItem={actions.skipItem}
           onSkip={actions.skipOnboarding}
         />

@@ -106,7 +106,7 @@ const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
       )}
       <AttributeChips variant="card" category={item.category} schema={item.category?.attribute_schema} attributes={item.attributes} />
       <div className="mt-2 flex items-center justify-between gap-2">
-        <ScoreStamp score={formatScore(item.vote_avg, item.vote_count)} />
+        <ScoreStamp score={formatScore(item.rating_avg)} />
         <AddToListButton item={item} />
       </div>
     </article>

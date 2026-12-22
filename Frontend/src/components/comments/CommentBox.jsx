@@ -40,7 +40,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           {state.canReview ? (
             <Checkbox
-              label={`Publicar como reseña (tu nota: ${userVote.score})`}
+              label={`Publicar como reseña (tu nota: ${userVote.rating} de 100)`}
               checked={state.isReview}
               onChange={(e) => actions.setIsReview(e.target.checked)}
             />

@@ -4,6 +4,7 @@ import {Loader2} from 'lucide-react';
 import MyVotesHeader from '../../votes/MyVotesHeader.jsx';
 import MyVotesEmpty from '../../votes/MyVotesEmpty.jsx';
 import MyVoteItemCard from '../../votes/MyVoteItemCard.jsx';
+import RateModal from '../../votes/RateModal.jsx';
 import MyVoteItemCardSkeleton from '../../ui/skeletons/MyVoteItemCardSkeleton.jsx';
 import Modal from '../../ui/Modal.jsx';
 import ModalButtons from '../../ui/ModalButtons.jsx';
@@ -41,8 +42,7 @@ const MyVotesPage = () => {
                     vote={vote}
                     isDeleting={state.isDeleting && state.voteToDelete?.id === vote.id}
                     onDeleteClick={actions.handleOpenDeleteModal}
-                    isUpdating={state.isUpdating}
-                    onUpdate={actions.updateVote}
+                    onRateClick={actions.handleOpenRate}
                   />
                 </li>
               ))}
@@ -83,6 +83,16 @@ const MyVotesPage = () => {
           No perderás kudos por esta acción, pero volver a votar este elemento tampoco te dará más puntos.
         </p>
       </Modal>
+
+      <RateModal
+        isOpen={!!state.voteToRate}
+        onClose={actions.handleCloseRate}
+        itemName={state.voteToRate?.item?.name}
+        savedRating={state.voteToRate?.rating}
+        onRate={actions.handleRate}
+        isBusy={state.isUpdating}
+        error={state.rateError}
+      />
     </div>
   );
 };

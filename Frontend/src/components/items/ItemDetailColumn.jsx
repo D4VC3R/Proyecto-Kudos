@@ -21,7 +21,7 @@ const ItemDetailColumn = ({ item }) => {
   const description = hasText(item.description) ? item.description.trim() : null;
   // Mapa solo con coordenadas válidas (destinos); el resto de categorías no las tienen.
   const coordinates = getPlaceCoordinates(item.attributes);
-  const score = formatScore(item.vote_avg, item.vote_count);
+  const score = formatScore(item.rating_avg);
 
   const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
   const schema = item.category?.attribute_schema;
@@ -52,7 +52,7 @@ const ItemDetailColumn = ({ item }) => {
             <p className="font-semibold">Nota de la comunidad</p>
             <p className="tabular-nums text-ink-muted">{formatVotes(item.vote_count)}</p>
           </div>
-          <VoteDistribution distribution={item.vote_distribution} />
+          <VoteDistribution distribution={item.rating_distribution} />
         </div>
       </div>
 

@@ -88,15 +88,6 @@ export const VOTE_STEPS = {
   INTEREST: 'interest',
 };
 
-// Niveles de valoración: texto, nota que se envía y tecla. De peor a mejor, para que 1–5 sigan la fila de números.
-export const VOTE_LEVELS = [
-  { key: '1', score: 2, label: 'No me gustó' },
-  { key: '2', score: 4, label: 'Flojo' },
-  { key: '3', score: 6, label: 'Bien' },
-  { key: '4', score: 8, label: 'Muy bien' },
-  { key: '5', score: 10, label: 'Me encantó' },
-];
-
 // Palabra de cada nota de 0 a 100: vale la última cuyo `from` no la supera.
 export const RATING_WORDS = [
   { from: 0, label: 'No me gustó' },
@@ -106,7 +97,7 @@ export const RATING_WORDS = [
   { from: 90, label: 'Me encantó' },
 ];
 
-// Zonas de color del dial de votación.
+// Zonas de color de las notas: el dial y el reparto de la ficha.
 export const RATING_ZONES = [
   { from: 0, to: 50, color: 'text-rating-low' },
   { from: 50, to: 80, color: 'text-rating-mid' },

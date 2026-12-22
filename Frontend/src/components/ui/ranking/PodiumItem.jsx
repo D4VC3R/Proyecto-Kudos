@@ -32,7 +32,7 @@ const PodiumItem = ({ item, rank, to }) => {
           <span className="sr-only">Puesto {rank}: </span>
           {item.name}
         </span>
-        <ScoreStamp score={formatScore(item.vote_avg, item.vote_count)} />
+        <ScoreStamp score={formatScore(item.rating_avg)} />
       </Link>
     </li>
   );

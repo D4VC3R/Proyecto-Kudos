@@ -23,10 +23,9 @@ const ItemDetailColumnSkeleton = ({ item }) => {
       <div className="my-6 flex items-center gap-6">
         <Skeleton className="h-28 w-28 shrink-0 rounded-full" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-3 w-full" />
-          <Skeleton className="h-3 w-4/5" />
-          <Skeleton className="h-3 w-3/5" />
+          <Skeleton className="h-5 w-full" />
+          {/* El reparto: sin votos no se pinta. */}
+          {item.vote_count > 0 && <Skeleton className="h-48 w-full" />}
         </div>
       </div>
 

@@ -26,7 +26,7 @@ const PublicReviewCard = ({ review }) => {
         </h3>
         <Chip>
           <Star size={12} aria-hidden="true" className="mr-1 text-kudos" />
-          Reseña{review.score != null ? ` · ${review.score}` : ''}
+          Reseña{review.rating != null && <span> · {review.rating}<span className="sr-only"> de 100</span></span>}
         </Chip>
       </div>
       <p className="whitespace-pre-line text-small text-ink">{review.content}</p>

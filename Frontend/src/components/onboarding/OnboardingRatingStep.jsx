@@ -1,11 +1,12 @@
 import React from 'react';
 import ItemDetailPoster from '../items/ItemDetailPoster.jsx';
 import AnimatedItem from '../animations/AnimatedItem.jsx';
-import VoteScoreLevels from '../votes/VoteScoreLevels.jsx';
+import RatingInput from '../votes/RatingInput.jsx';
+import VoteStepTitle from '../votes/VoteStepTitle.jsx';
 import Button from '../ui/Button.jsx';
 
-// Paso 2 del onboarding: un ítem cada vez, con los niveles de la votación. Sin teclas ni paso anterior.
-const OnboardingRatingStep = ({ item, index, total, onRate, onSkipItem, onSkip }) => {
+// Paso 2 del onboarding: un ítem cada vez, con el dial de la votación y sin paso anterior.
+const OnboardingRatingStep = ({ item, index, total, ratingInput, onConfirm, onSkipItem, onSkip }) => {
   return (
     <div data-onboarding-rating className="rounded-md border border-line bg-surface p-4 md:p-6">
       <p aria-live="polite" className="mb-4 text-caption font-semibold uppercase tracking-widest text-kicker">
@@ -25,9 +26,10 @@ const OnboardingRatingStep = ({ item, index, total, onRate, onSkipItem, onSkip }
           </AnimatedItem>
         </div>
 
-        {/* Fuera del ítem animado: si se montara de nuevo con cada ítem, repetiría la entrada y perdería el foco. */}
+        {/* Fuera del ítem animado: si se montara de nuevo con cada ítem, perdería el foco. */}
         <div className="min-w-0">
-          <VoteScoreLevels onRate={onRate} showKeys={false} stacked autoFocus />
+          <VoteStepTitle autoFocus>¿Qué te ha parecido?</VoteStepTitle>
+          <RatingInput input={ratingInput} onConfirm={onConfirm} />
 
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Button onClick={onSkipItem} variant="secondary">
