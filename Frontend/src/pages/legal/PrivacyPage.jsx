@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; los datos de la cuenta de la §2, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -22,8 +22,9 @@ const PrivacyPage = () => {
         <h2 className={LEGAL_H2}>2. Qué datos tratamos</h2>
         <ul className="list-disc pl-5">
           <li>
-            Datos de la cuenta: nombre de usuario, correo electrónico, contraseña (guardada cifrada con <i>hash</i>) y la
-            fecha en que aceptaste esta política.
+            Datos de la cuenta: nombre de usuario, contraseña (guardada con <i>hash</i>) y la fecha en que aceptaste esta
+            política. No pedimos correo electrónico. Si tu cuenta es anterior y lo tiene, solo lo ves tú y la
+            administración, y sirve para iniciar sesión con él y para identificarte si nos escribes.
           </li>
           <li>
             Datos del perfil que decidas rellenar: avatar, biografía, ciudad, fecha de nacimiento e intereses.
@@ -162,7 +163,7 @@ const PrivacyPage = () => {
       </section>
 
       <p className="text-small text-ink-muted">
-        Última actualización: 14 de diciembre de 2026.
+        Última actualización: 22 de diciembre de 2026.
       </p>
     </LegalPageLayout>
   );
