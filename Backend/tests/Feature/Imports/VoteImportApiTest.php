@@ -327,6 +327,49 @@ class VoteImportApiTest extends TestCase
         $this->assertSame(['Uno'], Item::query()->pluck('name')->all());
     }
 
+    public function test_una_busqueda_que_siempre_falla_no_impide_buscar_el_resto(): void
+    {
+        [$import, $job] = $this->searchWithFailingRow();
+        $job->job->attempts = $job->tries;
+
+        $this->app->call([$job, 'handle']);
+
+        $this->assertSame(['not_found', 'pending'], $import->rows()->orderBy('position')->pluck('status')->all());
+        Queue::assertPushed(MatchVoteImportJob::class, fn (MatchVoteImportJob $next) => $next->skippedInARow === 1);
+
+        $this->app->call([new MatchVoteImportJob($import->id, skippedInARow: 1), 'handle']);
+
+        $this->assertSame('ready', $import->refresh()->status);
+        $this->assertSame([1, 1], [$import->counts()['found'], $import->counts()['not_found']]);
+    }
+
+    public function test_una_busqueda_que_falla_se_reintenta_y_con_varias_seguidas_se_da_la_fuente_por_caida(): void
+    {
+        [$import, $job] = $this->searchWithFailingRow();
+        $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
+
+        $job = (new MatchVoteImportJob($import->id, skippedInARow: 2))->withFakeQueueInteractions();
+        $job->job->attempts = $job->tries;
+        $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
+        $this->assertSame(2, $import->rows()->where('status', VoteImportRow::STATUS_PENDING)->count());
+
+        $job->failed(new RuntimeException('TMDB no responde'));
+        $this->assertSame('failed', $import->refresh()->status);
+    }
+
+    /** @return array{VoteImport, MatchVoteImportJob} Importación de dos filas sin buscar: la búsqueda de la primera da siempre 503 */
+    private function searchWithFailingRow(): array
+    {
+        Queue::fake([MatchVoteImportJob::class]);
+        $this->fakeSources(
+            find: ['tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]]],
+            failingPath: '/find/tt0000001',
+        );
+        $id = $this->upload($this->csvFile("Const,Your Rating,Title\ntt0000001,9,One\ntt0000002,8,Two\n"))->json('data.id');
+
+        return [VoteImport::query()->findOrFail($id), (new MatchVoteImportJob($id))->withFakeQueueInteractions()];
+    }
+
     public function test_un_titulo_que_siempre_falla_no_impide_importar_el_resto(): void
     {
         [$import, $job] = $this->importWithFailingTitle();
@@ -358,7 +401,7 @@ class VoteImportApiTest extends TestCase
         $this->fakeSources(find: [
             'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
             'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
-        ], failingMovie: 1);
+        ], failingPath: '/3/movie/1');
         $id = $this->upload($this->csvFile("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n"))->json('data.id');
         $import = VoteImport::query()->findOrFail($id);
         $import->update(['status' => VoteImport::STATUS_IMPORTING]);

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\SkipsFailingRows;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
@@ -19,7 +20,7 @@ use Throwable;
  */
 class MatchVoteImportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Dispatchable, InteractsWithQueue, Queueable, SkipsFailingRows;
 
     public const SLICE_SECONDS = 30;
 
@@ -34,8 +35,6 @@ class MatchVoteImportJob implements ShouldQueue
 
     /** El tramo más lo que puede tardar la última fila; por debajo del retry_after de la cola (180 s). */
     public int $timeout = 170;
-
-    public function __construct(public string $voteImportId) {}
 
     public function handle(VoteImportMatcher $matcher): void
     {
@@ -63,7 +62,11 @@ class MatchVoteImportJob implements ShouldQueue
             }
 
             foreach ($rows as $row) {
-                $row->update($matcher->match($row, $ratedItemIds));
+                $process = fn () => $row->update($matcher->match($row, $ratedItemIds));
+
+                if (! $this->processRow($row, VoteImportRow::STATUS_NOT_FOUND, $process)) {
+                    return;
+                }
 
                 if (now()->gte($deadline)) {
                     break;
@@ -71,7 +74,7 @@ class MatchVoteImportJob implements ShouldQueue
             }
         } while (now()->lt($deadline));
 
-        self::dispatch($import->id)->delay(self::PAUSE_SECONDS);
+        $this->continueLater();
     }
 
     public function failed(?Throwable $e): void

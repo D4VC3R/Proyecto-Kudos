@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * Busca el título de una fila importada: por su ID de IMDb en TMDB o, sin él, por título, año y categoría en el
  * catálogo de Kudos y después en la fuente externa. Si varias candidatas encajan igual de bien, no elige ninguna.
  *
- * Un fallo temporal de la fuente se propaga para que el job reintente: nunca se convierte en «no encontrada».
+ * Un fallo temporal de la fuente se propaga para que el job reintente: aquí nunca se convierte en «no encontrada».
  *
  * @phpstan-type Candidate array{category: string, external_id: ?string, item_id: ?string, name: string, year: ?int, thumb: ?string}
  */
