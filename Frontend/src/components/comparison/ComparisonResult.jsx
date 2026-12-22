@@ -1,9 +1,11 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { buildComparisonContent } from '../../lib/shareImageContent.js';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
 import SectionHead from '../ui/SectionHead.jsx';
+import ShareImageButtons from '../ui/ShareImageButtons.jsx';
 import ComparisonItemRow from './ComparisonItemRow.jsx';
 
 const missingText = (missing) => (missing === 1 ? 'Os falta 1 título en común' : `Os faltan ${missing} títulos en común`);
@@ -70,7 +72,7 @@ const Suggestions = ({ suggestions, inviterName, onRateClick }) => {
  * @param {object} props
  * @param {React.Ref} props.sectionRef Recibe el foco al votar, porque el título valorado desaparece de la lista.
  */
-const ComparisonResult = ({ comparison, inviterName, onRateClick, sectionRef }) => {
+const ComparisonResult = ({ comparison, inviterName, viewerName, onRateClick, sectionRef }) => {
   const isMissing = comparison.percentage === null;
 
   return (
@@ -79,7 +81,13 @@ const ComparisonResult = ({ comparison, inviterName, onRateClick, sectionRef }) 
       {isMissing ? (
         <Suggestions suggestions={comparison.suggestions} inviterName={inviterName} onRateClick={onRateClick} />
       ) : (
-        <AffinityByCategory comparison={comparison} />
+        <>
+          <AffinityByCategory comparison={comparison} />
+          <ShareImageButtons
+            content={buildComparisonContent([viewerName, inviterName], comparison)}
+            filename="kudos-afinidad.png"
+          />
+        </>
       )}
     </section>
   );

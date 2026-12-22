@@ -72,6 +72,7 @@ const ComparisonPage = () => {
           <ComparisonResult
             comparison={comparison}
             inviterName={inviter.name}
+            viewerName={state.viewerName}
             onRateClick={actions.handleOpenRate}
             sectionRef={refs.resultRef}
           />
