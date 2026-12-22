@@ -38,6 +38,8 @@ class ItemListResource extends JsonResource
                 ])->toArray(),
             'status' => $item->status,
             'vote_avg' => (float) $item->vote_avg,
+            /** @var float|null */
+            'rating_avg' => $item->rating_avg,
             'vote_count' => (int) $item->vote_count,
             'original_title' => $item->original_title,
             'released_at' => $item->released_at?->toDateString(),
@@ -47,7 +49,9 @@ class ItemListResource extends JsonResource
                 fn () => [
                     'id' => $item->userVote->id,
                     'type' => $item->userVote->type,
+                    /** @var float|null */
                     'score' => $item->userVote->score,
+                    'rating' => $item->userVote->rating,
                     'voted_at' => $item->userVote->created_at?->toIso8601String(),
                 ]
             ),

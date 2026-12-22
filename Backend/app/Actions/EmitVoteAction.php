@@ -22,7 +22,7 @@ class EmitVoteAction
      * Bloquea el ítem al principio de la transacción para evitar el deadlock entre votos simultáneos.
      *
      * @param  User  $user  El usuario que emite el voto
-     * @param  array  $voteData  Los datos del voto (debe incluir 'item_id' y opcionalmente 'score' y 'type')
+     * @param  array  $voteData  Los datos del voto (debe incluir 'item_id' y opcionalmente 'type' y la nota, en 'rating' o en 'score')
      * @return EmitVoteResult El voto emitido o existente, si ya existía y los kudos otorgados
      *
      * @throws \Throwable

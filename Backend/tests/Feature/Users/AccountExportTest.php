@@ -60,7 +60,7 @@ class AccountExportTest extends TestCase
             ->assertJsonPath('data.proposals.0.name', 'Mi propuesta')
             ->assertJsonPath('data.kudos_transactions.0.kudos_amount', 2);
 
-        $this->assertCount(2, $response->json('data.votes'));
+        $this->assertEqualsCanonicalizing([80, null], $response->json('data.votes.*.rating'));
         $comments = $response->json('data.comments');
         $this->assertCount(2, $comments);
         $this->assertSame(1, collect($comments)->whereNotNull('deleted_at')->count());

@@ -53,7 +53,7 @@ trait CreatesItems
             $attrs['bayes_score'] = app(ItemStatsService::class)->bayesScore(
                 (int) $attrs['vote_count'],
                 (float) $attrs['vote_avg'],
-                (float) config('kudos.ranking.category_mean_fallback')
+                config('kudos.ranking.category_mean_fallback') / 10
             );
         }
 

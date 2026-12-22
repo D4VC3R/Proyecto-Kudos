@@ -57,7 +57,8 @@ class UserStatisticsService
             'total_skips' => $totalNotInterested, // alias heredado de total_not_interested (R7)
             'total_want' => (int) $counts->total_want,
             'total_not_interested' => $totalNotInterested,
-            'average_score' => $averageScore ? round((float) $averageScore, 1) : null,
+            'average_score' => $averageScore === null ? null : round((float) $averageScore, 1),
+            'average_rating' => $averageScore === null ? null : round($averageScore * 10, 1),
             'favorite_category' => $favoriteCategory,
             'accepted_proposals' => (int) $counts->accepted_proposals,
             'total_comments' => (int) $counts->total_comments,

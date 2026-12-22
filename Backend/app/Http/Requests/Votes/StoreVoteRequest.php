@@ -55,13 +55,22 @@ class StoreVoteRequest extends FormRequest
             'item_id' => ['required', 'uuid', Rule::exists('items', 'id')->withoutTrashed()],
             // skip también se acepta: prepareForValidation() lo convierte en not_interested
             'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
+            // score (0–10) es la escala anterior: si llegan las dos notas, vale rating
             'score' => [
+                Rule::excludeIf($this->filled('rating')),
                 'nullable',
                 'numeric',
                 'min:0',
                 'max:10',
                 'multiple_of:0.5',
                 Rule::requiredIf(fn () => $this->input('type') === Vote::TYPE_VOTE),
+                Rule::prohibitedIf(fn () => in_array($this->input('type'), [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED], true)),
+            ],
+            'rating' => [
+                Rule::excludeIf(! $this->filled('rating')),
+                'integer',
+                'min:0',
+                'max:100',
                 Rule::prohibitedIf(fn () => in_array($this->input('type'), [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED], true)),
             ],
         ];
@@ -77,6 +86,7 @@ class StoreVoteRequest extends FormRequest
             'score.multiple_of' => 'La puntuación debe ir en pasos de medio punto (por ejemplo, 7 o 7,5).',
             'score.required' => 'No se ha registrado puntuación asociada al voto.',
             'score.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',
+            'rating.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',
             'type.in' => 'El tipo de voto no es válido.',
         ];
     }

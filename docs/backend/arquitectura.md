@@ -36,7 +36,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 ## 2. Reglas por dominio
 
-**Votos** ([ADR 0004](../adr/0004-escala-cinco-niveles.md) y [0005](../adr/0005-votacion-dos-pasos-wishlist.md))
+**Votos** ([ADR 0008](../adr/0008-escala-0-100.md) y [0005](../adr/0005-votacion-dos-pasos-wishlist.md))
 - Tipos: `vote` (el único con nota y el único que cuenta para medias y kudos), `want` (la *wishlist*) y `not_interested`. `skip` es heredado: la API lo convierte en `not_interested` y las lecturas los tratan igual.
 - Una nota no se convierte en `want` ni en `not_interested`: hay que borrar el voto y crear otro. Al revés sí se puede, y da los kudos de la primera valoración.
 - Todo lo que pone, cambia o quita una nota recalcula con `ItemStatsService::recalculate()`, bajo el bloqueo del ítem (§4).

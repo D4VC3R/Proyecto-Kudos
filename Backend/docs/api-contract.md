@@ -89,7 +89,9 @@ Códigos usados:
 ### `POST /api/votes`
 
 - Crea una interacción. `type` es `vote`, `want` o `not_interested`; el valor heredado `skip` se acepta y se guarda como `not_interested`.
-- `score` es obligatorio con `vote` (de 0 a 10, en pasos de 0,5) y está prohibido con `want` y `not_interested`.
+- La nota es obligatoria con `vote` y está prohibida con `want` y `not_interested`. Va en `rating` (entero de 0 a 100) o en `score` (la escala anterior: de 0 a 10, en pasos de 0,5). Si llegan las dos, vale `rating`; si no llega ninguna, el error va en `details.score`.
+- Un `rating` de 0 es una nota válida. Sin nota, `rating` y `score` son `null`.
+- Toda respuesta con `score` lleva al lado `rating`.
 - Es idempotente por (`user_id`, `item_id`):
   - si la interacción ya existe, responde `200` sin mutar.
   - si se crea nueva, responde `201`.
@@ -106,7 +108,8 @@ Ejemplo `200` idempotente (con `skip` heredado):
     "id": "...",
     "item_id": "...",
     "type": "not_interested",
-    "score": null
+    "score": null,
+    "rating": null
   },
   "meta": {
     "total_kudos": 0,
@@ -122,9 +125,9 @@ Ejemplo `200` idempotente (con `skip` heredado):
 ### `PUT /api/votes/{vote}`
 
 - `type` es opcional: si falta, se mantiene el tipo actual (`vote`, `want` o `not_interested`; `skip` se acepta y se guarda como `not_interested`, también en los votos heredados).
-- De `vote` a `vote`: cambia la nota (`score` opcional; si no llega, se conserva) y recalcula la media, sin kudos.
-- De `want`, `not_interested` o `skip` a `vote`: hace falta `type: "vote"` y la nota (`score`, obligatoria); la guarda y puede dar kudos. Enviar solo `score` sobre un `want` responde `422`.
-- Entre `want` y `not_interested` no hay nota ni efectos (`score` está prohibido).
+- De `vote` a `vote`: cambia la nota (`rating` o `score`, opcional; si no llega, se conserva) y recalcula la media, sin kudos.
+- De `want`, `not_interested` o `skip` a `vote`: hace falta `type: "vote"` y la nota (`rating` o `score`, obligatoria); la guarda y puede dar kudos. Enviar solo la nota sobre un `want` responde `422`.
+- Entre `want` y `not_interested` no hay nota ni efectos (la nota está prohibida).
 - De `vote` a otro tipo se rechaza con `422`: hay que borrar el voto y crearlo de nuevo.
 - Si el ítem está borrado o inactivo, responde `422` con `details.vote`.
 - `meta`: `kudos_awarded`, `total_kudos` y `vote_type`.
@@ -145,6 +148,7 @@ Respuesta `200`:
       "id": "...",
       "type": "vote",
       "score": 8,
+      "rating": 80,
       "item_id": "...",
       "voted_at": "2026-03-17T12:00:00Z",
       "item": {
@@ -221,21 +225,27 @@ Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
 - Se ha quitado `GET /api/items/my-items`.
 - `images` ya no se acepta en las peticiones de escritura de ítems (creación, edición de administración) ni en la edición de propuestas.
 - `POST /api/proposals` puede traer `meta.images_failed: true` si no se pudieron procesar las imágenes.
-- La ficha de un ítem añade `vote_distribution` (ver §8).
+- La ficha de un ítem añade `vote_distribution` y `rating_distribution` (ver §8).
+- Las notas y las medias llevan al lado su valor de 0 a 100: `rating` junto a `score`, `rating_avg` junto a `vote_avg` y `average_rating` junto a `average_score`.
 - Los listados de ítems añaden `images[].variants.banner` (ver §9).
 
 ## 8) Ficha de un ítem
 
 ### `GET /api/items/{item}`
 
-El mismo recurso (`ItemDetailResource`) lo usan también `GET /api/categories/{category}/next-item`, la creación de un ítem, las respuestas de administración de ítems y las del catálogo, así que `vote_distribution` va en todas.
+El mismo recurso (`ItemDetailResource`) lo usan también `GET /api/categories/{category}/next-item`, la creación de un ítem, las respuestas de administración de ítems y las del catálogo, así que los dos repartos van en todas.
 
-`vote_distribution` es el reparto de los votos con nota por nivel de la escala de voto: una lista de 5 entradas `{score, count}` en orden ascendente (de 2 a 10), con los niveles sin votos a 0.
+`rating_avg` es la media de 0 a 100 con un decimal, o `null` si el ítem no tiene votos.
+
+`rating_distribution` es el reparto de los votos con nota en diez tramos de la escala de 0 a 100: entradas `{min, max, count}` en orden ascendente (0–9, 10–19 … 90–100), con los tramos sin votos a 0.
+
+`vote_distribution` es el reparto de los votos con nota por nivel de la escala anterior: una lista de 5 entradas `{score, count}` en orden ascendente (de 2 a 10), con los niveles sin votos a 0.
 
 ```json
 {
   "data": {
     "vote_avg": 8.4,
+    "rating_avg": 84,
     "vote_count": 20,
     "vote_distribution": [
       { "score": 2, "count": 1 },
@@ -243,14 +253,19 @@ El mismo recurso (`ItemDetailResource`) lo usan también `GET /api/categories/{c
       { "score": 6, "count": 3 },
       { "score": 8, "count": 5 },
       { "score": 10, "count": 9 }
+    ],
+    "rating_distribution": [
+      { "min": 0, "max": 9, "count": 0 },
+      …
+      { "min": 90, "max": 100, "count": 9 }
     ]
   }
 }
 ```
 
-- Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
-- Cada nota va al nivel más cercano y, si queda en medio, al de arriba: 0–2,5 → 2, 3–4,5 → 4, 5–6,5 → 6, 7–8,5 → 8 y 9–10 → 10. Los votos de la interfaz (2, 4, 6, 8 y 10) caen en su nivel exacto; las notas intermedias (votos heredados o `PUT /api/votes`) se agrupan.
-- Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::scoreDistribution()`); no hay caché que invalidar.
+- Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` de cada reparto coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
+- En `vote_distribution`, cada nota va al nivel más cercano y, si queda en medio, al de arriba: 0–2,9 → 2, 3–4,9 → 4, 5–6,9 → 6, 7–8,9 → 8 y 9–10 → 10.
+- Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::distributions()`); no hay caché que invalidar.
 
 ## 9) Imágenes en los listados de ítems
 

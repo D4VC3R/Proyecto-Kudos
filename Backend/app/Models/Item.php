@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasUniqueSlug;
 use App\Services\ItemQualityScorer;
 use App\Support\Like;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -118,6 +119,16 @@ class Item extends Model
         $year = is_array($attrs) ? ($attrs['year'] ?? null) : null;
 
         return is_numeric($year) ? (int) $year : null;
+    }
+
+    /**
+     * Media de 0 a 100, o null sin votos: un 0 es una media posible. vote_avg la guarda de 0 a 10 con dos decimales.
+     */
+    protected function ratingAvg(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->vote_count > 0 ? round($this->vote_avg * 10, 1) : null,
+        );
     }
 
     // Filtrado y ordenamiento

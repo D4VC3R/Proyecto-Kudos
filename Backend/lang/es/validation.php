@@ -174,6 +174,7 @@ return [
         'description' => 'descripción',
         'content' => 'contenido',
         'score' => 'nota',
+        'rating' => 'nota',
         'reason' => 'motivo',
         'title' => 'título',
         'token' => 'token',

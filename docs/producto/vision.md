@@ -26,7 +26,7 @@ Es responsabilidad del humano. Los agentes la leen para entender el porqué, per
 | Categorías vivas | Películas y Series (TMDB); Videojuegos (IGDB, con la descripción de Steam o Wikipedia ES); Destinos = ciudades y países (Wikidata, Wikipedia ES, Commons, OSM) |
 | Categorías que salen | Libros, álbumes y artistas no se reimportan (sus volcados se borraron por sus licencias). Políticos se eliminó (atrae toxicidad) |
 | Idioma | Solo español, sin traducción automática en el servidor |
-| Escala | 5 niveles en la interfaz, guardados como 2/4/6/8/10 en `score` (0–10) |
+| Escala *(22-12-2026)* | Notas de 0 a 100, guardadas en `rating` |
 | Ranking | Media bayesiana con `m` configurable y bajo |
 | Cara a cara | Solo como ranking **personal**, nunca global, hasta que haya volumen |
 | Edad *(11-12-2026)* | Se mantiene la declaración de **14 años o más** en el registro, con acceso a todo, también al chat. Si se aprueba la ley de protección de menores en entornos digitales, que sube la edad de consentimiento a 16, se revisa |

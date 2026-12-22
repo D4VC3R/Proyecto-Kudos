@@ -45,7 +45,9 @@ class AccountExportResource extends JsonResource
                 'item_name' => $vote->item?->name,
                 'category' => $vote->item?->category?->slug,
                 'type' => $vote->type,
+                /** @var float|null */
                 'score' => $vote->score,
+                'rating' => $vote->rating,
                 'created_at' => $vote->created_at?->toIso8601String(),
                 'updated_at' => $vote->updated_at?->toIso8601String(),
             ])->values()->all(),
