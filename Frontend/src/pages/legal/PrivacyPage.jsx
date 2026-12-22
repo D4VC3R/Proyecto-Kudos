@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta y el perfil de la §2, la afinidad de la §3 y el consentimiento de la §4, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad de la §3 y el consentimiento de la §4, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -31,8 +31,14 @@ const PrivacyPage = () => {
             él y para identificarte si nos escribes.
           </li>
           <li>
-            Tu actividad: votos y valoraciones, <i>wishlist</i>, comentarios y reseñas, listas, kudos, reportes que envíes
-            y notificaciones.
+            Tu actividad: votos y valoraciones, <i>wishlist</i>, comentarios y reseñas, listas, kudos, reportes que envíes,
+            notificaciones, conexiones, mensajes privados, personas a las que sigues o bloqueas y valoraciones que importes
+            de otros servicios.
+          </li>
+          <li>
+            Importaciones: si subes un archivo, lo leemos para copiar tus notas y no lo guardamos. Si conectas tu cuenta
+            de TMDB, leemos tus notas y tu lista de pendientes una sola vez y después retiramos el permiso. El detalle de
+            la importación se borra al terminar o, si la dejas a medias, a los 7 días.
           </li>
           <li>
             Datos técnicos: la dirección IP, que aparece en los registros (<i>logs</i>) del servidor y se usa para limitar

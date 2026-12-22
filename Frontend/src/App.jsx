@@ -7,6 +7,7 @@ import ScrollToTopButton from "./components/ui/ScrollToTopButton.jsx";
 import DailyRewardChecker from "./components/ui/DailyRewardChecker.jsx";
 import AddToListModal from "./components/lists/AddToListModal.jsx";
 import useSessionSync from "./hooks/users/useSessionSync.js";
+import useImportCompletion from "./hooks/imports/useImportCompletion.js";
 import { useRouteFocus } from "./hooks/common/useRouteFocus.js";
 
 // Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
@@ -31,6 +32,7 @@ const App = () => {
   const { pathname } = useLocation();
   const mainRef = useRef(null);
   useSessionSync();
+  useImportCompletion();
   // Al cambiar de página, el foco va a `main`; el scroll (arriba, o donde estaba al volver atrás) lo pone
   // `<ScrollRestoration>`.
   useRouteFocus(mainRef);

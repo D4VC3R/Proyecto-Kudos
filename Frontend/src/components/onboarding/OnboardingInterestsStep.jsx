@@ -1,10 +1,11 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Loader2 } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import FeedbackState from '../ui/FeedbackState.jsx';
 
 // Paso 1 del onboarding: rejilla de categorías para elegir los intereses.
-const OnboardingInterestsStep = ({ categories, selectedSlugs, onToggle, onContinue, onSkip, isLoading, isSaving }) => {
+const OnboardingInterestsStep = ({ categories, selectedSlugs, onToggle, onContinue, onSkip, isLoading, isSaving, canSkipRating, importLinkState }) => {
   if (isLoading) {
     return <FeedbackState icon={Loader2} isLoading description="Cargando las temáticas..." />;
   }
@@ -40,10 +41,13 @@ const OnboardingInterestsStep = ({ categories, selectedSlugs, onToggle, onContin
           disabled={selectedSlugs.length === 0}
           isLoading={isSaving}
         >
-          Continuar
+          {canSkipRating ? 'Terminar' : 'Continuar'}
         </Button>
         <Button onClick={onSkip} variant="ghost" isFullWidth disabled={isSaving}>
           Saltar
+        </Button>
+        <Button as={Link} to="/importar" state={importLinkState} variant="link" className="min-h-11 self-center">
+          Ya tengo mis notas en otro sitio
         </Button>
       </div>
     </div>

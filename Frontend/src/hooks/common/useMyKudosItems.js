@@ -1,4 +1,4 @@
-import { Bookmark, ListPlus, ShieldPlus, User } from 'lucide-react';
+import { Bookmark, FileUp, ListPlus, ShieldPlus, User } from 'lucide-react';
 import { profileTabs } from '../../lib/constants.js';
 import { getProfileTabPath } from '../../lib/profileTabs.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
@@ -16,6 +16,7 @@ const myKudosItems = [
   profileTabItem('votes'),
   profileTabItem('proposals'),
   profileTabItem('compare'),
+  { name: 'Importar notas', path: '/importar', icon: FileUp },
   { name: 'Administración', path: '/admin', icon: ShieldPlus, requiresAdmin: true },
 ];
 

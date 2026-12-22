@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCategories } from '../categories/useCategoryQueries.js';
+import { useImports } from '../imports/useImportQueries.js';
 import { useOnboardingItems } from '../onboarding/useOnboardingQueries.js';
 import { useUpdateInterests } from '../users/useUserMutations.js';
 import { useRatingInput } from '../votes/useRatingInput.js';
@@ -8,6 +9,7 @@ import { useCreateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { getReturnPath } from '../../lib/authRedirect.js';
 import { buildComparisonPath, getComparisonCode } from '../../lib/comparison.js';
+import { hasEnoughImported } from '../../lib/imports.js';
 import { ONBOARDING_STEPS } from '../../lib/onboarding.js';
 
 const NO_ITEMS = [];
@@ -18,6 +20,7 @@ const NO_ITEMS = [];
  *
  * - Terminar lleva a la portada o, si se viene de un enlace de comparación, a la comparación; saltar, a la página de
  *   origen del login. En ambos casos el aviso se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
+ * - Con bastantes valoraciones importadas de otro servicio, el paso 1 es el último.
  * - "No lo conozco" no envía nada: solo pasa al siguiente.
  *
  * @returns {{state: object, actions: object}}
@@ -45,6 +48,9 @@ export const useOnboardingPage = () => {
     [categories, selected],
   );
 
+  const { data: imports = NO_ITEMS } = useImports();
+  const canSkipRating = hasEnoughImported(imports);
+
   const { mutate: saveInterests, isPending: isSavingInterests } = useUpdateInterests();
   const { mutate: submitVote } = useCreateVote({ showSuccessToast: false });
   const {
@@ -67,6 +73,10 @@ export const useOnboardingPage = () => {
     if (selectedSlugs.length === 0) return;
     saveInterests(selectedSlugs, {
       onSuccess: () => {
+        if (canSkipRating) {
+          leave(finishPath);
+          return;
+        }
         setIndex(0);
         setStep(ONBOARDING_STEPS.RATING);
       },
@@ -115,6 +125,8 @@ export const useOnboardingPage = () => {
       isItemsError,
       isEmpty: isItemsSuccess && items.length === 0,
       isComparing: comparisonCode !== null,
+      canSkipRating,
+      importLinkState: { from: location.state?.from },
     },
     actions: {
       toggleCategory,
