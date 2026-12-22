@@ -2,7 +2,7 @@ import { VOTE_LEVELS } from './constants.js';
 
 /**
  * Nivel de valoración de una nota. Las notas antiguas van de medio en medio punto: se redondean al nivel más cercano,
- * igual que en el reparto de notas de la API (`ItemStatsService::scoreDistribution`).
+ * igual que en el reparto de notas de la API (`ItemStatsService::distributions`).
  *
  * @param {number|null|undefined} score
  * @returns {object|null} El nivel de `VOTE_LEVELS`, o null sin nota.

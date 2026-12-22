@@ -26,6 +26,7 @@ class ItemCommentResource extends JsonResource
             // Respuesta (parent_id), reseña (is_review + nota del voto) y respuestas anidadas (solo en el listado).
             'parent_id' => $this->parent_id,
             'is_review' => $this->vote_id !== null,
+            /** @var float|null */
             'score' => $this->vote_id !== null && $this->vote?->type === Vote::TYPE_VOTE ? $this->vote->score : null,
             'rating' => $this->vote_id !== null && $this->vote?->type === Vote::TYPE_VOTE ? $this->vote->rating : null,
             'is_hidden' => (bool) $this->is_hidden,
