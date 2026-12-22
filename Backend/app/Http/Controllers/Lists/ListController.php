@@ -17,14 +17,14 @@ class ListController extends Controller
 {
     /**
      * GET /api/lists/{slug}: público. Una lista `unlisted` se ve con el enlace; una `private` da 404
-     * a todos salvo a su dueño, que la ve. Con sesión añade `liked_by_me`. Incluye `author`. Solo salen las
-     * entradas con ítem activo de una categoría activa.
+     * a todos salvo a su dueño, que la ve; con un bloqueo entre quien mira y su dueño, también 404. Con sesión añade
+     * `liked_by_me`. Incluye `author`. Solo salen las entradas con ítem activo de una categoría activa.
      */
     public function show(Request $request, UserList $list): JsonResponse
     {
         $viewer = $request->user();
 
-        // Privada: solo la ve su dueño; a los demás les da 404, como si no existiera.
+        // Privada ajena o con un bloqueo entre los dos: 404, como si no existiera.
         if (! Gate::forUser($viewer)->allows('view', $list)) {
             throw (new ModelNotFoundException)->setModel(UserList::class, [$list->getKey()]);
         }

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Items;
 
 use App\Models\ItemComment;
 use App\Models\Vote;
+use App\Services\UserBlockService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -79,7 +80,8 @@ class StoreItemCommentRequest extends FormRequest
 
                     $parent = ItemComment::query()->find($parentId);
 
-                    if (! $parent || $parent->item_id !== $item->id) {
+                    // Con un bloqueo entre los dos, el mismo error que si no existiera: no delata el bloqueo.
+                    if (! $parent || $parent->item_id !== $item->id || app(UserBlockService::class)->isBlocked($this->user(), $parent->user)) {
                         $validator->errors()->add('parent_id', 'El comentario al que respondes no existe en este ítem.');
                     } elseif ($parent->parent_id !== null) {
                         $validator->errors()->add('parent_id', 'Solo puedes responder a un comentario principal, no a una respuesta.');

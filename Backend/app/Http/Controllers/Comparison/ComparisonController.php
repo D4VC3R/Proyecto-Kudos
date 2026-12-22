@@ -7,6 +7,7 @@ use App\Http\Resources\ComparisonResource;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\ComparisonService;
+use App\Services\UserBlockService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,19 +17,26 @@ use Illuminate\Http\Request;
  */
 class ComparisonController extends Controller
 {
-    public function __construct(private readonly ComparisonService $comparisonService) {}
+    public function __construct(
+        private readonly ComparisonService $comparisonService,
+        private readonly UserBlockService $userBlockService,
+    ) {}
 
     /**
      * GET /api/comparisons/{code}: público. Sin sesión, o si el enlace es propio, `comparison` es null. Un enlace anulado
-     * o de una cuenta suspendida da el mismo 404 que uno que no existe.
+     * o de una cuenta suspendida, o si hay un bloqueo entre los dos, da el mismo 404 que uno que no existe.
      */
     public function show(Request $request, string $code): JsonResponse
     {
-        $inviter = User::findByComparisonCode($code)
-            ?? throw (new ModelNotFoundException)->setModel(User::class, [$code]);
+        $viewer = $request->user();
+        $inviter = User::findByComparisonCode($code);
+
+        if ($inviter === null || $this->userBlockService->isBlocked($viewer, $inviter)) {
+            throw (new ModelNotFoundException)->setModel(User::class, [$code]);
+        }
+
         $inviter->load('profile')->loadCount(['votes as rated_count' => fn ($votes) => $votes->where('type', Vote::TYPE_VOTE)]);
 
-        $viewer = $request->user();
         $isOwner = $inviter->is($viewer);
 
         return $this->respondData(new ComparisonResource(

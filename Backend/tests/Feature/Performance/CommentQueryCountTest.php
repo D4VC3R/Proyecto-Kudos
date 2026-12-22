@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -73,6 +74,29 @@ class CommentQueryCountTest extends TestCase
         });
 
         $this->assertSame($few, $many);
+    }
+
+    public function test_con_sesion_los_bloqueos_se_leen_en_una_sola_consulta_por_muchos_que_haya(): void
+    {
+        $item = $this->createItem($this->createCategory());
+        $this->createThreads($item, 6);
+        $viewer = User::factory()->create();
+        $request = function () use ($viewer, $item) {
+            // Otra instancia en cada medición: los roles quedan cargados en el usuario.
+            Sanctum::actingAs($viewer->fresh());
+            $this->getJson("/api/items/{$item->id}/comments?per_page=50")->assertOk()->assertJsonCount(6, 'data');
+        };
+
+        // La primera petición carga los permisos, que ya quedan en memoria para las siguientes.
+        $request();
+        $withoutBlocks = $this->countQueries($request);
+
+        // Tres autores de comentarios principales, que quedan como hueco porque otros les han respondido.
+        $viewer->blockedUsers()->attach($item->comments()->whereNull('parent_id')->limit(3)->pluck('user_id'));
+        $withBlocks = $this->countQueries($request);
+
+        $this->assertSame($withoutBlocks, $withBlocks);
+        $this->assertCount(1, array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'user_blocks')));
     }
 
     public function test_los_comentarios_y_sus_respuestas_incluyen_el_avatar_del_autor(): void

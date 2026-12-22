@@ -97,6 +97,12 @@ class AccountExportResource extends JsonResource
                     'liked_at' => $list->pivot->created_at ? Carbon::parse($list->pivot->created_at)->toIso8601String() : null,
                 ];
             })->values()->all(),
+            // Solo los bloqueos hechos: los recibidos son datos de otra persona.
+            'blocked_users' => $this->blockedUsers->map(fn ($blocked) => [
+                'user_id' => $blocked->id,
+                'username' => $blocked->username,
+                'blocked_at' => Carbon::parse($blocked->pivot->created_at)->toIso8601String(),
+            ])->values()->all(),
             'proposals' => $this->proposals->map(fn ($proposal) => [
                 'id' => $proposal->id,
                 'name' => $proposal->name,

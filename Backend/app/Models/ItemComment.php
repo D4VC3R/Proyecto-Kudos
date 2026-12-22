@@ -22,8 +22,12 @@ class ItemComment extends Model
 
     public const REVIEW_DUPLICATE_MESSAGE = 'Ya has escrito una reseña de este ítem.';
 
-    // Texto que sustituye al de un comentario anonimizado al borrar la cuenta de su autor.
-    public const ANONYMIZED_CONTENT = '[comentario eliminado]';
+    // Lo que queda de un comentario con respuestas de otros al borrar la cuenta de su autor: el hueco del hilo.
+    public const ANONYMIZED_ATTRIBUTES = [
+        'user_id' => null,
+        'content' => '[comentario eliminado]',
+        'vote_id' => null,
+    ];
 
     protected $attributes = [
         'is_hidden' => false,
@@ -46,6 +50,15 @@ class ItemComment extends Model
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
+
+    /**
+     * Deja el comentario como el de una cuenta borrada, solo en memoria, para quien tiene un bloqueo con su autor:
+     * al ser idéntico, no delata el bloqueo.
+     */
+    public function hideAuthor(): void
+    {
+        $this->forceFill(self::ANONYMIZED_ATTRIBUTES)->setRelation('user', null)->setRelation('vote', null);
+    }
 
     // Relaciones
 
