@@ -36,20 +36,16 @@ export const useLogin = () => {
 };
 
 /** useLogout: Maneja el proceso de cierre de sesión.
- * Envía una solicitud al backend para cerrar la sesión, limpia el estado de la sesión y el caché de consultas.
+ * Envía una solicitud al backend para cerrar la sesión y limpia su estado; la caché se vacía con él (`queryClient.js`).
  *
  */
 export const useLogout = () => {
   const clearSession = useSessionStore((state) => state.clearSession);
-  const queryClient = useQueryClient();
 
   return useBaseMutation({
     mutationFn: () => axiosClient.post('/logout'),
     successMessage: 'Sesión cerrada',
-    onSettledExtra: () => {
-      clearSession();
-      queryClient.clear();
-    }
+    onSettledExtra: clearSession,
   });
 };
 
