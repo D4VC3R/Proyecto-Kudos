@@ -70,16 +70,23 @@ class ConnectionService
 
     /**
      * Guarda el interés y, si es mutuo y las dos personas pueden verse, crea la conexión y avisa a las dos. El interés se
-     * guarda aunque no puedan: no se dice ni se nota que haya un bloqueo, una suspensión u otro grupo de edad.
+     * guarda aunque no puedan, también si ya había una conexión sin efecto: no se dice ni se nota que haya un bloqueo, una
+     * suspensión u otro grupo de edad.
      */
     public function connect(User $user, User $target): string
     {
         return DB::transaction(function () use ($user, $target) {
             [$user, $target] = $this->lockPair($user, $target);
 
-            // Pudo desactivarlo mientras esperaba. Con la conexión ya creada no hay interés que guardar.
-            if (! $user->profile->soulmates_enabled || DB::table('connections')->where($this->pair($user, $target))->exists()) {
-                return $this->status($user, $target) ?? self::STATUS_INTERESTED;
+            // Pudo desactivarlo mientras esperaba.
+            if (! $user->profile->soulmates_enabled) {
+                return self::STATUS_INTERESTED;
+            }
+
+            $reachable = $this->soulmateService->reachableFrom($user)->whereKey($target->id)->exists();
+
+            if ($reachable && DB::table('connections')->where($this->pair($user, $target))->exists()) {
+                return self::STATUS_CONNECTED;
             }
 
             DB::table('connection_interests')->insertOrIgnore([
@@ -88,7 +95,7 @@ class ConnectionService
                 'created_at' => now(),
             ]);
 
-            if (! $this->interest($target, $user)->exists() || ! $this->soulmateService->reachableFrom($user)->whereKey($target->id)->exists()) {
+            if (! $reachable || ! $this->interest($target, $user)->exists()) {
                 return self::STATUS_INTERESTED;
             }
 
@@ -116,6 +123,8 @@ class ConnectionService
                 return;
             }
 
+            // Pudo guardarlo mientras la conexión no tenía efecto: si se quedara, volverían a conectar sin que lo pidiese.
+            $this->interest($target, $user)->delete();
             DB::table('connection_breaks')->upsert(
                 ['user_id' => $user->id, 'target_id' => $target->id, 'created_at' => now()],
                 ['user_id', 'target_id'],
@@ -127,12 +136,16 @@ class ConnectionService
     }
 
     /**
-     * Retira todos los intereses del usuario y rompe todas sus conexiones, sin avisar. Quien llama tiene bloqueada su fila
-     * de `users`: así no se cruza con un connect() a medias.
+     * Retira todos los intereses del usuario y rompe todas sus conexiones, sin avisar y como disconnect(). Quien llama tiene
+     * bloqueada su fila de `users`: así no se cruza con un connect() a medias.
      */
     public function disconnectFromAll(User $user): void
     {
         DB::table('connection_interests')->where('user_id', $user->id)->delete();
+        DB::table('connection_interests')
+            ->where('target_id', $user->id)
+            ->whereIn('user_id', $this->storedOf($user)->select('users.id'))
+            ->delete();
         DB::table('connections')->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)->delete();
         $this->connectedNotifications($user)->delete();
         DB::table('notifications')

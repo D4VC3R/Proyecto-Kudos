@@ -196,7 +196,50 @@ class ConnectionTest extends TestCase
 
         $this->assertNotConnected();
         $this->as($this->ana)->getJson('/api/connections')->assertJsonPath('meta.total', 0);
-        $this->connect($this->ana, $this->berto)->assertJsonPath('data.status', 'interested');
+    }
+
+    public function test_conectar_sobre_una_conexion_sin_efecto_se_ve_igual_que_tras_una_ruptura(): void
+    {
+        $this->ana->profile->update(['birthdate' => '2009-01-10']);
+        $this->berto->profile->update(['birthdate' => '2010-05-10']);
+        $this->connected();
+        $this->travelTo('2027-01-10 12:00:00');
+
+        foreach ([[$this->ana, $this->berto], [$this->berto, $this->ana]] as [$user, $other]) {
+            $url = "/api/comparisons/{$other->issueComparisonCode()}";
+            $this->as($user)->getJson($url)->assertJsonPath('data.comparison.connection_status', null);
+            $this->connect($user, $other)->assertJsonPath('data.status', 'interested');
+            $this->getJson($url)->assertJsonPath('data.comparison.connection_status', 'interested');
+        }
+
+        // Aunque lo hayan pulsado las dos, siguen siendo de grupos de edad distintos
+        $this->assertNotConnected();
+        $this->assertSame(1, $this->ana->notifications()->count());
+    }
+
+    /**
+     * @return array<string, array{callable(self): void}>
+     */
+    public static function breakups(): array
+    {
+        return [
+            'la rompe' => [fn (self $test) => $test->as($test->ana)->deleteJson("/api/connections/{$test->berto->id}")->assertOk()],
+            'lo desactiva' => [fn (self $test) => $test->as($test->ana)->putJson('/api/profile', ['soulmates_enabled' => false])->assertOk()],
+        ];
+    }
+
+    #[DataProvider('breakups')]
+    public function test_al_romper_no_queda_un_interes_de_cuando_la_conexion_no_tenia_efecto(callable $break): void
+    {
+        $this->connected();
+        $this->ana->forceFill(['is_banned' => true])->save();
+        $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'interested');
+        $this->ana->forceFill(['is_banned' => false])->save();
+        $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'connected');
+
+        $break($this);
+
+        $this->assertDatabaseCount('connection_interests', 0);
     }
 
     public function test_una_suspension_deja_la_conexion_sin_efecto_mientras_dura(): void
