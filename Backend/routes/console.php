@@ -59,6 +59,12 @@ Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos
 Schedule::command('items:recalculate-stats')->dailyAt('03:00')->withoutOverlapping();
 
 /**
+ * Personas afines de quienes han cambiado sus votos. Solo encola en 'catalog'. A las 02:00 UTC para acabar antes de
+ * las purgas (02:40) y sin coincidir con las copias del host.
+ */
+Schedule::command('affinities:recalculate')->dailyAt('02:00')->withoutOverlapping();
+
+/**
  * Recálculo semanal de quality_score (por si cambian las reglas o los patrones de config/catalog.php). Solo encola en 'catalog'.
  */
 Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOverlapping();
