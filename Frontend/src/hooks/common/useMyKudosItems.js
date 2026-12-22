@@ -15,6 +15,7 @@ const myKudosItems = [
   { name: 'Mis listas', path: '/mis-listas', icon: ListPlus },
   profileTabItem('votes'),
   profileTabItem('proposals'),
+  profileTabItem('compare'),
   { name: 'Administración', path: '/admin', icon: ShieldPlus, requiresAdmin: true },
 ];
 

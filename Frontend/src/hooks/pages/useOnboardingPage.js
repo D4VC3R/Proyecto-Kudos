@@ -7,6 +7,7 @@ import { useRatingInput } from '../votes/useRatingInput.js';
 import { useCreateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { getReturnPath } from '../../lib/authRedirect.js';
+import { buildComparisonPath, getComparisonCode } from '../../lib/comparison.js';
 import { ONBOARDING_STEPS } from '../../lib/onboarding.js';
 
 const NO_ITEMS = [];
@@ -15,8 +16,8 @@ const NO_ITEMS = [];
  * Lógica de la página de onboarding: paso 1, elegir intereses (categorías); paso 2, speed-rating de
  * los ítems populares de esas categorías con el dial de la votación.
  *
- * - Terminar lleva a la portada; saltar, a la página de origen del login. En ambos casos el aviso
- *   se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
+ * - Terminar lleva a la portada o, si se viene de un enlace de comparación, a la comparación; saltar, a la página de
+ *   origen del login. En ambos casos el aviso se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
  * - "No lo conozco" no envía nada: solo pasa al siguiente.
  *
  * @returns {{state: object, actions: object}}
@@ -25,6 +26,9 @@ export const useOnboardingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const setOnboardingPending = useSessionStore((s) => s.setOnboardingPending);
+
+  const comparisonCode = getComparisonCode(location.state?.from);
+  const finishPath = comparisonCode ? buildComparisonPath(comparisonCode) : '/';
 
   const [step, setStep] = useState(ONBOARDING_STEPS.INTERESTS);
   const [selected, setSelected] = useState(() => {
@@ -48,7 +52,7 @@ export const useOnboardingPage = () => {
     isLoading: isLoadingItems,
     isError: isItemsError,
     isSuccess: isItemsSuccess,
-  } = useOnboardingItems(selectedSlugs, step === ONBOARDING_STEPS.RATING);
+  } = useOnboardingItems(selectedSlugs, comparisonCode, step === ONBOARDING_STEPS.RATING);
 
   const leave = (path) => {
     setOnboardingPending(false);
@@ -86,15 +90,15 @@ export const useOnboardingPage = () => {
   };
 
   const skipOnboarding = () => leave(getReturnPath(location.state?.from));
-  const finish = () => leave('/');
+  const finish = () => leave(finishPath);
 
-  // Al valorar el último ítem, a la portada.
+  // Tras el último ítem, valorado o no, se termina.
   useEffect(() => {
     if (step === ONBOARDING_STEPS.RATING && isItemsSuccess && items.length > 0 && index >= items.length) {
       setOnboardingPending(false);
-      navigate('/', { replace: true });
+      navigate(finishPath, { replace: true });
     }
-  }, [step, isItemsSuccess, items.length, index, navigate, setOnboardingPending]);
+  }, [step, isItemsSuccess, items.length, index, navigate, finishPath, setOnboardingPending]);
 
   return {
     state: {
@@ -110,6 +114,7 @@ export const useOnboardingPage = () => {
       isLoadingItems,
       isItemsError,
       isEmpty: isItemsSuccess && items.length === 0,
+      isComparing: comparisonCode !== null,
     },
     actions: {
       toggleCategory,

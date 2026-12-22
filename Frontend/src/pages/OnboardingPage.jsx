@@ -25,8 +25,8 @@ const OnboardingPage = () => {
           icon={SearchX}
           title="No hay nada que valorar ahora"
           titleAs="h2"
-          description="Puedes empezar a votar desde la portada."
-          actionText="Ir a la portada"
+          description={state.isComparing ? 'Puedes seguir desde la comparación.' : 'Puedes empezar a votar desde la portada.'}
+          actionText={state.isComparing ? 'Volver a la comparación' : 'Ir a la portada'}
           onAction={actions.finish}
           customLayoutClass="rounded-md border border-line bg-surface p-8"
         />

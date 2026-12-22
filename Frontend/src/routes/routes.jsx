@@ -14,6 +14,7 @@ import RankingPage from "../pages/RankingPage.jsx";
 import SearchPage from "../pages/SearchPage.jsx";
 import ListPage from "../pages/ListPage.jsx";
 import PublicProfilePage from "../pages/PublicProfilePage.jsx";
+import ComparisonPage from "../pages/ComparisonPage.jsx";
 import ExplorePage from "../pages/ExplorePage.jsx";
 import ItemDetailPage from "../pages/ItemDetailPage.jsx";
 import ErrorPage from "../pages/ErrorPage.jsx";
@@ -65,6 +66,7 @@ export const routes = [
       {path: '/buscar', element: <SearchPage/>},
       {path: '/listas/:slug', element: <ListPage/>},
       {path: '/u/:username', element: <PublicProfilePage/>},
+      {path: '/comparar/:code', element: <ComparisonPage/>},
       {path: '/privacidad', ...lazyPage(() => import('../pages/legal/PrivacyPage.jsx'))},
       {path: '/aviso-legal', ...lazyPage(() => import('../pages/legal/LegalNoticePage.jsx'))},
       {path: '/:categorySlug', element: <CategoryPage/>},
