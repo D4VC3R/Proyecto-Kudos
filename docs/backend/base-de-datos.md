@@ -162,7 +162,7 @@ El `down()` de `extend_votes_type_check` convierte `want` y `not_interested` en 
 
 ### Usuarios y perfiles
 
-- `users.email`: nullable, porque el registro no lo pide. El `down()` de esa migración pone `<id>@sin-correo.invalid` a las cuentas sin correo.
+- `users.email`: nullable, porque es un dato opcional del perfil. El `down()` de esa migración pone `<id>@sin-correo.invalid` a las cuentas sin correo.
 - `users.username`: string(30), único y nullable, aunque todas las cuentas lo tienen: es nullable solo mientras la versión anterior de la API pueda crear cuentas sin él.
 - `users.privacy_accepted_at`: timestampTz, nullable; se rellena en el registro.
 - `profiles.interests`: jsonb, default `'[]'`, con los slugs de categoría elegidos en el onboarding.

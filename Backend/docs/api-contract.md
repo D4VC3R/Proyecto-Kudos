@@ -73,8 +73,6 @@ Códigos usados:
 |---|---|---|
 | 401 | `unauthenticated` | No hay sesión o ha caducado. |
 | 403 | `forbidden` | El usuario no tiene permiso para la acción. |
-| 403 | `invalid_signature` | La URL firmada (por ejemplo, la de verificar el email) no es válida o ha caducado. |
-| 403 | `invalid_hash` | El hash de `verify-email` no corresponde al usuario. |
 | 404 | `not_found` | El recurso no existe: un modelo que no se encuentra (con un mensaje por modelo) o una *policy* que lo oculta con `Response::denyAsNotFound`. |
 | 404 | `route_not_found` | Solo cuando la ruta no existe. |
 | 405 | `method_not_allowed` | El método HTTP no está permitido en esa ruta. |
@@ -196,51 +194,30 @@ Respuesta `200`:
 }
 ```
 
-## 5) Verificación de email (API JSON)
+## 5) Nombre de usuario y correo
 
-### `GET /api/verify-email/{id}/{hash}`
+### `PUT /api/profile`
 
-- Requiere firma válida (`signed`, máx. 6 por minuto); no requiere sesión.
-- Respuesta JSON (sin redirect).
-- Errores: `403` `invalid_signature` y `403` `invalid_hash`.
-
-Respuesta `200` (ya verificado):
-
-```json
-{
-  "message": "El email ya estaba verificado.",
-  "data": {
-    "status": "already-verified"
-  }
-}
-```
-
-Respuesta `200` (verificado ahora):
-
-```json
-{
-  "message": "Tu cuenta ha sido verificada correctamente.",
-  "data": {
-    "status": "verified"
-  }
-}
-```
+- `username` y `email` sirven para iniciar sesión: si alguno cambia, `password` (la contraseña actual) es obligatorio. Si falta o no es correcta, `422` con el error en `details.password`.
+- `email` es opcional y único, y se guarda en minúsculas. `null` o una cadena vacía lo borran.
+- `email` solo sale en las respuestas a su dueño (`login`, `profile` y `profile/export`) y en las de administración. `GET /api/users/{username}` nunca lo incluye.
 
 ## 6) Grupos de rutas
 
 Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
 
 - **Públicas** (`auth.optional`): con token, los recursos conocen al usuario; sin él, es un invitado. Por ejemplo, `categories`, `items` y `home`.
-- **Autenticadas** (`auth:sanctum`, `verified`, `not_banned`): requieren sesión, email verificado y que el usuario no esté baneado. Por ejemplo, `votes`, `profile` y `catalog`.
+- **Autenticadas** (`auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `profile` y `catalog`.
 - **Administración** (las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
 
-`routes/auth.php` reúne el registro, el inicio y cierre de sesión, la recuperación de contraseña y la verificación del email.
+`routes/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.
 
 ## 7) Cambios respecto a la API anterior
 
 - El 404 de un modelo que no existe pasa de `route_not_found` a `not_found`.
 - 429, 405 y 500 responden con el formato `{"error"}`.
-- `POST /api/forgot-password` responde siempre `200`, exista o no el correo.
+- Se han quitado `POST /api/forgot-password`, `POST /api/reset-password`, `GET /api/verify-email/{id}/{hash}` y `POST /api/email/verification-notification`.
+- La administración de usuarios ya no devuelve `is_verified` ni `email_verified_at`, ni filtra por `is_verified`.
 - Se ha quitado `GET /api/items/my-items`.
 - `images` ya no se acepta en las peticiones de escritura de ítems (creación, edición de administración) ni en la edición de propuestas.
 - `POST /api/proposals` puede traer `meta.images_failed: true` si no se pudieron procesar las imágenes.

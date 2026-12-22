@@ -39,7 +39,6 @@ test('registro con código de recuperación, inicio y cierre de sesión', async 
   await page.getByLabel('Lo he guardado').check();
   await next.click();
 
-  // Sin verificación de email (AUTH_EMAIL_VERIFICATION=false), el alta lleva directamente al login.
   await expect(page).toHaveURL(/\/login$/);
 
   await login(page, user);

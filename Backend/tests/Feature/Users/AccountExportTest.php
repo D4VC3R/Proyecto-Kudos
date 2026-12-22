@@ -27,7 +27,7 @@ class AccountExportTest extends TestCase
     {
         $category = $this->createCategory();
         $a = $this->actingAsUser();
-        $b = User::factory()->create(['email_verified_at' => now()]);
+        $b = User::factory()->create();
         $a->profile->update(['biography' => 'Cinéfila', 'city' => 'Madrid', 'interests' => ['peliculas']]);
         $itemOne = $this->createItem($category);
         $itemTwo = $this->createItem($category);
@@ -69,7 +69,7 @@ class AccountExportTest extends TestCase
     public function test_la_exportacion_oculta_las_listas_ajenas_que_ya_no_son_visibles(): void
     {
         $a = $this->actingAsUser();
-        $b = User::factory()->create(['email_verified_at' => now()]);
+        $b = User::factory()->create();
         $private = UserList::factory()->create(['user_id' => $b->id, 'title' => 'Lista que pasa a privada', 'visibility' => UserList::VISIBILITY_PUBLIC]);
         $trashed = UserList::factory()->create(['user_id' => $b->id, 'title' => 'Lista que se borra', 'visibility' => UserList::VISIBILITY_PUBLIC]);
         app(LikeListAction::class)->execute($private, $a);
@@ -95,7 +95,7 @@ class AccountExportTest extends TestCase
     {
         $category = $this->createCategory();
         $a = $this->actingAsUser();
-        $b = User::factory()->create(['email_verified_at' => now()]);
+        $b = User::factory()->create();
         $mine = $this->createItem($category);
         $theirs = $this->createItem($category);
 

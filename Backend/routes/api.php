@@ -65,11 +65,11 @@ Route::middleware('auth.optional')->group(function () {
 
 /**
  * -------------------------------------------
- * RUTAS AUTENTICADAS (Usuarios verificados)
+ * RUTAS AUTENTICADAS
  * -------------------------------------------
- * Requieren token válido, email confirmado y que el usuario no esté baneado.
+ * Requieren sesión y que el usuario no esté baneado.
  */
-Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function () {
+Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     Route::get('/categories/{category}/next-item', [CategoryController::class, 'nextItem']);
 
     // Importación bajo demanda desde /buscar: límites con nombre en AppServiceProvider.
@@ -156,7 +156,7 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
  * -----------------------------------------------
  * Protegidas por el middleware 'admin' que verifica el rol del usuario.
  */
-Route::middleware(['auth:sanctum', 'verified', 'not_banned', 'admin'])->group(function () {
+Route::middleware(['auth:sanctum', 'not_banned', 'admin'])->group(function () {
     Route::prefix('categories')->group(function () {
         Route::post('/', [CategoryController::class, 'store']);
         Route::put('/{category}', [CategoryController::class, 'update']);

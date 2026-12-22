@@ -41,7 +41,7 @@ Fuera de `src/`: `api/` (función SEO de Vercel), `e2e/`, `tests/` (`node:test`)
 
 La lista está en `routes/routes.jsx`. Reglas:
 
-- **Acceso:** público, invitado, con sesión y verificado, o admin, según el guarda. Con la cuenta sin verificar, las rutas con sesión llevan a `/verify-email`, no a `/forbidden`.
+- **Acceso:** público, invitado, con sesión o admin, según el guarda. `/verify-email` y `/password-reset/:token`, ya retiradas, llevan al inicio de sesión: hay enlaces antiguos.
 - **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, los filtros por atributo de Explorar y la categoría de la *wishlist*. Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
 - **Una página no depende de `location.state` para cargar sus datos:** tiene que sobrevivir a una recarga.
 - **404:** una lista o un perfil privados dan la misma pantalla que uno inexistente. Una categoría inexistente se decide con `useCategories()`, que ya está en caché, y mientras se resuelve no se piden sus datos ni se pintan textos que dependan de ella.
@@ -132,7 +132,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Errores anunciados | `FormErrorAnnouncer` lee los que aparecen sin que el foco vaya a su campo (el 422 de la API) |
 | Al enviar | Se bloquea el botón, no los campos. Cada campo de cuenta lleva su `autocomplete` y su `enterKeyHint` |
 | Ayuda de un campo | `hint` de `Input`: el error ocupa su sitio, para que el formulario no salte ni diga dos veces lo mismo |
-| Inicio de sesión | El campo se llama «Nombre de usuario», pero es `type="text"` sin validar el formato: las cuentas anteriores pueden entrar con su correo |
+| Inicio de sesión | El campo se llama «Nombre de usuario», pero es `type="text"` sin validar el formato: quien tiene correo en el perfil puede entrar con él |
 
 **Movimiento**
 

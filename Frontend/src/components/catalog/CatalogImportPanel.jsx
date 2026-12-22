@@ -28,8 +28,6 @@ const CatalogImportPanel = ({ catalog, term, actions }) => {
             Entra para añadirlo
           </Button>
         </div>
-      ) : !catalog.isVerified ? (
-        <p className="text-small text-ink-muted">Verifica tu correo para añadir títulos a Kudos.</p>
       ) : (
         <>
           <div className="flex flex-wrap items-end gap-3">

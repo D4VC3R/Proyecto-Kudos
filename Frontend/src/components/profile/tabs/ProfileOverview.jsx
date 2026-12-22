@@ -29,7 +29,7 @@ const ProfileOverview = ({profile}) => {
           className="lg:w-96 lg:shrink-0"
           username={profile?.username}
           avatar={profile?.avatar}
-          email={user?.email}
+          email={profile?.email}
           kudos={profile?.total_kudos ?? user?.total_kudos ?? 0}
           isAdmin={user?.role === 'admin'}
         >

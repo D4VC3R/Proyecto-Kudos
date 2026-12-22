@@ -21,7 +21,7 @@ class OptionalAuthTest extends TestCase
     public function test_un_admin_con_token_lista_los_comentarios_de_un_item_inactivo(): void
     {
         $this->seedRolesAndPermissions();
-        $admin = User::factory()->create(['email_verified_at' => now(), 'is_banned' => false]);
+        $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
 
@@ -39,7 +39,7 @@ class OptionalAuthTest extends TestCase
 
     public function test_con_token_el_listado_de_items_trae_el_voto_del_usuario(): void
     {
-        $user = User::factory()->create(['email_verified_at' => now(), 'is_banned' => false]);
+        $user = User::factory()->create(['is_banned' => false]);
         $item = $this->createItem($this->createCategory());
         Vote::factory()->byUser($user)->forItem($item)->rated(8)->create();
 
@@ -53,7 +53,7 @@ class OptionalAuthTest extends TestCase
 
     public function test_con_token_el_ranking_de_usuarios_trae_mi_posicion(): void
     {
-        $user = User::factory()->create(['email_verified_at' => now(), 'is_banned' => false]);
+        $user = User::factory()->create(['is_banned' => false]);
 
         $token = $user->createToken('test')->plainTextToken;
 

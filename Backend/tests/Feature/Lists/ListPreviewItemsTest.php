@@ -53,7 +53,7 @@ class ListPreviewItemsTest extends TestCase
 
     private function profileUser(): User
     {
-        $user = User::factory()->create(['name' => 'Ana', 'email_verified_at' => now()]);
+        $user = User::factory()->create(['name' => 'Ana']);
         $user->forceFill(['username' => 'ana_99'])->save();
         $user->profile->update(['is_public' => true]);
 

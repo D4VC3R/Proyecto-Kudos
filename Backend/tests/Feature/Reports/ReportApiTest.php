@@ -45,16 +45,6 @@ class ReportApiTest extends TestCase
             ->assertJsonPath('error.code', 'unauthenticated');
     }
 
-    public function test_sin_email_verificado_da_403(): void
-    {
-        $comment = $this->commentOf(User::factory()->create());
-        $this->actingAsUser(['email_verified_at' => null]);
-
-        $this->report(['reportable_id' => $comment->id])->assertForbidden();
-
-        $this->assertDatabaseCount('reports', 0);
-    }
-
     public function test_reporta_un_comentario(): void
     {
         $comment = $this->commentOf(User::factory()->create());

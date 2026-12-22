@@ -255,25 +255,3 @@ test('sin sesión, las acciones de la ficha llevan al login y después se vuelve
   await expect(page).toHaveURL(ITEM_PATH);
   await expect(bar.getByRole('button', { name: 'Valorar' })).toBeVisible();
 });
-
-test('con la cuenta sin verificar, las acciones salen desactivadas con el motivo', async ({ page, request }) => {
-  await login(page, await registerUser(request));
-  // En los E2E las cuentas nacen verificadas: se simulan la sesión guardada sin verificar y el 403 de la API.
-  await page.route(`${API_URL}/api/profile/minimal`, (route) => route.fulfill({
-    status: 403,
-    headers: { 'Access-Control-Allow-Origin': APP_URL, 'Access-Control-Allow-Credentials': 'true' },
-    json: { error: { code: 'forbidden', message: 'Tu email no está verificado.' } },
-  }));
-  await page.evaluate(() => {
-    const session = JSON.parse(localStorage.getItem('kudos_session'));
-    session.state.user = { ...session.state.user, email_verified_at: null, is_verified: false };
-    localStorage.setItem('kudos_session', JSON.stringify(session));
-  });
-
-  await page.goto(ITEM_PATH);
-  await expect(actionBar(page).getByRole('button')).toHaveCount(3);
-  for (const name of ['Valorar', 'La quiero', 'Añadir a lista']) {
-    await expect(actionBar(page).getByRole('button', { name })).toBeDisabled();
-  }
-  await expect(page.getByText('Verifica tu correo para votar y añadir a tus listas.')).toBeVisible();
-});

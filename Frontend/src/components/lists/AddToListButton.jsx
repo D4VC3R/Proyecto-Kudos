@@ -3,16 +3,15 @@ import { ListPlus } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 import { useAddToListStore } from '../../store/useAddToListStore.js';
-import { selectIsAuthenticated, selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
+import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
-// Botón "Añadir a lista": abre el modal global. Solo se pinta con sesión verificada.
+// Botón "Añadir a lista": abre el modal global. Solo se pinta con sesión.
 // variant: 'card' (botón de icono bajo la tarjeta) o 'detail' (botón con texto en la ficha, que acepta `className`).
 const AddToListButton = ({ item, variant = 'card', className }) => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
-  const isVerified = useSessionStore(selectIsVerified);
   const openAddToList = useAddToListStore((state) => state.openAddToList);
 
-  if (!isAuthenticated || !isVerified || !item) return null;
+  if (!isAuthenticated || !item) return null;
 
   const handleClick = () => openAddToList(item);
 

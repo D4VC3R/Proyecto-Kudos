@@ -20,7 +20,7 @@ class AdminPolicyTest extends TestCase
     private function makeAdmin(): User
     {
         $this->seedRolesAndPermissions();
-        $admin = User::factory()->create(['email_verified_at' => now(), 'is_banned' => false]);
+        $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');
 
         return $admin;

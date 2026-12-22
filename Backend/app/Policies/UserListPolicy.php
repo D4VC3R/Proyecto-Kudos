@@ -64,7 +64,7 @@ class UserListPolicy
             || ($user !== null && $user->id === $list->user_id);
     }
 
-    /** Cualquier usuario verificado puede crear listas propias (el límite lo comprueba CreateUserListAction). */
+    /** Cualquier usuario puede crear listas propias (el límite lo comprueba CreateUserListAction). */
     public function createOwn(User $user): bool
     {
         return true;

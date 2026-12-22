@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { useSessionStore, selectIsAdmin, selectIsVerified } from '../../store/useSessionStore.js';
+import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore.js';
 import { usePublicProfile } from '../users/useUserQueries';
 
 /**
@@ -12,7 +12,7 @@ export const usePublicProfilePage = () => {
   const { username } = useParams();
   const navigate = useNavigate();
   const { data: profile, isLoading, isError } = usePublicProfile(username);
-  const isVerified = useSessionStore(selectIsVerified);
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isAdmin = useSessionStore(selectIsAdmin);
 
   const topByCategory = profile?.top_by_category ?? [];
@@ -27,8 +27,8 @@ export const usePublicProfilePage = () => {
       isLoading,
       isError,
       isOwner: Boolean(profile?.is_owner),
-      // "⋯ → Reportar": solo usuarios verificados que no sean admin ni el dueño.
-      canReport: isVerified && !isAdmin && !profile?.is_owner,
+      // "⋯ → Reportar": solo usuarios con sesión que no sean admin ni el dueño.
+      canReport: isAuthenticated && !isAdmin && !profile?.is_owner,
       topByCategory,
       lists,
       reviews,

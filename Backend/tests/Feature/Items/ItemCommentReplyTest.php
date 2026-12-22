@@ -194,7 +194,7 @@ class ItemCommentReplyTest extends TestCase
     {
         $item = $this->newItem();
         $parent = $this->commentOn($item, User::factory()->create());
-        $replyAuthor = User::factory()->create(['email_verified_at' => now()]);
+        $replyAuthor = User::factory()->create();
         $hidden = $this->commentOn($item, $replyAuthor, ['parent_id' => $parent->id, 'is_hidden' => true]);
         $url = "/api/items/{$item->id}/comments";
 

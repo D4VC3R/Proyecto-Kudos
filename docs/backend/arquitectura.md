@@ -8,7 +8,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 | Capa | Ubicación | Responsabilidad |
 |---|---|---|
-| Rutas | `routes/` | Middleware: `auth:sanctum`, `verified`, `not_banned`, `admin`, `guest` y `auth.optional` (sesión opcional en las rutas públicas). `routes/console.php` lleva la programación |
+| Rutas | `routes/` | Middleware: `auth:sanctum`, `not_banned`, `admin`, `guest` y `auth.optional` (sesión opcional en las rutas públicas). `routes/console.php` lleva la programación |
 | Controller | `app/Http/Controllers/<Dominio>/` | HTTP de entrada y salida; sin lógica de negocio |
 | Form Request | `app/Http/Requests/<Dominio>/` | Validación y `authorize()` con *policies*; mensajes en español |
 | Action | `app/Actions/` (sin subcarpetas) | Un caso de uso de escritura, transaccional, con `execute(...)` |
@@ -17,17 +17,18 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 | Model | `app/Models/` | Relaciones, *scopes* y *casts*. Todos usan UUID |
 | Resource | `app/Http/Resources/` | Toda respuesta JSON |
 | Policy | `app/Policies/` | Autorización por modelo; `can_edit` y similares salen de ella |
-| Job | `app/Jobs/` | Trabajo en cola: `default` (avisos y correos) o `catalog` (catálogo y recálculos) |
+| Job | `app/Jobs/` | Trabajo en cola: `default` (avisos) o `catalog` (catálogo y recálculos) |
 | Support | `app/Support/` | Utilidades sin estado |
 | Catálogo | `app/Catalog/` | Proveedores e importación: [../integraciones/pipeline-catalogo.md](../integraciones/pipeline-catalogo.md) |
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
 - **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes y la búsqueda e importación del catálogo.
-- **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/` y el *layout* de los correos en `lang/es.json`.
+- **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
-- **Registro sin correo:** se pide nombre de usuario y contraseña, y la cuenta nace verificada, valga lo que valga `AUTH_EMAIL_VERIFICATION`. El middleware `verified` comprueba siempre. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
+- **Registro sin correo:** se pide nombre de usuario y contraseña. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
 - **Inicio de sesión:** `username` admite el nombre de usuario o, si lleva `@`, el correo; `email` se acepta mientras quede alguna web anterior abierta. La respuesta no revela si la cuenta existe, tampoco por el tiempo: si no existe, se calcula igualmente un hash (listener de `Failed` en `AppServiceProvider`).
+- **Correo:** dato opcional del perfil, que solo ven su dueño y la administración; la aplicación no envía ninguno. Se guarda en minúsculas. Cambiarlo, como cambiar el nombre de usuario, pide la contraseña actual, porque los dos sirven para iniciar sesión.
 - **Recuperación de la cuenta:** con un código, sin correo. Se entrega una sola vez, al registrarse, al recuperar la cuenta o al pedir otro desde el perfil con la contraseña, y cada uno invalida el anterior. Después, la API solo dice si la cuenta lo tiene (`has_recovery_code`).
   - Se guarda con SHA-256, no con bcrypt: es aleatorio, de unos 99 bits, y no se puede adivinar probando como una contraseña.
   - `POST /recover` da el mismo error si la cuenta no existe, si no tiene código o si es incorrecto. Los 5 intentos por hora de cada nombre de usuario cuentan exista o no la cuenta. A cambio, un tercero puede bloquear la recuperación de una cuenta durante esa hora, pero no el inicio de sesión.
@@ -88,7 +89,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 **Notificaciones**
 - A las cuentas anteriores al registro sin correo se les dice una vez su nombre de usuario (`UsernameAssignedNotification`, enviada por una migración). La reciben todas las que tienen correo: no consta a cuáles se les asignó el nombre.
-- Solo dentro de la aplicación (`InAppNotification`, canal `database`), nunca por correo, y se insertan en la misma petición.
+- Solo dentro de la aplicación (`InAppNotification`, canal `database`), y se insertan en la misma petición.
 - `wishlist:notify-releases` revisa desde su última ejecución, marcada en la caché. El job no repite un aviso ya enviado, así que perder la marca no duplica.
 - `notifications:prune` conserva un año las de contenido retirado, porque son la exposición de motivos de la DSA. Ningún plazo puede bajar de `kudos.wishlist.release_lookback_days`.
 

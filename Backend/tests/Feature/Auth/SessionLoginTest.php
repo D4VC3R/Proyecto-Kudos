@@ -199,7 +199,7 @@ class SessionLoginTest extends TestCase
 
     public function test_con_la_sesion_el_listado_de_items_trae_el_voto_del_usuario(): void
     {
-        $user = User::factory()->create(['email' => 'ana@kudos.test', 'email_verified_at' => now()]);
+        $user = User::factory()->create(['email' => 'ana@kudos.test']);
         $item = $this->createItem($this->createCategory());
         Vote::factory()->byUser($user)->forItem($item)->rated(8)->create();
         $jar = $this->loginFromFrontend('ana@kudos.test');
@@ -213,7 +213,7 @@ class SessionLoginTest extends TestCase
     public function test_un_admin_con_sesion_ve_el_detalle_de_un_item_inactivo(): void
     {
         $this->seedRolesAndPermissions();
-        $admin = User::factory()->create(['email' => 'admin@kudos.test', 'email_verified_at' => now()]);
+        $admin = User::factory()->create(['email' => 'admin@kudos.test']);
         $admin->assignRole('admin');
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
         $jar = $this->loginFromFrontend('admin@kudos.test');

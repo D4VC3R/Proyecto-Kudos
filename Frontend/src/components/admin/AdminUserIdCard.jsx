@@ -15,12 +15,12 @@ const AdminUserIdCard = ({ user, isBanning, isUnbanning, isRevoking, onToggleBan
         </div>
         <div>
           <h3 className="font-display text-h3 text-ink">{user.name}</h3>
-          <p className="text-small text-ink-muted">{user.email}</p>
+          <p className="text-small text-ink-muted">{user.email ?? 'Sin correo'}</p>
         </div>
 
         <div className="flex flex-wrap gap-2 justify-center mt-2">
           <Chip>
-            Rol: {user.role === 'admin' ? 'ADMIN' : (user.is_verified ? 'USUARIO' : 'INVITADO')}
+            Rol: {user.role === 'admin' ? 'ADMIN' : 'USUARIO'}
           </Chip>
           <AdminStatusChip tone={user.is_banned ? 'danger' : 'success'}>
             Estado: {user.ban_state_label?.toUpperCase() || (user.is_banned ? "SUSPENDIDO" : "ACTIVO")}

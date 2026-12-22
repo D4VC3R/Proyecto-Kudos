@@ -27,7 +27,7 @@ app/
   Http/                  # Controllers (por dominio), Middleware, Requests y Resources
   Jobs/                  # trabajos en cola (con la subcarpeta Catalog/)
   Models/                # entidades Eloquent
-  Notifications/         # notificaciones de autenticación y en la aplicación
+  Notifications/         # avisos en la aplicación
   Policies/              # autorización por modelo
   Providers/             # configuración de servicios de Laravel
   Rules/                 # reglas de validación propias
@@ -35,7 +35,7 @@ app/
   Support/               # utilidades sin estado
 routes/
   api.php                # rutas de la API (públicas, autenticadas y de administración)
-  auth.php               # registro, sesión, contraseña y verificación de email
+  auth.php               # registro, sesión y recuperación de la cuenta
   console.php            # kudos:audit-consistency y tareas programadas
 ```
 

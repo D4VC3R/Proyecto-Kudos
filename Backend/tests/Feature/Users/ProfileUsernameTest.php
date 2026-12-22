@@ -40,7 +40,7 @@ class ProfileUsernameTest extends TestCase
     {
         $user = $this->actingAsUser();
 
-        $this->putJson('/api/profile', ['username' => 'ana_99', 'is_public' => true])
+        $this->putJson('/api/profile', ['username' => 'ana_99', 'is_public' => true, 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.username', 'ana_99')
             ->assertJsonPath('data.is_public', true);
@@ -53,7 +53,7 @@ class ProfileUsernameTest extends TestCase
     {
         $user = $this->actingAsUser();
 
-        $this->putJson('/api/profile', ['username' => '  Ana_99 '])
+        $this->putJson('/api/profile', ['username' => '  Ana_99 ', 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.username', 'ana_99');
 
@@ -74,7 +74,7 @@ class ProfileUsernameTest extends TestCase
 
     public function test_un_username_repetido_da_422_y_el_propio_se_acepta(): void
     {
-        User::factory()->create(['email_verified_at' => now()])->forceFill(['username' => 'ana_99'])->save();
+        User::factory()->create()->forceFill(['username' => 'ana_99'])->save();
         $user = $this->actingAsUser();
 
         $this->putJson('/api/profile', ['username' => 'ana_99'])

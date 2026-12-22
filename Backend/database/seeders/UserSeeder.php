@@ -44,9 +44,9 @@ class UserSeeder extends Seeder
             ->create([
                 'name' => $admin['username'],
                 'username' => $admin['username'],
-                'email' => $admin['email'],
+                // En minúsculas, como los que guarda el perfil: así se busca al iniciar sesión.
+                'email' => Str::lower($admin['email']),
                 'password' => Hash::make($admin['password']),
-                'email_verified_at' => now(),
             ])
             ->syncRoles(['admin']);
     }

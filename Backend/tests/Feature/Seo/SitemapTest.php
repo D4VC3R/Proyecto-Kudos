@@ -51,7 +51,7 @@ class SitemapTest extends TestCase
 
     private function publicProfile(string $username): User
     {
-        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user = User::factory()->create();
         $user->forceFill(['username' => $username])->save();
         $user->profile->update(['is_public' => true]);
 

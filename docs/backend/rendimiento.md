@@ -41,7 +41,7 @@ Parte de los ítems reales de la base (en desarrollo, los importados con `catalo
 | Tabla | Volumen por defecto | Cómo |
 |---|---|---|
 | `items` | 26.000 en total: 12.000 películas, 7.000 series, 5.000 videojuegos y 2.000 destinos | Clones por turnos de los ítems de cada categoría, con sus imágenes, atributos y descripción. Cambian el nombre y el *slug* (sufijo `-pN`), la fecha de estreno, la popularidad (cola larga hasta 500) y la fecha de alta (el último año). Un 3 % queda inactivo |
-| `users` y `profiles` | 5.000 (`perfN@example.test`, usuario `perf_N`) | Verificados y con la privacidad aceptada, con una contraseña inservible y sin rol. Un 60 % de perfiles públicos |
+| `users` y `profiles` | 5.000 (`perfN@example.test`, usuario `perf_N`) | Con la privacidad aceptada, con una contraseña inservible y sin rol. Un 60 % de perfiles públicos |
 | `votes` | 45 elecciones por usuario, unos 224.000 votos | Sesgadas hacia los populares de cada categoría (el 10 % más popular se lleva unos dos tercios; algo más de la mitad de los ítems se queda sin votos). Un 85 % con nota (0-10), un 10 % `want` y un 5 % `not_interested`. Las repetidas se descartan |
 | `kudos_transactions` | Uno por voto con nota | Con la recompensa de `kudos.voting.reward` y la clave de `KudosService`; `total_kudos` cuadra (`kudos:audit-consistency`) |
 | `items` (estadísticas) | — | `vote_count`, `vote_avg` y `bayes_score` como `ItemStatsService` |

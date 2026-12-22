@@ -170,7 +170,7 @@ Los cuatro jobs de `app/Jobs/Catalog/` declaran `tries` 3, `backoff` [30, 120] y
 
 ## 7. Importación bajo demanda
 
-Las dos rutas están en el grupo `auth:sanctum` + `verified` + `not_banned`. Los límites son `RateLimiter::for()` con nombre en `AppServiceProvider` (por usuario y minuto) y responden 429 con `{"error": {"code": "too_many_requests", "message"}}` y las cabeceras `Retry-After` y `X-RateLimit-*`.
+Las dos rutas están en el grupo `auth:sanctum` + `not_banned`. Los límites son `RateLimiter::for()` con nombre en `AppServiceProvider` (por usuario y minuto) y responden 429 con `{"error": {"code": "too_many_requests", "message"}}` y las cabeceras `Retry-After` y `X-RateLimit-*`.
 
 - **`GET /api/catalog/search?category={slug}&q={texto}`** (`throttle:catalog-search`, 10 por minuto):
   - `category` debe ser una categoría activa con proveedor que admita la importación bajo demanda (`CatalogProviderRegistry::supportsOnDemand()`; las de `on_demand = false`, como destinos, responden 422 y `has_catalog_provider` es false); `q`, de 2 a 100 caracteres (422 si no);

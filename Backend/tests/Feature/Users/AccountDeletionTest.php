@@ -30,11 +30,6 @@ class AccountDeletionTest extends TestCase
 {
     use CreatesItems, InteractsWithUsers, RefreshDatabase;
 
-    private function verifiedUser(array $attrs = []): User
-    {
-        return User::factory()->create(array_merge(['email_verified_at' => now()], $attrs));
-    }
-
     private function rate(User $user, Item $item, float $score): Vote
     {
         $vote = Vote::factory()->forItem($item)->byUser($user)->rated($score)->create();
@@ -83,9 +78,9 @@ class AccountDeletionTest extends TestCase
     {
         $this->seedRolesAndPermissions();
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
+        $a = User::factory()->create();
         $a->assignRole('user');
-        $b = $this->verifiedUser();
+        $b = User::factory()->create();
         $itemOne = $this->createItem($category);
         $itemTwo = $this->createItem($category);
         $created = $this->createItem($category, ['creator_id' => $a->id]);
@@ -116,8 +111,8 @@ class AccountDeletionTest extends TestCase
     public function test_los_comentarios_con_respuestas_ajenas_se_anonimizan(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $item = $this->createItem($category);
 
         $vote = $this->rate($a, $item, 7);
@@ -151,8 +146,8 @@ class AccountDeletionTest extends TestCase
     public function test_los_comentarios_sin_respuestas_ajenas_se_borran_del_todo(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $item = $this->createItem($category);
 
         $this->comment($a, $item);
@@ -170,8 +165,8 @@ class AccountDeletionTest extends TestCase
     public function test_las_medias_de_los_items_afectados_se_recalculan(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $x = $this->createItem($category);
         $y = $this->createItem($category);
         $z = $this->createItem($category);
@@ -206,9 +201,9 @@ class AccountDeletionTest extends TestCase
 
     public function test_los_me_gusta_dados_se_quitan_y_se_recalcula_likes_count(): void
     {
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
-        $c = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+        $c = User::factory()->create();
         $list = $this->publicList($b);
         app(LikeListAction::class)->execute($list, $a);
         app(LikeListAction::class)->execute($list, $c);
@@ -227,9 +222,9 @@ class AccountDeletionTest extends TestCase
     public function test_las_notificaciones_que_nombran_al_usuario_se_borran(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
-        $c = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
+        $c = User::factory()->create();
         $item = $this->createItem($category);
         $listOfB = $this->publicList($b);
         $commentOfB = $this->comment($b, $item);
@@ -250,8 +245,8 @@ class AccountDeletionTest extends TestCase
     public function test_las_listas_propias_se_borran_del_todo(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $item = $this->createItem($category);
         $live = $this->publicList($a, 'Viva');
         $trashed = $this->publicList($a, 'Borrada');
@@ -271,8 +266,8 @@ class AccountDeletionTest extends TestCase
     public function test_los_reportes_enviados_se_conservan_sin_denunciante(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $item = $this->createItem($category);
         $commentOfB = $this->comment($b, $item);
         $report = Report::factory()->create([
@@ -292,7 +287,7 @@ class AccountDeletionTest extends TestCase
 
     public function test_borrar_la_cuenta_revoca_los_tokens(): void
     {
-        $a = $this->verifiedUser();
+        $a = User::factory()->create();
         $token = $a->createToken('web')->plainTextToken;
 
         $this->withHeader('Authorization', 'Bearer '.$token)
@@ -310,8 +305,8 @@ class AccountDeletionTest extends TestCase
     public function test_borrar_la_cuenta_borra_el_avatar_del_disco(): void
     {
         Storage::fake('public');
-        $a = $this->verifiedUser();
-        $b = $this->verifiedUser();
+        $a = User::factory()->create();
+        $b = User::factory()->create();
         $pathA = "avatars/{$a->id}/avatar-x.webp";
         $pathB = "avatars/{$b->id}/avatar-y.webp";
         Storage::disk('public')->put($pathA, 'x');
@@ -327,7 +322,7 @@ class AccountDeletionTest extends TestCase
     public function test_con_una_contrasena_incorrecta_no_se_borra_nada(): void
     {
         $category = $this->createCategory();
-        $a = $this->verifiedUser();
+        $a = User::factory()->create();
         $item = $this->createItem($category);
         $this->rate($a, $item, 8);
         $comment = $this->comment($a, $item);
@@ -345,7 +340,7 @@ class AccountDeletionTest extends TestCase
 
     public function test_sin_contrasena_da_422(): void
     {
-        $a = $this->verifiedUser();
+        $a = User::factory()->create();
         $this->actingAs($a, 'sanctum');
 
         $this->deleteJson('/api/profile')

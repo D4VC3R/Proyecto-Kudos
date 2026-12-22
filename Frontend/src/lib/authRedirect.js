@@ -1,12 +1,11 @@
 // Rutas solo para invitados (RequireGuest): tras el login nunca se vuelve a ellas.
-export const AUTH_PATHS = ['/login', '/register', '/verify-email', '/forgot-password'];
-export const AUTH_PATH_PREFIXES = ['/password-reset/'];
+export const AUTH_PATHS = ['/login', '/register', '/forgot-password'];
 
 // Indica si la ruta es de autenticación. '/login/' cuenta igual que '/login'.
 export const isAuthPath = (pathname) => {
   if (typeof pathname !== 'string') return false;
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return AUTH_PATHS.includes(path) || AUTH_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  return AUTH_PATHS.includes(path);
 };
 
 // Destino tras el login: pathname + search + hash del location de origen.

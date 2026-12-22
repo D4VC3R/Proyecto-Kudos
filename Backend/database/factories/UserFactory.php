@@ -26,7 +26,6 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'username' => 'user_'.Str::lower(Str::random(12)),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
@@ -42,17 +41,5 @@ class UserFactory extends Factory
         return $this->afterCreating(function (User $user) {
             Profile::factory()->create(['user_id' => $user->id]);
         });
-    }
-
-    /**
-     * Define un estado para un usuario no verificado.
-     *
-     * @return static La instancia de la fábrica con el estado actualizado a no verificado.
-     */
-    public function unverified(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
     }
 }

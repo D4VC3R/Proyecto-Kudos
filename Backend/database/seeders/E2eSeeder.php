@@ -30,7 +30,7 @@ class E2eSeeder extends Seeder
 
     public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
 
-    /** Cuenta anterior al registro sin correo, con el aviso de su nombre de usuario. */
+    /** Cuenta con correo, que el registro no pide, con el aviso de su nombre de usuario. */
     public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
 
     /**

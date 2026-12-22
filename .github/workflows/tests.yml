@@ -151,9 +151,7 @@ jobs:
       SESSION_DRIVER: database
       SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:4174
       QUEUE_CONNECTION: sync
-      MAIL_MAILER: array
       LOG_CHANNEL: stderr
-      AUTH_EMAIL_VERIFICATION: 'false'
       KUDOS_AUTH_PER_MINUTE: '240'
       KUDOS_REGISTRATIONS_PER_DAY: '10000'
     steps:

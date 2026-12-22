@@ -181,7 +181,7 @@ $mostVoted = fn ($query) => $query
 $profileName = $options['profile'] ?? $mostVoted(User::query()->whereHas('profile', fn ($q) => $q->where('is_public', true)))->value('username');
 $user = isset($options['user'])
     ? User::query()->where('username', $options['user'])->first()
-    : $mostVoted(User::query()->whereNotNull('email_verified_at')->where('is_banned', false))->first();
+    : $mostVoted(User::query()->where('is_banned', false))->first();
 
 if ($itemId === null || $profileName === null || $user === null) {
     fwrite(STDERR, "Faltan datos para las rutas (ítem, perfil público o usuario). ¿Está ampliada la base? (VolumeSeeder)\n");

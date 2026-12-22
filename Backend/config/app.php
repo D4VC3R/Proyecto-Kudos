@@ -59,8 +59,7 @@ return [
     | Frontend URL
     |--------------------------------------------------------------------------
     |
-    | URL pública del frontend, usada para construir los enlaces de los correos
-    | (verificación de email y restablecimiento de contraseña). FRONTEND_URL
+    | URL pública del frontend, usada en los enlaces del sitemap. FRONTEND_URL
     | puede ser una lista separada por comas (orígenes CORS en desarrollo);
     | aquí se toma solo el primer valor.
     |

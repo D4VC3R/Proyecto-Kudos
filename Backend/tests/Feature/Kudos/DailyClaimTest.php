@@ -147,16 +147,6 @@ class DailyClaimTest extends TestCase
         $this->assertSame(0, $this->dailyTransactions($user));
     }
 
-    public function test_un_usuario_sin_verificar_recibe_403(): void
-    {
-        $user = $this->actingAsUser(['email_verified_at' => null]);
-
-        $this->postJson('/api/profile/daily-claim')
-            ->assertForbidden();
-
-        $this->assertSame(0, $this->dailyTransactions($user));
-    }
-
     public function test_los_mensajes_de_la_recompensa_diaria_estan_en_espanol(): void
     {
         $this->travelTo(Carbon::parse('2026-03-10 10:00:00'));

@@ -6,7 +6,7 @@
 #
 # Las imágenes del catálogo no se copian: son la mayor parte del volumen (varios GB, gzip apenas las reduce)
 # y se vuelven a descargar de los proveedores con `catalog:refresh --older-than=0 --category=<slug>`
-# (deploy/README.md §8). Con STORAGE_SCOPE=all se copia el volumen entero, para una copia puntual.
+# (deploy/README.md §7). Con STORAGE_SCOPE=all se copia el volumen entero, para una copia puntual.
 #
 # Pensado para cron del usuario que despliega (no root), por ejemplo a diario a las 03:45, después
 # del volcado de la base de datos (backup-db.sh, 03:30):

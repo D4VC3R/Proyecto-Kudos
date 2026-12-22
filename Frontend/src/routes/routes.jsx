@@ -3,7 +3,6 @@ import {Navigate, useParams} from 'react-router-dom';
 import App from '../App.jsx';
 import RequireGuest from './guards/RequireGuest.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
-import RequireVerified from './guards/RequireVerified.jsx';
 import RequireAdmin from './guards/RequireAdmin.jsx';
 import {RouteError} from '../core/AppErrorBoundary.jsx';
 import {queryClient} from '../core/queryClient.js';
@@ -59,7 +58,6 @@ export const routes = [
           {path: '/login', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
           {path: '/register', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
           {path: '/forgot-password', ...lazyPage(() => import('../pages/auth/ForgotPasswordPage.jsx'))},
-          {path: '/password-reset/:token', ...lazyPage(() => import('../pages/auth/ResetPasswordPage.jsx'))},
         ],
       },
 
@@ -80,46 +78,45 @@ export const routes = [
       },
 
       {path: '/forbidden', ...lazyPage(() => import('../pages/auth/ForbiddenPage.jsx'))},
-      {path: '/verify-email', ...lazyPage(() => import('../pages/auth/VerifyEmailPage.jsx'))},
+      // Páginas retiradas: sus enlaces siguen en los correos que se enviaron.
+      {path: '/verify-email', element: <Navigate to="/login" replace/>},
+      {path: '/password-reset/:token', element: <Navigate to="/login" replace/>},
 
       {
         element: <RequireAuth/>,
-        children: [{
-          element: <RequireVerified/>,
-          children: [
-            {path: '/profile/:tab?', ...lazyPage(() => import('../pages/profile/ProfilePage.jsx'))},
-            {path: '/wishlist', ...lazyPage(() => import('../pages/WishlistPage.jsx'))},
-            {path: '/mis-listas', ...lazyPage(() => import('../pages/MyListsPage.jsx'))},
-            {path: '/mis-listas/:listId', ...lazyPage(() => import('../pages/MyListEditPage.jsx'))},
-            {path: '/onboarding', ...lazyPage(() => import('../pages/OnboardingPage.jsx'))},
-            {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
-            {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
-            {
-              path: '/:categorySlug/proposals/:proposalId/edit',
-              ...lazyPage(() => import('../pages/NewProposalPage.jsx'), {isEdit: true}),
-            },
-            {path: '/descubrir', ...lazyPage(() => import('../pages/DiscoverPage.jsx'))},
-            {path: '/:categorySlug/descubrir', ...lazyPage(() => import('../pages/VotePage.jsx'))},
+        children: [
+          {path: '/profile/:tab?', ...lazyPage(() => import('../pages/profile/ProfilePage.jsx'))},
+          {path: '/wishlist', ...lazyPage(() => import('../pages/WishlistPage.jsx'))},
+          {path: '/mis-listas', ...lazyPage(() => import('../pages/MyListsPage.jsx'))},
+          {path: '/mis-listas/:listId', ...lazyPage(() => import('../pages/MyListEditPage.jsx'))},
+          {path: '/onboarding', ...lazyPage(() => import('../pages/OnboardingPage.jsx'))},
+          {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
+          {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
+          {
+            path: '/:categorySlug/proposals/:proposalId/edit',
+            ...lazyPage(() => import('../pages/NewProposalPage.jsx'), {isEdit: true}),
+          },
+          {path: '/descubrir', ...lazyPage(() => import('../pages/DiscoverPage.jsx'))},
+          {path: '/:categorySlug/descubrir', ...lazyPage(() => import('../pages/VotePage.jsx'))},
 
-            {
-              element: <RequireAdmin/>,
-              children: [{
-                path: '/admin',
-                ...lazyPage(() => import('../pages/admin/AdminLayout.jsx')),
-                children: [
-                  {path: 'users', ...lazyPage(() => import('../pages/admin/AdminUsers.jsx'))},
-                  {path: 'users/:userId', ...lazyPage(() => import('../pages/admin/AdminUserDetail.jsx'))},
-                  {path: 'categories', ...lazyPage(() => import('../pages/admin/AdminCategories.jsx'))},
-                  {path: 'items', ...lazyPage(() => import('../pages/admin/AdminItems.jsx'))},
-                  {path: 'proposals', ...lazyPage(() => import('../pages/admin/AdminProposals.jsx'))},
-                  {path: 'lists', ...lazyPage(() => import('../pages/admin/AdminLists.jsx'))},
-                  {path: 'lists/:listId', ...lazyPage(() => import('../pages/admin/AdminListDetail.jsx'))},
-                  {path: 'reports', ...lazyPage(() => import('../pages/admin/AdminReports.jsx'))},
-                ],
-              }],
-            },
-          ],
-        }],
+          {
+            element: <RequireAdmin/>,
+            children: [{
+              path: '/admin',
+              ...lazyPage(() => import('../pages/admin/AdminLayout.jsx')),
+              children: [
+                {path: 'users', ...lazyPage(() => import('../pages/admin/AdminUsers.jsx'))},
+                {path: 'users/:userId', ...lazyPage(() => import('../pages/admin/AdminUserDetail.jsx'))},
+                {path: 'categories', ...lazyPage(() => import('../pages/admin/AdminCategories.jsx'))},
+                {path: 'items', ...lazyPage(() => import('../pages/admin/AdminItems.jsx'))},
+                {path: 'proposals', ...lazyPage(() => import('../pages/admin/AdminProposals.jsx'))},
+                {path: 'lists', ...lazyPage(() => import('../pages/admin/AdminLists.jsx'))},
+                {path: 'lists/:listId', ...lazyPage(() => import('../pages/admin/AdminListDetail.jsx'))},
+                {path: 'reports', ...lazyPage(() => import('../pages/admin/AdminReports.jsx'))},
+              ],
+            }],
+          },
+        ],
       },
 
       {path: '/404', element: <ErrorPage/>},

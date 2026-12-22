@@ -11,7 +11,8 @@ use Illuminate\Validation\Rule;
 /**
  * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
  * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
- * Acepta `username` (se guarda en `users`) e `is_public`.
+ * Acepta `username` y `email` (se guardan en `users`) e `is_public`. Cambiar cualquiera de los dos primeros exige la
+ * contraseña actual, porque sirven para iniciar sesión.
  * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
  */
 class UpdateProfileRequest extends FormRequest
@@ -26,6 +27,10 @@ class UpdateProfileRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->lowercaseUsername();
+
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => mb_strtolower($this->input('email'))]);
+        }
     }
 
     /**
@@ -47,8 +52,17 @@ class UpdateProfileRequest extends FormRequest
             'interests.*' => ['required', 'string', 'distinct', Rule::exists('categories', 'slug')->where('is_active', true)],
             // username vive en users; sin la clave no se toca, y no se puede vaciar.
             'username' => ['sometimes', ...$this->usernameRules($this->user())],
+            'email' => ['sometimes', 'nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
+            'password' => $this->changesLogin() ? ['bail', 'required', 'string', 'current_password:sanctum'] : ['exclude'],
             'is_public' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** La web envía el formulario entero: solo cuenta como cambio un valor distinto del guardado. */
+    private function changesLogin(): bool
+    {
+        return collect(['username', 'email'])
+            ->contains(fn (string $field) => $this->exists($field) && $this->input($field) !== $this->user()->{$field});
     }
 
     public function withValidator($validator): void
@@ -72,6 +86,10 @@ class UpdateProfileRequest extends FormRequest
     {
         return [
             ...$this->usernameMessages(),
+            'email.email' => 'El correo electrónico no es válido.',
+            'email.unique' => 'Ese correo ya está en uso.',
+            'password.required' => 'Escribe tu contraseña para cambiar el nombre de usuario o el correo.',
+            'password.current_password' => 'La contraseña no es correcta.',
             'social_links.max' => 'No puedes añadir más de 5 enlaces sociales.',
             'social_links.*.url' => 'Cada enlace social debe ser una URL válida.',
             'birthdate.before' => 'Debes tener al menos 14 años para registrarte.',

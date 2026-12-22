@@ -23,7 +23,7 @@ class PublicProfileTest extends TestCase
 
     private function profileUser(bool $public = true, string $username = 'ana_99'): User
     {
-        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user = User::factory()->create();
         $user->forceFill(['username' => $username])->save();
         $user->profile->update(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid']);
 

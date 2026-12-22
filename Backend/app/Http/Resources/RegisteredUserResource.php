@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Respuesta del registro: los datos básicos de la cuenta nueva, si tiene que verificar el correo y su código de
- * recuperación, que no se puede volver a consultar.
+ * Respuesta del registro: los datos básicos de la cuenta nueva y su código de recuperación, que no se puede volver
+ * a consultar.
  */
 class RegisteredUserResource extends JsonResource
 {
@@ -25,8 +25,8 @@ class RegisteredUserResource extends JsonResource
                 'name' => $this->username,
                 'username' => $this->username,
             ],
-            // El frontend decide con esto si muestra "revisa tu correo" o manda directamente al login.
-            'requires_email_verification' => ! $this->resource->hasVerifiedEmail(),
+            // Para la web anterior, que puede seguir abierta en una pestaña: sin él, pide confirmar el correo.
+            'requires_email_verification' => false,
             'recovery_code' => $this->recoveryCode,
         ];
     }

@@ -20,13 +20,9 @@ use App\Policies\UserPolicy;
 use App\Policies\VotePolicy;
 use Closure;
 use Illuminate\Auth\Events\Failed;
-use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -46,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configura las URL de los correos, registra las políticas y crea las carpetas del framework.
+     * Registra las políticas y los límites de peticiones, y crea las carpetas del framework.
      */
     public function boot(): void
     {
@@ -61,24 +57,6 @@ class AppServiceProvider extends ServiceProvider
         // Fuera de producción, una relación sin cargar en un listado lanza una excepción en lugar de
         // hacer una consulta por fila: así los N+1 salen en los tests y en local.
         Model::preventLazyLoading(! $this->app->isProduction());
-
-        // Interceptores de Correo Electrónico
-        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url')."/password-reset/$token?".http_build_query(['email' => $notifiable->getEmailForPasswordReset()]);
-        });
-
-        VerifyEmail::createUrlUsing(function (object $notifiable) {
-            $verifyUrl = URL::temporarySignedRoute(
-                'verification.verify',
-                Carbon::now()->addMinutes(Config::get('auth.verification.expire', 60)),
-                [
-                    'id' => $notifiable->getKey(),
-                    'hash' => sha1($notifiable->getEmailForVerification()),
-                ]
-            );
-
-            return config('app.frontend_url').'/verify-email?verify_url='.urlencode($verifyUrl);
-        });
 
         // Registro de Políticas de Autorización
         Gate::policy(Item::class, ItemPolicy::class);
@@ -103,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Límites con nombre: importación bajo demanda, cuenta y subidas de imágenes (por minuto) y reportes (por hora), por usuario.
-     * Registro, inicio de sesión y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
+     * Registro, inicio de sesión y recuperación de la cuenta, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
      */
     private function configureRateLimiting(): void
     {
@@ -147,7 +125,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Crea los directorios temporales que Git ignora pero que Laravel necesita
-     * para compilar vistas (emails) y gestionar cachés o sesiones.
+     * para gestionar cachés o sesiones.
      */
     private function ensureFrameworkDirectoriesExist(): void
     {
