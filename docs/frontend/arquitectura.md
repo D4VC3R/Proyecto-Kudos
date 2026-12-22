@@ -89,6 +89,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Atribución | Obligatoria ([../legal/cumplimiento.md](../legal/cumplimiento.md)): la fuente de los datos y de la descripción al pie de la ficha, el autor y la licencia bajo el póster si es de Commons, y TMDB e IGDB en el pie de todas las páginas. En tarjetas y listados no se pinta |
 | Notas | Enteros sobre 100 ([ADR 0008](../adr/0008-escala-0-100.md)), también las medias, que la API da con un decimal. Se vota siempre con el dial y con confirmación. Los textos accesibles dicen «de 100» |
 | Enlace al perfil de un usuario | Siempre con `UserLink`: enlaza si la API manda `username` y, si no (perfil privado), deja el nombre como texto |
+| Bloquear a una persona | Desde el «⋯» de su perfil y de sus comentarios. El perfil de alguien bloqueado da un 404; que el bloqueo es propio se sabe por la lista de quien mira (`useBlockedUsers`), y entonces se ofrece deshacerlo. Uno recibido se ve como un perfil que no existe |
 | `item.creator` puede ser `null` | Los ítems importados no tienen creador |
 | Aplazado | «Cara a cara» y «Trivia» ([../producto/vision.md](../producto/vision.md) §3) |
 

@@ -97,6 +97,11 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Usuarios y perfil público**
 - El nombre visible de una persona es su `username`: es lo que sale en el campo `name` de todas las respuestas. La columna `users.name` es un resto y no se muestra; solo sale en la exportación de los datos propios. `username` no es asignable en masa. Su formato está en `ValidatesUsername`, común al registro y al perfil, donde se cambia pero no se vacía.
 - `User::hasPublicProfile()` decide si se enlaza a alguien. El campo `username` de las respuestas sirve para ese enlace: lleva el nombre si el perfil es público y `null` si no (la sesión propia lo lleva siempre); quien liste usuarios carga antes `username` y `profile.is_public` para no lanzar una consulta por fila. Un perfil privado da 404 a todos menos a su dueño, también a los admins.
+- **Bloqueo entre personas:** la regla está solo en `UserBlockService` y actúa en los dos sentidos. Todo lo que relacione a dos usuarios la consulta ahí: `blockedIds()` como subconsulta para filtrar listados e `isBlocked()` para una pareja.
+  - No se avisa y no se puede deducir: el perfil, las listas y la comparación dan el mismo 404 que si no existieran, y un comentario con respuestas de otros queda como el de una cuenta borrada. Por eso tampoco hay un error propio al responder.
+  - Solo cambia lo que ve quien tiene la sesión iniciada: ni los recuentos, ni las medias, ni las páginas públicas en caché, que se piden sin sesión, dependen de los bloqueos.
+  - La administración no bloquea ni se puede bloquear, y lo ve todo: tiene que poder moderar.
+  - Bloquear borra las notificaciones entre los dos. Desbloquear solo quita el bloqueo propio: si el otro también bloqueó, siguen sin verse.
 - El ADN cultural solo sale en el perfil público si su dueño lo activa (`profiles.show_dna`).
 - El perfil público nunca incluye el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
