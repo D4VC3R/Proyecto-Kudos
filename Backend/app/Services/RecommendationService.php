@@ -45,7 +45,8 @@ class RecommendationService
         $minLiked = (int) config('discovery.recommendations.min_liked', 3);
 
         $liked = $this->latestVotes($user, Vote::TYPE_VOTE, max($maxRows, $minLiked))
-            ->where('score', '>=', (float) config('discovery.recommendations.min_score', 8))
+            // Por score y no por rating, que la imagen anterior no actualiza
+            ->where('score', '>=', config('discovery.recommendations.min_score', 80) / 10)
             ->get();
         $liked = $liked->count() < $minLiked ? $liked->take(0) : $liked->take($maxRows);
 

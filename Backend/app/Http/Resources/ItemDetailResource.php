@@ -15,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Se utiliza para mostrar la vista detallada de un ítem, proporcionando toda la información relevante y acciones disponibles según el rol del usuario.
  * Incluye los campos del catálogo (original_title, released_at, attributes, slug) y la atribución de las fuentes.
  * Cada imagen incluye license, license_url, author y source_url (pie de foto de Commons).
- * Incluye vote_distribution: los votos con nota por nivel de la escala de voto.
+ * Incluye el reparto de los votos con nota: rating_distribution (tramos de 0 a 100) y vote_distribution (niveles de la escala anterior).
  */
 class ItemDetailResource extends JsonResource
 {
@@ -36,6 +36,8 @@ class ItemDetailResource extends JsonResource
         /** @var Item $item */
         $item = $this->resource;
         $user = $request->user();
+
+        $distributions = app(ItemStatsService::class)->distributions($item->id);
 
         return [
             'id' => $item->id,
@@ -62,8 +64,10 @@ class ItemDetailResource extends JsonResource
                 ])->toArray(),
             'status' => $item->status,
             'vote_avg' => (float) $item->vote_avg,
+            'rating_avg' => $item->rating_avg,
             'vote_count' => (int) $item->vote_count,
-            'vote_distribution' => app(ItemStatsService::class)->scoreDistribution($item->id),
+            'vote_distribution' => $distributions['vote_distribution'],
+            'rating_distribution' => $distributions['rating_distribution'],
             'attribution' => [
                 'data_source' => $this->dataSource($item),
                 'description_source' => $this->descriptionSource($item),
@@ -75,6 +79,7 @@ class ItemDetailResource extends JsonResource
                     'id' => $item->userVote->id,
                     'type' => $item->userVote->type,
                     'score' => $item->userVote->score,
+                    'rating' => $item->userVote->rating,
                     'voted_at' => $item->userVote->created_at->toIso8601String(),
                 ]
             ),

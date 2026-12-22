@@ -31,8 +31,8 @@ return [
         // m: votos "virtuales" con la media de la categoría que se suman a cada ítem.
         // Cuanto mayor es, más votos necesita un ítem para separarse de la media de su categoría.
         'bayes_min_votes' => 5,
-        // C que se usa cuando la categoría todavía no tiene ningún voto.
-        'category_mean_fallback' => 5.0,
+        // C (0–100) que se usa cuando la categoría todavía no tiene ningún voto.
+        'category_mean_fallback' => 50,
     ],
 
     // Métricas de uso (comando kudos:metrics; producto/vision.md §4).

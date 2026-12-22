@@ -54,6 +54,7 @@ class ProfileStatisticsTest extends TestCase
             ->assertJsonPath('data.total_not_interested', 2)
             ->assertJsonPath('data.total_skips', 2)
             ->assertJsonPath('data.average_score', 8.3)
+            ->assertJsonPath('data.average_rating', 83.3)
             ->assertJsonPath('data.favorite_category', 'Películas')
             ->assertJsonPath('data.accepted_proposals', 1)
             ->assertJsonPath('data.total_comments', 2);
@@ -70,11 +71,23 @@ class ProfileStatisticsTest extends TestCase
             ->assertJsonPath('data.total_not_interested', 0)
             ->assertJsonPath('data.total_skips', 0)
             ->assertJsonPath('data.average_score', null)
+            ->assertJsonPath('data.average_rating', null)
             ->assertJsonPath('data.favorite_category', null)
             ->assertJsonPath('data.accepted_proposals', 0)
             ->assertJsonPath('data.total_comments', 0);
 
-        $this->assertCount(11, $response->json('data'));
+        $this->assertCount(12, $response->json('data'));
+    }
+
+    public function test_una_nota_media_de_0_no_es_no_tener_nota(): void
+    {
+        $user = $this->actingAsUser();
+        Vote::factory()->byUser($user)->forItem($this->createItem($this->createCategory()))->rated(0)->create();
+
+        $statistics = app(UserStatisticsService::class)->forUser($user);
+
+        $this->assertSame(0.0, $statistics['average_rating']);
+        $this->assertSame(0.0, $statistics['average_score']);
     }
 
     public function test_el_servicio_resuelve_las_estadisticas_en_dos_consultas(): void

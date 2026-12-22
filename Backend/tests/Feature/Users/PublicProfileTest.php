@@ -138,6 +138,7 @@ class PublicProfileTest extends TestCase
 
         $byCategory = collect($groups)->keyBy('category.slug');
         $this->assertEquals([10, 9, 8, 7, 6], array_column($byCategory['peliculas']['items'], 'score'));
+        $this->assertSame([100, 90, 80, 70, 60], array_column($byCategory['peliculas']['items'], 'rating'));
         $this->assertCount(5, $byCategory['peliculas']['items']);
         $this->assertCount(2, $byCategory['libros']['items']);
         $this->assertArrayNotHasKey('juegos', $byCategory->all());
@@ -185,6 +186,7 @@ class PublicProfileTest extends TestCase
         $response->assertJsonPath('data.reviews.0.item.id', $reviewed->id)
             ->assertJsonPath('data.reviews.0.content', 'Genial');
         $this->assertEquals(9, $response->json('data.reviews.0.score'));
+        $this->assertSame(90, $response->json('data.reviews.0.rating'));
     }
 
     public function test_el_ranking_de_usuarios_sigue_respondiendo(): void

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Cache;
  * Recalcula las estadísticas de votos de un ítem (vote_count, vote_avg y bayes_score) a partir de la tabla votes.
  * Sustituye a los cálculos incrementales, que truncaban los medios puntos y acumulaban error.
  * bayes_score es la puntuación bayesiana del ranking; la media de la categoría (C) se cachea 1 h.
+ * Las medias se guardan de 0 a 10 y salen de votes.score, el único campo que escriben la imagen actual y la anterior.
+ * Como score es rating / 10 exacto, no se pierde precisión.
  */
 class ItemStatsService
 {
@@ -45,30 +47,33 @@ class ItemStatsService
     }
 
     /**
-     * Votos con nota de un ítem por nivel de SCORE_LEVELS, del más bajo al más alto, con los niveles sin votos a 0.
-     * Una sola consulta agrupada. Cada nota va al nivel más cercano y, si queda en medio, al de arriba
-     * (ROUND de numeric en PostgreSQL): 0–2,5 → 2, 3–4,5 → 4, 5–6,5 → 6, 7–8,5 → 8 y 9–10 → 10.
+     * Reparto de los votos con nota de un ítem, con una sola consulta agrupada. Los grupos sin votos van a 0.
+     * - rating_distribution: los diez tramos de la escala de 0 a 100 (0–9, 10–19 … 90–100).
+     * - vote_distribution: los niveles de SCORE_LEVELS. Cada nota va al más cercano y, si queda en medio, al de arriba:
+     *   0–2,9 → 2, 3–4,9 → 4, 5–6,9 → 6, 7–8,9 → 8 y 9–10 → 10.
      *
-     * @return list<array{score: int, count: int}>
+     * @return array{vote_distribution: list<array{score: int, count: int}>, rating_distribution: list<array{min: int, max: int, count: int}>}
      */
-    public function scoreDistribution(string $itemId): array
+    public function distributions(string $itemId): array
     {
-        $bucket = 'CAST(GREATEST(1, ROUND(score::numeric / 2)) AS integer)';
-
-        $counts = Vote::query()
+        $votesByRating = Vote::query()
             ->where('item_id', $itemId)
             ->whereIn('type', Vote::RATED_TYPES)
             ->whereNotNull('score')
             ->toBase()
-            ->selectRaw("{$bucket} AS level, COUNT(*) AS votes")
-            ->groupByRaw($bucket)
-            ->pluck('votes', 'level');
+            ->selectRaw('CAST(score * 10 AS integer) AS rating, COUNT(*) AS votes')
+            ->groupBy('score')
+            ->pluck('votes', 'rating');
 
-        return array_map(
-            fn (int $score, int $index) => ['score' => $score, 'count' => (int) ($counts[$index + 1] ?? 0)],
-            Vote::SCORE_LEVELS,
-            array_keys(Vote::SCORE_LEVELS),
-        );
+        $levels = array_map(fn (int $score) => ['score' => $score, 'count' => 0], Vote::SCORE_LEVELS);
+        $ranges = array_map(fn (int $min) => ['min' => $min, 'max' => $min === 90 ? 100 : $min + 9, 'count' => 0], range(0, 90, 10));
+
+        foreach ($votesByRating as $rating => $votes) {
+            $levels[max(1, (int) round($rating / 20)) - 1]['count'] += $votes;
+            $ranges[min(9, intdiv($rating, 10))]['count'] += $votes;
+        }
+
+        return ['vote_distribution' => $levels, 'rating_distribution' => $ranges];
     }
 
     /**
@@ -86,7 +91,7 @@ class ItemStatsService
 
     /**
      * Media de los votos 'vote' de la categoría (C), cacheada 1 h en category-mean:{id}.
-     * Sin categoría o sin votos devuelve kudos.ranking.category_mean_fallback.
+     * Sin categoría o sin votos devuelve kudos.ranking.category_mean_fallback, que va de 0 a 100.
      */
     public function categoryMean(?string $categoryId): float
     {
@@ -127,6 +132,6 @@ class ItemStatsService
 
     private function fallbackMean(): float
     {
-        return (float) config('kudos.ranking.category_mean_fallback');
+        return config('kudos.ranking.category_mean_fallback') / 10;
     }
 }

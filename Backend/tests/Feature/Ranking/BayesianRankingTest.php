@@ -23,7 +23,7 @@ class BayesianRankingTest extends TestCase
     {
         parent::setUp();
 
-        config(['kudos.ranking.bayes_min_votes' => 5, 'kudos.ranking.category_mean_fallback' => 5.0]);
+        config(['kudos.ranking.bayes_min_votes' => 5, 'kudos.ranking.category_mean_fallback' => 50]);
     }
 
     /**

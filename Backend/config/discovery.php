@@ -64,8 +64,8 @@ return [
 
     // "Porque te gustó X" y "Porque quieres ver X" (GET /api/recommendations, RecommendationService).
     'recommendations' => [
-        // Nota mínima (0–10) de una valoración para servir de punto de partida.
-        'min_score' => 8,
+        // Nota mínima (0–100) de una valoración para servir de punto de partida.
+        'min_score' => 80,
         // Con menos valoraciones así no hay filas de valoraciones: salen las de la wishlist y los populares de sus intereses.
         'min_liked' => 3,
         // Máximo de filas de similares (una por valoración alta o ítem de la wishlist, de lo más reciente a lo más antiguo).

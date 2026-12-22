@@ -77,6 +77,21 @@ class ItemVoteDistributionTest extends TestCase
         );
     }
 
+    public function test_la_ficha_reparte_los_votos_en_diez_tramos(): void
+    {
+        $item = $this->createItem($this->createCategory());
+        foreach ([0, 9, 10, 19, 55, 89, 90, 99, 100] as $rating) {
+            Vote::factory()->byUser(User::factory()->create())->forItem($item)->create(['type' => Vote::TYPE_VOTE, 'rating' => $rating]);
+        }
+
+        $distribution = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.rating_distribution');
+
+        $this->assertSame([
+            [0, 9, 2], [10, 19, 2], [20, 29, 0], [30, 39, 0], [40, 49, 0],
+            [50, 59, 1], [60, 69, 0], [70, 79, 0], [80, 89, 1], [90, 100, 3],
+        ], array_map(array_values(...), $distribution));
+    }
+
     public function test_sin_votos_todos_los_niveles_estan_a_cero(): void
     {
         $item = $this->createItem($this->createCategory());

@@ -27,6 +27,7 @@ class ItemCommentResource extends JsonResource
             'parent_id' => $this->parent_id,
             'is_review' => $this->vote_id !== null,
             'score' => $this->vote_id !== null && $this->vote?->type === Vote::TYPE_VOTE ? $this->vote->score : null,
+            'rating' => $this->vote_id !== null && $this->vote?->type === Vote::TYPE_VOTE ? $this->vote->rating : null,
             'is_hidden' => (bool) $this->is_hidden,
             'hidden_reason' => $this->when($isAdmin || $isOwner, $this->hidden_reason),
             'created_at' => $this->created_at?->toIso8601String(),

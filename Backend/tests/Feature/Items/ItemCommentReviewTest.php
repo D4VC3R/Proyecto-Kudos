@@ -41,7 +41,8 @@ class ItemCommentReviewTest extends TestCase
         $this->postComment($item, ['content' => 'Una gran película', 'is_review' => true])
             ->assertStatus(201)
             ->assertJsonPath('data.is_review', true)
-            ->assertJsonPath('data.score', 8.5);
+            ->assertJsonPath('data.score', 8.5)
+            ->assertJsonPath('data.rating', 85);
 
         $this->assertDatabaseHas('item_comments', ['content' => 'Una gran película', 'vote_id' => $vote->id]);
     }
@@ -138,6 +139,7 @@ class ItemCommentReviewTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.is_review', true)
             ->assertJsonPath('data.0.score', 8.5)
+            ->assertJsonPath('data.0.rating', 85)
             ->assertJsonPath('data.1.is_review', false)
             ->assertJsonPath('data.1.score', null);
     }
