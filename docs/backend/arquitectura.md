@@ -85,7 +85,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - `affinities:recalculate` encola cada noche, en bloques, a quienes tienen unos votos distintos de los de su último cálculo. Lo sabe por la huella `users.affinity_signature`, que también cambia al borrar un voto. **Lo que no pasa por los votos no la cambia** (la fórmula, `config/affinity.php`, ocultar un título): después de algo así, `affinities:recalculate --all`.
   - Cada bloque cambia las filas de sus usuarios en los dos sentidos, dentro de una transacción. Si en la lista llena de otra persona queda sitio, se borra la huella de esa persona y su lista se completa en el cálculo siguiente.
   - Al llegar al mínimo de títulos y al terminar una importación no se espera a la noche: se encola el cálculo de esa persona, como mucho uno por hora.
-  - Una suspensión quita las filas al momento; al levantarla o vencer, vuelven la noche siguiente.
+  - Suspender a alguien encola el cálculo que quita sus filas; al levantar o vencer la suspensión, vuelven la noche siguiente.
 - La fórmula, los mínimos y los límites, en `config/affinity.php`.
 
 **ADN cultural**
