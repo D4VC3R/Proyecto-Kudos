@@ -1,6 +1,6 @@
 # Frontend: medición de rendimiento
 
-`Frontend/scripts/perf/measure.sh` mide CLS, LCP, los bytes de imagen, el alto de bloques y la fluidez de los modales de la SPA con el método de la [auditoría de rendimiento](../auditorias/rendimiento.md) §2: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
+`Frontend/scripts/perf/measure.sh` mide CLS, LCP, los bytes de imagen, el alto de bloques y la fluidez de los modales de la SPA siempre con el mismo método: build de producción, cargas en frío, perfiles de escritorio y de móvil limitado y la mediana de varias cargas. Las issues de rendimiento y sus revisiones lo usan en lugar de escribir un script propio, así las cifras se pueden comparar entre issues.
 
 ## 1. Uso
 
@@ -51,9 +51,9 @@ La SPA se compila con `VITE_API_URL` apuntando a la API elegida y se sirve con `
 
 - **`sail` (por defecto):** la API de desarrollo de Sail (`http://localhost:8095`, o `KUDOS_PERF_SAIL_URL`) con la base `kudos_db`: ítems reales con sus imágenes, que es lo que hace falta para que el LCP y el CLS signifiquen algo. La SPA se sirve en `http://localhost:5174`, el origen que admite el CORS de la API local (`FRONTEND_URL`), pero en la red propia del contenedor (§5), así que no choca con el servidor de desarrollo de Vite, que usa el mismo puerto del host: no hace falta pararlo. Solo navega sin sesión: no escribe nada en la base de datos.
 - **`e2e`:** la API de `compose.e2e.yml` ([e2e.md](e2e.md)), con la base `kudos_e2e` en memoria y los datos de `E2eSeeder` (cuatro ítems sin imágenes). Si no está levantada, el script la levanta y al terminar la para con `docker compose -f compose.e2e.yml down`, que borra la base. Sirve para medir con sesión y para páginas que no dependen del catálogo.
-- **Una URL:** cualquier otra API local, por ejemplo una instancia apuntando a `kudos_perf` como en la auditoría. Como con `sail`, la SPA se sirve en el `http://localhost:5174` del contenedor, así que el `FRONTEND_URL` de esa API tiene que admitirlo. Si la URL es `localhost` o `127.0.0.1`, el puerto tiene que estar publicado en todas las interfaces del host (no solo en `127.0.0.1`), porque el contenedor llega a él por `host.docker.internal`.
+- **Una URL:** cualquier otra API local, por ejemplo una instancia apuntando a una base ampliada con `VolumeSeeder` ([../backend/rendimiento.md](../backend/rendimiento.md)). Como con `sail`, la SPA se sirve en el `http://localhost:5174` del contenedor, así que el `FRONTEND_URL` de esa API tiene que admitirlo. Si la URL es `localhost` o `127.0.0.1`, el puerto tiene que estar publicado en todas las interfaces del host (no solo en `127.0.0.1`), porque el contenedor llega a él por `host.docker.internal`.
 
-**Sesión (`--auth`).** Iniciar sesión crea un token en la base de datos de la API, así que solo se permite con `--api e2e`: el script da de alta una cuenta de usar y tirar por la API, inicia sesión por el formulario (saltando el onboarding y cerrando la recompensa diaria) y mide todas las cargas con ese estado guardado. Nada se escribe en `kudos_db` ni en `kudos_perf`. Con los datos de los E2E las páginas con sesión salen casi vacías: sirve para comparar el esqueleto y el pie, no para el LCP de las tarjetas.
+**Sesión (`--auth`).** Iniciar sesión crea un token en la base de datos de la API, así que solo se permite con `--api e2e`: el script da de alta una cuenta de usar y tirar por la API, inicia sesión por el formulario (saltando el onboarding y cerrando la recompensa diaria) y mide todas las cargas con ese estado guardado. Nada se escribe en `kudos_db`. Con los datos de los E2E las páginas con sesión salen casi vacías: sirve para comparar el esqueleto y el pie, no para el LCP de las tarjetas.
 
 ## 3. Qué mide
 
@@ -65,7 +65,7 @@ Cada carga abre un contexto nuevo del navegador con la caché desactivada (en fr
 - **`heights`:** retiene las peticiones de `--hold` (por defecto, todas las de la API), mide el alto de cada coincidencia de los `--selector`, la posición del pie y el alto del documento; suelta cada retención en orden y vuelve a medir; la última fase («contenido») es con todo cargado. Sirve para comprobar que el esqueleto mide lo mismo que el contenido.
 - **`modal`:** en cada carga abre un modal, espera 1 s, lo cierra con su «Cerrar modal» y espera otro segundo. Antes que la SPA se instala un bucle de `requestAnimationFrame` que apunta cada fotograma, un envoltorio de `showModal()` y `close()` de los `dialog.modal` que apunta cuándo se llaman y un observador de *Long Animation Frames* (de 50 ms o más) y de desplazamientos de layout. Por fase (abrir y cerrar) se miran los 400 ms que siguen a la llamada (las transiciones duran 250 y 200 ms): si el diálogo tiene una transición en curso en el fotograma siguiente («Animada»: uno que se desmonta al cerrarse desaparece de golpe), del clic a la llamada («Entrada»), de la llamada al siguiente fotograma, el hueco máximo entre fotogramas, los fotogramas de 60 Hz que faltan («Perdidos»), los LoAF que tocan la ventana (cuántos, cuánto suman y el peor de la peor carga, con su parte de estilo y layout y sus dos scripts más largos) y el desplazamiento de layout. Da la mediana. Para la recompensa diaria se borra la fecha del último reclamo del usuario guardado y se simula la respuesta de `/api/profile/daily-claim`: se abre en cada carga sin escribir nada en la base de datos. Lo que cuenta es el hilo principal: un fotograma que el compositor tarda en pintar también retrasa el siguiente `requestAnimationFrame`, pero el navegador sin interfaz pinta por software, así que las cifras absolutas no son las de una GPU real: compara siempre con `--compare`.
 
-**Perfiles** (los de la auditoría):
+**Perfiles:**
 
 | Perfil | Ventana | Limitación |
 |---|---|---|
@@ -73,7 +73,7 @@ Cada carga abre un contexto nuevo del navegador con la caché desactivada (en fr
 | `tablet` | 820 × 1180 a 2 ppp, táctil | Ninguna |
 | `mobile` | 412 × 823 a 2,625 ppp, táctil | CPU ×4, 150 ms de RTT, 1,6 Mbit/s de bajada y 750 kbit/s de subida |
 
-En el escritorio local, sin limitar la red, el LCP sale siempre por debajo de 250 ms y solo sirve para ver qué elemento es: el que cuenta es el móvil. La tableta no es un perfil de la auditoría ni se limita: está para los bytes de imagen, porque con su ancho (`md`, por debajo de `lg`) y 2 ppp el `srcset` elige otra variante que en el móvil y en el escritorio.
+En el escritorio local, sin limitar la red, el LCP sale siempre por debajo de 250 ms y solo sirve para ver qué elemento es: el que cuenta es el móvil. La tableta no se limita: está para los bytes de imagen, porque con su ancho (`md`, por debajo de `lg`) y 2 ppp el `srcset` elige otra variante que en el móvil y en el escritorio.
 
 ## 4. Resultados
 

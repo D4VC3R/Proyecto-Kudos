@@ -1,6 +1,6 @@
 /**
  * Medición de rendimiento del frontend con Playwright (docs/frontend/rendimiento.md): CLS, LCP, bytes de imagen y alto
- * de bloques en cargas en frío con los perfiles de la auditoría de rendimiento, contra el build de producción de la SPA.
+ * de bloques en cargas en frío con perfiles de escritorio, tableta y móvil limitado, contra el build de producción de la SPA.
  * No se lanza a mano: `scripts/perf/measure.sh` lo ejecuta en la imagen de Playwright de compose.e2e.yml, le pasa
  * las direcciones de la API y de la SPA y monta los builds que hay que comparar.
  *

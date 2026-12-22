@@ -71,7 +71,7 @@ Códigos usados:
 
 | HTTP | `code` | Cuándo |
 |---|---|---|
-| 401 | `unauthenticated` | Falta el token o no es válido. |
+| 401 | `unauthenticated` | No hay sesión o ha caducado. |
 | 403 | `forbidden` | El usuario no tiene permiso para la acción. |
 | 403 | `invalid_signature` | La URL firmada (por ejemplo, la de verificar el email) no es válida o ha caducado. |
 | 403 | `invalid_hash` | El hash de `verify-email` no corresponde al usuario. |
@@ -79,9 +79,11 @@ Códigos usados:
 | 404 | `route_not_found` | Solo cuando la ruta no existe. |
 | 405 | `method_not_allowed` | El método HTTP no está permitido en esa ruta. |
 | 409 | `conflict` | Conflicto con el estado actual del recurso. |
+| 409 | `already_authenticated` | Una ruta de invitado (login, registro o contraseña) con una sesión abierta. |
 | 422 | `validation_error` | La petición no pasa la validación (`details` por campo). |
 | 429 | `too_many_requests` | Límite de peticiones superado; la respuesta trae la cabecera `Retry-After`. |
 | 500 | `server_error` | Error inesperado; `details` solo se incluye en los entornos `local` y `testing`. |
+| 503 | `service_unavailable` | `GET /api/health`: falla alguna dependencia. |
 | 503 | `catalog_unavailable` | El catálogo externo no está disponible (búsqueda e importación). |
 
 ## 3) Reglas de votación

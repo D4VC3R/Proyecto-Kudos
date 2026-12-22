@@ -11,11 +11,11 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 ## Arquitectura
 
 - [adr/](adr/README.md): decisiones de arquitectura y su porqué.
-- [backend/arquitectura.md](backend/arquitectura.md): capas, mapa por dominio, trampas conocidas y patrones.
+- [backend/arquitectura.md](backend/arquitectura.md): capas, reglas por dominio, trampas conocidas y patrones.
 - [backend/base-de-datos.md](backend/base-de-datos.md): esquema y detalle de las tablas.
 - [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, APIs falseadas y CI.
 - [backend/rendimiento.md](backend/rendimiento.md): seeder de volumen (`VolumeSeeder`) y script que cuenta las consultas de la API (`Backend/scripts/perf/`).
-- [frontend/arquitectura.md](frontend/arquitectura.md): estructura, rutas, estilos, temas y decisiones de UI.
+- [frontend/arquitectura.md](frontend/arquitectura.md): estructura, reglas de rutas y estilos, decisiones de UI y navegadores.
 - [frontend/e2e.md](frontend/e2e.md): tests E2E de Playwright, cómo se lanzan en Docker y su job del CI.
 - [frontend/rendimiento.md](frontend/rendimiento.md): script de medición de CLS, LCP y alturas (`Frontend/scripts/perf/`).
 - [../Backend/docs/api-contract.md](../Backend/docs/api-contract.md): contrato JSON de la API.
@@ -34,13 +34,8 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 
 - [legal/cumplimiento.md](legal/cumplimiento.md): atribuciones, contenido de terceros, DSA y RGPD.
 
-## Auditorías
-
-Diagnósticos fechados del estado del proyecto; de cada uno salen issues.
-
-- [auditorias/frontend.md](auditorias/frontend.md): estándares web (diálogos, menús, formularios, imágenes, transiciones, accesibilidad y tema oscuro), tamaño del bundle y plan de actualización de dependencias.
-- [auditorias/backend.md](auditorias/backend.md): actualización a Laravel 13, autenticación (tokens frente a cookie `httpOnly`), patrones heredados, índices y documentación de la API.
-- [auditorias/rendimiento.md](auditorias/rendimiento.md): transición tarjeta → ficha (grabada y medida), consultas de la API por página con datos de volumen y métricas web (LCP, CLS e INP) en local.
-- [auditorias/memoria.md](auditorias/memoria.md): inventario de lo que crece en producción (tablas, imágenes, copias, logs y Redis), límites de memoria de `compose.prod.yml` frente a lo medido y propuesta de vigilancia barata.
+## Histórico
 
 Las tareas viven en [GitHub Issues](https://github.com/D4VC3R/Proyecto-Kudos/issues). El histórico de Kudos 2.0 (fichas de las fases 0–5 y del rediseño) está en la etiqueta `roadmap-2.0` del repositorio.
+
+Las auditorías de diciembre de 2026 (frontend, backend, rendimiento y memoria), con sus medidas y sus hallazgos, se retiraron al cerrar sus issues: siguen en [`docs/auditorias/`](https://github.com/D4VC3R/Proyecto-Kudos/tree/cab1d33/docs/auditorias) del commit `cab1d33`.

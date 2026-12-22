@@ -1,9 +1,8 @@
 <?php
 
 /**
- * Cuenta las consultas SQL y mide el tiempo de las rutas de la API que mide la auditoría de rendimiento
- * (docs/auditorias/rendimiento.md §4.1), con el método de su §2: una aplicación nueva por petición, la petición
- * pasada por el kernel HTTP y un oyente de QueryExecuted. Cada ruta se pide una vez con la caché vacía ("frío")
+ * Cuenta las consultas SQL y mide el tiempo de las rutas principales de la API: una aplicación nueva por petición,
+ * la petición pasada por el kernel HTTP y un oyente de QueryExecuted. Cada ruta se pide una vez con la caché vacía ("frío")
  * y --runs veces con la caché llena ("caliente", se da la mediana).
  *
  * Uso y advertencias: docs/backend/rendimiento.md. Desde Backend/:
@@ -68,7 +67,7 @@ if ($runs < 1) {
 }
 
 // Antes de arrancar Laravel: el .env no pisa las variables que ya existen. Sin cola real (nada se encola en el
-// Redis de desarrollo) y sin modo depuración, como la instancia de la auditoría.
+// Redis de desarrollo) y sin modo depuración, como en producción.
 foreach ([
     'DB_DATABASE' => $database,
     'REDIS_CACHE_DB' => $redisDb,

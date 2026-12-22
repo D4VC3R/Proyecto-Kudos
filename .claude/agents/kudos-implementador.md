@@ -19,7 +19,7 @@ Los criterios de aceptación de la issue y la guía §3 son tu definición de te
 
 **Para sin tocar nada** y responde `BLOQUEO:` con el motivo y la pregunta concreta si la issue es inviable, mucho mayor de lo que describe, o exige una decisión de la guía §6 (R12).
 
-Los documentos de `docs/` son largos y tienen líneas de varios miles de caracteres: localiza la sección con `grep -n '^#'` y lee solo esa.
+De `docs/`, localiza la sección con `grep -n '^#'` y lee solo esa: algunos documentos tienen líneas de varios miles de caracteres.
 
 ## 2. Implementa y verifica
 
@@ -28,7 +28,7 @@ Los documentos de `docs/` son largos y tienen líneas de varios miles de caracte
 - **Frontend**, desde `Frontend/`: `docker compose run --rm kudos-frontend pnpm lint`, y lo mismo con `pnpm test` y `pnpm build`. En local, solo los E2E del flujo que tocas: `docker compose -f compose.e2e.yml run --rm playwright e2e/<archivo>.spec.js` y después `docker compose -f compose.e2e.yml down`. La suite E2E completa la pasa el CI.
 - Si corriges un bug, comprueba que su test falla sin el arreglo.
 - Para medir CLS, LCP o alturas usa `Frontend/scripts/perf/measure.sh --compare main` ([docs/frontend/rendimiento.md](../../docs/frontend/rendimiento.md)), no un script propio.
-- Si la issue pide `modern-web-guidance`: desde `Frontend/`, `docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest <search|retrieve|list|legacy-scan> …`. En el host no hay Node. El contenedor monta `Frontend/` en `/app`, así que las rutas de `legacy-scan` son relativas a `Frontend/` (`src/…`).
+- **Cada vez que toques HTML, CSS o JS (JSX incluido), lo pida o no la issue, consulta `modern-web-guidance` antes de escribir:** `search "<lo que vas a hacer, en inglés>"` y `retrieve "<id>"` de las guías que encajen. Desde `Frontend/`: `docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest <search|retrieve|list|legacy-scan> …`. Aplica lo que respete el soporte de navegadores del proyecto ([docs/frontend/arquitectura.md](../../docs/frontend/arquitectura.md) §6). En el host no hay Node. El contenedor monta `Frontend/` en `/app`, así que las rutas de `legacy-scan` son relativas a `Frontend/` (`src/…`).
 - Actualiza los documentos que el cambio deje desfasados. En ellos van decisiones y reglas, no una descripción de lo que ya se lee en el código.
 
 **Antes de los commits, relee tu diff completo** y quita lo que la issue no necesita: código muerto o duplicado, abstracciones con un solo uso, opciones por si acaso, comentarios que repiten el código y tests que comprueban lo mismo que otro.

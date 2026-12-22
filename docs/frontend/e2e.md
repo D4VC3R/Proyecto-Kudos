@@ -68,7 +68,7 @@ Las variables van en `compose.e2e.yml` (`x-api-env`) y en el `env` del job del C
 
 ## 5. CI
 
-El job `e2e` de `.github/workflows/tests.yml` se ejecuta en cada PR, con un servicio `postgres:18-alpine` (`kudos_e2e`): instala PHP 8.5 y las dependencias de Composer, lanza `e2e-api.sh` en segundo plano y espera a `/up`, instala pnpm, las dependencias y Chromium (`playwright install --with-deps --only-shell chromium`) y ejecuta `pnpm test:e2e`. Si falla, sube como artefacto `e2e-trazas` (7 días) la carpeta `Frontend/test-results/` con las trazas y el log de la API. Debe tardar menos de 5 minutos; el límite del job es de 10 para que un cuelgue no bloquee el runner.
+El job `e2e` de `.github/workflows/tests.yml` se ejecuta en cada PR, con un servicio `postgres:18-alpine` (`kudos_e2e`): instala PHP 8.5 y las dependencias de Composer, lanza `e2e-api.sh` en segundo plano y espera a `/up`, instala pnpm, las dependencias y Chromium (`playwright install --only-shell chromium`) y ejecuta `pnpm test:e2e`. Si falla, sube como artefacto `e2e-trazas` (7 días) la carpeta `Frontend/test-results/` con las trazas y el log de la API. Debe tardar menos de 5 minutos; el límite del job es de 10 para que un cuelgue no bloquee el runner.
 
 ## 6. Mantenimiento
 

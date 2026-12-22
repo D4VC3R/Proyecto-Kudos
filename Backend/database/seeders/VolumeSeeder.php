@@ -15,14 +15,14 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Amplía la base de datos actual al volumen de la auditoría de rendimiento: clona los ítems que ya hay hasta
+ * Amplía la base de datos actual al volumen previsto a largo plazo: clona los ítems que ya hay hasta
  * 26.000 y añade usuarios, perfiles, votos, kudos, comentarios y listas sintéticos. Sirve para medir consultas
  * con un volumen realista (docs/backend/rendimiento.md). Solo en local y sin peticiones externas: los clones
  * reutilizan las imágenes y los atributos de los ítems reales. No va en DatabaseSeeder; se lanza a mano.
  */
 class VolumeSeeder extends Seeder
 {
-    /** Volumen por defecto: el de la base kudos_perf de la auditoría (docs/auditorias/rendimiento.md §2). */
+    /** Volumen por defecto (docs/backend/rendimiento.md §2). */
     public const DEFAULT_VOLUME = [
         // Ítems totales por categoría, contando los que ya hay (un 3 % de los clones queda inactivo).
         'items' => ['peliculas' => 12000, 'series' => 7000, 'videojuegos' => 5000, 'destinos' => 2000],
