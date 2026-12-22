@@ -79,6 +79,7 @@ Códigos usados:
 | 409 | `conflict` | Conflicto con el estado actual del recurso. |
 | 409 | `already_authenticated` | Una ruta de invitado (login, registro o contraseña) con una sesión abierta. |
 | 422 | `validation_error` | La petición no pasa la validación (`details` por campo). |
+| 422 | `columns_not_recognized` | `POST /imports` no sabe qué columnas son el título y la nota (`details`: `columns` y `sample`, tres filas). Se vuelve a enviar el archivo con `columns[title]`, `columns[rating]` y, si las hay, `columns[year]` y `columns[category]` (posiciones desde 0). |
 | 429 | `too_many_requests` | Límite de peticiones superado; la respuesta trae la cabecera `Retry-After`. |
 | 500 | `server_error` | Error inesperado; `details` solo se incluye en los entornos `local` y `testing`. |
 | 503 | `service_unavailable` | `GET /api/health`: falla alguna dependencia. |
@@ -211,7 +212,7 @@ Respuesta `200`:
 Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
 
 - **Públicas** (`auth.optional`): con token, los recursos conocen al usuario; sin él, es un invitado. Por ejemplo, `categories`, `items` y `home`.
-- **Autenticadas** (`auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `profile` y `catalog`.
+- **Autenticadas** (`auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
 - **Administración** (las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
 
 `routes/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.

@@ -23,7 +23,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
-- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes y la búsqueda e importación del catálogo.
+- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
 - **Registro sin correo:** se pide nombre de usuario y contraseña. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
@@ -42,6 +42,14 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Todo lo que pone, cambia o quita una nota recalcula con `ItemStatsService::recalculate()`, bajo el bloqueo del ítem (§4).
 - La cola de descubrimiento (`NextCategoryItemService`) se cachea por usuario y categoría, y al servir cada ítem se vuelve a filtrar con los mismos criterios: puede haberse votado, desactivado o empobrecido después. `meta.remaining` es lo que queda del lote y `meta.remaining_total`, el total real.
 - En la *wishlist*, la fecha de «ya disponible» la manda el cliente (`available_on`), porque «hoy» depende de su zona horaria. `random=1` no sirve para paginar.
+
+**Importar valoraciones** (`/imports`; qué permite cada servicio, en [fuentes-externas.md](../integraciones/fuentes-externas.md) §5)
+- `VoteFileReader` lee el archivo en la propia petición y no lo guarda. IMDb y Letterboxd se reconocen por la cabecera; en otro CSV se buscan las columnas por su nombre. Si no aparecen, la respuesta es un 422 `columns_not_recognized` con las columnas y tres filas, y el cliente vuelve a enviar el archivo con las elegidas: guardarlo entre las dos peticiones obligaría a borrarlo después.
+- Dos jobs en `default`: `MatchVoteImportJob` busca los títulos e `ImportVotesJob`, ya confirmada, guarda los votos. Trabajan en tramos de 30 s y se vuelven a encolar con una pausa, para que una importación de horas no retenga los avisos ni dé por enferma la cola.
+- **En la duda, no se elige.** Una fila solo queda `found` si coincide en título y año (±1, si el archivo lo trae) con una única candidata; el resto son `doubtful` y decide la persona. Un fallo temporal de la fuente reintenta el job: nunca cuenta como no encontrada.
+- Los votos no pasan por `EmitVoteAction`: no dan kudos ni racha, y las medias se recalculan una vez al final. **Nunca cambian una nota que ya existe**; un `want` o un `not_interested` sí pasa a `vote`. `votes.imported_at` los distingue.
+- Estados: `matching` → `ready` → `importing` → `completed`, o `cancelled`, `expired` (a los 7 días) y `failed`. Al cerrarse se borran las filas y queda el recuento en `summary`. Tras un `failed`, los votos guardados se conservan y volver a subir el archivo sigue por lo que falta.
+- Los límites, en `config/kudos.php` → `imports`.
 
 **Ítems y categorías**
 - **«Ítem visible»** es `Item::scopeVisible()` (activo y de una categoría activa) y **«descubrible»**, `scopeDiscoverable()` (con `quality_score` suficiente, [ADR 0002](../adr/0002-quality-score.md)). No se escriben esas condiciones a mano en otro sitio.
