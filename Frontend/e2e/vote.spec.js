@@ -1,5 +1,5 @@
 import { test, expect, apiSession, login, registerUser } from './support/fixtures.js';
-import { API_URL, APP_URL, LIST_ITEM, VOTE_ITEM } from './support/env.js';
+import { API_URL, APP_URL, FILTER_ITEM, LIST_ITEM, VOTE_ITEM } from './support/env.js';
 
 const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
 
@@ -294,4 +294,33 @@ test('cambiar una nota en «Mis votos», también a 0', async ({ page, request }
   await expect(ratingDialog(page)).toBeHidden();
   await expect(changeButton).toBeFocused();
   expect(voteWrites).toEqual(['PUT']);
+});
+
+test('reabrir el dial mientras se cierra empieza en la nota guardada de ese voto', async ({ page, request }) => {
+  const user = await registerUser(request);
+  const api = await apiSession(request, user);
+  for (const [item, rating] of [[LIST_ITEM, 84], [FILTER_ITEM, 10]]) {
+    const response = await api.post('/votes', { item_id: item.id, type: 'vote', rating });
+    expect(response.status(), await response.text()).toBe(201);
+  }
+  await login(page, user);
+  await page.goto('/profile/votes');
+  // La animación de salida, más larga: así la reapertura siempre llega antes de que acabe.
+  await page.addStyleTag({ content: '.modal { transition-duration: 3s !important; }' });
+  const open = async (item) => {
+    await page.getByRole('button', { name: `Cambiar la nota de «${item.name}»` }).focus();
+    await page.keyboard.press('Enter');
+  };
+  const dialOf = (item) => page.getByRole('dialog', { name: item.name }).getByRole('slider', { name: 'Tu nota' });
+
+  await open(LIST_ITEM);
+  await dialOf(LIST_ITEM).fill('30');
+  await page.keyboard.press('Escape');
+  await open(LIST_ITEM);
+  await expect(dialOf(LIST_ITEM)).toHaveAttribute('aria-valuetext', '84 de 100, Muy bien');
+  await expect(dialOf(LIST_ITEM)).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await open(FILTER_ITEM);
+  await expect(dialOf(FILTER_ITEM)).toHaveAttribute('aria-valuetext', '10 de 100, No me gustó');
 });
