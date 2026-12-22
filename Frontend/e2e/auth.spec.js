@@ -7,8 +7,7 @@ test('registro, inicio y cierre de sesión', async ({ page }) => {
   const user = newUserData();
 
   await page.goto('/register');
-  await page.getByLabel('Nombre de usuario').fill(user.name);
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Nombre de usuario').fill(user.username);
   await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
   await page.getByLabel('Confirmar contraseña').fill(user.password);
   await page.getByLabel(/acepto la política de privacidad/).check();
@@ -19,7 +18,7 @@ test('registro, inicio y cierre de sesión', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 
   await login(page, user);
-  await expect(userMenuButton(page)).toContainText(user.name);
+  await expect(userMenuButton(page)).toContainText(user.username);
 
   await userMenuButton(page).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();

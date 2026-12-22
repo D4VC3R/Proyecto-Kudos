@@ -246,7 +246,7 @@ test('sin sesión, las acciones de la ficha llevan al login y después se vuelve
 
   await bar.getByRole('link', { name: 'Valorar' }).click();
   await expect(page).toHaveURL(`${APP_URL}/login`);
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Nombre de usuario').fill(user.username);
   await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   // Una cuenta nueva pasa antes por el onboarding.

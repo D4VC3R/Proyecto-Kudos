@@ -155,6 +155,7 @@ jobs:
       LOG_CHANNEL: stderr
       AUTH_EMAIL_VERIFICATION: 'false'
       KUDOS_AUTH_PER_MINUTE: '240'
+      KUDOS_REGISTRATIONS_PER_DAY: '10000'
     steps:
       - name: Descargar el código
         uses: actions/checkout@v7

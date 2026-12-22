@@ -86,7 +86,7 @@ test('un segundo 419 seguido no se repite: llega como error', async ({ page }) =
   ));
 
   await page.goto('/login');
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Nombre de usuario').fill(user.username);
   await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 

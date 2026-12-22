@@ -146,7 +146,7 @@ async function startPreview(build) {
 
 async function createSession(browser) {
   const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const user = { name: `perf_${suffix}`, email: `perf-${suffix}@kudos.test`, password: 'contrasena-perf-1234' };
+  const user = { username: `perf_${suffix}`, password: 'contrasena-perf-1234' };
   const response = await fetch(`${API}/api/register`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -164,7 +164,7 @@ async function createSession(browser) {
     await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
   });
   await page.goto(new URL('/login', APP).href);
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Nombre de usuario').fill(user.username);
   await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.waitForURL((url) => url.pathname !== '/login');
@@ -177,7 +177,7 @@ async function createSession(browser) {
   await page.waitForTimeout(500);
   const state = await ctx.storageState();
   await ctx.close();
-  return { user: user.email, state };
+  return { user: user.username, state };
 }
 
 // ---------- Carga en frío ----------

@@ -45,7 +45,6 @@ const ProfileEditForm = ({profile}) => {
       biography: data.biography || null,
       city: data.city || null,
       birthdate: data.birthdate || null,
-      username: data.username || null,
       is_public: data.is_public,
     };
     updateProfile(payload);

@@ -451,7 +451,7 @@ const run = async (args) => {
           throw new ToolError(`No se pudo iniciar sesión con ${email}`);
         }
         try {
-          await page.fill('input[name="email"]', email);
+          await page.fill('input[name="username"]', email);
           await page.fill('input[name="password"]', password);
           await page.click('button[type="submit"]');
           await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 });

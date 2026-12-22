@@ -30,8 +30,7 @@ export { expect };
 export const newUserData = () => {
   const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
   return {
-    name: `e2e_${suffix}`,
-    email: `e2e-${suffix}@kudos.test`,
+    username: `e2e_${suffix}`,
     password: 'contrasena-e2e-1234',
   };
 };
@@ -54,7 +53,7 @@ export const registerUser = async (request) => {
 
 // Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN) en el `request` del
 // test, sin pasar por el navegador. Devuelve `post` y `put`, que escriben con esa sesión.
-export const apiSession = async (request, { email, password }) => {
+export const apiSession = async (request, { username, password }) => {
   const headers = { Accept: 'application/json', Origin: APP_URL, Referer: `${APP_URL}/` };
   // El login cambia el token CSRF: se lee de la cookie en cada escritura.
   const write = async (method, path, data) => {
@@ -71,15 +70,15 @@ export const apiSession = async (request, { email, password }) => {
   const put = (path, data) => write('PUT', path, data);
 
   await request.get(`${API_URL}/sanctum/csrf-cookie`, { headers });
-  const session = await post('/login', { email, password });
+  const session = await post('/login', { username, password });
   expect(session.status(), await session.text()).toBe(200);
   return { post, put };
 };
 
 // Inicia sesión con el formulario. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta.
-export const login = async (page, { email, password }, { remember = false } = {}) => {
+export const login = async (page, { username, password }, { remember = false } = {}) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Nombre de usuario').fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   if (remember) await page.getByLabel('Recordarme').check();
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
