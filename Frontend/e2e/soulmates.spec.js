@@ -91,3 +91,48 @@ test('sin votos suficientes dice cuántos faltan y qué hacer', async ({ page, r
   await expect(content.getByRole('link', { name: 'Importar notas' })).toHaveAttribute('href', '/importar');
   await expect(content.getByRole('link', { name: 'Compara tus gustos' })).toHaveAttribute('href', '/profile/compare');
 });
+
+test('el perfil pide confirmación si la fecha de nacimiento desactiva «Almas gemelas»', async ({ page, request }) => {
+  const viewer = await registerUser(request);
+  const api = await apiSession(request, viewer);
+  expect((await api.put('/profile', { soulmates_enabled: true, birthdate: '1992-03-04' })).status()).toBe(200);
+  const minorBirthdate = `${new Date().getFullYear() - 16}-01-01`;
+
+  await login(page, viewer);
+  await page.goto('/profile');
+  const birthdate = page.getByRole('textbox', { name: 'Fecha de nacimiento' });
+  const save = page.getByRole('button', { name: 'Guardar cambios' });
+  const dialog = page.getByRole('dialog', { name: '¿Guardar y desactivar «Almas gemelas»?' });
+  const updates = [];
+  page.on('request', (sent) => {
+    if (sent.method() === 'PUT' && sent.url() === `${API_URL}/api/profile`) updates.push(sent.postDataJSON().birthdate);
+  });
+
+  // Otra fecha de mayor de edad se guarda sin preguntar.
+  await birthdate.fill('1992-03-05');
+  await save.press('Enter');
+  await expect(page.getByText('Perfil actualizado correctamente')).toBeVisible();
+  await expect(dialog).toBeHidden();
+
+  // Cancelar no guarda nada.
+  await birthdate.fill(minorBirthdate);
+  await save.press('Enter');
+  await expect(dialog).toContainText('solo se puede cambiar una vez');
+  await dialog.getByRole('button', { name: 'Cancelar' }).press('Enter');
+  await expect(save).toBeFocused();
+  expect(updates).toEqual(['1992-03-05']);
+
+  await birthdate.fill('');
+  await save.press('Enter');
+  await expect(dialog).toContainText('se romperán tus conexiones');
+  await dialog.getByRole('button', { name: 'Guardar y desactivar' }).press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(save).toBeFocused();
+  expect(updates).toEqual(['1992-03-05', null]);
+
+  // Ya desactivado, no hay nada que confirmar.
+  await birthdate.fill('1992-03-04');
+  await save.press('Enter');
+  await expect.poll(() => updates).toEqual(['1992-03-05', null, '1992-03-04']);
+  await expect(dialog).toBeHidden();
+});
