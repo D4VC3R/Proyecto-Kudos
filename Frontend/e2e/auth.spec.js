@@ -1,5 +1,5 @@
 import { test, expect, login, newUserData, registerUser, userMenuButton } from './support/fixtures.js';
-import { API_URL } from './support/env.js';
+import { API_URL, EMAIL_USER } from './support/env.js';
 
 const isRememberCookie = (cookie) => cookie.name.startsWith('remember_web_');
 
@@ -29,6 +29,16 @@ test('registro, inicio y cierre de sesión', async ({ page }) => {
   // La sesión no vuelve al recargar: la API la ha cerrado y la SPA ha olvidado el usuario.
   await page.reload();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+});
+
+test('una cuenta anterior entra con su correo y su aviso le dice su nombre de usuario', async ({ page }) => {
+  await login(page, { username: EMAIL_USER.email, password: EMAIL_USER.password });
+  await expect(userMenuButton(page)).toContainText(EMAIL_USER.username);
+
+  await page.getByRole('button', { name: /^Notificaciones/ }).click();
+  await page.getByRole('button', { name: `Tu nombre de usuario es ${EMAIL_USER.username}` }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByLabel('Nombre de usuario')).toHaveValue(EMAIL_USER.username);
 });
 
 test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', async ({ page, request }) => {

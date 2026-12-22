@@ -2,15 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Actions\RegisterUserAction;
 use App\Models\Category;
 use App\Models\Item;
+use App\Notifications\UsernameAssignedNotification;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles y cuatro ítems con ID fijo.
- * No crea usuarios: cada test registra el suyo, así los tests no comparten votos ni listas y un
- * reintento empieza de cero. Ver docs/frontend/e2e.md.
+ * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, cuatro ítems con ID fijo y una
+ * cuenta con correo, que ya no se puede crear por la API. Los demás tests registran su propia cuenta, así no
+ * comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
 class E2eSeeder extends Seeder
 {
@@ -28,8 +30,11 @@ class E2eSeeder extends Seeder
 
     public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
 
+    /** Cuenta anterior al registro sin correo, con el aviso de su nombre de usuario. */
+    public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
+
     /**
-     * Siembra las categorías, los permisos, los roles y los ítems de los tests E2E.
+     * Siembra las categorías, los permisos, los roles, los ítems y la cuenta de los tests E2E.
      *
      * @throws RuntimeException Si se ejecuta en producción.
      */
@@ -55,6 +60,10 @@ class E2eSeeder extends Seeder
         $this->createItem(self::OTHER_FILTER_ITEM_ID, 'videojuegos', 'Juego de estrategia E2E', '2022-11-09', [
             'year' => 2022, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
         ]);
+
+        $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
+        $user->update(['email' => self::EMAIL_USER['email']]);
+        $user->notify(new UsernameAssignedNotification);
     }
 
     /**
