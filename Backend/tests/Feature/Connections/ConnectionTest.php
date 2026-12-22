@@ -3,10 +3,8 @@
 namespace Tests\Feature\Connections;
 
 use App\Models\Item;
-use App\Models\Profile;
 use App\Models\User;
 use App\Models\Vote;
-use App\Notifications\ConnectedNotification;
 use App\Services\ConnectionService;
 use App\Services\UserAffinityService;
 use Illuminate\Database\Connection;
