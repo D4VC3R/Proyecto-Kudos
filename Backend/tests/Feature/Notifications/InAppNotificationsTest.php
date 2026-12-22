@@ -157,7 +157,7 @@ class InAppNotificationsTest extends TestCase
     {
         $user = User::factory()->create();
         $list = UserList::factory()->create();
-        $liker = User::factory()->create(['name' => 'Pablo']);
+        $liker = User::factory()->create(['name' => 'Nombre antiguo', 'username' => 'pablo']);
 
         $user->notify(new ListLikedNotification($list, $liker));
 
@@ -165,9 +165,9 @@ class InAppNotificationsTest extends TestCase
 
         $this->assertSame('list_liked', $data['kind']);
         $this->assertSame("/listas/{$list->slug}", $data['url']);
-        $this->assertSame('Pablo', $data['liker_name']);
+        $this->assertSame('pablo', $data['liker_name']);
         $this->assertSame($list->id, $data['list_id']);
-        $this->assertStringContainsString('Pablo', $data['message']);
+        $this->assertStringContainsString('pablo', $data['message']);
     }
 
     public function test_wishlist_released_enlaza_a_la_ficha(): void
