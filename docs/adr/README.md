@@ -12,3 +12,4 @@ Cada ADR recoge una decisión de diseño vigente: el contexto, la decisión y su
 | [0006](0006-tokens-sanctum.md) | Autenticación con tokens de Sanctum (sustituida por la 0007) |
 | [0007](0007-cookie-sanctum.md) | Autenticación SPA de Sanctum con cookie de sesión |
 | [0008](0008-escala-0-100.md) | Escala de 0 a 100 |
+| [0009](0009-afinidad.md) | Afinidad entre dos personas |

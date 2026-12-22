@@ -63,6 +63,11 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Novedades y populares se reparten por turnos entre categorías: cada fuente mide la popularidad en su propia escala y no se pueden ordenar juntas.
 - Los pesos y los límites, en `config/discovery.php`.
 
+**Afinidad** ([ADR 0009](../adr/0009-afinidad.md))
+- `AffinityService::between()` compara a dos usuarios con una sola consulta. Devuelve IDs de ítems y de categorías: quien los muestre los carga con las relaciones que necesite.
+- No comprueba permisos: quien la llame decide si esas dos personas pueden compararse. Los títulos en común de la *wishlist*, que es privada, solo influyen en el porcentaje y no salen en la respuesta.
+- La fórmula, los mínimos y los límites, en `config/affinity.php`.
+
 **Listas**
 - La tabla es `lists` y el modelo, `UserList` (`List` es una palabra reservada). Las editoriales solo las gestiona el admin; las de usuario, su dueño.
 - Las escrituras bloquean la lista y mantienen las posiciones 1..n e `items_count`. `likes_count` se recalcula sin tocar `updated_at`.
