@@ -5,7 +5,6 @@ namespace App\Actions;
 use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
-use App\Services\ConnectionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,8 +21,6 @@ class CreateReportAction
 
     /** Mensajes anteriores y posteriores al reportado que se copian. */
     private const CONTEXT_MESSAGES = 5;
-
-    public function __construct(private readonly ConnectionService $connectionService) {}
 
     /**
      * @throws ConflictHttpException si el usuario ya tiene un reporte pendiente de ese contenido.
@@ -75,15 +72,15 @@ class CreateReportAction
     /**
      * El mensaje y los de alrededor tal como están ahora: así no se pierden si su autor los borra o la conversación se purga.
      *
-     * @return array{message_author_id: string, message_copy: list<array{body: string, sent_at: string, sent_by: string, is_reported: bool}>}
+     * @return array{message_author_id: string|null, message_copy: list<array{body: string, sent_at: string, sent_by: string, is_reported: bool}>}
      */
     private function copyMessage(User $reporter, Message $message): array
     {
         $around = fn () => Message::query()->where('conversation_id', $message->conversation_id);
 
         try {
-            // Con las dos filas bloqueadas ninguna de las dos cuentas se puede borrar a medias.
-            $this->connectionService->lockPair($reporter, $message->sender()->firstOrFail());
+            // Con las filas bloqueadas ninguna de las dos cuentas se puede borrar a medias. La del autor puede no existir ya.
+            User::query()->whereKey([$reporter->id, $message->sender_id])->orderBy('id')->lockForUpdate()->get()->findOrFail($reporter->id);
             $reported = $around()->findOrFail($message->id);
         } catch (ModelNotFoundException) {
             throw ValidationException::withMessages(['reportable_id' => 'El contenido que intentas reportar no existe.']);

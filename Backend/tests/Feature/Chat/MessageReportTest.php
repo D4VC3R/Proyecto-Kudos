@@ -2,15 +2,19 @@
 
 namespace Tests\Feature\Chat;
 
+use App\Actions\DeleteAccountAction;
 use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\ContentRemovedNotification;
 use App\Services\ConnectionService;
+use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesConversations;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
@@ -104,11 +108,14 @@ class MessageReportTest extends TestCase
         $this->send($this->berto, $this->ana, 'Insulto');
         $id = $this->report($this->ana, Message::query()->sole())->json('data.id');
 
-        $this->as($this->berto)->deleteJson('/api/profile', ['password' => 'password'])->assertSuccessful();
-        $this->assertDatabaseCount('messages', 0);
+        $this->deleteAccount($this->berto);
         $admin = $this->actingAsAdmin();
         $this->getJson('/api/admin/reports')->assertJsonPath('data.0.content.excerpt', 'Insulto')
             ->assertJsonPath('data.0.content.author', null)
+            ->assertJsonPath('data.0.content.is_deleted', false);
+        $this->deleteAccount($this->ana);
+        $this->assertDatabaseCount('messages', 0);
+        $this->as($admin)->getJson('/api/admin/reports')->assertJsonPath('data.0.content.excerpt', 'Insulto')
             ->assertJsonPath('data.0.content.is_deleted', true);
 
         $this->travelTo('2027-12-22 11:59:00');
@@ -122,24 +129,59 @@ class MessageReportTest extends TestCase
         $this->postJson("/api/admin/reports/{$id}/resolve", ['action' => 'dismiss'])->assertOk();
     }
 
-    public function test_reportar_un_mensaje_que_se_borra_a_la_vez_da_el_error_de_siempre(): void
+    public function test_los_mensajes_de_una_cuenta_borrada_se_reportan_y_se_eliminan_sin_avisar_a_nadie(): void
+    {
+        $this->send($this->ana, $this->berto, 'Hola');
+        $this->send($this->berto, $this->ana, 'Insulto');
+        $this->deleteAccount($this->berto);
+        $message = Message::query()->where('body', 'Insulto')->sole();
+        $id = $this->report($this->ana, $message)->json('data.id');
+
+        $this->actingAsAdmin();
+        $this->getJson('/api/admin/reports')
+            ->assertJsonPath('data.0.content.author', null)
+            ->assertJsonPath('data.0.content.messages.*.sent_by', ['reporter', 'author']);
+        $this->postJson("/api/admin/reports/{$id}/resolve", ['action' => 'delete', 'note' => 'Falta el respeto'])->assertOk();
+        $this->assertModelMissing($message);
+        $this->assertDatabaseMissing('notifications', ['type' => ContentRemovedNotification::class]);
+    }
+
+    /**
+     * @return array<string, array{Closure(self): mixed, int}>
+     */
+    public static function races(): array
+    {
+        return [
+            'el autor borra el mensaje' => [fn () => Message::query()->sole()->delete(), 422],
+            'el autor borra su cuenta' => [fn (self $test) => $test->deleteAccount($test->berto), 201],
+            'quien reporta borra su cuenta' => [fn (self $test) => $test->deleteAccount($test->ana), 422],
+        ];
+    }
+
+    #[DataProvider('races')]
+    public function test_un_reporte_que_espera_mientras_se_borra_el_mensaje_o_una_cuenta_no_falla(Closure $delete, int $status): void
     {
         $this->send($this->berto, $this->ana, 'Insulto');
         $message = Message::query()->sole();
 
-        // Berto borra su cuenta justo antes de que el reporte bloquee las dos filas.
+        // Ocurre justo antes de que el reporte bloquee las dos filas.
         $deleted = false;
-        DB::connection()->beforeExecuting(function (string $sql, array $bindings, Connection $connection) use (&$deleted) {
+        DB::connection()->beforeExecuting(function (string $sql, array $bindings, Connection $connection) use (&$deleted, $delete) {
             if (! $deleted && str_contains($sql, 'from "users"') && str_ends_with($sql, 'for update')) {
                 $deleted = true;
-                $this->berto->delete();
+                $delete($this);
             }
         });
 
-        $this->report($this->ana, $message, 422);
+        $this->report($this->ana, $message, $status);
 
         $this->assertTrue($deleted);
-        $this->assertDatabaseCount('reports', 0);
+        $this->assertDatabaseCount('reports', $status === 201 ? 1 : 0);
+    }
+
+    private function deleteAccount(User $user): void
+    {
+        app(DeleteAccountAction::class)->execute($user);
     }
 
     private function report(User $reporter, Message $message, int $status = 201): TestResponse

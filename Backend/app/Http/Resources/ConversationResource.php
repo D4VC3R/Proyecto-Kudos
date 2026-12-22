@@ -2,14 +2,14 @@
 
 namespace App\Http\Resources;
 
-use App\Models\User;
+use App\Models\Conversation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una conversación de la lista. El recurso es la otra persona, de ChatService::conversationsOf().
+ * Una conversación de la lista, de ChatService::conversationsOf().
  *
- * @mixin User
+ * @mixin Conversation
  */
 class ConversationResource extends JsonResource
 {
@@ -19,7 +19,8 @@ class ConversationResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'partner' => new ChatPartnerResource($this->resource),
+            'id' => $this->id,
+            'partner' => new ChatPartnerResource($this->partnerOf($request->user())),
             'last_message' => [
                 'body' => $this->last_body,
                 'is_mine' => $this->last_sender_id === $request->user()->id,

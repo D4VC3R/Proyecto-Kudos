@@ -13,6 +13,7 @@ use App\Models\VoteImport;
 use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ConnectedNotification;
 use App\Notifications\ListLikedNotification;
+use App\Services\ChatService;
 use App\Services\ItemStatsService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,12 +21,16 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Borra una cuenta y sus datos personales (RGPD: derecho de supresión) en una transacción.
  * Los comentarios principales con respuestas de otras personas se anonimizan (user_id = null y texto
- * sustituido); el resto de lo que el usuario creó se borra del todo, también lo de borrado suave.
+ * sustituido), y la otra persona conserva sus conversaciones privadas sin nada que lo identifique; el resto de lo que el
+ * usuario creó se borra del todo, también lo de borrado suave.
  * Las medias de los ítems que había valorado y el contador de "me gusta" de las listas se recalculan.
  */
 class DeleteAccountAction
 {
-    public function __construct(protected ItemStatsService $itemStatsService) {}
+    public function __construct(
+        protected ItemStatsService $itemStatsService,
+        private readonly ChatService $chatService,
+    ) {}
 
     /**
      * Borra al usuario y todo lo que cuelga de él. El avatar en disco se borra al final, fuera de la transacción.
@@ -87,19 +92,23 @@ class DeleteAccountAction
             // 7. Importaciones de valoraciones (sus filas caen por la FK).
             VoteImport::query()->where('user_id', $userId)->delete();
 
-            // 8. Transacciones de kudos y perfil.
-            KudosTransaction::query()->where('user_id', $userId)->delete();
-            Profile::query()->where('user_id', $userId)->delete();
-
-            // 9. Quien lo tiene entre sus personas afines se queda con un sitio libre: su lista se rehace la noche siguiente.
+            // 8. Quien lo tiene entre sus personas afines se queda con un sitio libre: su lista se rehace la noche siguiente.
             User::query()
                 ->whereIn('id', DB::table('user_affinities')->where('affine_user_id', $userId)->select('user_id'))
                 ->toBase()->update(['affinity_signature' => null]);
 
-            // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
-            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar, sus
-            //     rupturas y sus conversaciones con los mensajes de los dos, y deja en null reports.reporter_id,
-            //     reports.message_author_id, items.creator_id y el resto de referencias de moderación.
+            // 9. Conversaciones: la otra persona se queda con las suyas. Después de tocar otras filas de `users`, que es el orden
+            //    en que se bloquean al enviar un mensaje, y antes de borrar el perfil, del que depende cuáles se ven.
+            $this->chatService->leaveConversations($user);
+
+            // 10. Transacciones de kudos y perfil.
+            KudosTransaction::query()->where('user_id', $userId)->delete();
+            Profile::query()->where('user_id', $userId)->delete();
+
+            // 11. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
+            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar y sus
+            //     rupturas, además de las conversaciones que ya había dejado la otra persona, y deja en null
+            //     reports.reporter_id, reports.message_author_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
         }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 
