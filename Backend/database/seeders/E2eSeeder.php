@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, cinco ítems con ID fijo y una
+ * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, diez ítems con ID fijo y una
  * cuenta con correo, que ya no se puede crear por la API. Los demás tests registran su propia cuenta, así no
  * comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
@@ -30,8 +30,17 @@ class E2eSeeder extends Seeder
 
     public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
 
-    /** Único destino. Con él son cinco ítems: los que hacen falta en común para calcular una afinidad. */
+    /** Único destino. Con los cuatro anteriores son los ítems que hacen falta en común para calcular una afinidad. */
     public const PLACE_ITEM_ID = '0e2e0000-0000-4000-8000-000000000005';
+
+    /** Dramas de los 90. Con los cinco anteriores son diez ítems: los que hay que valorar para tener ADN cultural. */
+    public const DRAMA_ITEM_IDS = [
+        '0e2e0000-0000-4000-8000-000000000006',
+        '0e2e0000-0000-4000-8000-000000000007',
+        '0e2e0000-0000-4000-8000-000000000008',
+        '0e2e0000-0000-4000-8000-000000000009',
+        '0e2e0000-0000-4000-8000-000000000010',
+    ];
 
     /** Cuenta con correo, que el registro no pide, con el aviso de su nombre de usuario. */
     public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
@@ -64,6 +73,9 @@ class E2eSeeder extends Seeder
             'year' => 2022, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
         ]);
         $this->createItem(self::PLACE_ITEM_ID, 'destinos', 'Destino de prueba E2E', '2018-06-01');
+        foreach (self::DRAMA_ITEM_IDS as $index => $id) {
+            $this->createItem($id, 'peliculas', 'Drama E2E '.($index + 1), '1994-03-0'.($index + 1), ['genres' => ['Drama']]);
+        }
 
         $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
         $user->update(['email' => self::EMAIL_USER['email']]);
