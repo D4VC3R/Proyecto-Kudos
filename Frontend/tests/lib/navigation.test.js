@@ -13,6 +13,7 @@ const cases = {
   '/wishlist': 'my-kudos',
   '/mis-listas/7': 'my-kudos',
   '/importar': 'my-kudos',
+  '/almas-gemelas': 'my-kudos',
   '/admin/users': 'my-kudos',
 };
 
