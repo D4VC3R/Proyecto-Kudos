@@ -1,0 +1,36 @@
+<?php
+
+/*
+ * Afinidad entre dos personas (AffinityService). La fórmula y un ejemplo, en docs/adr/0009-afinidad.md.
+ */
+
+return [
+
+    // Nota (0–100) que no dice nada del gusto: por encima gusta y por debajo no.
+    'center' => 60,
+
+    // Títulos valorados por los dos que hacen falta para dar un porcentaje, también en cada categoría.
+    'min_common' => 5,
+
+    // Reducción cuando comparten pocos: la similitud se multiplica por n / (n + shrinkage).
+    'shrinkage' => 5,
+
+    // Títulos que los dos tienen en la wishlist: puntos que suma cada uno al total y máximo que suman entre todos.
+    'wishlist' => [
+        'points' => 1,
+        'max_points' => 5,
+    ],
+
+    // Coincidencias: los dos con min_rating o más.
+    'matches' => [
+        'min_rating' => 80,
+        'limit' => 10,
+    ],
+
+    // Desacuerdos: min_difference o más puntos entre las dos notas.
+    'disagreements' => [
+        'min_difference' => 40,
+        'limit' => 5,
+    ],
+
+];
