@@ -1,12 +1,24 @@
 {
   "permissions": {
     "allow": [
-      "Bash(./vendor/bin/sail test)",
       "Bash(./vendor/bin/sail test *)",
+      "Bash(./vendor/bin/sail pint *)",
       "Bash(./vendor/bin/sail up -d)",
       "Bash(./vendor/bin/sail ps *)",
+      "Bash(docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate*)",
       "Bash(Backend/scripts/verify-test-db-guard.sh)",
       "Bash(docker compose run --rm kudos-frontend pnpm build)",
+      "Bash(docker compose run --rm kudos-frontend pnpm lint)",
+      "Bash(docker compose run --rm kudos-frontend pnpm test)",
+      "Bash(docker compose run --rm kudos-frontend pnpm check:classes)",
+      "Bash(docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest *)",
+      "Bash(docker compose -f compose.e2e.yml run --rm playwright *)",
+      "Bash(docker compose -f compose.e2e.yml down)",
+      "Bash(Frontend/scripts/perf/measure.sh *)",
+      "Bash(scripts/perf/measure.sh *)",
+      "Bash(Frontend/scripts/visual-check.sh *)",
+      "Bash(scripts/visual-check.sh *)",
+      "Bash(.claude/skills/ciclo-tareas/scripts/consumo.py *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -20,51 +32,43 @@
       "Bash(git push -u origin etapa-*)",
       "Bash(git push origin etapa-*)",
       "Bash(gh auth status)",
-      "Bash(gh pr create *)",
-      "Bash(gh pr view *)",
-      "Bash(gh pr comment *)",
       "Bash(gh issue *)",
       "Bash(gh label *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr comment *)",
       "Bash(gh pr checks *)",
       "Bash(gh pr merge *)",
+      "Bash(gh run list *)",
       "Bash(gh run view *)",
-      "Bash(gh pr edit *)",
-      "Bash(docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest *)"
+      "Bash(gh run watch *)",
+      "Bash(gh run rerun *)"
+    ],
+    "ask": [
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(gh release create *)",
+      "Bash(gh release edit *)",
+      "Bash(gh workflow run *)"
     ],
     "deny": [
-      "Bash(*deploy.sh*)",
-      "Bash(git merge * main*)",
-      "Bash(git push)",
-      "Bash(git push * HEAD*)",
-      "Bash(git push * main)",
-      "Bash(git push * main:*)",
-      "Bash(git push * *:main)",
+      "Bash(./deploy.sh *)",
+      "Bash(bash *deploy.sh*)",
+      "Bash(sh *deploy.sh*)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
       "Bash(git push * +*)",
-      "Bash(git push * --all*)",
       "Bash(git push * --mirror*)",
       "Bash(git push * --delete*)",
-      "Bash(gh pr merge * --admin*)",
-      "Bash(gh repo *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh repo edit *)",
       "Read(./Backend/.env)",
       "Read(./Backend/.env.production)",
       "Read(./Frontend/.env)"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/proteger-bash.sh"
-          }
-        ]
-      }
     ]
   }
 }
