@@ -8,8 +8,10 @@ import { formatCount, formatDate } from '../../lib/formatters.js';
 import { getProfileTabPath } from '../../lib/profileTabs.js';
 import { IMPORT_SERVICES, IMPORT_TEMPLATE_PATH } from '../../lib/imports.js';
 
-// Primer paso: de dónde vienen las notas, cómo sacarlas de allí y el archivo.
-const ImportStart = ({ headingRef, lastFinished, serviceId, onSelectService, onSelectFile, isUploading, error }) => {
+// Primer paso: de dónde vienen las notas, cómo sacarlas de allí y el archivo o la conexión con la cuenta.
+const ImportStart = ({
+  headingRef, lastFinished, serviceId, onSelectService, onSelectFile, isUploading, onConnect, isConnecting, error,
+}) => {
   const service = IMPORT_SERVICES.find(({ id }) => id === serviceId);
 
   return (
@@ -19,7 +21,7 @@ const ImportStart = ({ headingRef, lastFinished, serviceId, onSelectService, onS
       {lastFinished && (
         <p className="text-small text-ink-muted">
           Tu última importación, del {formatDate(lastFinished.finished_at)}, {lastFinished.status === 'failed' && 'se interrumpió y '}
-          guardó {lastFinished.counts.imported === 1 ? '1 valoración' : `${formatCount(lastFinished.counts.imported)} valoraciones`}.{' '}
+          guardó {lastFinished.counts.imported === 1 ? '1 título' : `${formatCount(lastFinished.counts.imported)} títulos`}.{' '}
           <Button as={Link} to={getProfileTabPath('votes')} variant="link">Ver mis votos</Button>
         </p>
       )}
@@ -49,9 +51,17 @@ const ImportStart = ({ headingRef, lastFinished, serviceId, onSelectService, onS
               Descargar la plantilla
             </Button>
           )}
-          <ImportFileField onSelect={onSelectFile} isUploading={isUploading} error={error} />
+          {service.canConnect ? (
+            <div>
+              <Button size="lg" onClick={onConnect} isLoading={isConnecting}>Conectar con TMDB</Button>
+              {error && <p role="alert" className="mt-2 text-small font-semibold text-danger">{error}</p>}
+            </div>
+          ) : (
+            <ImportFileField onSelect={onSelectFile} isUploading={isUploading} error={error} />
+          )}
           <p className="text-small text-ink-muted">
-            Leemos el archivo para copiar tus notas y no lo guardamos. Antes de importar nada verás un resumen.
+            {!service.canConnect && 'Leemos el archivo para copiar tus notas y no lo guardamos. '}
+            Antes de importar nada verás un resumen.
           </p>
         </div>
       )}

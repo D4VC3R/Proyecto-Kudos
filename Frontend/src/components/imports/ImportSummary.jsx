@@ -44,15 +44,16 @@ const ImportSummary = ({ headingRef, voteImport, onChangeScale, onConfirm, isCon
       )}
 
       <div className="flex flex-col gap-1 text-small text-ink-muted">
-        <p>Las valoraciones que ya tenías en Kudos no cambian.</p>
-        {counts.found === 0 && counts.doubtful === 0 && <p>No hay valoraciones nuevas que importar de este archivo.</p>}
+        <p>Lo que ya habías votado en Kudos no cambia.</p>
+        {voteImport.source === 'tmdb' && <p>Los títulos que tienes pendientes en TMDB entran en tu wishlist.</p>}
+        {counts.found === 0 && counts.doubtful === 0 && <p>No hay nada nuevo que importar.</p>}
         {counts.doubtful > 0 && <p>Las dudosas se quedan fuera si no eliges cuál es.</p>}
         {counts.episodes > 0 && <p>No importamos episodios sueltos: {formatCount(counts.episodes)} en tu archivo.</p>}
         {counts.invalid > 0 && <p>Filas sin título o sin una nota válida: {formatCount(counts.invalid)}.</p>}
         {newItemsLeftOut > 0 && (
           <p>
             Cada importación puede añadir a Kudos {formatCount(voteImport.max_new_items)} títulos nuevos:{' '}
-            {formatCount(newItemsLeftOut)} se quedarán fuera. Vuelve a subir el archivo después para seguir con ellos.
+            {formatCount(newItemsLeftOut)} se quedarán fuera. Repite la importación después para seguir con ellos.
           </p>
         )}
       </div>

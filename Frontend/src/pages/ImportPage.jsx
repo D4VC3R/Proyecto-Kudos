@@ -100,6 +100,8 @@ const ImportPage = () => {
         onSelectService={actions.selectService}
         onSelectFile={actions.uploadFile}
         isUploading={state.isUploading}
+        onConnect={actions.connectTmdb}
+        isConnecting={state.isConnecting}
         error={state.uploadError}
       />
     );
@@ -133,7 +135,7 @@ const ImportPage = () => {
           />
         )}
       >
-        <p>No se importará nada y tendrás que volver a subir el archivo.</p>
+        <p>No se importará nada y tendrás que volver a empezar.</p>
       </Modal>
     </div>
   );

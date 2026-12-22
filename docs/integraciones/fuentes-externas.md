@@ -5,7 +5,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 ## 1. Reglas (OBLIGATORIAS)
 
 1. Solo planes gratuitos para uso no comercial: sin pruebas que caduquen ni tarjeta.
-2. Nunca se llama a una API desde el frontend ni al servir una página; solo desde jobs y comandos (importar, refrescar, buscar bajo demanda).
+2. Nunca se llama a una API desde el frontend ni al servir una página; solo desde jobs y comandos (importar, refrescar, buscar bajo demanda). Única excepción: los dos pasos con los que se conecta una cuenta de TMDB (§4).
 3. User-Agent identificativo en todas las peticiones (`config('catalog.user_agent')`). Sin él, Wikimedia baja a 10 peticiones por minuto.
 4. Limitación de peticiones por proveedor (`RateLimiter` de Redis o el middleware de job `RateLimited`), siempre por debajo del límite publicado.
 5. Reintentos con *backoff* ante 429 y 5xx. **Un 404 no se reintenta.**
@@ -55,6 +55,21 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Si `overview` es-ES está vacío, se usa la cadena de la descripción. **Nunca** se guarda la sinopsis en inglés.
+
+**Cuenta de TMDB** (`https://api.themoviedb.org/4`), para importar las notas de quien da permiso:
+
+| Paso | Endpoint | Con qué token |
+|---|---|---|
+| Pedir permiso | `POST /auth/request_token` con `redirect_to` | `TMDB_API_TOKEN` |
+| Aprobarlo (en el navegador) | `https://www.themoviedb.org/auth/access?request_token={token}` | – |
+| Cambiarlo por el de la cuenta | `POST /auth/access_token` con `request_token` → `access_token` y `account_id` | `TMDB_API_TOKEN` |
+| Leer las listas | `GET /account/{account_id}/movie/rated`, `/tv/rated`, `/movie/watchlist` y `/tv/watchlist`, con `page` y `language=es-ES` | El de la cuenta |
+| Retirar el permiso | `DELETE /auth/access_token` con `access_token` | `TMDB_API_TOKEN` |
+
+- **Por qué se llama a TMDB durante la petición:** al empezar, el navegador necesita el *request token* para ir a TMDB; al volver, la persona tiene que saber en el momento si el permiso vale. Son una llamada corta cada una. Las listas se leen en un job.
+- El *request token* caduca a los 15 minutos y vive en la sesión que lo pidió. **Nunca se acepta del cliente:** con el de otra persona se importarían sus notas.
+- El permiso de TMDB es siempre de lectura y escritura: no ofrece uno de solo lectura. Kudos solo lee, y lo retira en cuanto termina de leer, falle o no. No se guarda: va cifrado en los jobs (`ShouldBeEncrypted`).
+- Un *request token* rechazado, caducado o usado responde 401 o 422, y no se importa nada.
 
 **IGDB** (`POST https://api.igdb.com/v4/{endpoint}` con Apicalypse; cabeceras `Client-ID` y `Authorization: Bearer {token}`):
 - Token: `POST https://id.twitch.tv/oauth2/token` con `client_id`, `client_secret` y `grant_type=client_credentials` en el **cuerpo** del formulario (nunca en la URL), cacheado hasta un minuto antes de que caduque; ante un 401 se renueva y se repite una vez.

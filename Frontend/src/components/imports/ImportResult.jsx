@@ -9,7 +9,7 @@ import { getProfileTabPath } from '../../lib/profileTabs.js';
 const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding, onboardingLinkState }) => {
   const { imported, not_imported: notImported } = voteImport.counts;
   const isFailed = voteImport.status === 'failed';
-  const importedText = imported === 1 ? '1 valoración importada' : `${formatCount(imported)} valoraciones importadas`;
+  const importedText = imported === 1 ? '1 título importado' : `${formatCount(imported)} títulos importados`;
 
   return (
     <section className="flex flex-col gap-6">
@@ -18,7 +18,7 @@ const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding, onbo
       </ImportHeading>
 
       {isFailed && (
-        <p className="text-body text-ink">{importedText}. Vuelve a subir el archivo para seguir con el resto.</p>
+        <p className="text-body text-ink">{importedText}. Repite la importación para seguir con el resto.</p>
       )}
       {!isFailed && notImported > 0 && (
         <p className="text-body text-ink-muted">Encontradas que no se han podido importar: {formatCount(notImported)}.</p>
@@ -30,7 +30,7 @@ const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding, onbo
         )}
         <Button as={Link} to={getProfileTabPath('votes')} variant={isOnboarding ? 'secondary' : 'primary'}>Ver mis votos</Button>
         <Button as={Link} to={getProfileTabPath('compare')} variant="secondary">Compara tus gustos</Button>
-        <Button variant="ghost" onClick={onStartAgain}>{isFailed ? 'Volver a subir el archivo' : 'Importar otro archivo'}</Button>
+        <Button variant="ghost" onClick={onStartAgain}>{isFailed ? 'Repetir la importación' : 'Importar más notas'}</Button>
       </div>
     </section>
   );

@@ -22,6 +22,8 @@ use Throwable;
  * Guarda los votos de una importación confirmada: primero los de títulos que ya están en Kudos y después los de los
  * que faltan, que crea de uno en uno. Trabaja por tramos, como MatchVoteImportJob.
  *
+ * Una fila sin nota es un título pendiente: entra en la wishlist solo si no había ningún voto.
+ *
  * No usa EmitVoteAction: los votos importados no dan kudos, y las medias se recalculan una sola vez al final.
  */
 class ImportVotesJob implements ShouldQueue
@@ -96,14 +98,16 @@ class ImportVotesJob implements ShouldQueue
 
                 if (! $votable->has($row->item_id)) {
                     $row->update(['status' => VoteImportRow::STATUS_NOT_IMPORTED]);
-                } elseif (in_array($vote->type, Vote::RATED_TYPES, true)) {
+                } elseif ($row->rating === null ? $vote->exists : in_array($vote->type, Vote::RATED_TYPES, true)) {
                     $row->update(['status' => VoteImportRow::STATUS_ALREADY_RATED]);
                 } else {
-                    $vote->fill([
-                        'type' => Vote::TYPE_VOTE,
-                        'rating' => (int) round($row->rating * 100 / $import->scale),
-                        'imported_at' => now(),
-                    ])->save();
+                    $vote->fill($row->rating === null
+                        ? ['type' => Vote::TYPE_WANT, 'imported_at' => now()]
+                        : [
+                            'type' => Vote::TYPE_VOTE,
+                            'rating' => (int) round($row->rating * 100 / $import->scale),
+                            'imported_at' => now(),
+                        ])->save();
                     $votes->put($row->item_id, $vote);
                     $row->update(['status' => VoteImportRow::STATUS_IMPORTED]);
                 }
@@ -132,7 +136,7 @@ class ImportVotesJob implements ShouldQueue
 
     private function finish(VoteImport $import, string $status): void
     {
-        $import->rows()->where('status', VoteImportRow::STATUS_IMPORTED)->pluck('item_id')
+        $import->rows()->where('status', VoteImportRow::STATUS_IMPORTED)->whereNotNull('rating')->pluck('item_id')
             ->chunk(self::STATS_CHUNK)
             ->each(fn ($itemIds) => RecalculateItemStatsJob::dispatch($itemIds->values()->all()));
 

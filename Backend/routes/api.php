@@ -9,6 +9,7 @@ use App\Http\Controllers\Category\CategoryController;
 use App\Http\Controllers\Comparison\ComparisonController;
 use App\Http\Controllers\Health\HealthController;
 use App\Http\Controllers\Home\HomeController;
+use App\Http\Controllers\Import\TmdbImportController;
 use App\Http\Controllers\Import\VoteImportController;
 use App\Http\Controllers\Item\ItemCommentController;
 use App\Http\Controllers\Item\ItemController;
@@ -120,10 +121,13 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem'])->whereUuid(['list', 'itemId']);
     });
 
-    // Importación de valoraciones desde el archivo de otro servicio: límite por usuario y día en AppServiceProvider.
+    // Importación de valoraciones desde el archivo de otro servicio o una cuenta de TMDB: límite por usuario y día en
+    // AppServiceProvider.
     Route::prefix('imports')->group(function () {
         Route::get('/', [VoteImportController::class, 'index']);
         Route::post('/', [VoteImportController::class, 'store'])->middleware('throttle:imports');
+        Route::post('/tmdb', [TmdbImportController::class, 'store'])->middleware(['throttle:imports', 'throttle:account']);
+        Route::post('/tmdb/complete', [TmdbImportController::class, 'complete'])->middleware('throttle:imports');
         Route::get('/{voteImport}', [VoteImportController::class, 'show'])->whereUuid('voteImport');
         Route::get('/{voteImport}/rows', [VoteImportController::class, 'rows'])->whereUuid('voteImport');
         Route::patch('/{voteImport}', [VoteImportController::class, 'update'])->whereUuid('voteImport');

@@ -15,8 +15,9 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Str;
 
 /**
- * Busca el título de una fila importada: por su ID de IMDb en TMDB o, sin él, por título, año y categoría en el
- * catálogo de Kudos y después en la fuente externa. Si varias candidatas encajan igual de bien, no elige ninguna.
+ * Busca el título de una fila importada: por su ID en la fuente, por su ID de IMDb en TMDB o, sin ninguno, por
+ * título, año y categoría en el catálogo de Kudos y después en la fuente externa. Si varias candidatas encajan igual de
+ * bien, no elige ninguna.
  *
  * Un fallo temporal de la fuente se propaga para que el job reintente: aquí nunca se convierte en «no encontrada».
  *
@@ -41,14 +42,16 @@ class VoteImportMatcher
     ) {}
 
     /**
-     * @param  array<string, mixed>  $ratedItemIds  Ítems que el usuario ya ha valorado, como claves
+     * @param  array<string, mixed>  $ratedItemIds  Ítems con un voto del usuario que la fila no puede cambiar, como claves
      * @return array<string, mixed> Atributos con los que se actualiza la fila
      */
     public function match(VoteImportRow $row, array $ratedItemIds): array
     {
-        [$candidates, $certain] = $row->imdb_id !== null
-            ? [$this->findByImdbId($row->imdb_id), true]
-            : $this->findByTitle($row);
+        [$candidates, $certain] = match (true) {
+            $row->external_id !== null => [$this->findByExternalId($row), true],
+            $row->imdb_id !== null => [$this->findByImdbId($row->imdb_id), true],
+            default => $this->findByTitle($row),
+        };
 
         if ($candidates === []) {
             return ['status' => VoteImportRow::STATUS_NOT_FOUND];
@@ -73,6 +76,27 @@ class VoteImportMatcher
             'item_id' => $candidate['item_id'],
             'external_id' => $candidate['external_id'],
         ];
+    }
+
+    /**
+     * Con su ID en la fuente ya se sabe qué título es: solo falta ver si está en Kudos, o si se ha retirado.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function findByExternalId(VoteImportRow $row): array
+    {
+        if (! in_array($row->category, $this->searchableCategories(), true)) {
+            return [];
+        }
+
+        $itemId = ItemSource::query()
+            ->where('provider', $this->registry->forCategory($row->category)->key())
+            ->where('external_id', $row->external_id)
+            ->value('item_id');
+
+        return $itemId === null || Item::query()->visible()->whereKey($itemId)->exists()
+            ? [['category' => $row->category, 'external_id' => $row->external_id, 'item_id' => $itemId]]
+            : [];
     }
 
     /** @return list<array<string, mixed>> */
