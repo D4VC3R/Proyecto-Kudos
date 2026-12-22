@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -338,9 +339,32 @@ class VoteImportApiTest extends TestCase
         Queue::assertPushed(MatchVoteImportJob::class, fn (MatchVoteImportJob $next) => $next->skippedInARow === 1);
 
         $this->app->call([new MatchVoteImportJob($import->id, skippedInARow: 1), 'handle']);
+        Queue::assertPushed(MatchVoteImportJob::class, fn (MatchVoteImportJob $next) => $next->skippedInARow === 0 && $next->delay !== null);
+        $this->app->call([new MatchVoteImportJob($import->id), 'handle']);
 
         $this->assertSame('ready', $import->refresh()->status);
         $this->assertSame([1, 1], [$import->counts()['found'], $import->counts()['not_found']]);
+    }
+
+    public function test_un_acierto_reinicia_la_cuenta_de_fallos_seguidos_tambien_tras_un_reintento(): void
+    {
+        // Con la cola de verdad: un reintento recupera los datos con los que se encoló el job.
+        config(['queue.default' => 'database']);
+        $found = fn (int $id) => ['movie_results' => [$this->movie($id, "Película {$id}", "Movie {$id}", 1999)]];
+        $this->fakeSources(
+            find: ['tt0000003' => $found(3), 'tt0000005' => $found(5)],
+            failingPaths: ['/find/tt0000001', '/find/tt0000002', '/find/tt0000004'],
+        );
+        $rows = implode('', array_map(fn (int $n) => "tt000000{$n},9,Película {$n}\n", range(1, 5)));
+        $import = VoteImport::query()->findOrFail($this->upload($this->csvFile("Const,Your Rating,Title\n".$rows))->json('data.id'));
+
+        for ($i = 0; $i < 30 && DB::table('jobs')->exists(); $i++) {
+            $this->travel(601)->seconds();
+            $this->artisan('queue:work', ['--once' => true, '--sleep' => 0]);
+        }
+
+        $this->assertSame('ready', $import->refresh()->status);
+        $this->assertSame([2, 3], [$import->counts()['found'], $import->counts()['not_found']]);
     }
 
     public function test_una_busqueda_que_falla_se_reintenta_y_con_varias_seguidas_se_da_la_fuente_por_caida(): void
@@ -363,7 +387,7 @@ class VoteImportApiTest extends TestCase
         Queue::fake([MatchVoteImportJob::class]);
         $this->fakeSources(
             find: ['tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]]],
-            failingPath: '/find/tt0000001',
+            failingPaths: ['/find/tt0000001'],
         );
         $id = $this->upload($this->csvFile("Const,Your Rating,Title\ntt0000001,9,One\ntt0000002,8,Two\n"))->json('data.id');
 
@@ -401,7 +425,7 @@ class VoteImportApiTest extends TestCase
         $this->fakeSources(find: [
             'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
             'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
-        ], failingPath: '/3/movie/1');
+        ], failingPaths: ['/3/movie/1']);
         $id = $this->upload($this->csvFile("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n"))->json('data.id');
         $import = VoteImport::query()->findOrFail($id);
         $import->update(['status' => VoteImport::STATUS_IMPORTING]);

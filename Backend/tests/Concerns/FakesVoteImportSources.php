@@ -8,6 +8,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 /**
  * TMDB e IGDB simuladas para los tests de importación de valoraciones: devuelven los mismos resultados sea cual sea
@@ -38,20 +39,20 @@ trait FakesVoteImportSources
 
     /**
      * @param  array<string, array<string, mixed>>  $find  Respuesta de /find por ID de IMDb
-     * @param  string|null  $failingPath  Final de la ruta que siempre da error
+     * @param  list<string>  $failingPaths  Finales de las rutas que siempre dan error
      */
-    protected function fakeSources(array $movies = [], array $shows = [], array $games = [], array $find = [], array $englishMovies = [], ?string $failingPath = null): void
+    protected function fakeSources(array $movies = [], array $shows = [], array $games = [], array $find = [], array $englishMovies = [], array $failingPaths = []): void
     {
         // Http::fake acumula respuestas: una segunda llamada en el mismo test tiene que sustituir a la primera.
         Http::swap(new Factory);
         Http::preventStrayRequests();
-        Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies, $failingPath) {
+        Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies, $failingPaths) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $isEnglish = ($query['language'] ?? '') === 'en-US';
 
             return match (true) {
-                $failingPath !== null && str_ends_with($path, $failingPath) => Http::response(null, 503),
+                Str::endsWith($path, $failingPaths) => Http::response(null, 503),
                 str_contains($path, '/genre/') => Http::response(['genres' => []]),
                 str_contains($path, '/find/') => Http::response($find[basename($path)] ?? ['movie_results' => [], 'tv_results' => []]),
                 str_ends_with($path, '/search/movie') => Http::response(['results' => $isEnglish ? $englishMovies : $movies]),

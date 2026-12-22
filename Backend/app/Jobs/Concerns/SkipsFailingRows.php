@@ -25,6 +25,8 @@ trait SkipsFailingRows
      */
     private function processRow(VoteImportRow $row, string $skippedStatus, Closure $process): bool
     {
+        $hadSkipped = $this->skippedInARow > 0;
+
         try {
             $process();
             $this->skippedInARow = 0;
@@ -38,8 +40,9 @@ trait SkipsFailingRows
             $this->skippedInARow++;
         }
 
-        // Los intentos son de la fila que falló: las siguientes empiezan de cero en otro job.
-        if ($this->attempts() > 1) {
+        // Los intentos y la cuenta de fallos seguidos solo cambian de verdad en otro job: un reintento de este
+        // recuperaría los valores con los que se encoló.
+        if ($hadSkipped || $this->attempts() > 1) {
             $this->continueLater();
 
             return false;
