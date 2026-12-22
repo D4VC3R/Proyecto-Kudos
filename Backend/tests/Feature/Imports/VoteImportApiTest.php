@@ -291,6 +291,16 @@ class VoteImportApiTest extends TestCase
         Http::assertSentCount(40);
     }
 
+    public function test_no_se_cancela_una_importacion_terminada(): void
+    {
+        $this->item('Matrix');
+        $import = $this->readyImport("Matrix,9\n");
+        $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
+
+        $this->deleteJson("/api/imports/{$import->id}")->assertConflict();
+        $this->assertSame('completed', $import->refresh()->status);
+    }
+
     public function test_no_se_confirma_mientras_busca_ni_despues_de_cancelar(): void
     {
         Queue::fake([MatchVoteImportJob::class]);
@@ -341,6 +351,20 @@ class VoteImportApiTest extends TestCase
         $this->assertSame('expired', $import->refresh()->status);
         $this->assertSame(1, $import->counts()['not_found']);
         $this->assertSame(0, VoteImportRow::query()->count());
+    }
+
+    public function test_una_importacion_antigua_recien_confirmada_no_caduca(): void
+    {
+        Queue::fake([ImportVotesJob::class]);
+        $this->item('Matrix');
+        $import = $this->readyImport("Matrix,9\n");
+        $this->travel(8)->days();
+        $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
+
+        $this->artisan('imports:prune')->assertSuccessful();
+
+        $this->assertSame('importing', $import->refresh()->status);
+        $this->assertSame(1, $import->rows()->count());
     }
 
     public function test_el_resumen_entra_en_la_exportacion_y_se_borra_con_la_cuenta(): void

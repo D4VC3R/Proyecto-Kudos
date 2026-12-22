@@ -15,8 +15,10 @@ class CancelVoteImportAction
         return DB::transaction(function () use ($import) {
             $import = VoteImport::query()->lockForUpdate()->findOrFail($import->id);
 
-            if ($import->status === VoteImport::STATUS_IMPORTING) {
-                abort(409, 'Ya se están guardando las valoraciones: no se puede cancelar.');
+            if (! in_array($import->status, [...VoteImport::UNCONFIRMED_STATUSES, VoteImport::STATUS_CANCELLED], true)) {
+                abort(409, $import->status === VoteImport::STATUS_IMPORTING
+                    ? 'Ya se están guardando las valoraciones: no se puede cancelar.'
+                    : 'Esta importación ya ha terminado: no se puede cancelar.');
             }
 
             $import->finish(VoteImport::STATUS_CANCELLED);

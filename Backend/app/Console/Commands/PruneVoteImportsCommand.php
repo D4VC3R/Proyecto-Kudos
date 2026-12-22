@@ -17,10 +17,11 @@ class PruneVoteImportsCommand extends Command
     public function handle(): int
     {
         $expired = VoteImport::query()
-            ->whereIn('status', VoteImport::ACTIVE_STATUSES)
+            ->whereIn('status', VoteImport::UNCONFIRMED_STATUSES)
             ->where('created_at', '<', now()->subDays((int) config('kudos.imports.retention_days', 7)))
             ->get()
-            ->filter(fn (VoteImport $import) => $import->finish(VoteImport::STATUS_EXPIRED))
+            // Otra vez el estado, ya con el bloqueo: se puede confirmar entre la consulta y el cierre.
+            ->filter(fn (VoteImport $import) => $import->finish(VoteImport::STATUS_EXPIRED, VoteImport::UNCONFIRMED_STATUSES))
             ->count();
 
         $this->info("Importaciones caducadas: {$expired}.");

@@ -39,6 +39,9 @@ class VoteImport extends Model
     /** Los mismos estados que el índice único parcial vote_imports_active_unique. */
     public const ACTIVE_STATUSES = [self::STATUS_MATCHING, self::STATUS_READY, self::STATUS_IMPORTING];
 
+    /** Sin confirmar: se pueden cambiar, cancelar y caducar. */
+    public const UNCONFIRMED_STATUSES = [self::STATUS_MATCHING, self::STATUS_READY];
+
     public const SCALES = [5, 10, 100];
 
     protected $attributes = [
@@ -88,22 +91,27 @@ class VoteImport extends Model
     }
 
     /**
-     * Títulos encontrados que todavía no están en Kudos. Con la importación cerrada ya no hay filas y es 0.
+     * Títulos encontrados que todavía no están en Kudos. Con la importación cerrada es 0: ya no hay filas.
      */
     public function newItemsCount(): int
     {
-        return $this->rows()->where('status', VoteImportRow::STATUS_FOUND)->whereNull('item_id')->distinct()->count('external_id');
+        return $this->isActive()
+            ? $this->rows()->where('status', VoteImportRow::STATUS_FOUND)->whereNull('item_id')->distinct()->count('external_id')
+            : 0;
     }
 
     /**
-     * Cierra la importación si sigue en curso: guarda los recuentos y borra las filas. Devuelve false si ya estaba cerrada.
+     * Cierra la importación si está en uno de los estados indicados: guarda los recuentos y borra las filas.
+     * Devuelve false si no lo está.
+     *
+     * @param  list<string>  $from
      */
-    public function finish(string $status): bool
+    public function finish(string $status, array $from = self::ACTIVE_STATUSES): bool
     {
-        return DB::transaction(function () use ($status) {
+        return DB::transaction(function () use ($status, $from) {
             $import = self::query()->lockForUpdate()->find($this->id);
 
-            if ($import === null || ! $import->isActive()) {
+            if ($import === null || ! in_array($import->status, $from, true)) {
                 return false;
             }
 

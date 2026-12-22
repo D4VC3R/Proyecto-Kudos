@@ -25,7 +25,7 @@ class UpdateVoteImportAction
             // Bloquea la importación: confirmarla a la vez no puede dejar una elección a medias.
             $import = VoteImport::query()->lockForUpdate()->findOrFail($import->id);
 
-            if (! in_array($import->status, [VoteImport::STATUS_MATCHING, VoteImport::STATUS_READY], true)) {
+            if (! in_array($import->status, VoteImport::UNCONFIRMED_STATUSES, true)) {
                 abort(409, 'Esta importación ya no se puede cambiar.');
             }
 
