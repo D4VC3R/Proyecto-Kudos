@@ -90,8 +90,9 @@ class DeleteAccountAction
             KudosTransaction::query()->where('user_id', $userId)->delete();
             Profile::query()->where('user_id', $userId)->delete();
 
-            // 9. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas y sus bloqueos (hechos y
-            //    recibidos) y deja en null reports.reporter_id, items.creator_id y el resto de referencias de moderación.
+            // 9. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus bloqueos (hechos y
+            //    recibidos) y sus afinidades, y deja en null reports.reporter_id, items.creator_id y el resto de
+            //    referencias de moderación.
             $user->delete();
         });
 
