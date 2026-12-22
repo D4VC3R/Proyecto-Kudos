@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  announcement, appendMessages, flattenMessages, formatMessageTime, lastPosition, messageExcerpt, openingPhrases,
-  removeMessage, sendErrorText,
+  announcement, appendMessages, draftWithPhrase, flattenMessages, formatMessageTime, lastPosition, MESSAGE_MAX_LENGTH,
+  messageExcerpt, messagesPage, openingPhrases, removeMessage, sendErrorText,
 } from '../../src/lib/chat.js';
 
 const message = (position) => ({ id: `m${position}`, position });
@@ -29,6 +29,18 @@ test('los mensajes nuevos van al final y no se repiten los que ya estaban', () =
 
 test('se quita un mensaje de cualquiera de las páginas', () => {
   assert.deepEqual(positions(removeMessage({ pages: [page(3, 4), page(1, 2)] }, 'm2')), [1, 3, 4]);
+});
+
+test('los mensajes anteriores se siguen pidiendo aunque se borren todos los de la página más antigua', () => {
+  const oldest = messagesPage({ data: [message(31)], meta: { has_more: true } });
+  assert.equal(removeMessage({ pages: [oldest] }, 'm31').pages[0].before, 31);
+  assert.equal(messagesPage({ data: [message(1)], meta: { has_more: false } }).before, undefined);
+});
+
+test('una frase sustituye a otra, se añade a lo escrito y no pasa del máximo', () => {
+  assert.equal(draftWithPhrase('Una', 'Otra', ['Una', 'Otra']), 'Otra');
+  assert.equal(draftWithPhrase('Hola.', 'Otra', ['Una', 'Otra']), 'Hola. Otra');
+  assert.equal(draftWithPhrase('a'.repeat(MESSAGE_MAX_LENGTH - 2), 'Otra', ['Otra']).length, MESSAGE_MAX_LENGTH);
 });
 
 test('hay una frase para empezar por cada coincidencia, tres como mucho', () => {

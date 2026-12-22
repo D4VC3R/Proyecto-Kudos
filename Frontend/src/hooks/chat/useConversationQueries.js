@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { appendMessages, flattenMessages, lastPosition, MESSAGES_REFETCH_MS } from '../../lib/chat.js';
+import { appendMessages, flattenMessages, lastPosition, MESSAGES_REFETCH_MS, messagesPage } from '../../lib/chat.js';
 import { CHAT_KEYS, CONVERSATIONS_REFETCH_MS } from './useUnreadMessages.js';
 
 // Sin red, una petición sin límite de espera dejaría parados el sondeo o la cola de envíos.
@@ -27,13 +27,13 @@ export const useConversations = () => useInfiniteQuery({
 // el sondeo solo trae los que llegan, no los que la otra persona ha borrado.
 export const useMessages = (partnerId) => useInfiniteQuery({
   queryKey: CHAT_KEYS.messages(useUserId(), partnerId),
-  queryFn: ({ pageParam, signal }) => axiosClient.get(`/conversations/${partnerId}/messages`, {
+  queryFn: async ({ pageParam, signal }) => messagesPage(await axiosClient.get(`/conversations/${partnerId}/messages`, {
     params: { before: pageParam },
     signal,
     timeout: CHAT_TIMEOUT_MS,
-  }),
+  })),
   initialPageParam: undefined,
-  getNextPageParam: ({ data, meta }) => (meta.has_more ? data[0]?.position : undefined),
+  getNextPageParam: ({ before }) => before,
   refetchOnWindowFocus: 'always',
   staleTime: Infinity,
   gcTime: 0,

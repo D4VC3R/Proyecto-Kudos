@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useChatStore } from '../../store/useChatStore.js';
-import { announcement, flattenMessages, lastPosition, openingPhrases } from '../../lib/chat.js';
+import { announcement, draftWithPhrase, flattenMessages, lastPosition, openingPhrases } from '../../lib/chat.js';
 import { useMarkAsRead, useSendMessage } from './useConversationMutations.js';
 import { isClosedError, useConversationMatches, useMessages, useMessageUpdates } from './useConversationQueries.js';
 import { CHAT_KEYS } from './useUnreadMessages.js';
@@ -37,7 +37,7 @@ export const useConversation = (partnerId) => {
     if (arrived.length > 0) removeFromOutbox(arrived.map(({ clientId }) => clientId));
   }, [messages, outbox, removeFromOutbox]);
 
-  const isEmpty = Boolean(query.data) && messages.length === 0 && pending.length === 0;
+  const isEmpty = Boolean(query.data) && messages.length === 0 && !query.hasNextPage && pending.length === 0;
   const { data: matches = [] } = useConversationMatches(partnerId, { enabled: isEmpty && !isClosed });
   const phrases = isEmpty ? openingPhrases(matches) : [];
 
@@ -99,8 +99,7 @@ export const useConversation = (partnerId) => {
         if (isFetchNextPageError) toast.error('No se han podido cargar los mensajes anteriores.');
       },
       changeDraft: (body) => setDraft(partnerId, body),
-      // La frase sustituye a otra frase, no a lo que se haya escrito.
-      pickPhrase: (phrase) => setDraft(partnerId, !draft || phrases.includes(draft) ? phrase : `${draft} ${phrase}`),
+      pickPhrase: (phrase) => setDraft(partnerId, draftWithPhrase(draft, phrase, phrases)),
       send: () => {
         const body = draft.trim();
         if (!body) return;
