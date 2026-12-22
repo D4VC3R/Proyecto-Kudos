@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Cliente de la API v3 de TMDB (fuentes-externas §4): Bearer con el token v4, siempre en es-ES,
+ * Cliente de la API v3 de TMDB (fuentes-externas §4): Bearer con el token v4, en es-ES,
  * timeout, reintentos solo ante 429/5xx y limitación a catalog.providers.tmdb.rate_per_second.
  */
 final class TmdbClient
@@ -31,6 +31,22 @@ final class TmdbClient
      */
     public function get(string $path, array $query = []): Response
     {
+        return $this->request($path, ['language' => self::LANGUAGE] + $query);
+    }
+
+    /**
+     * Como get(), en inglés. Solo para comparar títulos: nada de lo que devuelve se guarda en una ficha.
+     *
+     * @param  array<string, scalar>  $query
+     */
+    public function getInEnglish(string $path, array $query = []): Response
+    {
+        return $this->request($path, ['language' => 'en-US'] + $query);
+    }
+
+    /** @param  array<string, scalar>  $query */
+    private function request(string $path, array $query): Response
+    {
         $token = config('catalog.providers.tmdb.token');
 
         if (blank($token)) {
@@ -45,6 +61,6 @@ final class TmdbClient
                 (int) config('catalog.providers.tmdb.rate_per_second', 20),
                 1,
             ))
-            ->get(ltrim($path, '/'), array_merge($query, ['language' => self::LANGUAGE]));
+            ->get(ltrim($path, '/'), $query);
     }
 }
