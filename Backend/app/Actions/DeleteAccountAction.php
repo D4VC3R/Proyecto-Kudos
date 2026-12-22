@@ -94,7 +94,7 @@ class DeleteAccountAction
             //    recibidos) y sus afinidades, y deja en null reports.reporter_id, items.creator_id y el resto de
             //    referencias de moderación.
             $user->delete();
-        });
+        }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 
         // El avatar, fuera de la transacción: si esta fallara, no se pierde el de una cuenta que sigue existiendo.
         Storage::disk('public')->deleteDirectory('avatars/'.$userId);
