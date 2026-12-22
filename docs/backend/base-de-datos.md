@@ -49,7 +49,7 @@ Lo que la tabla del §2 no cuenta: tipos, formatos y reglas de las columnas con 
 | `description_url` | string, nullable | Obligatoria si el texto viene de Wikipedia (CC BY-SA) |
 | `last_synced_at` | timestampTz, nullable | Última sincronización con el proveedor principal |
 
-**`items.images`** (jsonb, array): cada entrada guarda sus variantes (`thumb`/`banner`), `role` (`poster`/`banner`), `license` (`"© titular de derechos"`, `"CC BY-SA 4.0"`, `"Dominio público"`…), `author` (nullable) y `source_url`.
+**`items.images`** (jsonb, array): cada entrada guarda `disk`, `alt`, `order`, las rutas de sus variantes (`variants.thumb` y `variants.banner`), `meta` (las dimensiones de la imagen original y su color dominante), `role` (`poster`/`banner`), `license` (`"© titular de derechos"`, `"CC BY-SA 4.0"`, `"Dominio público"`…), `author` (nullable) y `source_url`.
 
 ### Fuentes externas (`item_sources`)
 
