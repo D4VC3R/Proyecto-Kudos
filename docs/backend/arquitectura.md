@@ -83,6 +83,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Usuarios activos: los que han votado (por `updated_at`) o comentado, aunque el comentario se borrara. Votos por día: por `created_at` y tipo actual. Ítems bien valorados: visibles con al menos `kudos.metrics.min_ratings` votos con nota. Listas: las creadas en el periodo, borradas incluidas, y las que tienen algún «me gusta».
 
 **Notificaciones**
+- A las cuentas anteriores al registro sin correo se les dice una vez su nombre de usuario (`UsernameAssignedNotification`, enviada por una migración). La reciben todas las que tienen correo: no consta a cuáles se les asignó el nombre.
 - Solo dentro de la aplicación (`InAppNotification`, canal `database`), nunca por correo, y se insertan en la misma petición.
 - `wishlist:notify-releases` revisa desde su última ejecución, marcada en la caché. El job no repite un aviso ya enviado, así que perder la marca no duplica.
 - `notifications:prune` conserva un año las de contenido retirado, porque son la exposición de motivos de la DSA. Ningún plazo puede bajar de `kudos.wishlist.release_lookback_days`.
