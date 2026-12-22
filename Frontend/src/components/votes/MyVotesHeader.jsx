@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Filter } from 'lucide-react';
 
 // Componentes
@@ -37,7 +38,9 @@ const MyVotesHeader = ({ meta, currentView, currentCategory, updateParams }) => 
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionHead title="Historial de votaciones" />
+      <SectionHead title="Historial de votaciones">
+        <Button as={Link} to="/importar" variant="link">Importar notas</Button>
+      </SectionHead>
       <p className="text-small text-ink-muted">Echa un vistazo a tu historial de votaciones.</p>
 
       <div className="flex flex-wrap items-center gap-3">

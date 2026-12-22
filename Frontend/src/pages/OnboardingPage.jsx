@@ -51,7 +51,7 @@ const OnboardingPage = () => {
   return (
     <div className="flex w-full flex-col gap-8">
       <PageHeader
-        kicker={isInterests ? 'Paso 1 de 2' : 'Paso 2 de 2'}
+        kicker={state.canSkipRating ? undefined : `Paso ${isInterests ? 1 : 2} de 2`}
         title={isInterests ? '¿Qué te' : 'Valora'}
         highlight={isInterests ? 'interesa?' : 'lo que conozcas'}
         subtitle={isInterests
@@ -69,6 +69,8 @@ const OnboardingPage = () => {
             onSkip={actions.skipOnboarding}
             isLoading={state.isLoadingCategories}
             isSaving={state.isSavingInterests}
+            canSkipRating={state.canSkipRating}
+            importLinkState={state.importLinkState}
           />
         ) : renderRating()}
       </FadeUp>
