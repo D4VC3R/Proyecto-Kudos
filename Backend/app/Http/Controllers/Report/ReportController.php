@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 class ReportController extends Controller
 {
     /**
-     * POST /api/reports: reporta un comentario, una lista pública o un perfil.
+     * POST /api/reports: reporta un comentario, una lista pública, un perfil o un mensaje privado recibido.
      * 409 si el usuario ya tiene un reporte pendiente de ese contenido.
      */
     public function store(StoreReportRequest $request, CreateReportAction $action): JsonResponse

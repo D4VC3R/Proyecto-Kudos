@@ -14,7 +14,8 @@ class ContentRemovedNotification extends InAppNotification
     public const ACTION_DELETED = 'deleted';
 
     /**
-     * @param  string  $contentType  'comment' | 'list' | 'profile'
+     * @param  string  $contentType  'comment' | 'list' | 'profile' | 'message'
+     * @param  string  $contentExcerpt  de un mensaje privado, solo su fecha: el texto no sale de la conversación
      * @param  string  $action  self::ACTION_HIDDEN | self::ACTION_DELETED
      * @param  string|null  $appealContact  vía de reclamación (correo del aviso legal); lo pasa ResolveReportAction
      */
@@ -37,17 +38,19 @@ class ContentRemovedNotification extends InAppNotification
         $label = match ($this->contentType) {
             'comment' => 'comentario',
             'list' => 'lista',
-            'profile' => 'perfil',
             default => 'contenido',
         };
 
         // Borrar un perfil no elimina la cuenta, sino que vacía su contenido público.
-        $subject = $this->contentType === 'profile' ? 'El contenido de tu perfil' : "Tu {$label}";
+        $subject = match ($this->contentType) {
+            'profile' => "El contenido de tu perfil «{$excerpt}»",
+            'message' => "Tu mensaje privado del {$excerpt}",
+            default => "Tu {$label} «{$excerpt}»",
+        };
 
         $message = sprintf(
-            '%s «%s» se ha %s. Motivo: %s.',
+            '%s se ha %s. Motivo: %s.',
             $subject,
-            $excerpt,
             $hidden ? 'ocultado' : 'eliminado',
             rtrim($this->reason, '. '),
         );
