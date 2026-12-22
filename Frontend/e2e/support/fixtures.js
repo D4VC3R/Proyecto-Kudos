@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { API_URL, APP_URL } from './env.js';
+import { API_URL, APP_URL, DRAMA_ITEM_IDS } from './env.js';
 
 const ALLOWED_ORIGINS = new Set([new URL(API_URL).origin, new URL(APP_URL).origin]);
 
@@ -76,6 +76,23 @@ export const apiSession = async (request, { username, password }) => {
   expect(session.status(), await session.text()).toBe(200);
   return { post, put };
 };
+
+// Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad. `request` guarda una sola
+// sesión: hay que cerrarla antes de crear la siguiente.
+export const createVoter = async (request, settings = {}) => {
+  const user = await registerUser(request);
+  const api = await apiSession(request, user);
+  for (const id of DRAMA_ITEM_IDS) {
+    expect((await api.post('/votes', { item_id: id, type: 'vote', rating: 90 })).status()).toBe(201);
+  }
+  expect((await api.put('/profile', settings)).status()).toBe(200);
+  return { ...user, api };
+};
+
+// La recompensa diaria se da por recogida, para los tests que usan el teclado: con él no salta el cierre de arriba.
+export const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
+  json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
+}));
 
 // Inicia sesión con el formulario. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta.
 export const login = async (page, { username, password }, { remember = false } = {}) => {
