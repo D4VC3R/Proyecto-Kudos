@@ -26,12 +26,24 @@ test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, 
   await expect(panel.getByRole('link', { name: 'Importar mis notas' })).toHaveAttribute('href', '/importar');
 
   await rate(api, OTHER_ITEM_IDS, 60);
+  // El navegador de las pruebas no tiene menú para compartir: se anota lo que recibiría.
+  await page.addInitScript(() => {
+    navigator.canShare = () => true;
+    navigator.share = async ({ files: [file] }) => {
+      const { width, height } = await createImageBitmap(file);
+      window.sharedImage = { name: file.name, width, height };
+    };
+  });
   await page.reload();
 
   await expect(panel.getByRole('heading', { name: 'Tu ADN cultural' })).toBeVisible();
   await expect(panel.getByRole('listitem').filter({ hasText: 'Películas' })).toContainText('60 % · 6 títulos');
   await expect(panel.getByRole('listitem').filter({ hasText: 'Drama' }).first()).toContainText('Media 90 de 100 · 5 títulos');
   await expect(panel.getByText('Años 90')).toBeVisible();
+
+  await expect(panel.getByRole('button', { name: 'Descargar imagen' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Compartir imagen' }).click();
+  await expect.poll(() => page.evaluate(() => window.sharedImage)).toEqual({ name: 'kudos-adn.png', width: 1080, height: 1920 });
 });
 
 test('el perfil público enseña el ADN solo cuando su dueño lo activa', async ({ page, browser, request }) => {

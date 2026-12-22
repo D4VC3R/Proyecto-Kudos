@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, apiSession, login, newUserData, registerUser, userMenuButton } from './support/fixtures.js';
 import { APP_URL, FILTER_ITEM, LIST_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM, VOTE_ITEM } from './support/env.js';
 
@@ -82,4 +83,11 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
   await expect(affinity.getByText(/^\d+ %$/).first()).toBeVisible();
   await expect(affinity).toBeFocused();
   await expect(page.getByRole('region', { name: 'En qué coincidís' }).getByRole('listitem')).toHaveCount(5);
+
+  const downloading = page.waitForEvent('download');
+  await affinity.getByRole('button', { name: 'Descargar imagen' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('kudos-afinidad.png');
+  const png = await readFile(await download.path());
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
 });

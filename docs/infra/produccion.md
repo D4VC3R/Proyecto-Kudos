@@ -249,7 +249,7 @@ Después, el worker va reimportando (cola `catalog`). Para contar los destinos a
 ## 9. SEO e indexación
 
 Qué sirve cada cosa en `kudos.dcerdan.es`:
-- `/robots.txt`: archivo estático de `Frontend/public/`. Bloquea la API y las rutas privadas de la SPA (cuenta, administración, `/buscar`, propuestas y votación) y termina con `Sitemap: https://kudos.dcerdan.es/sitemap.xml`. No bloquea `/404`: Google debe poder ver su `noindex`.
+- `/robots.txt`: archivo estático de `Frontend/public/`. Bloquea la API (salvo `/api/share-image`, la imagen que piden las redes) y las rutas privadas de la SPA (cuenta, administración, `/buscar`, propuestas y votación) y termina con `Sitemap: https://kudos.dcerdan.es/sitemap.xml`. No bloquea `/404`: Google debe poder ver su `noindex`.
 - `/sitemap.xml`: `vercel.json` lo reescribe a `https://api.kudos.dcerdan.es/api/sitemap.xml`, así que **la URL de la API está fijada en `vercel.json`**; si cambia el dominio de la API, edítala allí. Lo genera `SitemapService` con la portada, las categorías, las fichas con al menos `seo.index.min_votes` votos (las demás llevan `noindex`), las listas públicas y los perfiles públicos; se cachea 6 horas (`config/seo.php`), así que una ficha nueva puede tardar hasta ese tiempo en aparecer.
 - Las URL del *sitemap* salen de `config('app.frontend_url')`, el **primer** valor de `FRONTEND_URL`: en producción debe ser `https://kudos.dcerdan.es` (ya lo es en `.env.production.example`). Si fuera otro, el *sitemap* apuntaría a un dominio equivocado.
 - La portada y las categorías, para los rastreadores: la regla de `vercel.json` de las categorías **tiene fijados los 4 slugs** (`peliculas`, `series`, `videojuegos` y `destinos`). Una categoría nueva necesita añadir su slug a esa regla (y, para el resto de rutas, nada más).
@@ -263,6 +263,7 @@ curl -s -A Googlebot https://kudos.dcerdan.es/peliculas | grep -E '<title>|descr
 curl -sI https://kudos.dcerdan.es/robots.txt | grep -i content-type       # text/plain
 curl -sI https://kudos.dcerdan.es/sitemap.xml | grep -i content-type      # application/xml
 curl -sI -A Googlebot https://kudos.dcerdan.es/ | grep -iE 'HTTP|cache-control'   # 200 y s-maxage=600
+curl -sI 'https://kudos.dcerdan.es/api/share-image?type=profile&username=<usuario con el ADN visible>' | grep -iE 'HTTP|content-type|cache-control'   # 200, image/png y s-maxage=60
 curl -s https://kudos.dcerdan.es/ | grep -c '<h1>Kudos</h1>'               # navegador: 0, recibe la SPA vacía
 ```
 
