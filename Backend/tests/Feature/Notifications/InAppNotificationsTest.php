@@ -9,6 +9,7 @@ use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ContentRemovedNotification;
 use App\Notifications\InAppNotification;
 use App\Notifications\ListLikedNotification;
+use App\Notifications\UsernameAssignedNotification;
 use App\Notifications\WishlistReleasedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -21,7 +22,7 @@ class InAppNotificationsTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Devuelve una instancia de cada una de las cuatro clases.
+     * Devuelve una instancia de cada una de las clases.
      *
      * @return array<int, InAppNotification>
      */
@@ -35,6 +36,7 @@ class InAppNotificationsTest extends TestCase
             new CommentRepliedNotification($reply),
             new ListLikedNotification(UserList::factory()->create(), User::factory()->create()),
             new WishlistReleasedNotification($item),
+            new UsernameAssignedNotification,
         ];
     }
 

@@ -46,7 +46,6 @@ const PublicProfilePage = () => {
     <div className="flex min-h-loading w-full flex-col gap-8">
       <ProfileIdentityCard
         headingAs="h1"
-        name={profile.name}
         username={profile.username}
         avatar={profile.avatar}
         biography={profile.biography}

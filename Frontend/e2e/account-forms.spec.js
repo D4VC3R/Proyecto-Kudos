@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser } from './support/fixtures.js';
+import { test, expect, login, registerUser, userMenuButton } from './support/fixtures.js';
 import { API_URL } from './support/env.js';
 
 // La región aria-live de cada formulario (FormErrorAnnouncer).
@@ -85,6 +85,7 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
   await expect(password).toHaveAttribute('autocomplete', 'new-password');
   await expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
   await expect(confirmation).toHaveAttribute('enterkeyhint', 'done');
+  await expect(username).toHaveAccessibleDescription(/^Entre 3 y 30 caracteres/);
 
   await username.fill(user.username);
   await password.fill(user.password);
@@ -96,6 +97,8 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
   // El 422 marca el campo sin llevarle el foco: la región lo anuncia.
   await expect(username).toHaveAttribute('aria-invalid', 'true');
   await expect(errorRegion(form)).toHaveText(/^Nombre de usuario: .*ya está en uso/);
+  await expect(password).toHaveValue(user.password);
+  await expect(form.getByLabel('Tengo 14 años o más')).toBeChecked();
   await expect(page).toHaveURL(/\/register$/);
 });
 
@@ -118,6 +121,24 @@ test('recuperar y restablecer la contraseña autocompletan bien y validan solo c
   await confirmation.press('Enter');
   await expect(newPassword).toBeFocused();
   await expect(newPassword).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ page, request }) => {
+  const user = await registerUser(request);
+  await login(page, user);
+  await page.goto('/profile');
+  const username = page.getByLabel('Nombre de usuario');
+  const save = page.getByRole('button', { name: 'Guardar cambios' });
+
+  await username.fill('');
+  await save.click();
+  await expect(username).toHaveAttribute('aria-invalid', 'true');
+
+  await username.fill(`${user.username}_2`);
+  await save.click();
+  // La cabecera y la tarjeta del perfil se actualizan sin recargar.
+  await expect(userMenuButton(page)).toContainText(`${user.username}_2`);
+  await expect(page.getByRole('heading', { name: `${user.username}_2` })).toBeVisible();
 });
 
 test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async ({ page, request }) => {

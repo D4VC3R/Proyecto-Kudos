@@ -1,10 +1,10 @@
 import React, { useId } from 'react';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
-import { FIELD_ERROR, FIELD_LABEL, fieldControlClass } from './fieldStyles.js';
+import { FIELD_ERROR, FIELD_HINT, FIELD_LABEL, fieldControlClass } from './fieldStyles.js';
 
-// Campo de texto con etiqueta, icono opcional y mensaje de error. `className` es del contenedor e
-// `inputClassName` del control. Con `hideLabel` la etiqueta solo la leen los lectores de pantalla.
+// Campo de texto con etiqueta, icono opcional y mensaje de error. `hint` es la ayuda de debajo, que cede su
+// sitio al error. `className` es del contenedor e `inputClassName` del control. Con `hideLabel` la etiqueta solo la leen los lectores de pantalla.
 const Input = ({
   label,
   hideLabel = false,
@@ -14,6 +14,7 @@ const Input = ({
   placeholder,
   registration,
   error,
+  hint,
   disabled,
   className,
   inputClassName,
@@ -22,6 +23,7 @@ const Input = ({
   const generatedId = useId();
   const fieldId = props.id ?? generatedId;
   const errorId = `${fieldId}-error`;
+  const hintId = `${fieldId}-hint`;
   const showLabel = label && !hideLabel;
 
   return (
@@ -42,7 +44,7 @@ const Input = ({
         <input
           id={fieldId}
           aria-invalid={error ? 'true' : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={error ? errorId : hint ? hintId : undefined}
           type={type}
           disabled={disabled}
           placeholder={placeholder}
@@ -52,6 +54,7 @@ const Input = ({
         />
       </div>
       {error && <span id={errorId} className={FIELD_ERROR}>{error.message || error}</span>}
+      {!error && hint && <span id={hintId} className={FIELD_HINT}>{hint}</span>}
     </div>
   );
 };

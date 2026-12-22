@@ -3,11 +3,14 @@
 // defecto, así que cada regla lleva el suyo.
 import * as z from 'zod/mini';
 
-// El formato que pide el backend, que además rechaza los nombres repetidos y los reservados.
+// El formato que pide el backend, que además rechaza los nombres repetidos y los reservados. Es a la vez la ayuda
+// del campo y su mensaje de error.
+export const USERNAME_FORMAT = 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo';
+
 const username = z.string().check(
   z.trim(),
   z.toLowerCase(),
-  z.regex(/^[a-z0-9_]{3,30}$/, 'Entre 3 y 30 caracteres: minúsculas sin tildes, números y guion bajo'),
+  z.regex(/^[a-z0-9_]{3,30}$/, USERNAME_FORMAT),
 );
 
 /**

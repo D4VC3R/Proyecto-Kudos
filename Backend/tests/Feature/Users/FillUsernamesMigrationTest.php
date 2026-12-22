@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * La migración que hace opcional el correo y da nombre de usuario a las cuentas que no lo tienen.
+ * Las migraciones que hacen opcional el correo, dan nombre de usuario a las cuentas que no lo tienen y se lo dicen.
  */
 class FillUsernamesMigrationTest extends TestCase
 {
@@ -46,6 +46,24 @@ class FillUsernamesMigrationTest extends TestCase
         $usernames = DB::table('users')->pluck('username', 'id');
         $this->assertSame($expected, array_map(fn (string $id) => $usernames[$id], $ids));
         $this->assertSame('ana2', $usernames[$existing->id]);
+    }
+
+    public function test_avisa_de_su_nombre_una_vez_a_las_cuentas_con_correo(): void
+    {
+        $before = User::factory()->create(['username' => 'ana']);
+        $new = User::factory()->create(['email' => null]);
+        $migration = require database_path('migrations/2026_12_22_000001_notify_username_to_existing_users.php');
+
+        $migration->up();
+
+        $this->assertSame(0, $new->notifications()->count());
+        $data = $before->notifications()->sole()->data;
+        $this->assertSame('Tu nombre de usuario es ana', $data['title']);
+        $this->assertSame('/profile', $data['url']);
+
+        $migration->down();
+
+        $this->assertDatabaseCount('notifications', 0);
     }
 
     public function test_el_down_pone_un_correo_ficticio_a_las_cuentas_sin_correo(): void

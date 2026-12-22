@@ -9,15 +9,14 @@ import KudosBadge from '../ui/KudosBadge.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
 
 // La misma tarjeta en /profile y en el perfil público, donde el nombre es el h1.
-const ProfileIdentityCard = ({ name, username, avatar, biography, email, kudos, isAdmin, headingAs: Heading = 'h2', className, children }) => (
+const ProfileIdentityCard = ({ username, avatar, biography, email, kudos, isAdmin, headingAs: Heading = 'h2', className, children }) => (
   <Card data-identity-card className={twMerge(clsx('flex flex-col gap-4 p-6', className))}>
     <div className="flex min-w-0 items-center gap-4">
       <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">
         <StorageImage src={avatar} alt="" className="h-full w-full" fallbackIcon={UserIcon} />
       </div>
       <div className="min-w-0">
-        <Heading className="wrap-break-word font-display text-h2 text-ink">{name}</Heading>
-        {username && <p className="text-small text-ink-muted break-all">@{username}</p>}
+        <Heading className="wrap-break-word font-display text-h2 text-ink">{username}</Heading>
       </div>
     </div>
 

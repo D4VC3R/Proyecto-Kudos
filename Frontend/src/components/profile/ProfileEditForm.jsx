@@ -1,7 +1,7 @@
 import React from 'react';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Save, MapPin, Calendar, AtSign, Image as ImageIcon} from 'lucide-react';
-import {profileSchema} from '../../lib/schemas';
+import {profileSchema, USERNAME_FORMAT} from '../../lib/schemas';
 //  Componentes
 import Card from '../ui/Card.jsx';
 import Input from '../ui/Input.jsx';
@@ -117,6 +117,7 @@ const ProfileEditForm = ({profile}) => {
           spellCheck={false}
           registration={register('username')}
           error={errors.username}
+          hint={USERNAME_FORMAT}
           disabled={isPending}
         />
 
