@@ -49,6 +49,7 @@ class AccountExportResource extends JsonResource
                 /** @var float|null */
                 'score' => $vote->score,
                 'rating' => $vote->rating,
+                'imported_at' => $vote->imported_at?->toIso8601String(),
                 'created_at' => $vote->created_at?->toIso8601String(),
                 'updated_at' => $vote->updated_at?->toIso8601String(),
             ])->values()->all(),
@@ -103,6 +104,15 @@ class AccountExportResource extends JsonResource
                 'status' => $proposal->status,
                 'created_at' => $proposal->created_at?->toIso8601String(),
                 'deleted_at' => $proposal->deleted_at?->toIso8601String(),
+            ])->values()->all(),
+            // Solo el resumen: las filas del archivo son temporales.
+            'vote_imports' => $this->voteImports->map(fn ($import) => [
+                'source' => $import->source,
+                'status' => $import->status,
+                'summary' => $import->summary,
+                'created_items' => $import->created_items,
+                'created_at' => $import->created_at?->toIso8601String(),
+                'finished_at' => $import->finished_at?->toIso8601String(),
             ])->values()->all(),
             'kudos_transactions' => $this->kudosTransactions->map(fn ($transaction) => [
                 'kudos_amount' => $transaction->kudos_amount,

@@ -10,6 +10,7 @@ use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
+use App\Models\VoteImport;
 use App\Policies\CategoryPolicy;
 use App\Policies\ItemCommentPolicy;
 use App\Policies\ItemPolicy;
@@ -17,6 +18,7 @@ use App\Policies\ProposalPolicy;
 use App\Policies\ReportPolicy;
 use App\Policies\UserListPolicy;
 use App\Policies\UserPolicy;
+use App\Policies\VoteImportPolicy;
 use App\Policies\VotePolicy;
 use Closure;
 use Illuminate\Auth\Events\Failed;
@@ -67,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(UserList::class, UserListPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Report::class, ReportPolicy::class);
+        Gate::policy(VoteImport::class, VoteImportPolicy::class);
 
         // Con una cuenta que no existe el login no llega a comprobar ninguna contraseña: se calcula un hash igual
         // de costoso para que el tiempo de respuesta no la delate.
@@ -104,6 +107,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('image-uploads', fn (Request $request) => Limit::perMinute((int) config('kudos.image_uploads.per_minute', 10))
             ->by((string) ($request->user()?->id ?? $request->ip()))
             ->response($this->tooManyRequests('Has guardado demasiados cambios seguidos. Espera un minuto y vuelve a intentarlo.')));
+
+        // Solo cuentan las importaciones creadas: elegir las columnas exige volver a enviar el archivo.
+        RateLimiter::for('imports', fn (Request $request) => Limit::perDay((int) config('kudos.imports.per_day', 5))
+            ->by((string) ($request->user()?->id ?? $request->ip()))
+            ->after(fn (Response $response) => $response->getStatusCode() === 201)
+            ->response($this->tooManyRequests('Has hecho demasiadas importaciones hoy. Vuelve a intentarlo mañana.')));
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute((int) config('kudos.auth.per_minute', 6))
             ->by((string) $request->ip())
