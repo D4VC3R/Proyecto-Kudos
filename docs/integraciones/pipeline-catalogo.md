@@ -166,6 +166,7 @@ final readonly class CatalogItemData
 | `imports:prune` | Diaria, 02:45 | Cierra las importaciones de valoraciones abandonadas (`kudos.imports.retention_days`) y borra sus filas en el *scheduler* |
 | `queue:prune-failed --hours=720` | Diaria, 02:50 | Purga de los jobs fallidos con más de 30 días; borra en el *scheduler* |
 | `connection-breaks:prune` | Diaria, 02:55 | Purga de las conexiones rotas al pasar el plazo de `affinity.connections`; no es un comando, borra en el *scheduler* |
+| `conversations:prune` y `reported-messages:prune` | Diarias, 02:30 y 02:35 | Purga de las conversaciones cerradas y de la copia de los mensajes reportados, con los plazos de `kudos.chat`; no son comandos, borran en el *scheduler* |
 
 Todas llevan `withoutOverlapping()`.
 

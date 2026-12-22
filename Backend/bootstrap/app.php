@@ -95,9 +95,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($previous instanceof ModelNotFoundException) {
                     $messages = [
                         'Category' => 'La categoría no existe.',
+                        'Conversation' => 'La conversación no existe.',
                         'Item' => 'El ítem no existe.',
                         'ItemComment' => 'El comentario no existe.',
                         'ListItem' => 'El ítem no está en la lista.',
+                        'Message' => 'El mensaje no existe.',
                         'Proposal' => 'La propuesta no existe.',
                         'Report' => 'El reporte no existe.',
                         'User' => 'El usuario no existe.',

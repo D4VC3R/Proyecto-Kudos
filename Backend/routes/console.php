@@ -111,6 +111,18 @@ Schedule::call(fn () => DB::table('connection_breaks')
     ->delete())->name('connection-breaks:prune')->dailyAt('02:55')->withoutOverlapping();
 
 /**
+ * Purga diaria del chat: las conversaciones cerradas (sus mensajes caen por la FK) y la copia de los mensajes reportados,
+ * también si el reporte sigue pendiente. El reporte se queda, sin la copia ni el autor.
+ */
+Schedule::call(fn () => DB::table('conversations')
+    ->where('closed_at', '<=', now()->subDays(config('kudos.chat.closed_retention_days')))
+    ->delete())->name('conversations:prune')->dailyAt('02:30')->withoutOverlapping();
+Schedule::call(fn () => DB::table('reports')
+    ->whereNotNull('message_copy')
+    ->where('created_at', '<=', now()->subMonths(config('kudos.chat.reported_copy_months')))
+    ->update(['message_copy' => null, 'message_author_id' => null]))->name('reported-messages:prune')->dailyAt('02:35')->withoutOverlapping();
+
+/**
  * Purga diaria de los jobs fallidos con más de 30 días: guardan el payload y la traza entera, y un proveedor
  * caído puede hacer fallar los refrescos de todo un día. 30 días dejan margen para revisarlos y reintentarlos.
  */

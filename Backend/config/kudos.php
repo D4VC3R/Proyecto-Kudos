@@ -46,6 +46,17 @@ return [
         'per_hour' => 10,
     ],
 
+    // Chat entre conexiones: envíos por usuario, tamaño de las páginas y plazos de conservación. Los plazos están en
+    // /privacidad: no se cambian sin cambiar antes ese texto.
+    'chat' => [
+        'per_minute' => 20,
+        'per_day' => 500,
+        'conversations_per_page' => 20,
+        'messages_per_page' => 50,
+        'closed_retention_days' => 30,
+        'reported_copy_months' => 12,
+    ],
+
     // Listas de usuario: máximo de listas vivas por usuario (sin contar editoriales ni borradas)
     // y de ítems por lista (este también vale para las listas editoriales).
     // preview_items: entradas que trae cada lista en los índices (Mis listas, perfil público) para el collage de su

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Reports;
 
 use App\Models\ItemComment;
+use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
@@ -11,7 +12,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Valida el reporte de un contenido (DSA): comentario, lista pública o perfil.
+ * Valida el reporte de un contenido (DSA): comentario, lista pública, perfil o mensaje recibido.
  */
 class StoreReportRequest extends FormRequest
 {
@@ -35,7 +36,7 @@ class StoreReportRequest extends FormRequest
     }
 
     /**
-     * El contenido reportado, o null si no existe (o es una lista privada). Se resuelve una sola vez.
+     * El contenido reportado, o null si no existe o no puede verlo. Se resuelve una sola vez.
      */
     public function reportable(): ?Model
     {
@@ -50,6 +51,10 @@ class StoreReportRequest extends FormRequest
             'comment' => ItemComment::query()->find($id),
             'list' => UserList::query()->where('visibility', '!=', UserList::VISIBILITY_PRIVATE)->find($id),
             'user' => User::query()->find($id),
+            // Basta con participar en la conversación, aunque ya esté cerrada: quien acosa y rompe la conexión no se libra.
+            'message' => Message::query()
+                ->whereHas('conversation', fn ($query) => $query->whereAny(['user_a_id', 'user_b_id'], $this->user()->id))
+                ->find($id),
             default => null,
         };
 

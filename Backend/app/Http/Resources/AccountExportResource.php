@@ -127,6 +127,13 @@ class AccountExportResource extends JsonResource
                 'username' => $target->username,
                 'broken_at' => Carbon::parse($target->pivot->created_at)->toIso8601String(),
             ])->values()->all(),
+            // Solo los enviados: los recibidos son datos de la otra persona.
+            'sent_messages' => $this->sentMessages->map(fn ($message) => [
+                'recipient_id' => $message->recipient_id,
+                'recipient_username' => $message->recipient_username,
+                'body' => $message->body,
+                'created_at' => $message->created_at->toIso8601String(),
+            ])->values()->all(),
             'proposals' => $this->proposals->map(fn ($proposal) => [
                 'id' => $proposal->id,
                 'name' => $proposal->name,

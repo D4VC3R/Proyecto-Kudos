@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,10 +29,18 @@ class ResolveReportRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
-            $report = $this->route('report');
+            if ($this->input('action') !== Report::ACTION_HIDE) {
+                return;
+            }
 
-            if ($this->input('action') === Report::ACTION_HIDE && $report?->reportable_type === User::class) {
-                $validator->errors()->add('action', 'Un perfil no se puede ocultar: usa «Eliminar» para vaciar su contenido público.');
+            $error = match ($this->route('report')?->reportable_type) {
+                User::class => 'Un perfil no se puede ocultar: usa «Eliminar» para vaciar su contenido público.',
+                Message::class => 'Un mensaje no se puede ocultar: usa «Eliminar».',
+                default => null,
+            };
+
+            if ($error !== null) {
+                $validator->errors()->add('action', $error);
             }
         });
     }

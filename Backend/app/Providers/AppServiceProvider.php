@@ -84,7 +84,7 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Límites con nombre, por usuario: importación bajo demanda, cuenta y subidas de imágenes (por minuto), reportes (por
-     * hora) y «Conectar» (por día).
+     * hora), «Conectar» (por día) y mensajes (por minuto y por día).
      * Registro, inicio de sesión y recuperación de la cuenta, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
      */
     private function configureRateLimiting(): void
@@ -120,6 +120,16 @@ class AppServiceProvider extends ServiceProvider
             ->by((string) $request->user()->id)
             ->after(fn (Response $response) => $response->getStatusCode() === 200)
             ->response($this->tooManyRequests('Has pulsado «Conectar» demasiadas veces hoy. Vuelve a intentarlo mañana.')));
+
+        // Cuentan todos los intentos. Cada límite lleva su clave: con la misma compartirían el contador.
+        RateLimiter::for('messages', fn (Request $request) => [
+            Limit::perMinute(config('kudos.chat.per_minute'))
+                ->by('minute:'.$request->user()->id)
+                ->response($this->tooManyRequests('Has enviado demasiados mensajes seguidos. Espera un minuto y vuelve a intentarlo.')),
+            Limit::perDay(config('kudos.chat.per_day'))
+                ->by('day:'.$request->user()->id)
+                ->response($this->tooManyRequests('Has enviado demasiados mensajes hoy. Vuelve a intentarlo mañana.')),
+        ]);
 
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute((int) config('kudos.auth.per_minute', 6))
             ->by((string) $request->ip())

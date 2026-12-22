@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\ReportResource;
 use App\Models\ItemComment;
+use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
@@ -43,6 +44,10 @@ class AdminReportResource extends ReportResource
      */
     private function content(): ?array
     {
+        if ($this->reportable_type === Message::class) {
+            return $this->messageContent();
+        }
+
         if (! $this->relationLoaded('reportable') || $this->reportable === null) {
             return null;
         }
@@ -85,5 +90,26 @@ class AdminReportResource extends ReportResource
         }
 
         return null;
+    }
+
+    /**
+     * De la copia del reporte, nunca de la conversación. null cuando ya se ha borrado por su plazo.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function messageContent(): ?array
+    {
+        if ($this->message_copy === null) {
+            return null;
+        }
+
+        return [
+            'excerpt' => Str::limit(collect($this->message_copy)->firstWhere('is_reported', true)['body'], 200),
+            'author' => $this->person($this->messageAuthor),
+            'is_hidden' => false,
+            'is_deleted' => $this->reportable === null,
+            'url' => null,
+            'messages' => $this->message_copy,
+        ];
     }
 }

@@ -19,7 +19,7 @@ class ListAdminReportsRequest extends FormRequest
     {
         return [
             'status' => ['sometimes', 'string', 'in:pending,resolved,dismissed'],
-            'reportable_type' => ['sometimes', 'string', 'in:comment,list,user'],
+            'reportable_type' => ['sometimes', 'string', 'in:comment,list,user,message'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];

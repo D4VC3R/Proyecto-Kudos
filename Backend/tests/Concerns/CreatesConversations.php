@@ -1,0 +1,42 @@
+<?php
+
+namespace Tests\Concerns;
+
+use App\Models\User;
+use App\Services\ConnectionService;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+
+trait CreatesConversations
+{
+    protected function person(string $username): User
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['username' => $username])->save();
+        $user->profile->update(['birthdate' => '1990-05-10', 'soulmates_enabled' => true, 'is_public' => true]);
+
+        return $user;
+    }
+
+    protected function connected(User $user, User $other): void
+    {
+        app(ConnectionService::class)->connect($user, $other);
+        $this->assertSame('connected', app(ConnectionService::class)->connect($other, $user));
+    }
+
+    protected function as(User $user): static
+    {
+        Sanctum::actingAs($user->fresh());
+
+        return $this;
+    }
+
+    protected function send(User $user, User $partner, string $body, int $status = 201, ?string $clientId = null): TestResponse
+    {
+        return $this->as($user)->postJson("/api/conversations/{$partner->id}/messages", [
+            'client_id' => $clientId ?? (string) Str::uuid(),
+            'body' => $body,
+        ])->assertStatus($status);
+    }
+}

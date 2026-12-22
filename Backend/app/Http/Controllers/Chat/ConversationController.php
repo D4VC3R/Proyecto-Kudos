@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Chat;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Chat\ListMessagesRequest;
+use App\Http\Requests\Chat\MarkMessagesReadRequest;
+use App\Http\Requests\Chat\SendMessageRequest;
+use App\Http\Resources\ChatPartnerResource;
+use App\Http\Resources\ConversationResource;
+use App\Http\Resources\MessageResource;
+use App\Services\ChatService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Chat privado entre conexiones. La conversación se identifica con el id de la otra persona, que llega como texto y no como
+ * User: con el modelo enlazado, una cuenta borrada daría otro 404 y se sabría el motivo.
+ */
+class ConversationController extends Controller
+{
+    public function __construct(private readonly ChatService $chatService) {}
+
+    /**
+     * GET /api/conversations: conversaciones con mensajes, de la más reciente a la más antigua.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $conversations = $this->chatService->conversationsOf($request->user())
+            ->with('profile:id,user_id,avatar,is_public')
+            ->paginate(config('kudos.chat.conversations_per_page'));
+
+        return $this->respondList(ConversationResource::collection($conversations->getCollection()), $this->paginationMeta($conversations));
+    }
+
+    /**
+     * GET /api/conversations/unread-count: mensajes sin leer de todas las conversaciones.
+     */
+    public function unreadCount(Request $request): JsonResponse
+    {
+        return $this->respondData(['unread_count' => $this->chatService->unreadCount($request->user())]);
+    }
+
+    /**
+     * GET /api/conversations/{partner}/messages: los últimos mensajes, en orden. Con `before`, los anteriores a esa posición;
+     * con `after`, solo los posteriores y sin `meta.partner`. Una conexión sin mensajes devuelve la lista vacía.
+     */
+    public function messages(ListMessagesRequest $request, string $partner): JsonResponse
+    {
+        $user = $request->user();
+        $after = $request->has('after') ? $request->integer('after') : null;
+        $before = $request->has('before') ? $request->integer('before') : null;
+        $meta = $after === null ? ['partner' => new ChatPartnerResource($this->chatService->partner($user, $partner))] : [];
+        $page = $this->chatService->messages($user, $partner, $before, $after);
+
+        return $this->respondList(MessageResource::collection($page['messages']), [...$meta, 'has_more' => $page['has_more']]);
+    }
+
+    /**
+     * POST /api/conversations/{partner}/messages: envía un mensaje (201). Repetido con el mismo `client_id`, devuelve el ya guardado (200).
+     */
+    public function store(SendMessageRequest $request, string $partner): JsonResponse
+    {
+        $message = $this->chatService->send(
+            $request->user(),
+            $partner,
+            $request->validated('client_id'),
+            $request->validated('body'),
+        );
+
+        return $this->respondMutation(
+            'Mensaje enviado.',
+            new MessageResource($message),
+            status: $message->wasRecentlyCreated ? 201 : 200,
+        );
+    }
+
+    /**
+     * POST /api/conversations/{partner}/read: marca como leídos los mensajes hasta `position`, incluido. Idempotente.
+     */
+    public function read(MarkMessagesReadRequest $request, string $partner): JsonResponse
+    {
+        $this->chatService->markRead($request->user(), $partner, $request->integer('position'));
+
+        return $this->respondMutation('Mensajes leídos.');
+    }
+
+    /**
+     * DELETE /api/conversations/{partner}/messages/{message}: borra un mensaje propio para las dos personas.
+     */
+    public function destroy(Request $request, string $partner, string $message): JsonResponse
+    {
+        $this->chatService->delete($request->user(), $partner, $message);
+
+        return $this->respondMutation('Mensaje eliminado.');
+    }
+}

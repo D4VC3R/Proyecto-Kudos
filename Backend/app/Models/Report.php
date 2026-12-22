@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
- * Reporte de un contenido (comentario, lista o perfil) hecho por un usuario (DSA).
+ * Reporte de un contenido (comentario, lista, perfil o mensaje privado) hecho por un usuario (DSA).
  * `reportable_type` guarda el nombre completo de la clase (sin morph map: Spatie y las notificaciones
  * también guardan el FQCN); la API usa los alias de REPORTABLE_TYPES.
+ * De un mensaje, la administración solo ve `message_copy`: ese mensaje y los de alrededor tal como estaban al reportarlo.
  */
 class Report extends Model
 {
@@ -47,6 +48,7 @@ class Report extends Model
         'comment' => ItemComment::class,
         'list' => UserList::class,
         'user' => User::class,
+        'message' => Message::class,
     ];
 
     protected $attributes = [
@@ -59,6 +61,8 @@ class Report extends Model
         'reportable_id',
         'reason',
         'details',
+        'message_author_id',
+        'message_copy',
         'status',
         'resolved_by',
         'resolution_note',
@@ -67,6 +71,7 @@ class Report extends Model
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'message_copy' => 'array',
     ];
 
     public function reporter(): BelongsTo
@@ -77,6 +82,11 @@ class Report extends Model
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    public function messageAuthor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'message_author_id');
     }
 
     public function reportable(): MorphTo
@@ -97,16 +107,19 @@ class Report extends Model
         return $query->with([
             'reporter:id,username',
             'resolver:id,username',
+            'messageAuthor:id,username',
             'reportable' => fn (MorphTo $morphTo) => $morphTo->constrain([
                 ItemComment::class => fn (Builder $q) => $q->withTrashed()->with(['user:id,username', 'item:id,category_id', 'item.category:id,slug']),
                 UserList::class => fn (Builder $q) => $q->withTrashed()->with('user:id,username'),
                 User::class => fn (Builder $q) => $q->with('profile:id,user_id,biography,is_public'),
+                // Solo si sigue existiendo: el texto sale de la copia.
+                Message::class => fn (Builder $q) => $q->select('id'),
             ]),
         ]);
     }
 
     /**
-     * Alias público del tipo reportado (comment, list o user), o null si no es uno conocido.
+     * Alias público del tipo reportado (una clave de REPORTABLE_TYPES), o null si no es uno conocido.
      */
     public function reportableAlias(): ?string
     {
@@ -133,6 +146,7 @@ class Report extends Model
         return match (true) {
             $reportable instanceof ItemComment, $reportable instanceof UserList => $reportable->user_id,
             $reportable instanceof User => $reportable->id,
+            $reportable instanceof Message => $reportable->sender_id,
             default => null,
         };
     }

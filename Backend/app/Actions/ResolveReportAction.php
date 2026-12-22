@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Contracts\Media\MediaStorageInterface;
 use App\Models\ItemComment;
+use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
@@ -115,6 +116,13 @@ class ResolveReportAction
                     }
                 }
                 $contentAction = 'deleted';
+            } elseif ($reportable instanceof Message) {
+                // Un mensaje no se oculta (lo rechaza el Form Request). El aviso lo identifica por la fecha, sin su texto.
+                $contentType = 'message';
+                $excerpt = $reportable->created_at->format('d/m/Y');
+                $author = $reportable->sender;
+                $reportable->delete();
+                $contentAction = 'deleted';
             }
 
             $ids = Report::query()
@@ -151,7 +159,7 @@ class ResolveReportAction
                 'content_action' => $contentAction,
                 'closed_reports' => $ids->count(),
             ];
-        });
+        }, 3); // El borrado de la cuenta del autor bloquea lo mismo en otro orden.
     }
 
     private function reloadForAdmin(Report $report): Report

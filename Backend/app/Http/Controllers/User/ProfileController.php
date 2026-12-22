@@ -12,6 +12,7 @@ use App\Http\Resources\AccountExportResource;
 use App\Http\Resources\CulturalDnaResource;
 use App\Http\Resources\MinimalProfileResource;
 use App\Http\Resources\ProfileResource;
+use App\Services\ChatService;
 use App\Services\ConnectionService;
 use App\Services\CulturalDnaService;
 use App\Services\UserRankingService;
@@ -61,7 +62,7 @@ class ProfileController extends Controller
      * Exporta en JSON los datos del usuario (RGPD: acceso y portabilidad).
      * Incluye lo borrado con borrado suave que aún se guarda y los ítems borrados que aparecen en sus datos.
      */
-    public function export(Request $request, ConnectionService $connections): JsonResponse
+    public function export(Request $request, ConnectionService $connections, ChatService $chatService): JsonResponse
     {
         $withTrashed = fn ($query) => $query->withTrashed();
 
@@ -85,6 +86,7 @@ class ProfileController extends Controller
             'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
         ]);
         $user->setRelation('connections', $connections->storedOf($user)->orderBy('connected_at')->get());
+        $user->setRelation('sentMessages', $chatService->sentBy($user));
 
         return $this->respondData(new AccountExportResource($user));
     }
