@@ -10,6 +10,7 @@ import {formatScore} from '../../../lib/formatters.js';
 
 const MyStatsPage = () => {
   const {data: stats, isLoading, isError} = useProfileStatistics();
+  const averageRating = formatScore(stats?.average_rating);
 
   return (
     <div className="flex w-full flex-col relative">
@@ -59,7 +60,7 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="Puntuación media"
-              value={formatScore(stats.average_rating) ?? '-'}
+              value={averageRating === null ? '-' : <>{averageRating}<span className="sr-only"> de 100</span></>}
               icon={Star}
             />
             <ProfileStatCard
