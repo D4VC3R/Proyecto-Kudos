@@ -114,21 +114,22 @@ test('other_routes_get_the_spa_for_crawlers_too', () => {
   }
 });
 
-test('crawler_user_agents_are_rewritten_for_lists_and_profiles', () => {
+test('crawler_user_agents_are_rewritten_for_lists_profiles_and_comparisons', () => {
   for (const ua of CRAWLER_AGENTS) {
     assert.equal(resolve('/listas/mi-lista', { 'user-agent': ua }), '/api/meta?type=list&slug=mi-lista', ua);
     assert.equal(resolve('/u/ana_f309', { 'user-agent': ua }), '/api/meta?type=profile&username=ana_f309', ua);
+    assert.equal(resolve('/comparar/Ab3dEf6hIj9kLm2nOp5q', { 'user-agent': ua }), '/api/meta?type=comparison&code=Ab3dEf6hIj9kLm2nOp5q', ua);
   }
 });
 
-test('browser_user_agents_get_the_spa_on_lists_and_profiles', () => {
+test('browser_user_agents_get_the_spa_on_lists_profiles_and_comparisons', () => {
   const agents = [
     'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
     'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
   ];
 
-  for (const pathname of ['/listas/mi-lista', '/u/ana_f309']) {
+  for (const pathname of ['/listas/mi-lista', '/u/ana_f309', '/comparar/Ab3dEf6hIj9kLm2nOp5q']) {
     for (const ua of agents) {
       assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
     }
@@ -146,6 +147,7 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
       '/:categorySlug/item/:itemId',
       '/listas/:slug',
       '/u/:username',
+      '/comparar/:code',
     ],
   );
   for (const rule of crawlerRules) {

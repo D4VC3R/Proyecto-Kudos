@@ -23,7 +23,8 @@ const ProfilePrivacyPage = () => {
         <h2 className="font-display text-h3 text-ink">Descargar mis datos</h2>
         <p className="text-small text-ink-muted">
           Descarga un archivo JSON con tu cuenta, tu perfil, tus votos y tu wishlist, tus comentarios y reseñas,
-          tus listas, los «me gusta» que has dado, tus propuestas y tu historial de kudos.
+          tus listas, los «me gusta» que has dado, tus propuestas, tu historial de kudos y tu enlace para
+          comparar gustos.
         </p>
         <div>
           <Button variant="secondary" icon={Download} isLoading={state.isExporting} onClick={actions.handleExport}>
@@ -36,8 +37,9 @@ const ProfilePrivacyPage = () => {
         <h2 className="font-display text-h3 text-ink">Borrar mi cuenta</h2>
         <p className="text-small text-ink-muted">
           Se borran tu cuenta, tu perfil y tu avatar, tus votos y tu wishlist, tus listas, tus «me gusta», tus kudos,
-          tus propuestas y tus notificaciones. Los comentarios que tengan respuestas de otras personas se conservan
-          como «[comentario eliminado]», sin tu nombre; el resto se borran. No se puede deshacer.
+          tus propuestas, tus notificaciones y tu enlace para comparar gustos. Los comentarios que
+          tengan respuestas de otras personas se conservan como «[comentario eliminado]», sin tu nombre; el resto se
+          borran. No se puede deshacer.
         </p>
         <div>
           <Button variant="danger" icon={Trash2} onClick={actions.openDelete}>

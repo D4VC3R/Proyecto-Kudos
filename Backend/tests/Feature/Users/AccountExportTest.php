@@ -46,12 +46,15 @@ class AccountExportTest extends TestCase
             'action_key' => 'test:'.Str::uuid(), 'reference_type' => Vote::class, 'reference_id' => $vote->id,
         ]);
 
+        $comparisonCode = $a->issueComparisonCode();
+
         $response = $this->getJson('/api/profile/export')
             ->assertOk()
             ->assertJsonStructure(['data' => [
                 'exported_at', 'account', 'profile', 'votes', 'comments', 'lists', 'liked_lists', 'proposals', 'kudos_transactions',
             ]])
             ->assertJsonPath('data.account.email', $a->email)
+            ->assertJsonPath('data.account.comparison_code', $comparisonCode)
             ->assertJsonPath('data.profile.biography', 'Cinéfila')
             ->assertJsonPath('data.profile.interests', ['peliculas'])
             ->assertJsonPath('data.lists.0.items.0.item_id', $itemOne->id)

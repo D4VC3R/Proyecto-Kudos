@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\Category\CategoryController;
+use App\Http\Controllers\Comparison\ComparisonController;
 use App\Http\Controllers\Health\HealthController;
 use App\Http\Controllers\Home\HomeController;
 use App\Http\Controllers\Item\ItemCommentController;
@@ -59,6 +60,9 @@ Route::middleware('auth.optional')->group(function () {
     Route::get('/home', [HomeController::class, 'index']);
     Route::get('/lists/{list:slug}', [ListController::class, 'show']);
 
+    // «Compara tus gustos»: con sesión compara las valoraciones, así que una cuenta suspendida no puede usarlo.
+    Route::get('/comparisons/{code}', [ComparisonController::class, 'show'])->whereAlphaNumeric('code')->middleware('not_banned');
+
     // Datos de las páginas legales: correo de contacto legal.
     Route::get('/legal', LegalInfoController::class);
 });
@@ -90,6 +94,9 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::delete('/', [ProfileController::class, 'destroy'])->middleware('throttle:account');
         Route::post('/recovery-code', [ProfileController::class, 'recoveryCode'])->middleware('throttle:account');
         Route::post('/daily-claim', [DailyRewardController::class, 'claim']);
+        Route::get('/comparison-link', [ComparisonController::class, 'link']);
+        Route::post('/comparison-link', [ComparisonController::class, 'createLink']);
+        Route::delete('/comparison-link', [ComparisonController::class, 'revokeLink']);
     });
 
     // Notificaciones dentro de la app: solo canal database, sin correo.

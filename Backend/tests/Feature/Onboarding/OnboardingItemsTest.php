@@ -137,6 +137,35 @@ class OnboardingItemsTest extends TestCase
             ->assertJsonPath('data.0.id', $item->id);
     }
 
+    public function test_desde_un_enlace_de_comparacion_salen_primero_los_titulos_de_quien_invita(): void
+    {
+        config(['discovery.onboarding_items' => 4]);
+        $user = $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $series = $this->createCategory('series', 'Series');
+        [$first, $second, $third] = $this->createItems($peliculas, 3);
+        $ratedSeries = $this->createItem($series);
+        $wanted = $this->createItem($series);
+        $voted = $this->createItem($series);
+        $inviter = User::factory()->create();
+        foreach ([$third, $ratedSeries, $voted] as $item) {
+            Vote::factory()->byUser($inviter)->forItem($item)->create(['rating' => 0]);
+        }
+        Vote::factory()->byUser($inviter)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($voted)->withScore(7)->create();
+        $url = '/api/onboarding/items?categories=peliculas&comparison_code='.$inviter->issueComparisonCode();
+
+        $ids = $this->getJson($url)->assertOk()->json('data.*.id');
+
+        $this->assertEqualsCanonicalizing([$third->id, $ratedSeries->id], array_slice($ids, 0, 2));
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], array_slice($ids, 2));
+
+        // Un enlace que ya no vale no deja el onboarding a medias
+        $inviter->issueComparisonCode();
+        $ids = $this->getJson($url)->assertOk()->json('data.*.id');
+        $this->assertEqualsCanonicalizing([$first->id, $second->id, $third->id], $ids);
+    }
+
     public function test_incluye_los_datos_de_tarjeta_y_can_vote(): void
     {
         $this->actingAsUser();

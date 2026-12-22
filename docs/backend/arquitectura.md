@@ -66,6 +66,10 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Afinidad** ([ADR 0009](../adr/0009-afinidad.md))
 - `AffinityService::between()` compara a dos usuarios con una sola consulta. Devuelve IDs de ítems y de categorías: quien los muestre los carga con las relaciones que necesite.
 - No comprueba permisos: quien la llame decide si esas dos personas pueden compararse. Los títulos en común de la *wishlist*, que es privada, solo influyen en el porcentaje y no salen en la respuesta.
+- **Enlace de comparación** (`users.comparison_code`): tenerlo es el consentimiento de quien invita, así que la comparación sale aunque su perfil sea privado. Hay uno por cuenta; crear otro o anularlo invalida el anterior.
+- Un código que no existe, el anulado y el de una cuenta borrada o baneada dan el mismo 404, sin decir cuál es el caso.
+- Sin sesión, la respuesta solo lleva el nombre, el avatar y el recuento. Las sugerencias dicen qué ha valorado quien invita, pero nunca sus notas; las notas solo salen en los títulos que han valorado los dos.
+- Las sugerencias comparten el reparto por turnos con el onboarding, que con `comparison_code` pone delante los títulos de quien invita, sean o no de las categorías elegidas: son los que hacen falta para llegar al mínimo.
 - La fórmula, los mínimos y los límites, en `config/affinity.php`.
 
 **Listas**

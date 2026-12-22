@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
+use App\Models\Vote;
 use Illuminate\Support\Collection;
 
 /**
@@ -22,9 +23,10 @@ class OnboardingItemsService
      * @param  array<int, string>  $categorySlugs  Slugs de las categorías elegidas.
      * @param  int|null  $limit  Máximo de ítems (por defecto discovery.onboarding_items).
      * @param  array<int, string>  $excludeIds  Ítems que no deben salir.
+     * @param  User|null  $ratedBy  Solo los ítems que ha valorado esta persona.
      * @return Collection<int, Item>
      */
-    public function popularItems(?User $user, array $categorySlugs, ?int $limit = null, array $excludeIds = []): Collection
+    public function popularItems(?User $user, array $categorySlugs, ?int $limit = null, array $excludeIds = [], ?User $ratedBy = null): Collection
     {
         $limit ??= (int) config('discovery.onboarding_items', 10);
 
@@ -50,6 +52,7 @@ class OnboardingItemsService
             ->discoverable()
             ->when($user, fn ($query) => $query->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $user->id)))
             ->when($excludeIds !== [], fn ($query) => $query->whereNotIn('id', $excludeIds))
+            ->when($ratedBy, fn ($query) => $query->whereHas('votes', fn ($votes) => $votes->where('user_id', $ratedBy->id)->where('type', Vote::TYPE_VOTE)))
             ->orderByDesc('popularity')
             ->orderBy('id')
             ->limit($limit)
@@ -81,5 +84,34 @@ class OnboardingItemsService
         }
 
         return $result->values();
+    }
+
+    /**
+     * Ítems del onboarding de quien se registra desde un enlace de comparación: primero los que ha valorado quien le
+     * invita, de cualquier categoría (así llegan antes al mínimo en común), y después los populares de las elegidas.
+     *
+     * @param  array<int, string>  $categorySlugs
+     * @return Collection<int, Item>
+     */
+    public function invitedItems(User $user, User $inviter, array $categorySlugs): Collection
+    {
+        $rated = $this->itemsRatedBy($inviter, $user);
+
+        return $rated->concat($this->popularItems(
+            $user,
+            $categorySlugs,
+            (int) config('discovery.onboarding_items', 10) - $rated->count(),
+            $rated->pluck('id')->all(),
+        ));
+    }
+
+    /**
+     * Populares que ha valorado $rater y que $user no ha votado, repartidos entre todas las categorías.
+     *
+     * @return Collection<int, Item>
+     */
+    public function itemsRatedBy(User $rater, User $user): Collection
+    {
+        return $this->popularItems($user, Category::query()->active()->pluck('slug')->all(), ratedBy: $rater);
     }
 }

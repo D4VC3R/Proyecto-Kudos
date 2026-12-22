@@ -8,7 +8,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Valida GET /api/onboarding/items: las categorías llegan como slugs separados por comas
- * (?categories=peliculas,series) o como array, y tienen que existir y estar activas.
+ * (?categories=peliculas,series) o como array, y tienen que existir y estar activas. comparison_code es el del enlace desde
+ * el que se registró, si lo hay.
  */
 class OnboardingItemsRequest extends FormRequest
 {
@@ -39,6 +40,7 @@ class OnboardingItemsRequest extends FormRequest
         return [
             'categories' => ['required', 'array', 'min:1', 'max:20'],
             'categories.*' => ['required', 'string', Rule::exists('categories', 'slug')->where('is_active', true)],
+            'comparison_code' => ['nullable', 'string', 'alpha_num:ascii'],
         ];
     }
 

@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta y el perfil de la §2, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta y el perfil de la §2, la afinidad de la §3 y el consentimiento de la §4, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -48,6 +48,10 @@ const PrivacyPage = () => {
           dentro de la aplicación), moderar el contenido (reportes) y mantener la seguridad. No hay publicidad, no
           vendemos tus datos y no usamos analítica de terceros.
         </p>
+        <p className="mt-2">
+          Comparamos tus valoraciones con las de otras personas para calcular vuestra afinidad. La usamos para
+          recomendarte títulos, sin decirte nunca de quién vienen.
+        </p>
       </section>
 
       <section>
@@ -56,6 +60,10 @@ const PrivacyPage = () => {
           Para tu cuenta y tu actividad, la ejecución del servicio que solicitas al registrarte (art. 6.1.b RGPD). Para
           los registros (<i>logs</i>) del servidor y los límites de peticiones, el interés legítimo (art. 6.1.f RGPD) en
           la seguridad del servicio y la prevención de abusos.
+        </p>
+        <p className="mt-2">
+          Para «Almas gemelas», «Qué vemos juntos» y los enlaces de comparación, tu consentimiento (art. 6.1.a RGPD), que
+          puedes retirar en cualquier momento.
         </p>
       </section>
 
