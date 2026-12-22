@@ -12,7 +12,6 @@ const ProfileOverview = ({profile}) => {
     <div className="flex w-full flex-col gap-6 lg:flex-row lg:items-start">
       <ProfileIdentityCard
         className="lg:w-96 lg:shrink-0"
-        name={user?.name}
         username={profile?.username}
         avatar={profile?.avatar}
         email={user?.email}

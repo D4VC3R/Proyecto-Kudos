@@ -55,6 +55,7 @@ const LoginForm = () => {
         enterKeyHint="next"
         registration={register('username')}
         error={errors.username}
+        hint="Si tu cuenta tiene correo, también puedes usarlo."
       />
 
       <Input

@@ -1,8 +1,9 @@
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 
-// Estilo único de los campos de formulario (Input, Textarea y Select): etiqueta, error y control.
+// Estilo único de los campos de formulario (Input, Textarea y Select): etiqueta, ayuda, error y control.
 export const FIELD_LABEL = 'text-small font-semibold text-ink';
+export const FIELD_HINT = 'mt-1 block text-caption text-ink-muted';
 export const FIELD_ERROR = 'mt-1 block text-caption text-danger';
 
 export const fieldControlClass = ({ hasIcon = false, hasError = false, className } = {}) => twMerge(clsx(

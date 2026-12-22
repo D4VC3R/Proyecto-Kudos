@@ -2,7 +2,7 @@ import React from 'react';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Lock, User} from 'lucide-react';
-import {registerSchema} from '../../lib/schemas';
+import {registerSchema, USERNAME_FORMAT} from '../../lib/schemas';
 
 import Input from '../ui/Input.jsx';
 import Checkbox from '../ui/Checkbox.jsx';
@@ -50,6 +50,7 @@ const RegisterForm = () => {
         enterKeyHint="next"
         registration={register('username')}
         error={errors.username}
+        hint={USERNAME_FORMAT}
       />
 
       <Input

@@ -131,6 +131,8 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | `noValidate` con Zod | Los mensajes son solo los de Zod. Excepción: un formulario con un campo de fecha, porque una fecha a medio borrar llega vacía y solo la validación nativa la detecta |
 | Errores anunciados | `FormErrorAnnouncer` lee los que aparecen sin que el foco vaya a su campo (el 422 de la API) |
 | Al enviar | Se bloquea el botón, no los campos. Cada campo de cuenta lleva su `autocomplete` y su `enterKeyHint` |
+| Ayuda de un campo | `hint` de `Input`: el error ocupa su sitio, para que el formulario no salte ni diga dos veces lo mismo |
+| Inicio de sesión | El campo se llama «Nombre de usuario», pero es `type="text"` sin validar el formato: las cuentas anteriores pueden entrar con su correo |
 
 **Movimiento**
 
