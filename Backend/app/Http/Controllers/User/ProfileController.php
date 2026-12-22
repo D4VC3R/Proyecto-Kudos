@@ -6,6 +6,7 @@ use App\Actions\DeleteAccountAction;
 use App\Actions\UpdateProfileAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\DeleteAccountRequest;
+use App\Http\Requests\Users\GenerateRecoveryCodeRequest;
 use App\Http\Requests\Users\UpdateProfileRequest;
 use App\Http\Resources\AccountExportResource;
 use App\Http\Resources\MinimalProfileResource;
@@ -72,6 +73,16 @@ class ProfileController extends Controller
         ]);
 
         return $this->respondData(new AccountExportResource($user));
+    }
+
+    /**
+     * Genera otro código de recuperación, que sustituye al anterior. Exige la contraseña.
+     */
+    public function recoveryCode(GenerateRecoveryCodeRequest $request): JsonResponse
+    {
+        return $this->respondMutation('Código de recuperación generado.', [
+            'recovery_code' => $request->user()->issueRecoveryCode(),
+        ]);
     }
 
     /**

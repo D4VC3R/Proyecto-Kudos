@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * Exportación de los datos de un usuario (RGPD: acceso y portabilidad).
  * Recibe el usuario con las relaciones ya cargadas (ProfileController::export) y no hace consultas.
- * Nunca incluye la contraseña ni el token de sesión.
+ * Nunca incluye la contraseña, el código de recuperación ni el token de sesión.
  *
  * @mixin User
  */

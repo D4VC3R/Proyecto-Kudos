@@ -39,7 +39,7 @@ Hacerlo de una vez rompe todas las peticiones: con `statefulApi()` activo, una p
 **Cómo quedó el paso 4:**
 - El login responde con `status` y `user`, sin `access_token` ni `token_type`. Una petición que no viene del frontend comprueba las credenciales, pero no tiene sesión ni recibe nada con lo que autenticarse.
 - La SPA guarda en `kudos_session` (versión 1) solo `user` y `onboardingPending`; la versión 0, la del token, se descarta al cargar, porque esas sesiones no tienen cookie.
-- `guest` es `RejectIfAuthenticated`: con una sesión abierta, `POST /login`, `/register`, `/forgot-password` y `/reset-password` responden 409 `already_authenticated` en lugar del 302 de `RedirectIfAuthenticated`, que la SPA no entiende. La SPA, que solo muestra esos formularios cuando cree que no hay sesión, cierra la que no conocía (`POST /logout`) y repite la petición una vez.
+- `guest` es `RejectIfAuthenticated`: con una sesión abierta, `POST /login`, `/register`, `/recover`, `/forgot-password` y `/reset-password` responden 409 `already_authenticated` en lugar del 302 de `RedirectIfAuthenticated`, que la SPA no entiende. La SPA, que solo muestra esos formularios cuando cree que no hay sesión, cierra la que no conocía (`POST /logout`) y repite la petición una vez.
 - La migración `2026_12_14_000000_delete_personal_access_tokens` borra los tokens que quedaban, y `sanctum:prune-expired` ya no se programa. `HasApiTokens` y la tabla `personal_access_tokens` se mantienen: los tests usan `Sanctum::actingAs`, que necesita el *trait*, y la imagen anterior usa la tabla si hay que volver atrás. Un token creado a mano todavía autenticaría; nada lo crea.
 - Un usuario con la sesión de antes (solo con token) tiene que volver a iniciar sesión una vez.
 

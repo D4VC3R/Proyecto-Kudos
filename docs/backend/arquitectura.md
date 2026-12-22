@@ -23,11 +23,15 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
-- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes y la búsqueda e importación del catálogo.
+- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/` y el *layout* de los correos en `lang/es.json`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
 - **Registro sin correo:** se pide nombre de usuario y contraseña, y la cuenta nace verificada, valga lo que valga `AUTH_EMAIL_VERIFICATION`. El middleware `verified` comprueba siempre. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
 - **Inicio de sesión:** `username` admite el nombre de usuario o, si lleva `@`, el correo; `email` se acepta mientras quede alguna web anterior abierta. La respuesta no revela si la cuenta existe, tampoco por el tiempo: si no existe, se calcula igualmente un hash (listener de `Failed` en `AppServiceProvider`).
+- **Recuperación de la cuenta:** con un código, sin correo. Se entrega una sola vez, al registrarse, al recuperar la cuenta o al pedir otro desde el perfil con la contraseña, y cada uno invalida el anterior. Después, la API solo dice si la cuenta lo tiene (`has_recovery_code`).
+  - Se guarda con SHA-256, no con bcrypt: es aleatorio, de unos 99 bits, y no se puede adivinar probando como una contraseña.
+  - `POST /recover` da el mismo error si la cuenta no existe, si no tiene código o si es incorrecto. Los 5 intentos por hora de cada nombre de usuario cuentan exista o no la cuenta. A cambio, un tercero puede bloquear la recuperación de una cuenta durante esa hora, pero no el inicio de sesión.
+  - Cierra todas las sesiones y no abre ninguna: una cuenta baneada sigue sin poder entrar.
 
 ## 2. Reglas por dominio
 

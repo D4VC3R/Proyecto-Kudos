@@ -91,13 +91,22 @@ export const proposalSchema = z.object({
 });
 
 /**
- * Esquema de validación para el formulario de olvido de contraseña.
+ * Esquema de validación para recuperar la cuenta con su código.
  * Reglas:
- * - email: Requerido, debe ser un email válido.
+ * - username: Requerido, 3–30 caracteres [a-z0-9_].
+ * - recovery_code: Requerido. Sin más reglas: la API admite minúsculas, espacios y que falten guiones.
+ * - password: Requerido, mínimo 8 caracteres.
+ * - password_confirmation: Requerido, debe coincidir con password.
  * */
-export const forgotPasswordSchema = z.object({
-  email: z.string().check(z.minLength(1, 'El email es obligatorio'), z.email('Formato de email inválido')),
-});
+export const recoverAccountSchema = z.object({
+  username,
+  recovery_code: z.string().check(z.trim(), z.minLength(1, 'El código de recuperación es obligatorio')),
+  password: z.string().check(z.minLength(8, 'La contraseña debe tener al menos 8 caracteres')),
+  password_confirmation: z.string(),
+}).check(z.refine((data) => data.password === data.password_confirmation, {
+  error: "Las contraseñas no coinciden",
+  path: ["password_confirmation"],
+}));
 
 /**
  * Esquema de validación para el formulario de restablecimiento de contraseña.

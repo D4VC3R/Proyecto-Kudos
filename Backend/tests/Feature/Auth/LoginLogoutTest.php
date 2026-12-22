@@ -119,16 +119,17 @@ class LoginLogoutTest extends TestCase
 
         $this->assertEqualsCanonicalizing([
             'id', 'name', 'username', 'email', 'email_verified_at', 'total_kudos', 'creations_accepted',
-            'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'interests',
+            'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'has_recovery_code', 'interests',
         ], array_keys($login->json('data.user')));
 
         $minimal = $this->actingAs($user)->getJson('/api/profile/minimal')->assertOk();
 
         $this->assertEqualsCanonicalizing([
             'id', 'name', 'username', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',
+            'has_recovery_code',
         ], array_keys($minimal->json('data')));
 
-        foreach (['id', 'name', 'username', 'email_verified_at', 'total_kudos', 'role', 'is_admin'] as $field) {
+        foreach (['id', 'name', 'username', 'email_verified_at', 'total_kudos', 'role', 'is_admin', 'has_recovery_code'] as $field) {
             $this->assertSame($login->json("data.user.{$field}"), $minimal->json("data.{$field}"), $field);
         }
     }

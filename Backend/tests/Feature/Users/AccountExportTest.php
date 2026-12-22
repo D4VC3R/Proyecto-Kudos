@@ -113,14 +113,16 @@ class AccountExportTest extends TestCase
         $this->assertStringNotContainsString($b->email, $response->getContent());
     }
 
-    public function test_la_exportacion_no_incluye_la_contrasena(): void
+    public function test_la_exportacion_no_incluye_la_contrasena_ni_el_codigo_de_recuperacion(): void
     {
-        $this->actingAsUser();
+        $user = $this->actingAsUser();
+        $user->issueRecoveryCode();
 
-        $this->getJson('/api/profile/export')
+        $response = $this->getJson('/api/profile/export')
             ->assertOk()
             ->assertJsonMissingPath('data.account.password')
             ->assertJsonMissingPath('data.account.remember_token');
+        $this->assertStringNotContainsString($user->recovery_code_hash, $response->getContent());
     }
 
     public function test_la_exportacion_incluye_items_borrados(): void

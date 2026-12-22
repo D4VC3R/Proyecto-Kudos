@@ -69,6 +69,15 @@ export const useExportAccountData = () => {
   });
 };
 
+// Código de recuperación nuevo, con la contraseña. El perfil mínimo se vuelve a pedir: dice si la cuenta tiene código.
+export const useGenerateRecoveryCode = () => {
+  return useBaseMutation({
+    mutationFn: (password) => axiosClient.post('/profile/recovery-code', { password }),
+    invalidateKeys: [USER_KEYS.minimalProfile],
+    successMessage: 'Código generado.',
+  });
+};
+
 // Borrado de la cuenta: DELETE /profile con la contraseña. Al terminar se sale de /profile y se cierra la sesión.
 export const useDeleteAccount = () => {
   const queryClient = useQueryClient();

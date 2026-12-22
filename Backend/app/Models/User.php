@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Notifications\Auth\QueuedResetPassword;
 use App\Notifications\Auth\QueuedVerifyEmail;
 use App\Support\Like;
+use App\Support\RecoveryCode;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -37,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'recovery_code_hash',
     ];
 
     protected $attributes = [
@@ -129,6 +131,20 @@ class User extends Authenticatable implements MustVerifyEmail
         );
 
         return $revoked;
+    }
+
+    /**
+     * Guarda un código de recuperación nuevo; el anterior deja de valer.
+     *
+     * @return string El código. Solo se puede leer aquí: en la base de datos queda su hash.
+     */
+    public function issueRecoveryCode(): string
+    {
+        $code = RecoveryCode::generate();
+        $this->recovery_code_hash = RecoveryCode::hash($code);
+        $this->save();
+
+        return $code;
     }
 
     /**
