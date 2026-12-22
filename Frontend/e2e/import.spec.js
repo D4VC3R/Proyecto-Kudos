@@ -1,5 +1,5 @@
 import { test, expect, login, registerUser } from './support/fixtures.js';
-import { API_URL } from './support/env.js';
+import { API_URL, APP_URL } from './support/env.js';
 
 const NO_COUNTS = {
   total: 0, episodes: 0, invalid: 0, pending: 0, found: 0, doubtful: 0, not_found: 0, already_rated: 0, imported: 0, not_imported: 0,
@@ -39,8 +39,10 @@ const UNRECOGNIZED = {
   },
 };
 
+const TMDB_APPROVAL_URL = 'https://www.themoviedb.org/auth/access?request_token=e2e';
+
 // API de importaciones simulada: buscar los títulos llamaría a servicios externos. `api.current` es la importación que
-// devuelve la lista, `api.upload` responde a cada subida y `api.sent` guarda lo que se envía.
+// devuelve la lista, `api.upload` responde a cada subida y a la vuelta de TMDB, y `api.sent` guarda lo que se envía.
 const mockImports = async (page, initial = null) => {
   const api = { current: initial, upload: () => ({ status: 201, json: { data: api.current } }), sent: [] };
 
@@ -55,7 +57,8 @@ const mockImports = async (page, initial = null) => {
     }
 
     api.sent.push([method, path, path === '' ? request.postData() : request.postDataJSON()]);
-    if (path === '') return route.fulfill(await api.upload());
+    if (path === '/tmdb') return route.fulfill({ json: { data: { approval_url: TMDB_APPROVAL_URL } } });
+    if (path === '' || path === '/tmdb/complete') return route.fulfill(await api.upload());
     if (method === 'DELETE') api.current = { ...api.current, status: 'cancelled' };
     else if (path.endsWith('/confirm')) api.current = { ...api.current, status: 'importing' };
     else if (request.postDataJSON().choices) {
@@ -110,9 +113,9 @@ test('un archivo reconocido se importa con un solo botón, con el teclado y sali
   await expect(page.getByRole('definition')).toHaveText(['7', '0', '1', '2']);
   await page.getByRole('button', { name: 'Importar 7 encontradas' }).press('Enter');
 
-  await expect(heading(page, 'Guardando tus valoraciones')).toBeFocused();
+  await expect(heading(page, 'Guardando tus títulos')).toBeFocused();
   api.current = newImport({ status: 'completed', counts: { total: 10, imported: 7, not_found: 1, already_rated: 2 } });
-  await expect(heading(page, '7 valoraciones importadas')).toBeVisible();
+  await expect(heading(page, '7 títulos importados')).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Compara tus gustos' })).toHaveAttribute('href', '/profile/compare');
   await page.getByRole('link', { name: 'Ver mis votos' }).click();
   await expect(page).toHaveURL(/\/profile\/votes$/);
@@ -120,7 +123,7 @@ test('un archivo reconocido se importa con un solo botón, con el teclado y sali
   // El perfil también lleva a importar; con la importación ya terminada, se empieza de nuevo.
   await page.getByRole('main').getByRole('link', { name: 'Importar notas' }).click();
   await expect(heading(page, '¿Dónde tienes tus notas?')).toBeVisible();
-  await expect(page.getByText(/guardó 7 valoraciones/)).toBeVisible();
+  await expect(page.getByText(/guardó 7 títulos/)).toBeVisible();
 });
 
 test('si no se reconocen las columnas, se eligen a mano junto con la escala', async ({ page, request }) => {
@@ -202,7 +205,7 @@ test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al termina
   expect(countReads('/imports')).toBe(0);
   await page.getByRole('main').getByRole('link', { name: 'Importar notas' }).click();
   await page.getByRole('button', { name: 'Importar 2 encontradas' }).click();
-  await expect(heading(page, 'Guardando tus valoraciones')).toBeVisible();
+  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
 
   // Por un enlace de la SPA: con `page.goto` se vaciaría la caché, y la lista se pediría siempre.
   await page.getByRole('button', { name: /Abrir Mi Kudos/ }).click();
@@ -246,11 +249,54 @@ test('desde el onboarding, con cinco importadas basta con elegir los intereses',
 
   await page.getByRole('link', { name: 'Ya tengo mis notas en otro sitio' }).click();
   await page.getByRole('button', { name: 'Importar 5 encontradas' }).click();
-  await expect(heading(page, 'Guardando tus valoraciones')).toBeVisible();
+  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
   api.current = newImport({ status: 'completed', counts: { total: 5, imported: 5 } });
   await page.getByRole('link', { name: 'Seguir con mis intereses' }).click();
   await expect(page.getByText('Paso 1 de 2')).toBeHidden();
   await page.getByRole('button', { name: 'Videojuegos' }).click();
   await page.getByRole('button', { name: 'Terminar' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('las notas de TMDB se importan conectando la cuenta, y un permiso rechazado no importa nada', async ({ page, request }) => {
+  const api = await mockImports(page);
+  await page.route(TMDB_APPROVAL_URL, (route) => route.fulfill({
+    contentType: 'text/html', body: `<a href="${APP_URL}/importar/tmdb">Volver a Kudos</a>`,
+  }));
+  await login(page, await registerUser(request));
+  const goToTmdbAndBack = async () => {
+    await page.getByRole('button', { name: 'TMDB', exact: true }).click();
+    await page.getByRole('button', { name: 'Conectar con TMDB' }).click();
+    await expect(page).toHaveURL(TMDB_APPROVAL_URL);
+    await page.getByRole('link', { name: 'Volver a Kudos' }).click();
+  };
+  await page.goto('/importar');
+
+  const message = 'TMDB no nos ha dado permiso para leer tus notas, así que no hemos importado nada.';
+  api.upload = () => ({ status: 422, json: { error: { code: 'tmdb_not_approved', message } } });
+  await goToTmdbAndBack();
+  await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeHidden();
+  await page.getByRole('link', { name: 'Volver a importar notas' }).click();
+
+  // TMDB falla al volver: se reintenta sin pedir otro permiso.
+  api.upload = () => ({ status: 503, json: { error: { code: 'catalog_unavailable', message: 'TMDB no responde.' } } });
+  await goToTmdbAndBack();
+  await expect(page.getByText('TMDB no responde.')).toBeVisible();
+  api.sent = [];
+  api.upload = () => {
+    api.current = newImport({ source: 'tmdb', max_rating: 10 });
+    return { status: 201, json: { data: api.current } };
+  };
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page).toHaveURL(/\/importar$/);
+  await expect(page.getByText('Leyendo tus listas de TMDB')).toBeVisible();
+  expect(api.sent.map(([, path]) => path)).toEqual(['/tmdb/complete']);
+
+  api.current = newImport({ source: 'tmdb', status: 'ready', counts: { total: 3, found: 3 } });
+  await expect(page.getByText('entran en tu wishlist')).toBeVisible();
+  await page.getByRole('button', { name: 'Importar 3 encontradas' }).click();
+  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
+  api.current = newImport({ source: 'tmdb', status: 'completed', counts: { total: 3, imported: 3 } });
+  await expect(heading(page, '3 títulos importados')).toBeVisible();
 });
