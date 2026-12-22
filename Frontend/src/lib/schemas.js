@@ -109,3 +109,21 @@ export const recoverAccountSchema = z.object({
   error: "Las contraseñas no coinciden",
   path: ["password_confirmation"],
 }));
+
+/**
+ * Esquema de validación para elegir a mano las columnas de un archivo de notas. Cada columna es su posición.
+ * Reglas:
+ * - title y rating: Requeridas y distintas.
+ * - year y category: Opcionales (vacías).
+ * - scale: Sobre cuánto están las notas (5, 10 o 100).
+ * */
+export const importColumnsSchema = z.object({
+  title: z.string().check(z.minLength(1, 'Elige la columna del título')),
+  rating: z.string().check(z.minLength(1, 'Elige la columna de la nota')),
+  year: z.string(),
+  category: z.string(),
+  scale: z.enum(['5', '10', '100'], {error: 'Elige sobre cuánto están las notas'}),
+}).check(z.refine((data) => data.title !== data.rating, {
+  error: 'Elige una columna distinta de la del título',
+  path: ['rating'],
+}));

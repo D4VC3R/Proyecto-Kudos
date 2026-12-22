@@ -92,6 +92,7 @@ export const routes = [
           {path: '/mis-listas', ...lazyPage(() => import('../pages/MyListsPage.jsx'))},
           {path: '/mis-listas/:listId', ...lazyPage(() => import('../pages/MyListEditPage.jsx'))},
           {path: '/onboarding', ...lazyPage(() => import('../pages/OnboardingPage.jsx'))},
+          {path: '/importar', ...lazyPage(() => import('../pages/ImportPage.jsx'))},
           {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
           {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
           {
