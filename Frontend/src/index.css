@@ -17,6 +17,11 @@
   --color-danger: #B42318;
   --color-info: #1D5FA8;
 
+  /* Zonas del dial de votación. Contrastan 3:1 o más con `surface` y con `line`, el gris del anillo sin recorrer. */
+  --color-rating-low: #C9302C;
+  --color-rating-mid: #A37800;
+  --color-rating-high: #1E8045;
+
   /* Derivados del acento; Original los redefine con tinta. Se resuelven en `<html>`, no en cada elemento. */
   --color-stamp: var(--color-accent);
   --color-rule: var(--color-accent);
@@ -254,6 +259,9 @@
     --color-warning: #F2B33D;
     --color-danger: #FF8A80;
     --color-info: #7CB8FF;
+    --color-rating-low: #FF7A70;
+    --color-rating-mid: #F5C542;
+    --color-rating-high: #5CC98A;
 
     /* azulejo-dark */
     --color-canvas: #0B1022;

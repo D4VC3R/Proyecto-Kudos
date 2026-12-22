@@ -97,6 +97,22 @@ export const VOTE_LEVELS = [
   { key: '5', score: 10, label: 'Me encantó' },
 ];
 
+// Palabra de cada nota de 0 a 100: vale la última cuyo `from` no la supera.
+export const RATING_WORDS = [
+  { from: 0, label: 'No me gustó' },
+  { from: 30, label: 'Flojo' },
+  { from: 50, label: 'Bien' },
+  { from: 70, label: 'Muy bien' },
+  { from: 90, label: 'Me encantó' },
+];
+
+// Zonas de color del dial de votación.
+export const RATING_ZONES = [
+  { from: 0, to: 50, color: 'text-rating-low' },
+  { from: 50, to: 80, color: 'text-rating-mid' },
+  { from: 80, to: 100, color: 'text-rating-high' },
+];
+
 // Etiqueta e icono de cada tipo de voto del usuario. `skip` es el nombre heredado de `not_interested`.
 export const VOTE_TYPE_BADGES = {
   vote: { label: 'Votado', icon: CheckCircle },
