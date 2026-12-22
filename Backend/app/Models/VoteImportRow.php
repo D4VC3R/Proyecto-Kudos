@@ -22,7 +22,7 @@ class VoteImportRow extends Model
 
     public const STATUS_IMPORTED = 'imported';
 
-    /** Encontrada pero sin importar: título retirado, por encima del máximo de títulos nuevos o que la fuente ya no tiene. */
+    /** Encontrada pero sin importar: título retirado, por encima del máximo de títulos nuevos o que la fuente no ha servido. */
     public const STATUS_NOT_IMPORTED = 'not_imported';
 
     public const STATUSES = [

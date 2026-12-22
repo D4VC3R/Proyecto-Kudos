@@ -32,13 +32,16 @@ class ImportVotesJob implements ShouldQueue
     /** Ítems por job de recálculo, como items:recalculate-stats. */
     private const STATS_CHUNK = 200;
 
+    /** Títulos seguidos que se dejan sin importar antes de dar la fuente por caída. */
+    private const MAX_SKIPPED_IN_A_ROW = 2;
+
     public int $tries = 5;
 
     public array $backoff = [30, 120, 300, 600];
 
     public int $timeout = 170;
 
-    public function __construct(public string $voteImportId) {}
+    public function __construct(public string $voteImportId, public int $skippedInARow = 0) {}
 
     public function handle(CatalogProviderRegistry $registry): void
     {
@@ -57,7 +60,27 @@ class ImportVotesJob implements ShouldQueue
             if ($rows->isNotEmpty()) {
                 $this->storeVotes($import, $rows);
             } elseif ($missing = $found->first()) {
-                $this->createItem($registry, $import, $missing);
+                try {
+                    $this->createItem($registry, $import, $missing);
+                } catch (Throwable $e) {
+                    if ($this->attempts() < $this->tries || $this->skippedInARow >= self::MAX_SKIPPED_IN_A_ROW) {
+                        throw $e;
+                    }
+
+                    // Agotados los intentos, un título que siempre falla no puede dejar fuera a los demás.
+                    report($e);
+                    $missing->update(['status' => VoteImportRow::STATUS_NOT_IMPORTED]);
+                    self::dispatch($import->id, $this->skippedInARow + 1)->delay(MatchVoteImportJob::PAUSE_SECONDS);
+
+                    return;
+                }
+
+                $this->skippedInARow = 0;
+
+                // Los intentos son del título que falló: los siguientes empiezan de cero en otro job.
+                if ($this->attempts() > 1) {
+                    break;
+                }
             } else {
                 $this->finish($import, VoteImport::STATUS_COMPLETED);
 

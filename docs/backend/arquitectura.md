@@ -48,7 +48,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Dos jobs en `default`: `MatchVoteImportJob` busca los títulos e `ImportVotesJob`, ya confirmada, guarda los votos. Trabajan en tramos de 30 s y se vuelven a encolar con una pausa, para que una importación larga no retenga los avisos ni dé por enferma la cola.
 - **En la duda, no se elige.** Una fila solo queda `found` si coincide en título y año (±1, si el archivo lo trae) con una única candidata; el resto son `doubtful` y decide la persona. Un fallo temporal de la fuente reintenta el job: nunca cuenta como no encontrada.
 - Los votos no pasan por `EmitVoteAction`: no dan kudos ni racha, y las medias se recalculan una vez al final. **Nunca cambian una nota que ya existe**; un `want` o un `not_interested` sí pasa a `vote`. `votes.imported_at` los distingue.
-- Estados: `matching` → `ready` → `importing` → `completed`, o `cancelled`, `expired` (a los 7 días) y `failed`. Al cerrarse se borran las filas y queda el recuento en `summary`. Tras un `failed`, los votos guardados se conservan y volver a subir el archivo sigue por lo que falta.
+- Estados: `matching` → `ready` → `importing` → `completed`, o `cancelled`, `expired` (a los 7 días) y `failed`. Al cerrarse se borran las filas y queda el recuento en `summary`. Un título que la fuente no sirve tras todos los intentos se queda fuera; con tres seguidos se da la fuente por caída y la importación acaba en `failed`. Entonces, los votos guardados se conservan y volver a subir el archivo sigue por lo que falta.
 - Los límites, en `config/kudos.php` → `imports`.
 
 **Ítems y categorías**

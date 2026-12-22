@@ -13,6 +13,7 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
@@ -324,6 +325,45 @@ class VoteImportApiTest extends TestCase
 
         $this->getJson("/api/imports/{$id}")->assertJson(['data' => ['created_items' => 1, 'counts' => ['imported' => 1, 'not_imported' => 1]]]);
         $this->assertSame(['Uno'], Item::query()->pluck('name')->all());
+    }
+
+    public function test_un_titulo_que_siempre_falla_no_impide_importar_el_resto(): void
+    {
+        [$import, $job] = $this->importWithFailingTitle();
+        $job->job->attempts = $job->tries;
+
+        // El job siguiente, con la cola síncrona, se ejecuta aquí mismo.
+        $this->app->call([$job, 'handle']);
+
+        $this->assertSame('completed', $import->refresh()->status);
+        $this->assertSame([1, 1], [$import->counts()['imported'], $import->counts()['not_imported']]);
+        $this->assertSame(['Dos'], Item::query()->pluck('name')->all());
+    }
+
+    public function test_un_titulo_que_falla_se_reintenta_y_con_varios_seguidos_se_da_la_fuente_por_caida(): void
+    {
+        [$import, $job] = $this->importWithFailingTitle();
+        $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
+
+        $job = (new ImportVotesJob($import->id, skippedInARow: 2))->withFakeQueueInteractions();
+        $job->job->attempts = $job->tries;
+        $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
+
+        $this->assertSame(2, $import->rows()->where('status', VoteImportRow::STATUS_FOUND)->count());
+    }
+
+    /** @return array{VoteImport, ImportVotesJob} Importación confirmada de dos títulos nuevos: la ficha del primero da siempre 503 */
+    private function importWithFailingTitle(): array
+    {
+        $this->fakeSources(find: [
+            'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
+            'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
+        ], failingMovie: 1);
+        $id = $this->upload($this->csvFile("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n"))->json('data.id');
+        $import = VoteImport::query()->findOrFail($id);
+        $import->update(['status' => VoteImport::STATUS_IMPORTING]);
+
+        return [$import, (new ImportVotesJob($id))->withFakeQueueInteractions()];
     }
 
     public function test_si_la_fuente_sigue_fallando_la_importacion_termina_con_error_y_sin_filas(): void

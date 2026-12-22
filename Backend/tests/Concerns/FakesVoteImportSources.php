@@ -38,13 +38,14 @@ trait FakesVoteImportSources
 
     /**
      * @param  array<string, array<string, mixed>>  $find  Respuesta de /find por ID de IMDb
+     * @param  int|null  $failingMovie  Película cuya ficha siempre da error
      */
-    protected function fakeSources(array $movies = [], array $shows = [], array $games = [], array $find = [], array $englishMovies = []): void
+    protected function fakeSources(array $movies = [], array $shows = [], array $games = [], array $find = [], array $englishMovies = [], ?int $failingMovie = null): void
     {
         // Http::fake acumula respuestas: una segunda llamada en el mismo test tiene que sustituir a la primera.
         Http::swap(new Factory);
         Http::preventStrayRequests();
-        Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies) {
+        Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies, $failingMovie) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $isEnglish = ($query['language'] ?? '') === 'en-US';
@@ -54,6 +55,7 @@ trait FakesVoteImportSources
                 str_contains($path, '/find/') => Http::response($find[basename($path)] ?? ['movie_results' => [], 'tv_results' => []]),
                 str_ends_with($path, '/search/movie') => Http::response(['results' => $isEnglish ? $englishMovies : $movies]),
                 str_ends_with($path, '/search/tv') => Http::response(['results' => $shows]),
+                str_ends_with($path, "/3/movie/{$failingMovie}") => Http::response(null, 503),
                 (bool) preg_match('#/3/movie/(\d+)$#', $path, $id) => $this->detail([...$movies, ...array_merge(...array_column($find, 'movie_results'))], (int) $id[1]),
                 str_contains($path, '/oauth2/token') => Http::response(['access_token' => 'token', 'expires_in' => 5000000, 'token_type' => 'bearer']),
                 str_ends_with($path, '/games') => Http::response($games),
