@@ -55,6 +55,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Los valores de una consulta fallida pueden ser el texto de un mensaje privado, y el error acaba en los logs.
+            'mask_bindings_in_exception_messages' => true,
         ],
 
         'sqlsrv' => [
