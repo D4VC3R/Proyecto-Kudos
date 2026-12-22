@@ -22,9 +22,10 @@ const PrivacyPage = () => {
         <h2 className={LEGAL_H2}>2. Qué datos tratamos</h2>
         <ul className="list-disc pl-5">
           <li>
-            Datos de la cuenta: nombre de usuario, contraseña (guardada con <i>hash</i>) y la fecha en que aceptaste esta
-            política. No pedimos correo electrónico. Si tu cuenta es anterior y lo tiene, solo lo ves tú y la
-            administración. No enviamos correos: sirve para iniciar sesión con él y para identificarte si nos escribes.
+            Datos de la cuenta: nombre de usuario, contraseña y código de recuperación (los dos guardados
+            con <i>hash</i>) y la fecha en que aceptaste esta política. No pedimos correo electrónico. Si tu cuenta es
+            anterior y lo tiene, solo lo ves tú y la administración. No enviamos correos: sirve para iniciar sesión con
+            él y para identificarte si nos escribes.
           </li>
           <li>
             Datos del perfil que decidas rellenar: avatar, biografía, ciudad, fecha de nacimiento e intereses.
