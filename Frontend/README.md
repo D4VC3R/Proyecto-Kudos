@@ -26,7 +26,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 - `pnpm preview`: sirve la compilación en local (puerto 4174).
 - `pnpm lint`: ESLint (reglas de `react-hooks` y `jsx-a11y`) sobre `src/`.
 - `pnpm test`: todos los tests de Node (`tests/seo`, `tests/lib` y `tests/build`).
-- `pnpm test:seo`: tests de Node de la función SEO de `api/`.
+- `pnpm test:seo`: tests de Node de las funciones de `api/`.
 - `pnpm test:lib`: tests de Node de `src/lib/`.
 - `pnpm test:build`: tests de Node de `vite.config.js` (el renombrado a `app.html` y los chunks `vendor-*`).
 - `pnpm test:e2e`: tests E2E de Playwright (`e2e/`). Necesitan la API de los E2E, así que en local se lanzan con `docker compose -f compose.e2e.yml run --rm playwright` y se paran con `docker compose -f compose.e2e.yml down`: ver [../docs/frontend/e2e.md](../docs/frontend/e2e.md).
@@ -54,7 +54,7 @@ El proyecto está configurado con las siguientes herramientas para mantener un c
 ## 🗂 Estructura
 
 - `src/`: la SPA (páginas, componentes, hooks y rutas).
-- `api/`: función SEO de Vercel.
+- `api/`: funciones de Vercel: las meta para los rastreadores y la imagen para compartir.
 - `tests/seo/`: tests de la función SEO.
 - `e2e/`: tests E2E de Playwright (`playwright.config.js`, `compose.e2e.yml`).
 - `scripts/`: utilidades de desarrollo (`check-tailwind-classes.mjs`, `visual-check.sh`, `perf/`, `og-image/`).
