@@ -11,7 +11,7 @@ La votación original solo tenía "votar con nota" y "saltar". Saltar mezclaba d
 **Tipos de voto.** `votes.type` admite `vote` (con nota), `want` (me interesa) y `not_interested`. El antiguo `skip` se acepta en la entrada y se guarda como `not_interested`; las lecturas tratan los dos igual. La *wishlist* de un usuario son sus votos `want`, no una tabla aparte.
 
 **Flujo en dos pasos.** La pantalla de votación pregunta primero "¿Lo conoces?":
-- **Sí** → se valora con los cinco niveles ([ADR 0004](0004-escala-cinco-niveles.md));
+- **Sí** → se valora con una nota de 0 a 100 ([ADR 0008](0008-escala-0-100.md));
 - **No** → "Me interesa" (`want`) o "No me interesa" (`not_interested`).
 
 En móvil la tarjeta se desliza (derecha = Sí, izquierda = No), con botones visibles como alternativa; con teclado, S/N y 1–5.

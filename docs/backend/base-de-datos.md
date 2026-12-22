@@ -22,7 +22,7 @@ PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` 
 | `list_likes` | `user_id` (FK, cascade), `list_id` (FK, cascade), `created_at`. PK `(user_id, list_id)` e índice `(list_id)` |
 | `list_items` | `list_id` (FK, cascade), `item_id` (FK, cascade), `position`, `note` string(280) nullable, timestamps. Único `(list_id, item_id)`; índices `(list_id, position)` e `(item_id)` |
 | `notifications` | `id` (uuid, PK), `type`, `notifiable_type` + `notifiable_id` (uuid; índice `(notifiable_type, notifiable_id)`), `data` (text con JSON), `read_at` (nullable), timestamps. Tabla estándar de Laravel con `uuidMorphs` |
-| `votes` | `type` (`vote`/`want`/`not_interested`, y `skip` heredado; CHECK `votes_type_check`), `score` decimal(4,1) nullable, `user_id`, `item_id`. Único `votes_user_item_unique(user_id, item_id)`; índices `(item_id, type)` y `(user_id, type)` |
+| `votes` | `type` (`vote`/`want`/`not_interested`, y `skip` heredado; CHECK `votes_type_check`), `rating` smallint nullable (0–100, CHECK `votes_rating_check`), `score` decimal(4,1) nullable (la nota anterior, 0–10), `user_id`, `item_id`. Único `votes_user_item_unique(user_id, item_id)`; índices `(item_id, type)` y `(user_id, type)` |
 | `item_comments` | `user_id` nullable (comentario anonimizado), `content`, `is_hidden`, `hidden_reason`, `hidden_by`, borrado suave, `parent_id` (FK a la propia tabla, `cascadeOnDelete`; índice `(parent_id, created_at)`) y `vote_id` (FK a `votes`, `nullOnDelete`; índice `(vote_id)`; índice parcial único `item_comments_review_unique`) |
 | `proposals` | La misma forma que `items` + `status`, `reviewed_by`, `admin_notes` |
 | `kudos_transactions` | `kudos_amount`, `reason`, `action_key` (único), referencia polimórfica. Índice `(user_id)` |
@@ -130,12 +130,14 @@ La migración de datos `activate_videojuegos_category` (`2026_11_04_000000`) act
 CHECK (type IN ('vote', 'skip', 'want', 'not_interested'))
 ```
 
-- `vote` = lo conozco y lo valoro (`score` obligatorio);
+- `vote` = lo conozco y lo valoro (nota obligatoria);
 - `want` = me interesa (*wishlist*);
 - `not_interested` = no me interesa;
 - `skip` = valor heredado que la API normaliza a `not_interested`.
 
 El `down()` de `extend_votes_type_check` convierte `want` y `not_interested` en `skip` antes de restaurar la restricción original. Por qué hay tipos de voto y no una tabla de *wishlist*: [../adr/0005-votacion-dos-pasos-wishlist.md](../adr/0005-votacion-dos-pasos-wishlist.md).
+
+La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota; sin nota, las dos son `null`. Al escribir una con el modelo se escribe la otra; con SQL directo hay que escribir las dos. Los cálculos leen `score`, porque la imagen anterior no actualiza `rating`: [../adr/0008-escala-0-100.md](../adr/0008-escala-0-100.md).
 
 ### Listas
 

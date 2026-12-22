@@ -16,7 +16,7 @@ bayes = 0                        si v = 0
 ```
 
 - `v` = `vote_count` y `R` = `vote_avg` del ítem (solo votos `type = 'vote'`).
-- `C` = media de todos los votos con nota de la categoría, cacheada 1 h; si la categoría no tiene votos, `kudos.ranking.category_mean_fallback` (5.0).
+- `C` = media de todos los votos con nota de la categoría, cacheada 1 h; si la categoría no tiene votos, `kudos.ranking.category_mean_fallback` (50 sobre 100).
 - `m` = `kudos.ranking.bayes_min_votes` (5): bajo a propósito, para que pocos votos ya cuenten.
 
 `ItemStatsService::recalculate()` calcula la media, el contador y `bayes_score` de forma exacta (`COUNT`/`AVG`, no incremental) cada vez que se emite, cambia o borra un voto, y `items:recalculate-stats` lo repite cada noche.

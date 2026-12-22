@@ -1,6 +1,6 @@
 # ADR 0004: Escala de cinco niveles guardada como 2–10
 
-**Estado:** aceptada.
+**Estado:** sustituida por la [0008](0008-escala-0-100.md).
 
 ## Contexto
 
