@@ -41,8 +41,8 @@ const UNRECOGNIZED = {
 
 // API de importaciones simulada: buscar los títulos llamaría a servicios externos. `api.current` es la importación que
 // devuelve la lista, `api.upload` responde a cada subida y `api.sent` guarda lo que se envía.
-const mockImports = async (page, current = null) => {
-  const api = { current, upload: () => ({ status: 201, json: { data: api.current } }), sent: [] };
+const mockImports = async (page, initial = null) => {
+  const api = { current: initial, upload: () => ({ status: 201, json: { data: api.current } }), sent: [] };
 
   await page.route(`${API_URL}/api/imports**`, async (route) => {
     const request = route.request();
@@ -59,8 +59,11 @@ const mockImports = async (page, current = null) => {
     if (method === 'DELETE') api.current = { ...api.current, status: 'cancelled' };
     else if (path.endsWith('/confirm')) api.current = { ...api.current, status: 'importing' };
     else if (request.postDataJSON().choices) {
-      const { counts } = api.current;
-      api.current = { ...api.current, counts: { ...counts, found: counts.found + 1, doubtful: counts.doubtful - 1 } };
+      // La única fila dudosa pasa a encontrada o, con «Ninguna de estas», a no encontrada.
+      const [{ candidate: choice }] = request.postDataJSON().choices;
+      const { counts } = initial;
+      const result = choice === null ? 'not_found' : 'found';
+      api.current = { ...api.current, counts: { ...counts, doubtful: 0, [result]: counts[result] + 1 } };
     } else api.current = { ...api.current, ...request.postDataJSON() };
     return route.fulfill({ json: { message: 'Hecho', data: api.current } });
   });
@@ -182,6 +185,7 @@ test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', a
 
   await row.getByRole('button', { name: 'Ninguna de estas' }).click();
   await expect(row.getByRole('button', { name: 'Ninguna de estas' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Importar 2 encontradas' })).toBeVisible();
   expect(api.sent.map(([, , body]) => body.choices)).toEqual([[{ row: 4, candidate: 0 }], [{ row: 4, candidate: null }]]);
 });
 
