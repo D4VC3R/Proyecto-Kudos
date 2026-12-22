@@ -20,7 +20,7 @@ class VoteImportRowResource extends JsonResource
             'title' => $this->title,
             'year' => $this->year,
             'category' => $this->category,
-            // En la escala del archivo
+            // En la escala del archivo; null en los títulos pendientes, que entran en la wishlist
             'rating' => $this->rating,
             'status' => $this->status,
             'item_id' => $this->item_id,

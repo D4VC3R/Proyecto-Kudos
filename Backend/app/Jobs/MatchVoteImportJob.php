@@ -44,10 +44,8 @@ class MatchVoteImportJob implements ShouldQueue
             return;
         }
 
-        $ratedItemIds = Vote::query()
-            ->where('user_id', $import->user_id)
-            ->whereIn('type', Vote::RATED_TYPES)
-            ->pluck('id', 'item_id')->all();
+        $votes = Vote::query()->where('user_id', $import->user_id)->pluck('type', 'item_id');
+        $ratings = $votes->intersect(Vote::RATED_TYPES);
         $deadline = now()->addSeconds(self::SLICE_SECONDS);
 
         do {
@@ -62,7 +60,7 @@ class MatchVoteImportJob implements ShouldQueue
             }
 
             foreach ($rows as $row) {
-                $process = fn () => $row->update($matcher->match($row, $ratedItemIds));
+                $process = fn () => $row->update($matcher->match($row, ($row->rating === null ? $votes : $ratings)->all()));
 
                 if (! $this->processRow($row, VoteImportRow::STATUS_NOT_FOUND, $process)) {
                     return;
