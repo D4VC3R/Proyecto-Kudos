@@ -87,12 +87,19 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Al llegar al mínimo de títulos y al terminar una importación no se espera a la noche: se encola el cálculo de esa persona, como mucho uno por hora.
   - Suspender a alguien encola el cálculo que quita sus filas; al levantar o vencer la suspensión, vuelven la noche siguiente.
 - **«Almas gemelas»** (`SoulmateService`): las personas afines guardadas que también lo han activado (`profiles.soulmates_enabled`) y son del mismo grupo de edad.
-  - **El grupo de edad (de 14 a 17 años o adulto) lo impone la API** con la edad del día: `Profile::ageGroup()` y el *scope* `inAgeGroup()` son la misma regla y se cambian juntos. Todo lo que ponga en contacto a dos personas pasa por ella.
+  - **El grupo de edad (de 14 a 17 años o adulto) lo impone la API** con la edad del día: `Profile::ageGroup()` y el *scope* `inAgeGroup()` son la misma regla y se cambian juntos. Todo lo que ponga en contacto a dos personas pasa por `SoulmateService::reachableFrom()`, que la une a las demás condiciones: los dos lo tienen activado y no hay suspensión ni bloqueo.
   - La fecha de nacimiento solo cambia de grupo una vez (`profiles.age_group_changed_at`), y al hacerlo «Almas gemelas» se desactiva. Cumplir 18 años no cuenta; borrar la fecha y poner otra de otro grupo, sí. Si alguien demuestra un error al contacto legal, se pone `age_group_changed_at` a `null` a mano.
   - Los porcentajes se calculan al momento (`AffinityService::withMany()`), también el total: el guardado podría contradecir a los de las categorías. Se calculan todas las candidatas y se pagina después, para que ningún total ni hueco delate un bloqueo.
   - Descartar a alguien vale en un solo sentido, no se avisa y responde lo mismo con cualquier cuenta.
   - `user_affinities` guarda las 100 personas más afines entre todas las cuentas, no entre las que lo han activado: con muchos usuarios, alguien activado puede quedarse fuera.
-- La fórmula, los mínimos y los límites, en `config/affinity.php`.
+- **Conexiones** (`ConnectionService`): hay conexión cuando las dos personas han pulsado «Conectar», desde «Almas gemelas» o desde una comparación.
+  - **Si dos personas están conectadas se pregunta solo a `areConnected()` o `connectedTo()`**, nunca a la tabla: además de la fila, tienen que seguir cumpliendo `reachableFrom()`. Una suspensión, o que una cumpla 18 años y la otra no, deja la conexión sin efecto mientras dure, sin borrarla.
+  - Conectar exige tener activado «Almas gemelas», también desde una comparación: ahí están el consentimiento y la fecha de nacimiento.
+  - El interés no correspondido no se dice a la otra persona. Quien pulsa recibe siempre la misma respuesta aunque la otra no pueda conectar (bloqueo, descarte, otro grupo de edad, desactivado): el interés se guarda y queda pendiente.
+  - Conectar, romper y bloquear a alguien bloquean antes las dos filas de `users`, siempre en el mismo orden; desactivar «Almas gemelas» y borrar la cuenta, la propia. Lo que escriba en estas tablas tiene que hacer lo mismo, o dos acciones simultáneas podrían duplicar la conexión o dejar una que ya no debe existir.
+  - Romperla no se avisa y borra los avisos de conexión de los dos. Quien rompe no sale en «Almas gemelas» de la otra persona durante un plazo; bloquear cuenta como romper.
+  - Desactivar «Almas gemelas», cambiar de grupo de edad o borrar la fecha de nacimiento rompe todas las conexiones y retira los intereses propios: no vuelven al activarlo de nuevo.
+- La fórmula, los mínimos, los límites y los plazos, en `config/affinity.php`.
 
 **ADN cultural**
 - `CulturalDnaService` resume las notas de una persona. Solo cuentan los títulos que se pueden ver, y un apartado sin datos suficientes va vacío o a `null`. Los umbrales, en `config/dna.php`.
@@ -113,7 +120,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - No se avisa y no se puede deducir: el perfil, las listas y la comparación dan el mismo 404 que si no existieran, y un comentario con respuestas de otros queda como el de una cuenta borrada, también en el orden (sin el puesto de las reseñas) y al responder: ni a uno ni a otro se puede. En el ranking y en el autor de una ficha la persona sigue saliendo, pero con `username` a `null`, como un perfil privado: un enlace a un 404 delataría el bloqueo.
   - Solo cambia lo que ve quien tiene la sesión iniciada: ni los recuentos, ni las medias, ni las páginas públicas en caché, que se piden sin sesión, dependen de los bloqueos.
   - La administración no bloquea ni se puede bloquear, y lo ve todo: tiene que poder moderar.
-  - Bloquear borra las notificaciones entre los dos. Desbloquear solo quita el bloqueo propio: si el otro también bloqueó, siguen sin verse.
+  - Bloquear borra las notificaciones entre los dos y rompe su conexión. Desbloquear solo quita el bloqueo propio: si el otro también bloqueó, siguen sin verse.
 - El ADN cultural solo sale en el perfil público si su dueño lo activa (`profiles.show_dna`).
 - El perfil público nunca incluye el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
