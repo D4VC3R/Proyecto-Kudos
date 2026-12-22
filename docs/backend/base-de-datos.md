@@ -186,7 +186,7 @@ La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota;
 - `user_blocks`: una fila por bloqueo hecho, no por pareja: si los dos se bloquean, hay dos y cada uno quita la suya. El índice `(blocked_id)` es para la búsqueda en el otro sentido.
 - `user_affinities`: las 100 personas más afines a cada usuario, y no todas las parejas, para que la tabla crezca con los usuarios y no con su cuadrado. Por el límite, una pareja puede estar en un solo sentido. No guarda quién no llega al mínimo: que falte una fila no dice por qué.
 - `connections`: una fila por pareja, con el id menor en `user_a_id`. Con el CHECK, la clave primaria impide que haya dos en sentidos opuestos. Que exista la fila no basta para decir que están conectadas: [arquitectura.md](arquitectura.md) §2.
-- `connection_interests`: solo los no correspondidos; al conectar se borran los dos. `connection_breaks`: solo mientras dura el plazo en el que quien rompió no le sale a la otra persona.
+- `connection_interests`: los no correspondidos y los que se guardan mientras una conexión no tiene efecto; al conectar y al romper se borran los de los dos. `connection_breaks`: solo mientras dura el plazo en el que quien rompió no le sale a la otra persona.
 - `users.affinity_signature`: huella de los votos con los que se hizo el último cálculo de afines; `null` si está pendiente o no hay nada que calcular. Cómo se usa: [arquitectura.md](arquitectura.md) §2.
 
 ## 4. Descartado (no crear)
