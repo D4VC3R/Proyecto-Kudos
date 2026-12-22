@@ -232,6 +232,8 @@ class TmdbImportTest extends TestCase
         $this->postJson('/api/imports/tmdb')->assertOk();
 
         $this->postJson('/api/imports/tmdb/complete')->assertUnprocessable()->assertJsonPath('error.code', 'tmdb_not_approved');
+        // El request token es de un solo uso.
+        $this->postJson('/api/imports/tmdb/complete')->assertUnprocessable()->assertJsonPath('error.code', 'tmdb_not_requested');
 
         $this->assertSame(0, VoteImport::query()->count());
     }
@@ -346,8 +348,10 @@ class TmdbImportTest extends TestCase
 
     public function test_retirar_el_permiso_se_reintenta_salvo_si_ya_no_existe(): void
     {
-        $this->fakeTmdb(responses: ['DELETE 4/auth/access_token' => fn () => Http::response(null, 503)]);
-        $this->assertThrows(fn () => $this->app->call([new RevokeTmdbAccessJob(self::ACCESS_TOKEN), 'handle']), RequestException::class);
+        foreach ([401, 503] as $status) {
+            $this->fakeTmdb(responses: ['DELETE 4/auth/access_token' => fn () => Http::response(null, $status)]);
+            $this->assertThrows(fn () => $this->app->call([new RevokeTmdbAccessJob(self::ACCESS_TOKEN), 'handle']), RequestException::class);
+        }
 
         $this->fakeTmdb(responses: ['DELETE 4/auth/access_token' => fn () => Http::response(['status_code' => 37], 404)]);
         $this->app->call([new RevokeTmdbAccessJob(self::ACCESS_TOKEN), 'handle']);

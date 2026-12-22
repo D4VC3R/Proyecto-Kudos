@@ -75,13 +75,16 @@ final class TmdbClient
         return in_array($response->status(), [401, 422], true) ? null : $response->throw()->json();
     }
 
-    /** Retira el permiso de una cuenta. Si TMDB responde que ya no existe, no queda nada que retirar. */
+    /**
+     * Retira el permiso de una cuenta. Con un 404 ya no existe y no queda nada que retirar; un 401 es un problema con el
+     * token de Kudos, y el permiso puede seguir activo.
+     */
     public function revokeAccessToken(#[SensitiveParameter] string $accessToken): void
     {
         $response = $this->client($this->appToken(), self::ACCOUNT_BASE_URL)
             ->delete('auth/access_token', ['access_token' => $accessToken]);
 
-        if (! in_array($response->status(), [401, 404], true)) {
+        if (! $response->notFound()) {
             $response->throw();
         }
     }

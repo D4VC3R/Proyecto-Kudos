@@ -18,9 +18,11 @@ class RevokeTmdbAccessJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
-    public int $tries = 5;
+    /** Más de tres días de intentos: si TMDB está caído mucho tiempo, el permiso no puede quedarse activo. */
+    public int $tries = 8;
 
-    public array $backoff = [30, 120, 300, 600];
+    /** El último valor se repite. */
+    public array $backoff = [60, 600, 3600, 21600, 86400];
 
     public function __construct(#[SensitiveParameter] private readonly string $accessToken) {}
 
