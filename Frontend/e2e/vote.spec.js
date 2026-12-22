@@ -61,7 +61,8 @@ test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page, r
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
 
   await page.getByRole('button', { name: /^Sí/ }).click();
-  await page.getByRole('button', { name: /Me encantó/ }).click();
+  await page.getByRole('slider', { name: 'Tu nota' }).press('End');
+  await page.getByRole('button', { name: 'Confirmar 100' }).click();
 
   // Era el único ítem de la cola: después del voto no queda nada por votar.
   await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();

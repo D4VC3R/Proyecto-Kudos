@@ -1,40 +1,49 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNextCategoryItem } from '../categories/useCategoryQueries.js';
-import { useCreateVote } from '../votes/useVoteMutations.js';
+import { useCreateVote, useDeleteVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { VOTE_STEPS, VOTE_LEVELS } from '../../lib/constants.js';
+import { VOTE_STEPS } from '../../lib/constants.js';
+import { typeDigit } from '../../lib/ratingDial.js';
+import { isTextField } from '../../lib/shortcuts.js';
 
 // Las teclas de atajo no se aplican mientras se escribe (p. ej., en los comentarios).
-const isTypingTarget = (target) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+const isTypingTarget = (target) => isTextField(target) || target.tagName === 'SELECT';
 
 /**
  * Hook personalizado para manejar la lógica de la página de votación.
  * Encapsula la obtención del siguiente ítem a votar, la votación en dos pasos ("¿Lo conoces?" y después valorar
  * o indicar interés), los atajos de teclado y la lógica de mostrar/ocultar comentarios.
  *
- * Teclado: S/N en el paso 1; 1-5 (de peor a mejor) al valorar; 1/2 en el paso de interés; Esc vuelve al paso 1.
+ * Teclado: S/N en el paso 1; las cifras de la nota e Intro para confirmarla al valorar; 1/2 en el paso de interés; Esc
+ * vuelve al paso 1. La nota elegida no se envía hasta confirmarla.
  * Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
  *
  * @returns {object} Objeto con el estado y funciones necesarias para la página de votación.
  * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, si se están mostrando los comentarios, estados de carga, `isNotFound` (la categoría no existe) y `remainingCount` (cuántos quedan por votar, o null si el backend no lo envía).
- * - actions: Funciones para avanzar/volver entre pasos, votar (nota, wishlist o "no me interesa") y el toggle de comentarios.
+ * - actions: Funciones para avanzar/volver entre pasos, elegir la nota, confirmarla o quitarla, votar (wishlist o "no me interesa") y el toggle de comentarios.
+ * - refs: `dial`, el control de la nota.
  * */
 export const useVotePage = () => {
   const { categorySlug } = useParams();
   const [showComments, setShowComments] = useState(false);
   const [step, setStep] = useState(VOTE_STEPS.KNOW);
+  // Nota elegida sin confirmar, y lo que se lleva escrito de ella con el teclado (null si se ha elegido de otra forma).
+  const [rating, setRating] = useState(null);
+  const typedRef = useRef(null);
+  const dialRef = useRef(null);
   // Voto guardado del ítem en pantalla (`{ itemId, kudosAwarded }`) y si ya se ha pulsado algo (para llevar el foco a la pregunta).
   const [done, setDone] = useState(null);
   const [hasInteracted, setHasInteracted] = useState(false);
   const kudos = useSessionStore((s) => s.user?.total_kudos ?? 0);
 
   const { data, isLoading, isFetching, error } = useNextCategoryItem(categorySlug);
-  const { mutate: submitVote, isPending } = useCreateVote();
+  const { mutate: submitVote, isPending: isSubmitting } = useCreateVote();
+  const { mutate: deleteVote, isPending: isRemoving } = useDeleteVote();
+  const isPending = isSubmitting || isRemoving;
 
   const item = data?.data;
+  const savedRating = item?.user_vote?.rating ?? null;
   const isBackgroundUpdating = isFetching && !isLoading;
   // Bloquea botones y teclado mientras se envía el voto o llega el siguiente ítem.
   const isBusy = isPending || isFetching;
@@ -48,7 +57,9 @@ export const useVotePage = () => {
   useEffect(() => {
     setShowComments(false);
     setStep(VOTE_STEPS.KNOW);
-  }, [item?.id]);
+    setRating(savedRating);
+    typedRef.current = null;
+  }, [item?.id, savedRating]);
 
   const handleKnown = () => {
     setHasInteracted(true);
@@ -73,8 +84,17 @@ export const useVotePage = () => {
     });
   };
 
-  const handleVote = (score) => {
-    submit({ type: 'vote', score });
+  const handleRatingChange = (value) => {
+    typedRef.current = null;
+    setRating(value);
+  };
+
+  const handleConfirm = () => {
+    submit({ type: 'vote', rating });
+  };
+
+  const handleRemove = () => {
+    deleteVote(item.user_vote.id);
   };
 
   const handleWant = () => {
@@ -116,10 +136,15 @@ export const useVotePage = () => {
       }
 
       if (step === VOTE_STEPS.RATE) {
-        const level = VOTE_LEVELS.find((option) => option.key === key);
-        if (level) {
+        if (/^\d$/.test(key)) {
           event.preventDefault();
-          handleVote(level.score);
+          typedRef.current = typeDigit(typedRef.current, Number(key));
+          setRating(typedRef.current);
+          // Con el foco en el dial, el lector de pantalla lee la nota escrita y las flechas la ajustan.
+          dialRef.current?.focus({ preventScroll: true });
+        } else if (key === 'enter' && rating !== null && !event.target.closest('a, button')) {
+          event.preventDefault();
+          handleConfirm();
         }
         return;
       }
@@ -135,13 +160,15 @@ export const useVotePage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, step, isBusy, isDone, categorySlug, submitVote]);
+  }, [item, step, rating, isBusy, isDone, categorySlug, submitVote]);
 
   return {
     state: {
       categorySlug,
       item,
       step,
+      rating,
+      hasSavedRating: savedRating !== null,
       showComments,
       isLoading,
       isNotFound: error?.status === 404,
@@ -158,10 +185,13 @@ export const useVotePage = () => {
       handleKnown,
       handleUnknown,
       handleBack,
-      handleVote,
+      handleRatingChange,
+      handleConfirm,
+      handleRemove,
       handleWant,
       handleNotInterested,
       toggleComments,
-    }
+    },
+    refs: { dial: dialRef },
   };
 };
