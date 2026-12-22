@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password y /api/reset-password,
- * y límite diario de cuentas nuevas.
+ * Limitador `auth` (por IP, compartido) de POST /api/register, /api/login, /api/forgot-password, /api/reset-password y
+ * /api/recover, y límite diario de cuentas nuevas.
  */
 class AuthRateLimitTest extends TestCase
 {
@@ -83,6 +83,16 @@ class AuthRateLimitTest extends TestCase
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
             ->assertHeader('Retry-After');
+    }
+
+    public function test_recover_responde_429_al_superar_el_limite_auth(): void
+    {
+        config(['kudos.auth.per_minute' => 1]);
+
+        $this->postJson('/api/recover', [])->assertStatus(422);
+        $this->postJson('/api/recover', [])
+            ->assertStatus(429)
+            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.');
     }
 
     public function test_el_limite_auth_se_cuenta_por_ip(): void

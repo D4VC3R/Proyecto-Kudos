@@ -27,6 +27,8 @@ class MeResource extends JsonResource
             'total_kudos' => $this->total_kudos,
             'role' => $isAdmin ? 'admin' : 'user',
             'is_admin' => $isAdmin,
+            // El perfil se lo recuerda a las cuentas que no lo tienen.
+            'has_recovery_code' => $this->recovery_code_hash !== null,
         ];
     }
 

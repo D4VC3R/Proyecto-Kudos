@@ -14,7 +14,7 @@ use Illuminate\Http\JsonResponse;
 class RegisteredUserController extends Controller
 {
     /**
-     * POST /api/register: crea la cuenta con su rol base y su perfil.
+     * POST /api/register: crea la cuenta con su rol base y su perfil, y devuelve su código de recuperación.
      */
     public function store(RegisterRequest $request, RegisterUserAction $action): JsonResponse
     {
@@ -22,7 +22,7 @@ class RegisteredUserController extends Controller
 
         return $this->respondMutation(
             message: 'Usuario creado correctamente.',
-            data: new RegisteredUserResource($user),
+            data: new RegisteredUserResource($user, $user->issueRecoveryCode()),
             status: 201,
         );
     }

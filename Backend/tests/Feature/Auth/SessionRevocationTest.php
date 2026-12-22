@@ -97,6 +97,20 @@ class SessionRevocationTest extends TestCase
         $this->assertAllSessionsRevoked($rememberToken);
     }
 
+    public function test_recuperar_la_cuenta_con_el_codigo_cierra_todas_las_sesiones(): void
+    {
+        $rememberToken = $this->user->fresh()->remember_token;
+
+        $this->postJson('/api/recover', [
+            'username' => $this->user->username,
+            'recovery_code' => $this->user->issueRecoveryCode(),
+            'password' => 'NuevaClave123!',
+            'password_confirmation' => 'NuevaClave123!',
+        ])->assertOk();
+
+        $this->assertAllSessionsRevoked($rememberToken);
+    }
+
     public function test_borrar_la_cuenta_no_deja_sesiones_del_usuario(): void
     {
         $this->browse('DELETE', '/api/profile', $this->phone, ['password' => 'password'])->assertOk();

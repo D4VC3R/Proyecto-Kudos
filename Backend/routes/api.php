@@ -84,9 +84,11 @@ Route::middleware(['auth:sanctum', 'verified', 'not_banned'])->group(function ()
         Route::get('/', [ProfileController::class, 'show']);
         // Puede traer un avatar que se procesa durante la petición. Límite compartido en AppServiceProvider.
         Route::put('/', [ProfileController::class, 'update'])->middleware('throttle:image-uploads');
-        // Exportación de datos y borrado de la cuenta (RGPD). Límite compartido en AppServiceProvider.
+        // Exportación de datos y borrado de la cuenta (RGPD), y código de recuperación. Límite compartido en
+        // AppServiceProvider.
         Route::get('/export', [ProfileController::class, 'export'])->middleware('throttle:account');
         Route::delete('/', [ProfileController::class, 'destroy'])->middleware('throttle:account');
+        Route::post('/recovery-code', [ProfileController::class, 'recoveryCode'])->middleware('throttle:account');
         Route::post('/daily-claim', [DailyRewardController::class, 'claim']);
     });
 

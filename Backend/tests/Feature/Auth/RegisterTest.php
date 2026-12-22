@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Profile;
 use App\Models\User;
+use App\Support\RecoveryCode;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -58,11 +59,16 @@ class RegisterTest extends TestCase
 
         $user = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
 
+        // Del código solo se guarda el hash.
+        $code = $response->json('data.recovery_code');
+        $this->assertSame(RecoveryCode::hash($code), $user->recovery_code_hash);
+
         $response->assertExactJson([
             'message' => 'Usuario creado correctamente.',
             'data' => [
                 'user' => ['id' => $user->id, 'name' => 'usuario_nuevo', 'username' => 'usuario_nuevo'],
                 'requires_email_verification' => false,
+                'recovery_code' => $code,
             ],
         ]);
     }
