@@ -30,6 +30,9 @@ const openDial = async (page, request) => {
   await expect(dialStep(page)).toBeVisible();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Sin nota');
   await expect(confirmButton(page)).toBeDisabled();
+  // La entrada desplaza el dial: hasta que termina, las posiciones medidas no valen.
+  await page.locator('[data-vote-question]').evaluate((el) =>
+    Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
 };
 
 // El mismo gesto con el ratón y con un dedo: `press`, `move` y `release` reciben una nota del anillo.
