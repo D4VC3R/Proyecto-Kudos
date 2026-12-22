@@ -13,7 +13,7 @@ PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` 
 
 | Tabla | Columnas relevantes |
 |---|---|
-| `users` | `name` (no único, sin uso visible), `email` (único, nullable), `email_verified_at`, `total_kudos`, `creations_accepted`, rachas, `is_banned`, `banned_until`, `ban_reason`, `banned_by`, `username` (string(30), único, nullable) |
+| `users` | `name` (no único, sin uso visible), `email` (único, nullable), `email_verified_at`, `total_kudos`, `creations_accepted`, rachas, `is_banned`, `banned_until`, `ban_reason`, `banned_by`, `username` (string(30), único, nullable), `comparison_code` (único, nullable) |
 | `profiles` | 1:1 con `users`: `avatar`, `biography`, `social_links` (jsonb), `city`, `birthdate`, `interests` (jsonb, default `'[]'`: slugs de categoría elegidos en el onboarding), `is_public` (bool, default `false`) |
 | `categories` | `name` (único), `description` (NOT NULL), `slug` (único, clave de ruta), `image`, `attribute_schema` (jsonb, default `'[]'`), `is_active` (default true), `sort_order` (smallInteger, default 0), `icon` (string(32), nullable) |
 | `items` | `name`, `description` (text, **nullable**), `images` (jsonb), `status` (`active`/`inactive`), `vote_avg` (float), `vote_count`, `bayes_score` (float, default 0), `quality_score` (smallInteger, default 0), `creator_id` (nullable), `category_id`, borrado suave, `slug` (único, nullable), `original_title`, `released_at` (date), `attributes` (jsonb, default `'{}'`), `popularity` (float, default 0), `wikidata_id` (string(16), único, nullable), `description_source`, `description_url` y `last_synced_at` (timestampTz). Índices: `(status, vote_avg, vote_count)`, parcial `items_live_category_id_status_index(category_id, status) WHERE deleted_at IS NULL` (recuentos de ítems por categoría con *index only scan*), `(category_id, status, bayes_score)`, `(category_id, status, quality_score)`, `(category_id, status, released_at)`, `(category_id, status, popularity)` (populares por categoría), `(category_id, status, created_at)` (orden `recent` del listado), `(creator_id)`, únicos `items_slug_unique` e `items_wikidata_id_unique`, y GIN: trigram `items_name_trgm_idx(name)`, trigram `items_original_title_trgm_idx(original_title)` y `items_attributes_gin_idx(attributes)` |
@@ -167,6 +167,7 @@ La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota;
 - `users.email`: nullable, porque es un dato opcional del perfil. El `down()` de esa migración pone `<id>@sin-correo.invalid` a las cuentas sin correo.
 - `users.username`: string(30), único y nullable, aunque todas las cuentas lo tienen: es nullable solo mientras la versión anterior de la API pueda crear cuentas sin él.
 - `users.privacy_accepted_at`: timestampTz, nullable; se rellena en el registro.
+- `users.comparison_code`: código del enlace para comparar gustos; `null` si no hay ninguno. Es una columna y no una tabla porque cada cuenta tiene como mucho un enlace, y así se borra con ella.
 - `profiles.interests`: jsonb, default `'[]'`, con los slugs de categoría elegidos en el onboarding.
 - `profiles.is_public`: bool, default **false** (privacidad por defecto, [../legal/cumplimiento.md](../legal/cumplimiento.md) §4).
 

@@ -44,7 +44,7 @@ La lista está en `routes/routes.jsx`. Reglas:
 - **Acceso:** público, invitado, con sesión o admin, según el guarda. `/verify-email` y `/password-reset/:token`, ya retiradas, llevan al inicio de sesión: hay enlaces antiguos.
 - **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, los filtros por atributo de Explorar y la categoría de la *wishlist*. Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
 - **Una página no depende de `location.state` para cargar sus datos:** tiene que sobrevivir a una recarga.
-- **404:** una lista o un perfil privados dan la misma pantalla que uno inexistente. Una categoría inexistente se decide con `useCategories()`, que ya está en caché, y mientras se resuelve no se piden sus datos ni se pintan textos que dependan de ella.
+- **404:** una lista o un perfil privados dan la misma pantalla que uno inexistente, y un enlace de comparación anulado, la de uno que nunca existió. Una categoría inexistente se decide con `useCategories()`, que ya está en caché, y mientras se resuelve no se piden sus datos ni se pintan textos que dependan de ella.
 
 **Carga diferida.** Las páginas de administración, legales, de autenticación y las que piden sesión son perezosas (`lazyPage`). Las públicas van en el chunk inicial: son por donde se entra, y perezosas su código se pediría después del principal y retrasaría la llamada a la API y el LCP. Una página perezosa que carga datos lleva `min-h-loading` en todos sus estados, para que el pie no salte.
 
@@ -100,7 +100,8 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Los botones no se desactivan mientras se vota | Perderían el foco: se ignoran los clics repetidos |
 | Quitar de la *wishlist* no pide confirmación | Se deshace desde el *toast*, que no caduca si se quitó con el teclado o un lector de pantalla |
 | «Elige por mí» lo resuelve la API | Elige entre toda la *wishlist*, no entre las páginas cargadas |
-| Onboarding | Sale tras el login si `interests` está vacío; saltarlo lo apaga hasta el siguiente login |
+| Onboarding | Sale tras el login si `interests` está vacío; saltarlo lo apaga hasta el siguiente login. Si se llega desde un enlace de comparación, empieza por los títulos de quien invita y termina en la comparación, no en la portada |
+| «Compara tus gustos» | El aviso de qué se enseña va siempre a la vista, no solo al crear el enlace: es el consentimiento. No hay «Crear otro»: se anula, con confirmación, y se crea. `/comparar/:code` lleva `noindex` y sus meta no se cachean en el CDN, para que al anular el enlace deje de salir el nombre |
 | La ficha arranca con el ítem de la tarjeta | `placeholderData`: el póster sale en el primer render y la transición no espera a la API |
 
 **Imágenes**
