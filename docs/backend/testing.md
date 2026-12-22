@@ -117,7 +117,7 @@ Http::fake([
 | Área | Cubierto |
 |---|---|
 | Votos y ranking | Emitir, cambiar y borrar voto con medias exactas con medios puntos; duplicado; `skip`; kudos del primer voto e idempotencia; tope diario; ranking bayesiano; cola sin baja calidad; búsqueda global; `kudos:audit-consistency` limpio |
-| Importar valoraciones | Archivos de IMDb, Letterboxd (CSV y ZIP) y genéricos (idioma, separador, codificación); corruptos, grandes y con fórmulas; títulos encontrados y dudosos; solo su dueño; una en curso y cinco al día; no cambia un voto ni da kudos; confirmar dos veces; caducidad |
+| Importar valoraciones | Archivos de IMDb, Letterboxd (CSV y ZIP) y genéricos (idioma, separador, codificación); corruptos, grandes y con fórmulas; títulos encontrados y dudosos; solo su dueño; una en curso y cinco al día; no cambia un voto ni da kudos; confirmar dos veces; caducidad. Con una cuenta de TMDB simulada: permiso aceptado, rechazado, caducado o de otra persona; varias páginas; pendientes a la wishlist; 429; el permiso se retira siempre y no se ve en la cola |
 | Catálogo | Importar de TMDB (ficha es-ES, `item_sources`, reimportar sin duplicar); cadena de la descripción; `quality_score`; refresco (`last_synced_at`; un 404 desactiva); búsqueda e importación bajo demanda (autorización y *throttle*) |
 | Descubrimiento | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
 | Afinidad | Porcentajes calculados a mano; mínimo por categoría; *wishlist*; coincidencias y desacuerdos; una sola consulta; enlace de comparación (sin sesión, con sesión, propio, anulado, cuenta baneada) sin datos privados |
