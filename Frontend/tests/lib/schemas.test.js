@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  forgotPasswordSchema,
   loginSchema,
   profileSchema,
   proposalSchema,
+  recoverAccountSchema,
   registerSchema,
   resetPasswordSchema,
 } from '../../src/lib/schemas.js';
@@ -113,9 +113,20 @@ test('propuesta: acepta una URL de imagen con espacios alrededor y la recorta', 
   assert.equal(result.data.image_path, 'https://kudos.es/dune.jpg');
 });
 
-test('recuperar contraseña: email obligatorio y con formato', () => {
-  assert.deepEqual(firstErrors(forgotPasswordSchema, { email: '' }), { email: 'El email es obligatorio' });
-  assert.deepEqual(firstErrors(forgotPasswordSchema, { email: 'ana' }), { email: 'Formato de email inválido' });
+test('recuperar la cuenta: código obligatorio en cualquier formato y contraseñas iguales', () => {
+  const valid = {
+    username: 'ana',
+    recovery_code: ' abcd efgh ',
+    password: '12345678',
+    password_confirmation: '12345678',
+  };
+  assert.equal(recoverAccountSchema.safeParse(valid).success, true);
+  assert.deepEqual(firstErrors(recoverAccountSchema, { ...valid, recovery_code: '  ' }), {
+    recovery_code: 'El código de recuperación es obligatorio',
+  });
+  assert.deepEqual(firstErrors(recoverAccountSchema, { ...valid, password_confirmation: '' }), {
+    password_confirmation: 'Las contraseñas no coinciden',
+  });
 });
 
 test('restablecer contraseña: longitud mínima, confirmación y coincidencia', () => {

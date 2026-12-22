@@ -22,8 +22,8 @@ const ResetPasswordPage = () => {
               icon={Lock}
               iconColorClass="bg-danger/10 text-danger"
               title="Enlace inválido"
-              description="Faltan parámetros de seguridad en la URL. Por favor, vuelve a solicitar el restablecimiento."
-              actionText="Solicitar nuevo enlace"
+              description="Faltan parámetros de seguridad en la URL. Puedes cambiar la contraseña con tu código de recuperación."
+              actionText="Usar mi código"
               onAction={actions.goToForgotPassword}
             />
           </Card>

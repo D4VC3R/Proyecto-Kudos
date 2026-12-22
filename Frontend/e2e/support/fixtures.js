@@ -35,7 +35,8 @@ export const newUserData = () => {
   };
 };
 
-// Da de alta una cuenta por la API (sin pasar por el formulario) y devuelve sus credenciales.
+// Da de alta una cuenta por la API (sin pasar por el formulario) y devuelve sus credenciales y su código de
+// recuperación.
 export const registerUser = async (request) => {
   const user = newUserData();
   const response = await request.post(`${API_URL}/api/register`, {
@@ -48,7 +49,8 @@ export const registerUser = async (request) => {
     },
   });
   expect(response.status(), await response.text()).toBe(201);
-  return user;
+  const { data } = await response.json();
+  return { ...user, recoveryCode: data.recovery_code };
 };
 
 // Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN) en el `request` del

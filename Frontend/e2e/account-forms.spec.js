@@ -104,13 +104,16 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
 
 test('recuperar y restablecer la contraseña autocompletan bien y validan solo con Zod', async ({ page }) => {
   await page.goto('/forgot-password');
-  const forgotEmail = page.getByLabel('Correo electrónico');
-  await expect(page.locator('form').filter({ has: forgotEmail })).toHaveAttribute('novalidate', '');
-  await expect(forgotEmail).toHaveAttribute('autocomplete', 'email');
-  await forgotEmail.fill('no-es-un-email');
-  await forgotEmail.press('Enter');
-  await expect(forgotEmail).toBeFocused();
-  await expect(forgotEmail).toHaveAccessibleDescription('Formato de email inválido');
+  const username = page.getByLabel('Nombre de usuario');
+  const code = page.getByLabel('Código de recuperación');
+  await expect(page.locator('form').filter({ has: code })).toHaveAttribute('novalidate', '');
+  await expect(username).toHaveAttribute('autocomplete', 'username');
+  await expect(code).toHaveAttribute('autocomplete', 'off');
+  await expect(page.getByLabel('Nueva contraseña')).toHaveAttribute('autocomplete', 'new-password');
+  await username.fill('alguien');
+  await username.press('Enter');
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAccessibleDescription('El código de recuperación es obligatorio');
 
   await page.goto('/password-reset/token-de-prueba?email=alguien%40kudos.test');
   const newPassword = page.getByLabel('Nueva contraseña');

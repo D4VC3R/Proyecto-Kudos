@@ -20,6 +20,7 @@ const useSessionSync = () => {
       email_verified_at: data.email_verified_at,
       role: data.role,
       is_admin: data.is_admin,
+      has_recovery_code: data.has_recovery_code,
     });
   }, [data]);
 };

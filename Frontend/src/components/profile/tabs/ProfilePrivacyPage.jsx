@@ -7,15 +7,18 @@ import Card from '../../ui/Card.jsx';
 import Input from '../../ui/Input.jsx';
 import Modal from '../../ui/Modal.jsx';
 import ModalButtons from '../../ui/ModalButtons.jsx';
+import RecoveryCodeCard from '../RecoveryCodeCard.jsx';
 // Hooks
 import { useProfilePrivacyPage } from '../../../hooks/pages/useProfilePrivacyPage.js';
 
-// Pestaña "Privacidad" del perfil: descarga de datos y borrado de la cuenta (RGPD).
+// Pestaña "Privacidad" del perfil: código de recuperación, descarga de datos y borrado de la cuenta (RGPD).
 const ProfilePrivacyPage = () => {
   const { state, actions } = useProfilePrivacyPage();
 
   return (
     <FadeUp className="flex flex-col gap-6">
+      <RecoveryCodeCard />
+
       <Card className="flex flex-col gap-4 p-6 md:p-8">
         <h2 className="font-display text-h3 text-ink">Descargar mis datos</h2>
         <p className="text-small text-ink-muted">

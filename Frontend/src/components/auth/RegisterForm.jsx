@@ -1,5 +1,5 @@
 import React from 'react';
-import {Link, useLocation, useNavigate} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Lock, User} from 'lucide-react';
 import {registerSchema, USERNAME_FORMAT} from '../../lib/schemas';
@@ -10,12 +10,10 @@ import Button from '../ui/Button.jsx';
 import FormErrorAnnouncer from '../ui/FormErrorAnnouncer.jsx';
 
 import {useForm} from 'react-hook-form';
-import {requiresEmailVerification, useRegister} from '../../hooks/auth/useAuthMutations';
+import {useRegister} from '../../hooks/auth/useAuthMutations';
 
-const RegisterForm = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
-
+// `onRegistered` recibe la respuesta de la API, con el código de recuperación de la cuenta.
+const RegisterForm = ({onRegistered}) => {
   const {register, handleSubmit, setError, formState: {errors, submitCount}} = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {accept_privacy: false, age_confirmation: false}
@@ -23,17 +21,7 @@ const RegisterForm = () => {
 
   const {mutate: registerUser, isPending} = useRegister({setError});
 
-  const onSubmit = (data) => {
-    registerUser(data, {
-      onSuccess: (response) => {
-        if (requiresEmailVerification(response)) {
-          navigate('/verify-email', {replace: true, state: {registered: true}});
-        } else {
-          navigate('/login', {replace: true, state: location.state});
-        }
-      }
-    });
-  };
+  const onSubmit = (data) => registerUser(data, {onSuccess: onRegistered});
 
   // Igual que el login: `noValidate` (solo los mensajes de Zod) y los campos activos mientras se envía.
   return (

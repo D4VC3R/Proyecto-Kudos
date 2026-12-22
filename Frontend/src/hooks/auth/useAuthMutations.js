@@ -71,20 +71,21 @@ export const useRegister = ({ setError } = {}) => {
     setError,
     successMessage: (response) => requiresEmailVerification(response)
       ? 'Cuenta creada. Revisa tu email para confirmar y empezar a jugar.'
-      : 'Cuenta creada. Ya puedes iniciar sesión.',
+      : 'Cuenta creada.',
     onSuccessExtra: () => {
       queryClient.clear();
     }
   });
 };
 
-/** useForgotPassword: Maneja el proceso de solicitud de restablecimiento de contraseña.
- * Envía el correo electrónico al backend y muestra un mensaje genérico para evitar revelar si el correo existe o no.
+/** useRecoverAccount: Cambia la contraseña con el código de recuperación. La respuesta trae el código nuevo.
+ * Acepta `{setError}`, como `useRegister`.
  */
-export const useForgotPassword = () => {
+export const useRecoverAccount = ({ setError } = {}) => {
   return useBaseMutation({
-    mutationFn: (data) => axiosClient.post('/forgot-password', data),
-    successMessage: 'Si el correo existe, te hemos enviado un enlace.',
+    mutationFn: (data) => axiosClient.post('/recover', data),
+    setError,
+    successMessage: 'Contraseña cambiada.',
   });
 };
 
