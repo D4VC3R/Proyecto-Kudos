@@ -24,7 +24,7 @@ const PrivacyPage = () => {
           <li>
             Datos de la cuenta: nombre de usuario, contraseña (guardada con <i>hash</i>) y la fecha en que aceptaste esta
             política. No pedimos correo electrónico. Si tu cuenta es anterior y lo tiene, solo lo ves tú y la
-            administración, y sirve para iniciar sesión con él y para identificarte si nos escribes.
+            administración, y sirve para iniciar sesión con él, recuperar la contraseña e identificarte si nos escribes.
           </li>
           <li>
             Datos del perfil que decidas rellenar: avatar, biografía, ciudad, fecha de nacimiento e intereses.
