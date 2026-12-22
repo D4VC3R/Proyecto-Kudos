@@ -28,7 +28,7 @@ const WantContent = ({ isWanted = false }) => (
   </span>
 );
 
-// Las tres acciones tal como se ven sin votar: con ellas se pintan los enlaces al login y la barra desactivada.
+// Las tres acciones tal como se ven sin votar: con ellas se pintan los enlaces al login.
 const ACTIONS = [
   { id: 'rate', content: 'Valorar', icon: Star, variant: 'primary', className: ITEM_ACTION_MAIN },
   { id: 'want', content: <WantContent />, variant: 'secondary', className: ITEM_ACTION },
@@ -45,21 +45,14 @@ const ItemActionBar = ({ item, className }) => {
   const isRated = state.score !== null;
   const isWanted = state.voteType === 'want';
 
-  if (!state.isAuthenticated || !state.isVerified) {
+  if (!state.isAuthenticated) {
     return (
       <div className={className}>
-        <div role="group" aria-label="Acciones" aria-describedby={state.isAuthenticated ? hintId : undefined} className={ITEM_ACTIONS_ROW}>
+        <div role="group" aria-label="Acciones" className={ITEM_ACTIONS_ROW}>
           {ACTIONS.map(({ id, content, ...buttonProps }) => (
-            state.isAuthenticated ? (
-              <Button key={id} disabled {...buttonProps}>{content}</Button>
-            ) : (
-              <Button key={id} as={Link} to="/login" state={state.loginLinkState} {...buttonProps}>{content}</Button>
-            )
+            <Button key={id} as={Link} to="/login" state={state.loginLinkState} {...buttonProps}>{content}</Button>
           ))}
         </div>
-        {state.isAuthenticated && (
-          <p id={hintId} className="mt-2 text-small text-ink-muted">Verifica tu correo para votar y añadir a tus listas.</p>
-        )}
       </div>
     );
   }

@@ -2,9 +2,7 @@ User-agent: *
 Disallow: /api/
 Disallow: /login
 Disallow: /register
-Disallow: /verify-email
 Disallow: /forgot-password
-Disallow: /password-reset/
 Disallow: /profile
 Disallow: /wishlist
 Disallow: /mis-listas

@@ -63,7 +63,7 @@ const ListPage = () => {
           onClick={actions.handleToggleLike}
           variant="secondary"
           isLoading={state.isLiking}
-          disabled={state.likeDisabled}
+          disabled={state.isOwner}
           aria-pressed={state.liked}
           aria-label={state.liked ? 'Quitar me gusta' : 'Me gusta'}
         >

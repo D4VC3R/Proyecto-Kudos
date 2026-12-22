@@ -12,7 +12,7 @@ import { useAdminUserActions } from './../admin/useAdminActions';
  * */
 export const useAdminUsersPage = () => {
   const { page, setPage, searchInput, debouncedSearch, handleSearchChange, filters, handleFilterChange } =
-    useFilters({ initialFilters: { isBanned: '', role: '', isVerified: '' } });
+    useFilters({ initialFilters: { isBanned: '', role: '' } });
 
   const queryFilters = useMemo(() => {
     const params = { page, search: debouncedSearch, per_page: 24 };
@@ -22,11 +22,8 @@ export const useAdminUsersPage = () => {
     if (filters.role !== '') {
       params.role = filters.role;
     }
-    if (filters.isVerified !== '') {
-      params.is_verified = filters.isVerified === '1' ? 1 : 0;
-    }
     return params;
-  }, [page, debouncedSearch, filters.isBanned, filters.role, filters.isVerified]);
+  }, [page, debouncedSearch, filters.isBanned, filters.role]);
 
   const { data: usersResponse, isLoading, isError } = useAdminUsers(queryFilters);
   const modalActions = useAdminUserActions();

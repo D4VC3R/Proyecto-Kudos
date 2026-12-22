@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, ShieldAlert, Filter, Shield, CheckCircle, Search } from 'lucide-react';
+import { Users, ShieldAlert, Filter, Shield, Search } from 'lucide-react';
 // Componentes
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
@@ -45,18 +45,6 @@ const AdminUsers = () => {
           options={[
             { value: 'admin', label: 'Administradores' },
             { value: 'user', label: 'Usuarios' }
-          ]}
-        />
-        <Select
-          label="Verificación del email"
-          icon={CheckCircle}
-          value={state.filters.isVerified}
-          onChange={(e) => actions.handleFilterChange('isVerified', e.target.value)}
-          placeholder="Todos"
-          selectClassName="w-auto"
-          options={[
-            { value: '1', label: 'Verificados' },
-            { value: '0', label: 'No verificados' }
           ]}
         />
         <Input

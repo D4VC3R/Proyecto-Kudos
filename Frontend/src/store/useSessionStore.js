@@ -12,7 +12,6 @@ export const selectHasRoleAdmin = (state) => {
 // La credencial es la cookie de sesión de la API (httpOnly): aquí solo se sabe que hay usuario. Si la sesión caduca,
 // la API responde 401 y axiosClient limpia el usuario.
 export const selectIsAuthenticated = (state) => Boolean(state.user);
-export const selectIsVerified = (state) => Boolean(state.user?.email_verified_at || state.user?.is_verified);
 export const selectIsAdmin = (state) => selectHasRoleAdmin(state);
 
 // Hook personalizado para almacenar y gestionar la sesión del usuario: sus datos, no la credencial.

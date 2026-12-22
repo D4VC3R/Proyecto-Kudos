@@ -5,7 +5,7 @@ import { useInfiniteScroll } from '../common/useInfiniteScroll.js';
 import { useCategories } from '../categories/useCategoryQueries.js';
 import { useCatalogSearch } from '../catalog/useCatalogQueries.js';
 import { useImportCatalogItem } from '../catalog/useCatalogMutations.js';
-import { selectIsAuthenticated, selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
+import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import {
   getImportedItemId,
@@ -21,7 +21,7 @@ import {
  * - `state`: término buscado (`term`, `undefined` si no llega al mínimo), si había texto en la URL, carga, error,
  *   resultados agrupados por categoría (`groups`) y si se están cargando más.
  * - `state.catalog`: importación bajo demanda. `isVisible` es true con pocos resultados locales;
- *   incluye el permiso (`canImport`, `isAuthenticated`, `isVerified`), las categorías con proveedor
+ *   incluye el permiso (`isAuthenticated`), las categorías con proveedor
  *   y la elegida, los candidatos de la fuente externa (`results`), y el estado de la búsqueda y de la importación.
  * - `actions`: las del bloque de catálogo: cambiar de categoría,
  *   buscar en la fuente externa, importar un candidato y abrir uno que ya está en Kudos.
@@ -54,7 +54,6 @@ export const useSearchPage = () => {
   const groups = useMemo(() => groupItemsByCategory(items), [items]);
 
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
-  const isVerified = useSessionStore(selectIsVerified);
   const { data: categories = [] } = useCategories();
   const catalogCategories = categories.filter((category) => category.has_catalog_provider);
 
@@ -65,8 +64,7 @@ export const useSearchPage = () => {
   const [submittedSearch, setSubmittedSearch] = useState(null);
   const activeSearch = submittedSearch?.q === term ? submittedSearch : null;
 
-  const canImport = isAuthenticated && isVerified;
-  const catalogQuery = useCatalogSearch(activeSearch ?? {}, { enabled: canImport && !!activeSearch });
+  const catalogQuery = useCatalogSearch(activeSearch ?? {}, { enabled: isAuthenticated && !!activeSearch });
   const importMutation = useImportCatalogItem();
 
   const isCatalogVisible = !!term && !isLoading && !isPlaceholderData && !isError && !hasNextPage
@@ -108,8 +106,6 @@ export const useSearchPage = () => {
       catalog: {
         isVisible: isCatalogVisible,
         isAuthenticated,
-        isVerified,
-        canImport,
         loginLinkState: buildAuthLinkState(location),
         categories: catalogCategories,
         category: catalogCategory,

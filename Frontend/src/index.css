@@ -193,7 +193,7 @@
      quede fuera de la primera pantalla y no salte al cambiar de uno a otro. También el panel de las pestañas del
      perfil. `vh` y no `dvh`, que pide Chrome 108 (docs/frontend/arquitectura.md §6). */
   --min-height-loading: 100vh;
-  /* Las páginas de una sola caja centrada: recuperar y restablecer la contraseña y verificar el correo. */
+  /* Las páginas de una sola caja centrada: recuperar la cuenta. */
   --min-height-box: 70vh;
 }
 

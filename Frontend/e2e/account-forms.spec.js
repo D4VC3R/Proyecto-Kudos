@@ -102,7 +102,7 @@ test('el registro autocompleta bien y anuncia el error del backend', async ({ pa
   await expect(page).toHaveURL(/\/register$/);
 });
 
-test('recuperar y restablecer la contraseña autocompletan bien y validan solo con Zod', async ({ page }) => {
+test('recuperar la cuenta autocompleta bien y valida solo con Zod', async ({ page }) => {
   await page.goto('/forgot-password');
   const username = page.getByLabel('Nombre de usuario');
   const code = page.getByLabel('Código de recuperación');
@@ -114,16 +114,13 @@ test('recuperar y restablecer la contraseña autocompletan bien y validan solo c
   await username.press('Enter');
   await expect(code).toBeFocused();
   await expect(code).toHaveAccessibleDescription('El código de recuperación es obligatorio');
+});
 
-  await page.goto('/password-reset/token-de-prueba?email=alguien%40kudos.test');
-  const newPassword = page.getByLabel('Nueva contraseña');
-  const confirmation = page.getByLabel('Confirmar contraseña');
-  await expect(page.locator('form').filter({ has: newPassword })).toHaveAttribute('novalidate', '');
-  await expect(newPassword).toHaveAttribute('autocomplete', 'new-password');
-  await expect(confirmation).toHaveAttribute('autocomplete', 'new-password');
-  await confirmation.press('Enter');
-  await expect(newPassword).toBeFocused();
-  await expect(newPassword).toHaveAttribute('aria-invalid', 'true');
+test('los enlaces de los correos antiguos llevan al inicio de sesión', async ({ page }) => {
+  for (const path of ['/verify-email?verify_url=x', '/password-reset/token-de-prueba?email=alguien%40kudos.test']) {
+    await page.goto(path);
+    await expect(page).toHaveURL('/login');
+  }
 });
 
 test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ page, request }) => {
@@ -138,10 +135,44 @@ test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ 
   await expect(username).toHaveAttribute('aria-invalid', 'true');
 
   await username.fill(`${user.username}_2`);
+  await page.getByLabel('Contraseña actual').fill(user.password);
   await save.click();
   // La cabecera y la tarjeta del perfil se actualizan sin recargar.
   await expect(userMenuButton(page)).toContainText(`${user.username}_2`);
   await expect(page.getByRole('heading', { name: `${user.username}_2` })).toBeVisible();
+});
+
+test('el correo se añade y se borra en el perfil con la contraseña actual', async ({ page, request }) => {
+  const user = await registerUser(request);
+  const address = `${user.username}@kudos.test`;
+  await login(page, user);
+  await page.goto('/profile');
+  const email = page.getByLabel('Correo electrónico (opcional)');
+  const password = page.getByLabel('Contraseña actual');
+  const save = page.getByRole('button', { name: 'Guardar cambios' });
+  const card = page.locator('[data-identity-card]');
+
+  await expect(email).toHaveAttribute('autocomplete', 'email');
+  await expect(password).toHaveCount(0);
+
+  await email.fill(address);
+  await expect(password).toHaveAttribute('autocomplete', 'current-password');
+  await save.click();
+  await expect(password).toHaveAttribute('aria-invalid', 'true');
+  await password.fill('no-es-la-contrasena');
+  await save.click();
+  await expect(password).toHaveAccessibleDescription('La contraseña no es correcta.');
+
+  await password.fill(user.password);
+  await save.click();
+  await expect(card).toContainText(address);
+  // Guardado, el correo vuelve a coincidir con el de la cuenta: ya no hace falta la contraseña.
+  await expect(password).toHaveCount(0);
+
+  await email.fill('');
+  await password.fill(user.password);
+  await save.click();
+  await expect(card).not.toContainText(address);
 });
 
 test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async ({ page, request }) => {

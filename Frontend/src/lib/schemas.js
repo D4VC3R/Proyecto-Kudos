@@ -20,7 +20,9 @@ const username = z.string().check(
  * - biography: Máximo 500 caracteres, puede ser nulo.
  * - city: Máximo 100 caracteres, puede ser nulo.
  * - birthdate: Puede ser nulo (se valida en el backend).
+ * - email: Un correo válido o vacío (la cuenta se queda sin él).
  * - username: Requerido, 3–30 caracteres [a-z0-9_].
+ * - password: La contraseña actual, requerida al cambiar el correo o el nombre de usuario (si no, el campo no existe).
  * - is_public: Perfil público.
  * */
 export const profileSchema = z.object({
@@ -28,13 +30,13 @@ export const profileSchema = z.object({
   biography: z.nullable(z.string().check(z.maxLength(500, 'Máximo 500 caracteres'))),
   city: z.nullable(z.string().check(z.maxLength(100, 'Máximo 100 caracteres'))),
   birthdate: z.nullable(z.string()),
+  // `z.trim()` va antes: las reglas se comprueban en orden y así se acepta un correo con espacios alrededor.
+  email: z.union([z.string().check(z.trim(), z.email('El correo electrónico no es válido')), z.literal('')]),
   username,
+  password: z.optional(z.string().check(z.minLength(1, 'La contraseña es obligatoria'))),
   is_public: z.boolean(),
 });
 
-// `z.string().check(z.minLength(1), z.email())` en vez de `z.email()`: las reglas se comprueban en orden y el
-// formulario enseña el primer error, así que el email vacío sigue dando «obligatorio» (z.email() comprobaría antes
-// el formato). Por lo mismo, `z.trim()` va antes de `z.url()` para aceptar una URL con espacios alrededor.
 /**
  * Esquema de validación para el formulario de login.
  * Reglas:
@@ -103,20 +105,6 @@ export const recoverAccountSchema = z.object({
   recovery_code: z.string().check(z.trim(), z.minLength(1, 'El código de recuperación es obligatorio')),
   password: z.string().check(z.minLength(8, 'La contraseña debe tener al menos 8 caracteres')),
   password_confirmation: z.string(),
-}).check(z.refine((data) => data.password === data.password_confirmation, {
-  error: "Las contraseñas no coinciden",
-  path: ["password_confirmation"],
-}));
-
-/**
- * Esquema de validación para el formulario de restablecimiento de contraseña.
- * Reglas:
- * - password: Requerido, mínimo 8 caracteres.
- * - password_confirmation: Requerido, debe coincidir con password.
- * */
-export const resetPasswordSchema = z.object({
-  password: z.string().check(z.minLength(8, 'La contraseña debe tener al menos 8 caracteres')),
-  password_confirmation: z.string().check(z.minLength(1, 'Debes confirmar la contraseña')),
 }).check(z.refine((data) => data.password === data.password_confirmation, {
   error: "Las contraseñas no coinciden",
   path: ["password_confirmation"],

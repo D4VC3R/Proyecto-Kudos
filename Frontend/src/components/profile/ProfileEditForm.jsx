@@ -1,6 +1,6 @@
 import React from 'react';
 import {zodResolver} from '@hookform/resolvers/zod';
-import {Save, MapPin, Calendar, AtSign, Image as ImageIcon} from 'lucide-react';
+import {Save, MapPin, Calendar, AtSign, Lock, Mail, Image as ImageIcon} from 'lucide-react';
 import {profileSchema, USERNAME_FORMAT} from '../../lib/schemas';
 //  Componentes
 import Card from '../ui/Card.jsx';
@@ -29,6 +29,7 @@ const ProfileEditForm = ({profile}) => {
       biography: profile?.biography || '',
       city: profile?.city || '',
       birthdate: profile?.birthdate || '',
+      email: profile?.email || '',
       username: profile?.username || '',
       is_public: Boolean(profile?.is_public),
     }
@@ -38,6 +39,11 @@ const ProfileEditForm = ({profile}) => {
 
   const birthdateText = formatBirthdate(watch('birthdate'));
 
+  // Los dos sirven para iniciar sesión: la API pide la contraseña si cambian, sin distinguir mayúsculas.
+  const [email, username] = watch(['email', 'username']);
+  const changesLogin = email.trim().toLowerCase() !== (profile?.email ?? '')
+    || username.trim().toLowerCase() !== (profile?.username ?? '');
+
   const onSubmit = (data) => {
     const payload = {
       ...data,
@@ -45,6 +51,7 @@ const ProfileEditForm = ({profile}) => {
       biography: data.biography || null,
       city: data.city || null,
       birthdate: data.birthdate || null,
+      email: data.email || null,
       is_public: data.is_public,
     };
     updateProfile(payload);
@@ -104,6 +111,20 @@ const ProfileEditForm = ({profile}) => {
           </div>
         </div>
 
+        <Input
+          label="Correo electrónico (opcional)"
+          type="email"
+          icon={Mail}
+          autoComplete="email"
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          registration={register('email')}
+          error={errors.email}
+          hint="Solo lo ves tú y la administración. No enviamos correos: sirve para iniciar sesión con él."
+          disabled={isPending}
+        />
+
         <h3 className="font-display text-h3 text-ink">Perfil público</h3>
 
         <Input
@@ -128,6 +149,19 @@ const ProfileEditForm = ({profile}) => {
           error={errors.is_public}
           disabled={isPending}
         />
+
+        {changesLogin && (
+          <Input
+            label="Contraseña actual"
+            type="password"
+            icon={Lock}
+            autoComplete="current-password"
+            registration={register('password', {shouldUnregister: true})}
+            error={errors.password}
+            hint="Hace falta para cambiar el correo o el nombre de usuario."
+            disabled={isPending}
+          />
+        )}
 
         <div className="flex justify-end mt-4 pt-4 border-t border-line">
           <Button

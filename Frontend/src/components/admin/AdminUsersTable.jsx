@@ -5,8 +5,6 @@ import Chip from '../ui/Chip.jsx';
 import DataTable from '../ui/DataTable.jsx';
 import AdminStatusChip from './AdminStatusChip.jsx';
 
-const getRoleLabel = (user) => (user.role === 'admin' ? 'ADMIN' : (user.is_verified ? 'USUARIO' : 'INVITADO'));
-
 const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning, isRevoking }) => {
   const columns = [
     {
@@ -20,14 +18,14 @@ const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning,
           >
             {user.name}
           </Link>
-          <p className="text-caption text-ink-muted">{user.email}</p>
+          <p className="text-caption text-ink-muted">{user.email ?? 'Sin correo'}</p>
         </>
       ),
     },
     {
       id: 'role',
       header: 'Rol',
-      cell: (user) => <Chip>{getRoleLabel(user)}</Chip>,
+      cell: (user) => <Chip>{user.role === 'admin' ? 'ADMIN' : 'USUARIO'}</Chip>,
     },
     {
       id: 'status',

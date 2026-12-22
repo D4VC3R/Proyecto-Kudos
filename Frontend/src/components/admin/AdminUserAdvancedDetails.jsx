@@ -17,13 +17,6 @@ const AdminUserAdvancedDetails = ({ user }) => {
             <dd className={`${DD} break-all`}>{user.id}</dd>
           </div>
           <div className="flex flex-col">
-            <dt className={DT}>Email verificado</dt>
-            <dd className={DD}>
-              {user.is_verified ? 'Sí' : 'No'}
-              {user.email_verified_at && <span className="ml-2 text-ink-muted">({formatDate(user.email_verified_at)})</span>}
-            </dd>
-          </div>
-          <div className="flex flex-col">
             <dt className={DT}>Ciudad</dt>
             <dd className={DD}>{user.profile?.city || 'No especificada'}</dd>
           </div>

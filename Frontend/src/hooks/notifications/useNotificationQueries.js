@@ -11,12 +11,11 @@ export const NOTIFICATION_KEYS = {
 
 // Sin websockets: sondeo con refetchInterval. React Query lo pausa con la pestaña oculta
 // (refetchIntervalInBackground: false) y vuelve a pedir al recuperar el foco.
-export const useNotifications = ({ enabled = true } = {}) => {
+export const useNotifications = () => {
   const userId = useSessionStore((state) => state.user?.id ?? null);
   return useQuery({
     queryKey: NOTIFICATION_KEYS.list(userId),
     queryFn: () => axiosClient.get('/notifications', { params: { per_page: NOTIFICATIONS_PER_PAGE } }),
-    enabled,
     refetchInterval: NOTIFICATIONS_REFETCH_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,

@@ -9,8 +9,6 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import Tabs from '../../components/ui/Tabs.jsx';
 import FadeUp from '../../components/animations/FadeUp.jsx';
 import LogoMark from '../../components/layout/LogoMark.jsx';
-// Hooks
-import { requiresEmailVerification } from '../../hooks/auth/useAuthMutations.js';
 
 const AuthPage = () => {
   const location = useLocation();
@@ -21,13 +19,7 @@ const AuthPage = () => {
   // /login y /register comparten esta instancia: el código no puede seguir aquí si se vuelve a /register.
   if (isLogin && registration) setRegistration(null);
 
-  const leaveRegistration = () => {
-    if (requiresEmailVerification(registration)) {
-      navigate('/verify-email', { replace: true, state: { registered: true } });
-    } else {
-      navigate('/login', { replace: true, state: location.state });
-    }
-  };
+  const leaveRegistration = () => navigate('/login', { replace: true, state: location.state });
 
   return (
     <Card className="mx-auto flex w-full max-w-5xl overflow-hidden p-0">

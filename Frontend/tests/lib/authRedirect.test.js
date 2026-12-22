@@ -4,7 +4,7 @@ import { buildAuthLinkState, getReturnPath, isAuthPath } from '../../src/lib/aut
 
 test('isAuthPath reconoce las rutas de autenticación', () => {
   assert.equal(isAuthPath('/login'), true);
-  assert.equal(isAuthPath('/password-reset/abc'), true);
+  assert.equal(isAuthPath('/forgot-password'), true);
 });
 
 test('isAuthPath ignora la barra final', () => {

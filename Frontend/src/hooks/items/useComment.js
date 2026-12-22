@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSessionStore, selectIsAdmin, selectIsVerified } from '../../store/useSessionStore';
+import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore';
 import { useAdminUnhideComment } from '../admin/useAdminMutations';
 import { useUpdateComment } from './useItemMutations';
 
@@ -15,7 +15,7 @@ import { useUpdateComment } from './useItemMutations';
 export const useComment = ({ comment, itemId }) => {
   const userId = useSessionStore((state) => state.user?.id);
   const isAdmin = useSessionStore(selectIsAdmin);
-  const isVerified = useSessionStore(selectIsVerified);
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isOwner = userId === comment.user?.id;
   const isEdited = comment.updated_at && comment.updated_at !== comment.created_at;
   // El autor borró su cuenta y el comentario se conserva anonimizado (user.id nulo).
@@ -48,7 +48,7 @@ export const useComment = ({ comment, itemId }) => {
   const unhide = () => unhideComment(comment.id);
 
   return {
-    state: { isAdmin, isOwner, isVerified, isEdited, isDeletedUser, isEditing, editContent, isUnhiding, isUpdating },
+    state: { isAdmin, isOwner, isAuthenticated, isEdited, isDeletedUser, isEditing, editContent, isUnhiding, isUpdating },
     actions: { startEditing, cancelEditing, setEditContent, saveEdit, unhide },
   };
 };

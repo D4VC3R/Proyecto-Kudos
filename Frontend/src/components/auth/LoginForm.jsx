@@ -28,7 +28,7 @@ const LoginForm = () => {
   const onSubmit = (data) => {
     login(data, {
       onSuccess: () => {
-        // Cuenta verificada sin intereses: primero el onboarding, que recuerda la página de origen.
+        // Cuenta sin intereses: primero el onboarding, que recuerda la página de origen.
         if (useSessionStore.getState().onboardingPending) {
           navigate(ONBOARDING_PATH, { replace: true, state: { from: location.state?.from } });
           return;

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateVote, useDeleteVote, useUpdateVote } from './useVoteMutations.js';
 import { ITEM_KEYS } from '../items/useItemQueries.js';
-import { selectIsAuthenticated, selectIsVerified, useSessionStore } from '../../store/useSessionStore.js';
+import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { getVoteType } from '../../lib/votes.js';
 
@@ -19,7 +19,6 @@ export const useItemVote = (item) => {
   const queryClient = useQueryClient();
   const location = useLocation();
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
-  const isVerified = useSessionStore(selectIsVerified);
 
   const { mutate: createVote, isPending: isCreating } = useCreateVote();
   const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
@@ -107,7 +106,6 @@ export const useItemVote = (item) => {
   return {
     state: {
       isAuthenticated,
-      isVerified,
       loginLinkState: buildAuthLinkState(location),
       voteType,
       score: voteType === 'vote' ? userVote.score : null,

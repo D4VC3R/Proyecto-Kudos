@@ -9,11 +9,10 @@ import UserMenu from './UserMenu.jsx';
 import LogoMark from './LogoMark.jsx';
 import { FOCUS_RING } from './headerStyles.js';
 import { useSearchShortcut } from '../../hooks/common/useSearchShortcut.js';
-import { useSessionStore, selectIsAuthenticated, selectIsVerified } from '../../store/useSessionStore.js';
+import { useSessionStore, selectIsAuthenticated } from '../../store/useSessionStore.js';
 
 const MainHeader = () => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
-  const isVerified = useSessionStore(selectIsVerified);
 
   const searchInputRef = useRef(null);
   useSearchShortcut(searchInputRef, () => searchInputRef.current.focus());
@@ -38,7 +37,7 @@ const MainHeader = () => {
         <ThemeToggle className="hidden shrink-0 md:inline-grid" />
         {isAuthenticated ? (
           <>
-            {isVerified && <NotificationBell />}
+            <NotificationBell />
             <UserMenu />
           </>
         ) : (

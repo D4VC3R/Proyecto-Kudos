@@ -6,7 +6,6 @@ import {
   proposalSchema,
   recoverAccountSchema,
   registerSchema,
-  resetPasswordSchema,
 } from '../../src/lib/schemas.js';
 
 // El resolver de react-hook-form enseña, por campo, el primer error que devuelve el esquema.
@@ -26,6 +25,7 @@ const validProfile = {
   biography: null,
   city: null,
   birthdate: null,
+  email: '',
   username: 'ana',
   is_public: false,
 };
@@ -67,6 +67,14 @@ test('perfil: el nombre de usuario se pasa a minúsculas y se recorta antes de v
   const result = profileSchema.safeParse({ ...validProfile, username: '  Ana_99 ' });
   assert.equal(result.success, true);
   assert.equal(result.data.username, 'ana_99');
+});
+
+test('perfil: el correo es opcional, pero si se escribe tiene que ser válido', () => {
+  assert.equal(profileSchema.safeParse(validProfile).data.email, '');
+  assert.equal(profileSchema.safeParse({ ...validProfile, email: ' ana@kudos.test ' }).data.email, 'ana@kudos.test');
+  assert.deepEqual(firstErrors(profileSchema, { ...validProfile, email: 'ana@' }), {
+    email: 'El correo electrónico no es válido',
+  });
 });
 
 test('perfil: rechaza un nombre de usuario vacío o con caracteres no permitidos', () => {
@@ -127,15 +135,4 @@ test('recuperar la cuenta: código obligatorio en cualquier formato y contraseñ
   assert.deepEqual(firstErrors(recoverAccountSchema, { ...valid, password_confirmation: '' }), {
     password_confirmation: 'Las contraseñas no coinciden',
   });
-});
-
-test('restablecer contraseña: longitud mínima, confirmación y coincidencia', () => {
-  assert.deepEqual(firstErrors(resetPasswordSchema, { password: '123', password_confirmation: '' }), {
-    password: 'La contraseña debe tener al menos 8 caracteres',
-    password_confirmation: 'Debes confirmar la contraseña',
-  });
-  assert.deepEqual(firstErrors(resetPasswordSchema, { password: '12345678', password_confirmation: '12345679' }), {
-    password_confirmation: 'Las contraseñas no coinciden',
-  });
-  assert.equal(resetPasswordSchema.safeParse({ password: '12345678', password_confirmation: '12345678' }).success, true);
 });

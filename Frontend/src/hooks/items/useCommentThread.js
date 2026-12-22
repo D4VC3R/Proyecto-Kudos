@@ -4,7 +4,7 @@ import { useItemComments } from './useItemQueries';
 import { useCreateComment, useDeleteComment } from './useItemMutations';
 import { useAdminHideComment } from '../admin/useAdminMutations';
 import { useModal } from '../common/useModal.js';
-import { useSessionStore, selectIsVerified } from '../../store/useSessionStore';
+import { useSessionStore } from '../../store/useSessionStore';
 
 /**
  * Lógica del hilo de comentarios de un ítem: publicar, responder y moderar (ocultar o eliminar).
@@ -30,10 +30,9 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const [replyContent, setReplyContent] = useState('');
 
   const userId = useSessionStore((state) => state.user?.id);
-  const isVerified = useSessionStore(selectIsVerified);
   // Reseña: solo con una nota (voto "vote") y si el usuario aún no tiene una reseña en la lista.
   const hasOwnReview = comments?.some((c) => c.is_review && c.user?.id === userId);
-  const canReview = isVerified && userVote?.type === 'vote' && !hasOwnReview;
+  const canReview = userVote?.type === 'vote' && !hasOwnReview;
 
   const onSubmit = (data) => {
     if (!data.content.trim()) return;

@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { useSessionStore, selectIsAdmin, selectIsAuthenticated, selectIsVerified } from '../../store/useSessionStore.js';
+import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore.js';
 import { useList } from '../lists/useListQueries';
 import { useLikeList, useUnlikeList } from '../lists/useListMutations';
 
@@ -14,7 +14,6 @@ export const useListPage = () => {
   const navigate = useNavigate();
   const { data: list, isLoading, isError } = useList(slug);
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
-  const isVerified = useSessionStore(selectIsVerified);
   const isAdmin = useSessionStore(selectIsAdmin);
   const { mutate: likeList, isPending: isLiking } = useLikeList();
   const { mutate: unlikeList, isPending: isUnliking } = useUnlikeList();
@@ -24,13 +23,13 @@ export const useListPage = () => {
 
   const handleGoHome = () => navigate('/');
 
-  // Sin sesión lleva a /login; sin verificar o siendo el dueño, el botón va deshabilitado.
+  // Sin sesión lleva a /login; siendo el dueño, el botón va deshabilitado.
   const handleToggleLike = () => {
     if (!isAuthenticated) {
       navigate('/login');
       return;
     }
-    if (!isVerified || isOwner || !list) return;
+    if (isOwner || !list) return;
     if (liked) unlikeList(list.id);
     else likeList(list.id);
   };
@@ -41,14 +40,12 @@ export const useListPage = () => {
       entries: list?.items ?? [],
       isLoading,
       isError,
-      // "⋯ → Reportar": solo usuarios verificados que no sean admin ni el dueño de la lista.
-      canReport: isVerified && !isAdmin && !isOwner,
+      // "⋯ → Reportar": solo usuarios con sesión que no sean admin ni el dueño de la lista.
+      canReport: isAuthenticated && !isAdmin && !isOwner,
       isOwner,
       liked,
       likesCount: list?.likes_count ?? 0,
       isLiking: isLiking || isUnliking,
-      // Con sesión verificada y siendo otra persona se puede dar "me gusta"; sin sesión el botón lleva a /login.
-      likeDisabled: isAuthenticated && (!isVerified || isOwner),
     },
     actions: { handleGoHome, handleToggleLike },
   };

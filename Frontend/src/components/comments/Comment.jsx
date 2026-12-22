@@ -13,7 +13,7 @@ import { useComment } from '../../hooks/items/useComment.js';
 
 const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isReply = false }) => {
   const { state, actions } = useComment({ comment, itemId });
-  const { isAdmin, isOwner, isVerified, isEdited, isDeletedUser } = state;
+  const { isAdmin, isOwner, isAuthenticated, isEdited, isDeletedUser } = state;
   const author = comment.user;
 
   const ICON_BUTTON = 'min-h-9 w-9 px-0';
@@ -57,10 +57,10 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
             {isAdmin && (
               <Button onClick={onRequestDelete} variant="ghost" className={`${ICON_BUTTON} text-danger`} title="Eliminar" aria-label="Eliminar" icon={Trash2} />
             )}
-            {onReply && isVerified && !comment.is_hidden && (
+            {onReply && isAuthenticated && !comment.is_hidden && (
               <Button onClick={onReply} variant="ghost" className={ICON_BUTTON} title="Responder" aria-label="Responder" icon={Reply} />
             )}
-            {isVerified && !isOwner && !isAdmin && !comment.is_hidden && !isDeletedUser && (
+            {isAuthenticated && !isOwner && !isAdmin && !comment.is_hidden && !isDeletedUser && (
               <ReportMenu type="comment" id={comment.id} label="comentario" />
             )}
           </div>

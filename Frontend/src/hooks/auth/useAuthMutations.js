@@ -53,12 +53,6 @@ export const useLogout = () => {
   });
 };
 
-/** requiresEmailVerification: indica si la cuenta recién registrada tiene que confirmar el email.
- * Lo decide el backend (interruptor AUTH_EMAIL_VERIFICATION). Si la respuesta no trae el campo, se asume
- * que sí, que es el comportamiento original.
- */
-export const requiresEmailVerification = (response) => response?.data?.requires_email_verification !== false;
-
 /** useRegister: Maneja el proceso de registro de nuevos usuarios.
  * Al finalizar, limpia el caché de consultas para reflejar cualquier cambio relacionado con la autenticación.
  * Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
@@ -69,9 +63,7 @@ export const useRegister = ({ setError } = {}) => {
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/register', data),
     setError,
-    successMessage: (response) => requiresEmailVerification(response)
-      ? 'Cuenta creada. Revisa tu email para confirmar y empezar a jugar.'
-      : 'Cuenta creada.',
+    successMessage: 'Cuenta creada.',
     onSuccessExtra: () => {
       queryClient.clear();
     }
@@ -86,19 +78,5 @@ export const useRecoverAccount = ({ setError } = {}) => {
     mutationFn: (data) => axiosClient.post('/recover', data),
     setError,
     successMessage: 'Contraseña cambiada.',
-  });
-};
-
-export const useResetPassword = () => {
-  return useBaseMutation({
-    mutationFn: (data) => axiosClient.post('/reset-password', data),
-    successMessage: 'Contraseña actualizada correctamente.',
-  });
-};
-
-export const useResendVerificationEmail = () => {
-  return useBaseMutation({
-    mutationFn: () => axiosClient.post('/email/verification-notification'),
-    successMessage: 'Se ha reenviado el enlace de verificación a tu correo.',
   });
 };
