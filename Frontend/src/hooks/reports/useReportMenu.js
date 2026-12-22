@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useCreateReport } from './useReportMutations.js';
 import { usePopover } from '../common/usePopover.js';
+import { focusMenuItem } from '../../lib/menu.js';
 
-// Lógica del menú "⋯" de un contenido y del modal de reporte.
+// Lógica del menú "⋯" de un contenido y de sus modales: reportar y bloquear.
 export const useReportMenu = ({ type, id }) => {
   const createReport = useCreateReport();
 
   const menu = usePopover({ gap: 4 });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBlockOpen, setIsBlockOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [error, setError] = useState('');
@@ -21,6 +23,13 @@ export const useReportMenu = ({ type, id }) => {
   };
 
   const closeModal = () => setIsModalOpen(false);
+
+  const openBlock = () => {
+    menu.close();
+    setIsBlockOpen(true);
+  };
+
+  const closeBlock = () => setIsBlockOpen(false);
 
   const changeReason = (value) => {
     setReason(value);
@@ -51,9 +60,9 @@ export const useReportMenu = ({ type, id }) => {
     );
   };
 
-  // Es un menú: al abrirse, el foco pasa a su opción.
+  // Es un menú: al abrirse, el foco pasa a su primera opción.
   useEffect(() => {
-    if (menu.isOpen) menu.panelRef.current?.querySelector('[role="menuitem"]')?.focus();
+    if (menu.isOpen) focusMenuItem(menu.panelRef.current);
   }, [menu.isOpen, menu.panelRef]);
 
   return {
@@ -61,12 +70,13 @@ export const useReportMenu = ({ type, id }) => {
       isMenuOpen: menu.isOpen,
       isMenuMounted: menu.isPanelMounted,
       isModalOpen,
+      isBlockOpen,
       reason,
       details,
       error,
       isPending: createReport.isPending,
     },
-    actions: { openReport, closeModal, changeReason, changeDetails, submit },
+    actions: { openReport, closeModal, openBlock, closeBlock, changeReason, changeDetails, submit },
     refs: { containerRef: menu.containerRef, buttonRef: menu.triggerRef },
     triggerProps: menu.triggerProps,
     panelProps: menu.panelProps,

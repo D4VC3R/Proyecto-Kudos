@@ -24,7 +24,7 @@ class ListLikeController extends Controller
     ) {}
 
     /**
-     * POST /api/lists/{list}/like: da "me gusta". Privada ajena: 404; lista propia: 403.
+     * POST /api/lists/{list}/like: da "me gusta". Privada ajena o con un bloqueo entre los dos: 404; lista propia: 403.
      */
     public function store(LikeListRequest $request, UserList $list): JsonResponse
     {
@@ -48,7 +48,7 @@ class ListLikeController extends Controller
     }
 
     /**
-     * Una privada ajena no se delata (404); a la propia no se le da "me gusta" (403).
+     * Una lista que no se puede ver no se delata (404); a la propia no se le da "me gusta" (403).
      */
     private function authorizeLike(User $user, UserList $list): void
     {

@@ -18,7 +18,7 @@ export const useComment = ({ comment, itemId }) => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isOwner = userId === comment.user?.id;
   const isEdited = comment.updated_at && comment.updated_at !== comment.created_at;
-  // El autor borró su cuenta y el comentario se conserva anonimizado (user.id nulo).
+  // El autor borró su cuenta o hay un bloqueo entre los dos (la API no los distingue): queda el hueco, con user.id nulo.
   const isDeletedUser = !comment.user?.id;
 
   const { mutate: unhideComment, isPending: isUnhiding } = useAdminUnhideComment();

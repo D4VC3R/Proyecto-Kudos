@@ -5,12 +5,13 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\ListUserRankingRequest;
 use App\Http\Resources\UserRankingDataResource;
+use App\Services\UserBlockService;
 use App\Services\UserRankingService;
 use Illuminate\Http\JsonResponse;
 
 class UserRankingController extends Controller
 {
-    public function index(ListUserRankingRequest $request, UserRankingService $ranking): JsonResponse
+    public function index(ListUserRankingRequest $request, UserRankingService $ranking, UserBlockService $userBlockService): JsonResponse
     {
         $authenticatedUser = $request->user();
 
@@ -36,6 +37,7 @@ class UserRankingController extends Controller
             data: new UserRankingDataResource([
                 'top_paginator' => $topPaginator,
                 'my_page_paginator' => $myPagePaginator,
+                'blocked_ids' => $authenticatedUser ? $userBlockService->blockedIds($authenticatedUser)->pluck('user_id')->all() : [],
             ]),
 
             meta: [

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Models\UserList;
+use App\Services\UserBlockService;
 
 /**
  * Política de permisos para las listas.
@@ -12,6 +13,8 @@ use App\Models\UserList;
  */
 class UserListPolicy
 {
+    public function __construct(private readonly UserBlockService $userBlockService) {}
+
     /**
      * Indica si se pueden listar las listas editoriales en el panel.
      *
@@ -56,12 +59,16 @@ class UserListPolicy
 
     /**
      * Indica si se puede ver una lista: las públicas y no listadas, cualquiera (también sin sesión);
-     * las privadas, solo su dueño (a terceros les da 404 el controlador).
+     * las privadas, solo su dueño, y ninguna si hay un bloqueo con su dueño (en los dos casos, 404 en el controlador).
      */
     public function view(?User $user, UserList $list): bool
     {
+        if ($user !== null && $user->id === $list->user_id) {
+            return true;
+        }
+
         return $list->visibility !== UserList::VISIBILITY_PRIVATE
-            || ($user !== null && $user->id === $list->user_id);
+            && ($list->is_editorial || ! $this->userBlockService->isBlocked($user, $list->user));
     }
 
     /** Cualquier usuario puede crear listas propias (el límite lo comprueba CreateUserListAction). */

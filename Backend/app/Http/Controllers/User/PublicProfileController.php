@@ -7,6 +7,7 @@ use App\Http\Resources\PublicProfileResource;
 use App\Models\User;
 use App\Services\CulturalDnaService;
 use App\Services\PublicProfileService;
+use App\Services\UserBlockService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class PublicProfileController extends Controller
     public function __construct(
         protected PublicProfileService $publicProfileService,
         protected CulturalDnaService $culturalDnaService,
+        protected UserBlockService $userBlockService,
     ) {}
 
     public function show(Request $request, string $username): JsonResponse
@@ -28,7 +30,8 @@ class PublicProfileController extends Controller
         $user = User::query()->where('username', mb_strtolower($username))->with('profile')->first();
         $isOwner = $user !== null && $viewer !== null && $viewer->id === $user->id;
 
-        if ($user === null || (! $isOwner && ! $user->hasPublicProfile())) {
+        // Privado, bloqueado (en cualquiera de los dos sentidos) o inexistente: el mismo 404.
+        if ($user === null || (! $isOwner && (! $user->hasPublicProfile() || $this->userBlockService->isBlocked($viewer, $user)))) {
             throw (new ModelNotFoundException)->setModel(User::class, [$username]);
         }
 

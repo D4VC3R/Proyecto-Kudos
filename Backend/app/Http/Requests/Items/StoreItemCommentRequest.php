@@ -4,6 +4,7 @@ namespace App\Http\Requests\Items;
 
 use App\Models\ItemComment;
 use App\Models\Vote;
+use App\Services\UserBlockService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -55,7 +56,7 @@ class StoreItemCommentRequest extends FormRequest
 
     /**
      * Comprobaciones con base de datos:
-     * - parent_id: el padre existe (sin borrar), es del mismo ítem, no está oculto y no es a su vez una respuesta (un solo nivel).
+     * - parent_id: el padre existe (sin borrar), tiene autor, es del mismo ítem, no está oculto y no es a su vez una respuesta (un solo nivel).
      * - is_review: el usuario tiene un voto "vote" en el ítem y aún no tiene una reseña viva de ese ítem. Una respuesta no puede ser reseña.
      */
     public function after(): array
@@ -79,7 +80,10 @@ class StoreItemCommentRequest extends FormRequest
 
                     $parent = ItemComment::query()->find($parentId);
 
-                    if (! $parent || $parent->item_id !== $item->id) {
+                    // Un comentario anonimizado y uno con un bloqueo dan el error de uno que no existe: se ven igual, así
+                    // que responderles no puede dar un resultado distinto.
+                    if (! $parent || $parent->item_id !== $item->id || $parent->user_id === null
+                        || app(UserBlockService::class)->isBlocked($this->user(), $parent->user)) {
                         $validator->errors()->add('parent_id', 'El comentario al que respondes no existe en este ítem.');
                     } elseif ($parent->parent_id !== null) {
                         $validator->errors()->add('parent_id', 'Solo puedes responder a un comentario principal, no a una respuesta.');

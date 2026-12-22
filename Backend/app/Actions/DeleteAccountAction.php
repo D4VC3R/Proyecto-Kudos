@@ -61,11 +61,7 @@ class DeleteAccountAction
                 ->whereNull('parent_id')
                 ->whereHas('replies', fn ($replies) => $replies->where('user_id', '!=', $userId))
                 ->pluck('id')->all();
-            ItemComment::query()->whereKey($anonymizedIds)->toBase()->update([
-                'user_id' => null,
-                'content' => ItemComment::ANONYMIZED_CONTENT,
-                'vote_id' => null,
-            ]);
+            ItemComment::query()->whereKey($anonymizedIds)->toBase()->update(ItemComment::ANONYMIZED_ATTRIBUTES);
             //    El resto (también los de borrado suave y sus respuestas propias) se borra del todo.
             //    Las respuestas ajenas a un comentario ya borrado (no visibles) caen por la FK parent_id.
             ItemComment::withTrashed()->where('user_id', $userId)->forceDelete();
@@ -94,8 +90,8 @@ class DeleteAccountAction
             KudosTransaction::query()->where('user_id', $userId)->delete();
             Profile::query()->where('user_id', $userId)->delete();
 
-            // 9. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas y deja en null
-            //    reports.reporter_id, items.creator_id y el resto de referencias de moderación.
+            // 9. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas y sus bloqueos (hechos y
+            //    recibidos) y deja en null reports.reporter_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
         });
 

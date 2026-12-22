@@ -11,7 +11,7 @@ import ReportMenu from '../reports/ReportMenu.jsx';
 // Hooks
 import { useComment } from '../../hooks/items/useComment.js';
 
-const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isReply = false }) => {
+const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onBlocked, isReply = false }) => {
   const { state, actions } = useComment({ comment, itemId });
   const { isAdmin, isOwner, isAuthenticated, isEdited, isDeletedUser } = state;
   const author = comment.user;
@@ -57,11 +57,11 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, isR
             {isAdmin && (
               <Button onClick={onRequestDelete} variant="ghost" className={`${ICON_BUTTON} text-danger`} title="Eliminar" aria-label="Eliminar" icon={Trash2} />
             )}
-            {onReply && isAuthenticated && !comment.is_hidden && (
+            {onReply && isAuthenticated && !comment.is_hidden && !isDeletedUser && (
               <Button onClick={onReply} variant="ghost" className={ICON_BUTTON} title="Responder" aria-label="Responder" icon={Reply} />
             )}
             {isAuthenticated && !isOwner && !isAdmin && !comment.is_hidden && !isDeletedUser && (
-              <ReportMenu type="comment" id={comment.id} label="comentario" />
+              <ReportMenu type="comment" id={comment.id} label="comentario" user={author} onBlocked={onBlocked} />
             )}
           </div>
         </div>

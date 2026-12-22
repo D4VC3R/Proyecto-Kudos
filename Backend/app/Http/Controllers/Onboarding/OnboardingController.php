@@ -7,6 +7,7 @@ use App\Http\Requests\Onboarding\OnboardingItemsRequest;
 use App\Http\Resources\ItemListResource;
 use App\Models\User;
 use App\Services\OnboardingItemsService;
+use App\Services\UserBlockService;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -14,11 +15,14 @@ use Illuminate\Http\JsonResponse;
  */
 class OnboardingController extends Controller
 {
-    public function __construct(private readonly OnboardingItemsService $onboardingItemsService) {}
+    public function __construct(
+        private readonly OnboardingItemsService $onboardingItemsService,
+        private readonly UserBlockService $userBlockService,
+    ) {}
 
     /**
      * GET /api/onboarding/items?categories=a,b: hasta discovery.onboarding_items ítems populares repartidos entre esas categorías.
-     * Con ?comparison_code=…, van primero los que ha valorado quien invita; si el enlace ya no vale, se ignora.
+     * Con ?comparison_code=…, van primero los que ha valorado quien invita; si el enlace ya no vale o hay un bloqueo entre los dos, se ignora.
      */
     public function items(OnboardingItemsRequest $request): JsonResponse
     {
@@ -26,7 +30,7 @@ class OnboardingController extends Controller
         $categories = $request->validated('categories');
         $inviter = User::findByComparisonCode($request->validated('comparison_code') ?? '');
 
-        $items = $inviter === null
+        $items = $inviter === null || $this->userBlockService->isBlocked($user, $inviter)
             ? $this->onboardingItemsService->popularItems($user, $categories)
             : $this->onboardingItemsService->invitedItems($user, $inviter, $categories);
 

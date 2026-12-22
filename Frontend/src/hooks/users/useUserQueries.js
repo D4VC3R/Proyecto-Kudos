@@ -8,6 +8,7 @@ export const USER_KEYS = {
   ranking: ['users', 'ranking'],
   statistics: ['profile', 'statistics'],
   dna: ['profile', 'dna'],
+  blocks: ['profile', 'blocks'],
   publicProfile: (username, viewerId) => ['users', 'public', username, viewerId ?? 'guest'],
 };
 
@@ -45,6 +46,16 @@ export const useProfileDna = () => {
     queryFn: () => axiosClient.get('/profile/dna'),
     select: (response) => response.data,
     staleTime: 1000 * 60 * 5,
+  });
+};
+
+// Las personas que ha bloqueado el usuario (nunca quién le ha bloqueado a él).
+export const useBlockedUsers = ({ enabled = true } = {}) => {
+  return useQuery({
+    queryKey: USER_KEYS.blocks,
+    enabled,
+    queryFn: () => axiosClient.get('/profile/blocks'),
+    select: (response) => response.data,
   });
 };
 

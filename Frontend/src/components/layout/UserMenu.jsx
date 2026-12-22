@@ -10,13 +10,7 @@ import { usePopover } from '../../hooks/common/usePopover.js';
 import { useLogout } from '../../hooks/auth/useAuthMutations.js';
 import { useMinimalProfile } from '../../hooks/users/useUserQueries.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-
-const ITEMS = '[role^="menuitem"]:not([disabled])';
-
-const focusItem = (menu, which) => {
-  const items = menu?.querySelectorAll(ITEMS);
-  if (items?.length) items[which === 'last' ? items.length - 1 : 0].focus();
-};
+import { focusMenuItem, handleMenuArrows } from '../../lib/menu.js';
 
 const PILL = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`;
 
@@ -44,13 +38,13 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
 
   useEffect(() => {
     if (!isOpen) return;
-    focusItem(menuRef.current, initialFocus.current);
+    focusMenuItem(menuRef.current, initialFocus.current);
     initialFocus.current = 'first';
   }, [isOpen]);
 
   const open = (which) => {
     if (isOpen) {
-      focusItem(menuRef.current, which);
+      focusMenuItem(menuRef.current, which);
       return;
     }
     initialFocus.current = which;
@@ -65,9 +59,6 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
   };
 
   const handleMenuKeyDown = (e) => {
-    const items = [...menuRef.current.querySelectorAll(ITEMS)];
-    const index = items.indexOf(document.activeElement);
-
     if (e.key === 'Tab') {
       // El panel se oculta: el foco pasa antes a la píldora para que el Tab siga desde ella.
       close();
@@ -80,16 +71,7 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
       document.activeElement.click();
       return;
     }
-
-    let target;
-    if (e.key === 'ArrowDown') target = (index + 1) % items.length;
-    else if (e.key === 'ArrowUp') target = (index - 1 + items.length) % items.length;
-    else if (e.key === 'Home') target = 0;
-    else if (e.key === 'End') target = items.length - 1;
-    else return;
-
-    e.preventDefault();
-    items[target]?.focus();
+    handleMenuArrows(e);
   };
 
   return (

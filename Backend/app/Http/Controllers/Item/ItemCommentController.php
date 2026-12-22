@@ -14,6 +14,7 @@ use App\Http\Requests\Items\UpdateItemCommentRequest;
 use App\Http\Resources\ItemCommentResource;
 use App\Models\Item;
 use App\Models\ItemComment;
+use App\Services\UserBlockService;
 use Illuminate\Http\JsonResponse;
 
 class ItemCommentController extends Controller
@@ -21,13 +22,16 @@ class ItemCommentController extends Controller
     /** Lo que ItemCommentResource necesita del autor: nombre, avatar y si se puede enlazar su perfil (User::hasPublicProfile()). */
     private const AUTHOR_RELATIONS = ['user:id,username', 'user.profile:id,user_id,avatar,is_public'];
 
-    public function index(ListItemCommentsRequest $request, Item $item): JsonResponse
+    public function index(ListItemCommentsRequest $request, Item $item, UserBlockService $userBlockService): JsonResponse
     {
         $validated = $request->validated();
         $perPage = min(max((int) ($validated['per_page'] ?? 15), 1), 100);
 
         $user = $request->user();
         $includeHidden = $user?->hasRole('admin') ?? false;
+
+        // Una sola consulta por petición, haya los comentarios que haya.
+        $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id')->all() : [];
 
         // Los ocultos solo los ven el admin y su autor (en los dos niveles).
         $visible = function ($query) use ($includeHidden, $user) {
@@ -42,6 +46,8 @@ class ItemCommentController extends Controller
             });
         };
 
+        $visibleReplies = fn ($query) => $query->tap($visible)->whereNotIn('user_id', $blockedIds);
+
         // Solo comentarios principales; primero las reseñas (con su nota) y dentro de cada grupo los más recientes.
         // Las respuestas van anidadas, de la más antigua a la más reciente.
         $comments = ItemComment::query()
@@ -50,16 +56,22 @@ class ItemCommentController extends Controller
             ->with([
                 ...self::AUTHOR_RELATIONS,
                 'vote:id,type,score',
-                'replies' => function ($query) use ($visible) {
-                    $visible($query);
-                    $query->with(self::AUTHOR_RELATIONS)->oldest()->orderBy('id');
-                },
+                'replies' => fn ($query) => $query->tap($visibleReplies)
+                    ->with(self::AUTHOR_RELATIONS)->oldest()->orderBy('id'),
             ])
             ->tap($visible)
-            ->orderByRaw('vote_id IS NULL')
+            // Con un bloqueo, el comentario solo sigue ahí si tiene respuestas de otros, como hueco del hilo.
+            ->when($blockedIds !== [], fn ($query) => $query->where(fn ($q) => $q
+                ->whereNull('user_id')
+                ->orWhereNotIn('user_id', $blockedIds)
+                ->orWhereHas('replies', $visibleReplies)))
+            // Una reseña bloqueada se ordena como un comentario sin nota: en el sitio de las reseñas delataría el bloqueo.
+            ->orderByRaw('vote_id IS NULL OR user_id = ANY(?::uuid[])', ['{'.implode(',', $blockedIds).'}'])
             ->latest()
             ->orderByDesc('id')
             ->paginate($perPage);
+
+        $comments->getCollection()->whereIn('user_id', $blockedIds)->each->hideAuthor();
 
         return $this->respondList(
             data: ItemCommentResource::collection($comments),

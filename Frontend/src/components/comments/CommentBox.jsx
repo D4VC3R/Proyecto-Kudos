@@ -1,4 +1,5 @@
 import React from 'react';
+import clsx from 'clsx';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes
 import Modal  from '../ui/Modal.jsx';
@@ -23,11 +24,18 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
   }
 
   return (
-    <section aria-labelledby="item-comments" className={className}>
+    <section ref={state.sectionRef} tabIndex={-1} aria-labelledby="item-comments" className={clsx('outline-hidden', className)}>
       <SectionHead
         id="item-comments"
         title={<>Comentarios <span className="tabular-nums">({comments?.length || 0})</span></>}
       />
+
+      {state.blockedUser && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface p-4">
+          <p className="min-w-0 wrap-break-word text-small text-ink">Ya no ves los comentarios de {state.blockedUser.name}.</p>
+          <Button variant="secondary" isLoading={state.isUnblocking} onClick={actions.unblock}>Desbloquear</Button>
+        </div>
+      )}
 
       <form onSubmit={actions.submitComment} className="mb-2 mt-4 grid gap-2">
         <Textarea
@@ -59,6 +67,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
               comment={comment}
               onRequestHide={() => actions.requestHide(comment.id)}
               onRequestDelete={() => actions.requestDelete(comment.id)}
+              onBlocked={actions.setBlockedUser}
               onReply={() => actions.toggleReply(comment.id)}
             />
             {state.replyingTo === comment.id && (
@@ -91,6 +100,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
                     isReply
                     onRequestHide={() => actions.requestHide(reply.id)}
                     onRequestDelete={() => actions.requestDelete(reply.id)}
+                    onBlocked={actions.setBlockedUser}
                   />
                 ))}
               </div>

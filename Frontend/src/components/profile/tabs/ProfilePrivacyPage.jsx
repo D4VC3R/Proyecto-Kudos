@@ -7,11 +7,13 @@ import Card from '../../ui/Card.jsx';
 import Input from '../../ui/Input.jsx';
 import Modal from '../../ui/Modal.jsx';
 import ModalButtons from '../../ui/ModalButtons.jsx';
+import BlockedUsersCard from '../BlockedUsersCard.jsx';
 import RecoveryCodeCard from '../RecoveryCodeCard.jsx';
 // Hooks
 import { useProfilePrivacyPage } from '../../../hooks/pages/useProfilePrivacyPage.js';
 
-// Pestaña "Privacidad" del perfil: código de recuperación, descarga de datos y borrado de la cuenta (RGPD).
+// Pestaña "Privacidad" del perfil: código de recuperación, personas bloqueadas, descarga de datos y borrado de la
+// cuenta (RGPD).
 const ProfilePrivacyPage = () => {
   const { state, actions } = useProfilePrivacyPage();
 
@@ -19,12 +21,14 @@ const ProfilePrivacyPage = () => {
     <FadeUp className="flex flex-col gap-6">
       <RecoveryCodeCard />
 
+      <BlockedUsersCard />
+
       <Card className="flex flex-col gap-4 p-6 md:p-8">
         <h2 className="font-display text-h3 text-ink">Descargar mis datos</h2>
         <p className="text-small text-ink-muted">
           Descarga un archivo JSON con tu cuenta, tu perfil, tus votos y tu wishlist, tus comentarios y reseñas,
-          tus listas, los «me gusta» que has dado, tus propuestas, tu historial de kudos y tu enlace para
-          comparar gustos.
+          tus listas, los «me gusta» que has dado, tus propuestas, tu historial de kudos, tu enlace para
+          comparar gustos y las personas que has bloqueado.
         </p>
         <div>
           <Button variant="secondary" icon={Download} isLoading={state.isExporting} onClick={actions.handleExport}>
@@ -37,7 +41,7 @@ const ProfilePrivacyPage = () => {
         <h2 className="font-display text-h3 text-ink">Borrar mi cuenta</h2>
         <p className="text-small text-ink-muted">
           Se borran tu cuenta, tu perfil y tu avatar, tus votos y tu wishlist, tus listas, tus «me gusta», tus kudos,
-          tus propuestas, tus notificaciones y tu enlace para comparar gustos. Los comentarios que
+          tus propuestas, tus notificaciones, tu enlace para comparar gustos y tus bloqueos. Los comentarios que
           tengan respuestas de otras personas se conservan como «[comentario eliminado]», sin tu nombre; el resto se
           borran. No se puede deshacer.
         </p>
