@@ -8,7 +8,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Resource para representar el perfil completo de un usuario.
  * Incluye información detallada del perfil, como avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento, intereses (slugs de categoría),
- * `username`, `email`, `is_public` y `show_dna`. Solo se devuelve a su dueño: el perfil público es otro Resource.
+ * `username`, `email`, `is_public`, `show_dna` y `soulmates_enabled`. Solo se devuelve a su dueño: el perfil público es otro Resource.
  * Se utiliza en la vista de perfil para mostrar toda la información relevante del usuario en una sola respuesta.
  */
 class ProfileResource extends JsonResource
@@ -32,6 +32,7 @@ class ProfileResource extends JsonResource
             'email' => $this->user?->email,
             'is_public' => (bool) $this->is_public,
             'show_dna' => (bool) $this->show_dna,
+            'soulmates_enabled' => (bool) $this->soulmates_enabled,
         ];
     }
 }

@@ -26,7 +26,8 @@ class UpdateProfileAction
      * @param  array  $data  Los datos validados; `avatar` puede ser un archivo subido o una URL.
      * @return Profile El perfil actualizado.
      *
-     * @throws ValidationException si el nombre de usuario o el correo ya están en uso o el avatar de la URL tiene demasiados píxeles.
+     * @throws ValidationException si el nombre de usuario o el correo ya están en uso, el avatar de la URL tiene demasiados píxeles
+     *                             o la fecha de nacimiento no permite el cambio (saveProfile).
      * @throws \Throwable
      */
     public function execute(User $user, array $data): Profile
@@ -56,7 +57,7 @@ class UpdateProfileAction
     }
 
     /**
-     * @throws ValidationException si el nombre de usuario o el correo ya están en uso.
+     * @throws ValidationException
      */
     private function updateUserAndProfile(User $user, array $data): void
     {
@@ -69,7 +70,46 @@ class UpdateProfileAction
                     : ['username' => 'Ese nombre de usuario ya está en uso.']);
             }
 
-            $user->profile->update(Arr::except($data, ['username', 'email', 'password']));
+            // Bloqueado: dos peticiones a la vez podrían gastar dos veces el único cambio de grupo de edad.
+            $profile = $user->profile()->lockForUpdate()->firstOrFail();
+            $this->saveProfile($profile, Arr::except($data, ['username', 'email', 'password']));
         });
+    }
+
+    /**
+     * Quien tiene de 14 a 17 años y quien es adulto no aparecen entre sí en «Almas gemelas». Para que nadie pase de un
+     * grupo al otro cuando quiera, la fecha de nacimiento solo cambia de grupo una vez, y al hacerlo «Almas gemelas» se
+     * desactiva. Cumplir 18 años no es un cambio: las dos fechas se miran con la edad de hoy.
+     *
+     * @throws ValidationException si ya cambió de grupo de edad o si activa «Almas gemelas» sin fecha de nacimiento.
+     */
+    private function saveProfile(Profile $profile, array $data): void
+    {
+        $wasEnabled = $profile->soulmates_enabled;
+        $previousGroup = $profile->ageGroup() ?? $profile->last_age_group;
+
+        $profile->fill($data);
+        $ageGroup = $profile->ageGroup();
+
+        if ($ageGroup === null) {
+            if ($profile->soulmates_enabled && ! $wasEnabled) {
+                throw ValidationException::withMessages(['birthdate' => 'Para activar «Almas gemelas» hace falta tu fecha de nacimiento.']);
+            }
+
+            $profile->soulmates_enabled = false;
+        } elseif ($previousGroup !== null && $ageGroup !== $previousGroup) {
+            if ($profile->age_group_changed_at !== null) {
+                throw ValidationException::withMessages([
+                    'birthdate' => 'Ya has cambiado una vez entre menor y mayor de edad. Para corregir la fecha, escribe al correo de contacto de la política de privacidad.',
+                ]);
+            }
+
+            $profile->age_group_changed_at = now();
+            $profile->soulmates_enabled = $profile->soulmates_enabled && ! $wasEnabled;
+        }
+
+        // Solo se guarda mientras no hay fecha: si no, borrarla y poner otra no contaría como cambio.
+        $profile->last_age_group = $ageGroup === null ? $previousGroup : null;
+        $profile->save();
     }
 }
