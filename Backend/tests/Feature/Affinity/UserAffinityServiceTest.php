@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Affinity;
 
+use App\Actions\DeleteAccountAction;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
@@ -176,15 +177,16 @@ class UserAffinityServiceTest extends TestCase
         $this->assertSame([$luis->id => 75], $this->affinesOf($ana));
     }
 
-    public function test_una_cuenta_borrada_desaparece(): void
+    public function test_una_cuenta_borrada_desaparece_y_deja_pendientes_las_listas_en_las_que_salia(): void
     {
         [$ana, $luis, $eva] = [$this->fan(), $this->fan(), $this->fan()];
         $this->recalculate($ana, $luis, $eva);
 
-        $luis->delete();
+        app(DeleteAccountAction::class)->execute($luis);
 
         $this->assertSame([$eva->id => 75], $this->affinesOf($ana));
         $this->assertSame(2, DB::table('user_affinities')->count());
+        $this->assertEqualsCanonicalizing([$ana->id, $eva->id], $this->outdated());
     }
 
     public function test_un_fallo_a_medias_conserva_los_datos_anteriores(): void
