@@ -224,6 +224,7 @@ test('robots_txt_blocks_private_routes_and_points_to_the_sitemap', () => {
   for (const route of ['/admin', '/mis-listas', '/profile']) {
     assert.ok(lines.includes(`Disallow: ${route}`), route);
   }
+  assert.ok(lines.includes('Allow: /api/share-image'), 'las redes tienen que poder pedir la og:image');
   assert.ok(!lines.includes('Disallow: /'), 'no debe bloquear todo el sitio');
   assert.ok(!lines.includes('Disallow: /404'), 'la 404 debe poder verse para leer su noindex');
   assert.equal(lines.at(-1), 'Sitemap: https://kudos.dcerdan.es/sitemap.xml');

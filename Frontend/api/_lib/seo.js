@@ -1,8 +1,11 @@
 /**
  * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las listas, los perfiles públicos y los enlaces
  * de comparación para los rastreadores.
- * La usa `api/meta.js`; la carpeta `_lib` no se publica como función en Vercel.
+ * La usan `api/meta.js` y `api/share-image.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
+import { createHash } from 'node:crypto';
+import { LANDSCAPE } from '../../src/lib/shareImage.js';
+import { buildDnaContent, buildInvitationContent } from '../../src/lib/shareImageContent.js';
 
 /** Nombre del sitio en `og:site_name` y en el sufijo del título. */
 export const SITE_NAME = 'Kudos';
@@ -323,7 +326,20 @@ export function buildListMeta(list, { origin, image = null }) {
   };
 }
 
-/** Metadatos de un perfil público. Lista blanca: solo `username`, `name`, `avatar`, `biography` y `member_since`. */
+/** Campos de meta de una imagen de `api/share-image.js`. `v` cambia con el contenido, para que las redes pidan la nueva. */
+function shareImageMeta(origin, params, content, imageAlt) {
+  const v = createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12);
+
+  return {
+    image: `${origin}/api/share-image?${new URLSearchParams({ ...params, v })}`,
+    imageAlt,
+    imageWidth: LANDSCAPE.width,
+    imageHeight: LANDSCAPE.height,
+    twitterCard: 'summary_large_image',
+  };
+}
+
+/** Metadatos de un perfil público. Lista blanca: solo `username`, `name`, `avatar`, `biography`, `member_since` y `dna`. */
 export function buildProfileMeta(profile, { origin, env = {} }) {
   const ogTitle = `${profile.name} (@${profile.username})`;
   const biography = truncateText(profile.biography);
@@ -351,16 +367,22 @@ export function buildProfileMeta(profile, { origin, env = {} }) {
     ogTitle,
     description,
     url,
-    image: imageUrl,
-    imageAlt: imageUrl ? `Avatar de ${profile.name}` : null,
+    // La API solo manda `dna` si su dueño lo enseña. Sin él, el avatar, que es cuadrado.
+    ...(profile.dna
+      ? shareImageMeta(
+        origin,
+        { type: 'profile', username: profile.username },
+        buildDnaContent(profile.name, profile.dna),
+        `ADN cultural de ${profile.name} en Kudos`,
+      )
+      : { image: imageUrl, imageAlt: imageUrl ? `Avatar de ${profile.name}` : null, twitterCard: 'summary' }),
     ogType: 'profile',
-    twitterCard: 'summary', // el avatar es cuadrado
     jsonLd,
     robots: null,
   };
 }
 
-/** Metadatos de un enlace de comparación. De quien invita solo sale el nombre. No se indexa: es para quien lo recibe. */
+/** Metadatos de un enlace de comparación. De quien invita solo salen el nombre y cuántos títulos ha valorado. No se indexa: es para quien lo recibe. */
 export function buildComparisonMeta(inviter, { origin, code }) {
   const ogTitle = `Compara tus gustos con ${inviter.name}`;
 
@@ -369,7 +391,12 @@ export function buildComparisonMeta(inviter, { origin, code }) {
     ogTitle,
     description: `Entra en Kudos y descubre cuánto coinciden tus gustos con los de ${inviter.name} en películas, series, videojuegos y destinos.`,
     url: `${origin}/comparar/${code}`,
-    ...siteImageMeta(origin),
+    ...shareImageMeta(
+      origin,
+      { type: 'comparison', code },
+      buildInvitationContent(inviter),
+      `¿Cuánto nos parecemos? ${inviter.name} te invita a comparar gustos en Kudos`,
+    ),
     ogType: 'website',
     jsonLd: null,
     robots: ROBOTS_NOINDEX,
@@ -609,6 +636,33 @@ export function parseRoute(req) {
   return { type: 'item', ...parseItemParams(req) };
 }
 
+/** Crea la función que consulta la API: `{ status: 'ok' | 'not_found' | 'error', data }`. */
+export function createApiFetcher({
+  fetchImpl = (...args) => globalThis.fetch(...args),
+  env = process.env,
+  apiTimeoutMs = API_TIMEOUT_MS,
+} = {}) {
+  return async function fetchApi(path) {
+    const apiUrl = env.VITE_API_URL;
+    if (!apiUrl) return { status: 'error' };
+
+    try {
+      // Sin cabeceras de la petición: la API siempre se consulta como visitante anónimo.
+      const response = await fetchImpl(`${apiUrl.replace(/\/+$/, '')}${path}`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(apiTimeoutMs),
+      });
+      if (response.status === 404 || response.status === 403) return { status: 'not_found' };
+      if (!response.ok) return { status: 'error' };
+
+      const body = await response.json();
+      return body?.data && typeof body.data === 'object' ? { status: 'ok', data: body.data } : { status: 'error' };
+    } catch {
+      return { status: 'error' };
+    }
+  };
+}
+
 /** Crea el manejador de la función; la plantilla se cachea en memoria mientras viva la instancia. */
 export function createMetaHandler({
   fetchImpl = (...args) => globalThis.fetch(...args),
@@ -616,6 +670,7 @@ export function createMetaHandler({
   apiTimeoutMs = API_TIMEOUT_MS,
   templateTimeoutMs = TEMPLATE_TIMEOUT_MS,
 } = {}) {
+  const fetchApi = createApiFetcher({ fetchImpl, env, apiTimeoutMs });
   let cachedTemplate = null;
 
   async function loadTemplate(origin, requestHeaders) {
@@ -646,26 +701,6 @@ export function createMetaHandler({
       // Se usa la plantilla de reserva.
     }
     return { html: FALLBACK_TEMPLATE, fromOrigin: false };
-  }
-
-  async function fetchApi(path) {
-    const apiUrl = env.VITE_API_URL;
-    if (!apiUrl) return { status: 'error' };
-
-    try {
-      // Sin cabeceras de la petición: la API siempre se consulta como visitante anónimo.
-      const response = await fetchImpl(`${apiUrl.replace(/\/+$/, '')}${path}`, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(apiTimeoutMs),
-      });
-      if (response.status === 404 || response.status === 403) return { status: 'not_found' };
-      if (!response.ok) return { status: 'error' };
-
-      const body = await response.json();
-      return body?.data && typeof body.data === 'object' ? { status: 'ok', data: body.data } : { status: 'error' };
-    } catch {
-      return { status: 'error' };
-    }
   }
 
   async function fetchItem(itemId) {

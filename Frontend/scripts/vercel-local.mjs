@@ -1,6 +1,6 @@
 /**
  * Emula en local el enrutado de Vercel para probar las meta de los rastreadores sin la CLI de Vercel (que exige una cuenta):
- * 1) `/api/meta` → función, 2) archivos de `dist/` (un directorio con `index.html` también), 3) `rewrites` de `vercel.json`
+ * 1) `/api/meta` y `/api/share-image` → funciones, 2) archivos de `dist/` (un directorio con `index.html` también), 3) `rewrites` de `vercel.json`
  * en orden, con `has` de cabeceras; un destino absoluto se pide por HTTP (con `VITE_API_URL` apunta a la API local).
  * Solo admite los patrones que usa `vercel.json` (`:param`, `:param(a|b)` y `(.*)`). Uso en `docs/infra/entorno-local.md` §5.
  */
@@ -59,6 +59,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   const config = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8'));
   const { default: metaHandler } = await import('../api/meta.js');
+  const { default: shareImageHandler } = await import('../api/share-image.js');
 
   const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -87,6 +88,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
       if (pathname === '/api/meta') {
         await metaHandler(req, res);
+        return;
+      }
+      if (pathname === '/api/share-image') {
+        await shareImageHandler(req, res);
         return;
       }
 
