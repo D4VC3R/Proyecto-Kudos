@@ -20,7 +20,7 @@ class VolumeSeederTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    /** Volumen reducido: el mismo proceso que el de la auditoría, en una fracción del tiempo. */
+    /** Volumen reducido: el mismo proceso que el de por defecto, en una fracción del tiempo. */
     private const VOLUME = [
         'items' => ['peliculas' => 40, 'series' => 30],
         'users' => 20,

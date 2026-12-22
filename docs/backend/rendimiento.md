@@ -1,9 +1,9 @@
 # Backend: medición de rendimiento
 
-Dos piezas para repetir las medidas de consultas de la [auditoría de rendimiento](../auditorias/rendimiento.md) (§2 y §4) después de cada cambio:
+Dos piezas para medir las consultas de la API con un volumen de datos realista y repetir la medida después de cada cambio:
 
-- **`Backend/database/seeders/VolumeSeeder.php`:** amplía una copia de la base de desarrollo al volumen de la auditoría. Es la versión reproducible de `kudos_perf`.
-- **`Backend/scripts/perf/count-queries.php`:** cuenta las consultas y mide el tiempo de las rutas de la auditoría (§4.1), en frío y en caliente.
+- **`Backend/database/seeders/VolumeSeeder.php`:** amplía una copia de la base de desarrollo al volumen previsto a largo plazo (§2).
+- **`Backend/scripts/perf/count-queries.php`:** cuenta las consultas y mide el tiempo de las rutas principales, en frío y en caliente (§3).
 
 Todo es local: nada toca producción ni llama a una API externa. Para el CLS y el LCP, el script del frontend: [../frontend/rendimiento.md](../frontend/rendimiento.md).
 
@@ -56,13 +56,11 @@ Al acabar ejecuta `VACUUM (ANALYZE)` en esas tablas y en `categories`. Esta últ
 - **Solo PostgreSQL:** genera los datos con SQL (`generate_series`, `gen_random_uuid()`).
 - El volumen se cambia con el constructor (`new VolumeSeeder(['users' => 500])`, como en `tests/Feature/Seeders/VolumeSeederTest.php`); por defecto es `VolumeSeeder::DEFAULT_VOLUME`.
 
-**Frente a `kudos_perf`.** `kudos_perf` se amplió a mano con SQL; el seeder sigue sus mismos repartos. Sobre una copia de `kudos_db` del 13-12-2026, las dos bases dan las mismas consultas en las rutas de la auditoría (§4.1) y tiempos parecidos. Diferencias conocidas: la recompensa por voto es la de la configuración actual (en `kudos_perf`, 10 kudos), y `kudos_perf` conserva los datos de `kudos_db` del día en que se creó.
-
 ## 3. Las consultas (`count-queries.php`)
 
-El método de la auditoría (§2): por cada petición arranca una aplicación nueva, conecta con PostgreSQL, escucha `QueryExecuted` y pasa la petición por el kernel HTTP. El tiempo es el del kernel (middleware, controlador y serialización), sin el arranque del framework ni la conexión. Cada ruta se pide una vez con la caché vacía (frío) y `--runs` veces con la caché llena (caliente, mediana). Antes de la primera ruta hace una petición de calentamiento que no cuenta: la primera del proceso carga las clases y tarda unos 50 ms más.
+Por cada petición arranca una aplicación nueva, conecta con PostgreSQL, escucha `QueryExecuted` y pasa la petición por el kernel HTTP. El tiempo es el del kernel (middleware, controlador y serialización), sin el arranque del framework ni la conexión. Cada ruta se pide una vez con la caché vacía (frío) y `--runs` veces con la caché llena (caliente, mediana). Antes de la primera ruta hace una petición de calentamiento que no cuenta: la primera del proceso carga las clases y tarda unos 50 ms más.
 
-Las rutas son las de la tabla de la auditoría (§4.1): sin sesión, la portada, los rankings, las categorías, el listado y la exploración de una categoría, la ficha, sus similares y comentarios y un perfil público; con sesión, la portada, la ficha, los similares, el ranking de usuarios, el perfil propio y las notificaciones. Por defecto, la ficha es la del ítem activo más popular de la categoría, el perfil es el público con más votos y la sesión es la del usuario con más votos.
+Las rutas son, sin sesión, la portada, los rankings, las categorías, el listado y la exploración de una categoría, la ficha, sus similares y comentarios y un perfil público; con sesión, la portada, la ficha, los similares, el ranking de usuarios, el perfil propio y las notificaciones. Por defecto, la ficha es la del ítem activo más popular de la categoría, el perfil es el público con más votos y la sesión es la del usuario con más votos.
 
 Imprime una tabla en Markdown que se pega tal cual en el PR, con el estado HTTP (sale con código 1 si alguna ruta no responde 200), las consultas en frío y en caliente, los tiempos (entre paréntesis, la suma del SQL) y el tamaño de la respuesta.
 

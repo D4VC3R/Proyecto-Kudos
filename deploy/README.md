@@ -378,6 +378,15 @@ impide que dos ejecuciones se solapen, y cada llamada a Docker se corta a los 30
 | Ver las tareas programadas | `kudos-dc exec app php artisan schedule:list` |
 | Logs del scheduler | `kudos-dc logs -f --tail=100 scheduler` |
 
+**Lo que crece:** `monitor.sh` avisa del disco, la memoria y la cola. Para ver el margen de Redis (los umbrales, en
+`docs/infra/produccion.md` §1), el pico de memoria de cada contenedor y las tablas más grandes, todo de solo lectura:
+
+```bash
+kudos-dc exec -T redis redis-cli INFO | grep -E 'used_memory_human|used_memory_peak_human|evicted_keys|rdb_last_bgsave_status|rdb_last_cow_size'
+for s in app worker scheduler postgres redis nginx; do printf '%s ' "$s"; docker exec "kudos-$s-1" cat /sys/fs/cgroup/memory.peak; done
+kudos-dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT relname, n_live_tup, pg_size_pretty(pg_total_relation_size(relid)) FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 12"'
+```
+
 Nunca edites ficheros del repositorio en el servidor: el cambio se hace en local, se sube a
 `main`, el CI publica sus imágenes en GHCR y se despliega con una release (o a mano con `./deploy.sh <sha-corto>`, que usa
 `git pull --ff-only` y falla si encuentra cambios locales). Si los paquetes de GHCR son privados,
@@ -390,13 +399,12 @@ antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 
 El servicio `scheduler` ejecuta `php artisan schedule:work` (128M) y lanza las tareas de
 `Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo las purgas de
-tokens, notificaciones y jobs fallidos, que son `DELETE` directos. El `worker` (512M, con
+notificaciones y jobs fallidos, que son `DELETE` directos. El `worker` (512M, con
 `memory_limit` de 384M) escucha `--queue=default,catalog` y atiende siempre antes `default` (correos y
 avisos de estreno de la wishlist). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app`.
 
 Tareas actuales, en UTC:
 
-- `sanctum:prune-expired --hours=24`: cada día a las 02:30.
 - `notifications:prune`: cada día a las 02:40.
 - `queue:prune-failed --hours=720`: cada día a las 02:50.
 - `items:recalculate-stats`: cada día a las 03:00.

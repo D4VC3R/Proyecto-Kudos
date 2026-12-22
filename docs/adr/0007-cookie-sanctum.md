@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Con la [ADR 0006](0006-tokens-sanctum.md), la SPA guarda un token de Sanctum en `localStorage` y lo envía como `Authorization: Bearer`. Eso tiene dos problemas ([auditoría del backend](../auditorias/backend.md) §3):
+Con la [ADR 0006](0006-tokens-sanctum.md), la SPA guarda un token de Sanctum en `localStorage` y lo envía como `Authorization: Bearer`. Eso tiene dos problemas:
 - cualquier script de la página puede leer el token: un XSS lo robaría y podría usarlo desde fuera mientras no caduque;
 - la caducidad es absoluta (24 h): un usuario activo tiene que volver a iniciar sesión cada día.
 
