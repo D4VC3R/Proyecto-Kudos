@@ -82,6 +82,13 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Las sugerencias comparten el reparto por turnos con el onboarding, que con `comparison_code` pone delante los títulos de quien invita, sean o no de las categorías elegidas: son los que hacen falta para llegar al mínimo.
 - La fórmula, los mínimos y los límites, en `config/affinity.php`.
 
+**ADN cultural**
+- `CulturalDnaService` resume las notas de una persona. Solo cuentan los títulos que se pueden ver, y un apartado sin datos suficientes va vacío o a `null`. Los umbrales, en `config/dna.php`.
+- Un género es favorito por su media acercada al centro de la afinidad, tanto más cuantos menos títulos tiene, y solo si supera ese centro. La década preferida sigue la misma regla. La API enseña la media real, así que el orden puede no coincidir con ella.
+- La nota media se compara con la de la comunidad en los mismos títulos, no con la de todo el catálogo: si no, quien solo ve lo mejor valorado parecería generoso.
+- La caché guarda números e IDs; el título y las categorías se cargan en cada petición. La vacía el modelo `Vote` al guardar o borrar, así que una escritura masiva de votos sin eventos tendría que vaciarla aparte.
+- En el perfil público, `dna` es `null` tanto si su dueño no lo enseña como si le faltan títulos: no se dice cuál es el caso.
+
 **Listas**
 - La tabla es `lists` y el modelo, `UserList` (`List` es una palabra reservada). Las editoriales solo las gestiona el admin; las de usuario, su dueño.
 - Las escrituras bloquean la lista y mantienen las posiciones 1..n e `items_count`. `likes_count` se recalcula sin tocar `updated_at`.
@@ -90,6 +97,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Usuarios y perfil público**
 - El nombre visible de una persona es su `username`: es lo que sale en el campo `name` de todas las respuestas. La columna `users.name` es un resto y no se muestra; solo sale en la exportación de los datos propios. `username` no es asignable en masa. Su formato está en `ValidatesUsername`, común al registro y al perfil, donde se cambia pero no se vacía.
 - `User::hasPublicProfile()` decide si se enlaza a alguien. El campo `username` de las respuestas sirve para ese enlace: lleva el nombre si el perfil es público y `null` si no (la sesión propia lo lleva siempre); quien liste usuarios carga antes `username` y `profile.is_public` para no lanzar una consulta por fila. Un perfil privado da 404 a todos menos a su dueño, también a los admins.
+- El ADN cultural solo sale en el perfil público si su dueño lo activa (`profiles.show_dna`).
 - El perfil público nunca incluye el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
 - El registro exige aceptar la privacidad y confirmar que se tienen 14 años.

@@ -9,6 +9,7 @@ import HeaderSkeleton from '../components/ui/skeletons/HeaderSkeleton.jsx';
 import SliderSkeleton from '../components/ui/skeletons/SliderSkeleton.jsx';
 import ReportMenu from '../components/reports/ReportMenu.jsx';
 import ProfileIdentityCard from '../components/profile/ProfileIdentityCard.jsx';
+import CulturalDnaCard from '../components/profile/CulturalDnaCard.jsx';
 import PublicTopCategoryRow from '../components/profile/PublicTopCategoryRow.jsx';
 import PublicListCard from '../components/profile/PublicListCard.jsx';
 import PublicReviewCard from '../components/profile/PublicReviewCard.jsx';
@@ -64,6 +65,13 @@ const PublicProfilePage = () => {
             </>
           )}
         </p>
+      )}
+
+      {profile.dna && (
+        <section aria-labelledby="profile-dna" className="flex flex-col gap-4">
+          <SectionHead id="profile-dna" title="Su ADN cultural" />
+          <CulturalDnaCard dna={profile.dna} username={profile.username} />
+        </section>
       )}
 
       {state.topByCategory.length > 0 && (

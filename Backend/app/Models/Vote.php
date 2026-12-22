@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\CulturalDnaService;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Representa la interacción de un usuario con un ítem. Tipos:
@@ -56,6 +58,15 @@ class Vote extends Model
         'created_at',
         'updated_at',
     ];
+
+    protected static function booted(): void
+    {
+        // Después del commit: antes, otra petición volvería a guardar en la caché el ADN sin este voto.
+        $forgetDna = fn (Vote $vote) => DB::afterCommit(fn () => CulturalDnaService::forgetCache($vote->user_id));
+
+        static::saved($forgetDna);
+        static::deleted($forgetDna);
+    }
 
     /**
      * Nota de 0 a 100. Al asignarla se escribe también score, y al leerla sale de score: la imagen anterior (durante un

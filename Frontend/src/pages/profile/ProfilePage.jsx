@@ -6,6 +6,7 @@ import ProfileOverview from '../../components/profile/tabs/ProfileOverview.jsx';
 import MyProposalsPage from '../../components/profile/tabs/MyProposalsPage.jsx';
 import MyVotesPage from '../../components/profile/tabs/MyVotesPage.jsx';
 import MyStatsPage from '../../components/profile/tabs/MyStatsPage.jsx';
+import MyDnaPage from '../../components/profile/tabs/MyDnaPage.jsx';
 import ComparisonLinkPage from '../../components/profile/tabs/ComparisonLinkPage.jsx';
 import ProfilePrivacyPage from '../../components/profile/tabs/ProfilePrivacyPage.jsx';
 import ProfileInfoFormSkeleton from '../../components/ui/skeletons/ProfileInfoFormSkeleton.jsx';
@@ -61,6 +62,9 @@ export const ProfilePage = () => {
             )}
             {activeTab === 'stats' && (
               <MyStatsPage/>
+            )}
+            {activeTab === 'dna' && (
+              <MyDnaPage/>
             )}
             {activeTab === 'compare' && (
               <ComparisonLinkPage/>

@@ -32,6 +32,7 @@ const ProfileEditForm = ({profile}) => {
       email: profile?.email || '',
       username: profile?.username || '',
       is_public: Boolean(profile?.is_public),
+      show_dna: Boolean(profile?.show_dna),
     }
   });
 
@@ -147,6 +148,14 @@ const ProfileEditForm = ({profile}) => {
           description="Cualquiera podrá ver en /u/tu_nombre tu avatar, tu biografía, tus mejores notas por categoría, tus listas públicas y tus reseñas. Tu correo, tu ciudad y tu fecha de nacimiento nunca se muestran."
           registration={register('is_public')}
           error={errors.is_public}
+          disabled={isPending}
+        />
+
+        <Checkbox
+          label="Mostrar mi ADN"
+          description="Si tu perfil es público, enseñará también tu reparto por categoría, tus géneros favoritos, tu década preferida, tu nota media frente a la de la comunidad y tu opinión más a contracorriente."
+          registration={register('show_dna')}
+          error={errors.show_dna}
           disabled={isPending}
         />
 

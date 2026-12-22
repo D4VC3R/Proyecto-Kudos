@@ -40,6 +40,7 @@ class AccountExportResource extends JsonResource
                 'social_links' => $this->profile->social_links,
                 'interests' => $this->profile->interests ?? [],
                 'is_public' => (bool) $this->profile->is_public,
+                'show_dna' => (bool) $this->profile->show_dna,
             ],
             'votes' => $this->votes->map(fn ($vote) => [
                 'item_id' => $vote->item_id,

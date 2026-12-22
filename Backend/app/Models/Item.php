@@ -80,7 +80,7 @@ class Item extends Model
     {
         static::creating(function (Item $item) {
             if (blank($item->getAttribute('slug'))) {
-                $item->setAttribute('slug', static::generateUniqueSlug((string) $item->name, static::slugYear($item)));
+                $item->setAttribute('slug', static::generateUniqueSlug((string) $item->name, $item->releaseYear()));
             }
         });
 
@@ -106,16 +106,16 @@ class Item extends Model
     }
 
     /*
-     * Año para el slug: el de released_at o, si no hay, attributes.year.
-     * Se usa getAttribute('attributes') porque $item->attributes es la propiedad interna de Eloquent.
+     * Año del título: el de released_at o, si no hay, attributes.year.
+     * Se usa getAttribute('attributes') porque $this->attributes es la propiedad interna de Eloquent.
      */
-    private static function slugYear(Item $item): ?int
+    public function releaseYear(): ?int
     {
-        if ($item->released_at !== null) {
-            return (int) $item->released_at->format('Y');
+        if ($this->released_at !== null) {
+            return (int) $this->released_at->format('Y');
         }
 
-        $attrs = $item->getAttribute('attributes');
+        $attrs = $this->getAttribute('attributes');
         $year = is_array($attrs) ? ($attrs['year'] ?? null) : null;
 
         return is_numeric($year) ? (int) $year : null;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PublicProfileResource;
 use App\Models\User;
+use App\Services\CulturalDnaService;
 use App\Services\PublicProfileService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +17,10 @@ use Illuminate\Http\Request;
  */
 class PublicProfileController extends Controller
 {
-    public function __construct(protected PublicProfileService $publicProfileService) {}
+    public function __construct(
+        protected PublicProfileService $publicProfileService,
+        protected CulturalDnaService $culturalDnaService,
+    ) {}
 
     public function show(Request $request, string $username): JsonResponse
     {
@@ -33,6 +37,7 @@ class PublicProfileController extends Controller
             $this->publicProfileService->topByCategory($user, $viewer),
             $this->publicProfileService->publicLists($user),
             $this->publicProfileService->recentReviews($user),
+            $user->profile?->show_dna ? $this->culturalDnaService->forUser($user, $viewer) : null,
             $isOwner,
         ));
     }

@@ -7,6 +7,7 @@ export const USER_KEYS = {
   minimalProfile: ['profile', 'minimal'],
   ranking: ['users', 'ranking'],
   statistics: ['profile', 'statistics'],
+  dna: ['profile', 'dna'],
   publicProfile: (username, viewerId) => ['users', 'public', username, viewerId ?? 'guest'],
 };
 
@@ -33,6 +34,15 @@ export const useProfileStatistics = () => {
   return useQuery({
     queryKey: USER_KEYS.statistics,
     queryFn: () => axiosClient.get('/profile/statistics'),
+    select: (response) => response.data,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+export const useProfileDna = () => {
+  return useQuery({
+    queryKey: USER_KEYS.dna,
+    queryFn: () => axiosClient.get('/profile/dna'),
     select: (response) => response.data,
     staleTime: 1000 * 60 * 5,
   });

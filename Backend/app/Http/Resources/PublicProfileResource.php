@@ -20,6 +20,7 @@ class PublicProfileResource extends JsonResource
         private readonly Collection $topByCategory,
         private readonly Collection $lists,
         private readonly Collection $reviews,
+        private readonly ?array $dna,
         private readonly bool $isOwner,
     ) {
         parent::__construct($resource);
@@ -59,6 +60,8 @@ class PublicProfileResource extends JsonResource
                 'created_at' => $review->created_at?->toIso8601String(),
                 'item' => new ItemListResource($review->item),
             ])->all(),
+            // Solo si su dueño lo enseña y ya tiene ADN: a los demás no se les dice cuántos títulos le faltan.
+            'dna' => $this->dna === null || $this->dna['missing'] > 0 ? null : new CulturalDnaResource($this->dna),
         ];
     }
 }

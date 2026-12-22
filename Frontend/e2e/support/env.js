@@ -10,5 +10,7 @@ export const LIST_ITEM = { id: '0e2e0000-0000-4000-8000-000000000002', category:
 export const FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000003', category: 'videojuegos', name: 'Juego de rol E2E', genre: 'Rol', platform: 'PC' };
 export const OTHER_FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000004', category: 'videojuegos', name: 'Juego de estrategia E2E', genre: 'Estrategia', platform: 'Switch' };
 export const PLACE_ITEM = { id: '0e2e0000-0000-4000-8000-000000000005', category: 'destinos', name: 'Destino de prueba E2E' };
+// Dramas de los 90. Con los cinco anteriores son diez títulos: los que hay que valorar para tener ADN cultural.
+export const DRAMA_ITEM_IDS = ['06', '07', '08', '09', '10'].map((n) => `0e2e0000-0000-4000-8000-0000000000${n}`);
 // Cuenta anterior al registro sin correo. La comparten los tests: que ninguno la modifique.
 export const EMAIL_USER = { username: 'cuenta_con_correo', email: 'cuenta@kudos.test', password: 'contrasena-e2e-1234' };
