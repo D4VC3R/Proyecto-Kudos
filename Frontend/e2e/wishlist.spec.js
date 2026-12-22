@@ -128,6 +128,20 @@ test('una categoría que no existe en la URL no filtra ni da error', async ({ pa
   await expect(categoryFilter(page)).toHaveValue('');
 });
 
+test('valorar un ítem con el dial lo saca de la wishlist con el mismo voto', async ({ page, request }) => {
+  await openWishlist(page, request, [LIST_ITEM]);
+  const writes = recordVoteWrites(page);
+
+  await page.getByRole('button', { name: `Ya lo conozco: valorar «${LIST_ITEM.name}»` }).click();
+  const dialog = page.getByRole('dialog', { name: LIST_ITEM.name });
+  await dialog.getByRole('slider', { name: 'Tu nota' }).fill('73');
+  expect(writes).toEqual([]);
+  await dialog.getByRole('button', { name: 'Confirmar 73' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Tu wishlist está vacía' })).toBeVisible();
+  expect(writes).toEqual([['PUT', { type: 'vote', rating: 73 }]]);
+});
+
 const pickButton = (page) => page.getByRole('button', { name: 'Elige por mí' });
 const pickDialog = (page) => page.getByRole('dialog', { name: 'Elige por mí' });
 

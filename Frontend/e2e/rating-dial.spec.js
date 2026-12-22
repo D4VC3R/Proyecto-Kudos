@@ -140,7 +140,7 @@ test('con el teclado: cifras, flechas y Intro', async ({ page, request }) => {
 test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar', async ({ page, request }) => {
   const votes = recordVotes(page);
   // La cola no trae ítems ya votados: se añade el voto a la respuesta hasta que se borra.
-  let userVote = { id: 'voto-e2e', type: 'vote', score: 7.2, rating: 72 };
+  let userVote = { id: 'voto-e2e', type: 'vote', rating: 72 };
   await page.route(`${API_URL}/api/categories/${VOTE_ITEM.category}/next-item`, async (route) => {
     const response = await route.fetch();
     const body = await response.json();
