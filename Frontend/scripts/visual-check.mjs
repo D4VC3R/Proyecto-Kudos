@@ -182,7 +182,9 @@ const checkLayout = () => {
       }
     }
   }
-  const h1Count = [...document.querySelectorAll('h1')].filter((h) => h.checkVisibility()).length;
+  // Con un diálogo modal abierto la página de detrás está inerte: el `h1` que cuenta es el del diálogo.
+  const scope = document.querySelector('dialog:modal') ?? document;
+  const h1Count = [...scope.querySelectorAll('h1')].filter((h) => h.checkVisibility()).length;
   return { overflow, offenders, h1Count, scrollWidth: root.scrollWidth, clientWidth: root.clientWidth };
 };
 
@@ -397,7 +399,7 @@ const inspectFocus = (isFirst) => {
 
 // Estado de un diálogo recién abierto: foco dentro, nombre accesible y que cabe en la ventana.
 const inspectDialogOpen = () => {
-  const dialog = document.querySelector('[role="dialog"]');
+  const dialog = document.querySelector('dialog:modal');
   if (!dialog) return { found: false };
   const textOf = (ids) =>
     ids.split(/\s+/).filter(Boolean).map((id) => document.getElementById(id)?.textContent.trim() ?? '').join('').trim();
@@ -553,7 +555,7 @@ const run = async (args) => {
                 // El disparador de un diálogo es el último elemento pulsado fuera de él.
                 if (route.dialog) {
                   await page.locator(selector).first().evaluate((el) => {
-                    if (!el.closest('[role="dialog"]')) window.__dialogTrigger = el;
+                    if (!el.closest('dialog:modal')) window.__dialogTrigger = el;
                   }, undefined, { timeout: 10000 });
                 }
                 await page.locator(selector).first().click({ timeout: 10000 });
@@ -609,9 +611,11 @@ const run = async (args) => {
               }
 
               if (row.dialog?.found) {
+                // `body` también vale: tras el último control, el Tab pasa a la interfaz del navegador y vuelve al diálogo.
                 row.dialog.trapped = await page.evaluate(() => {
-                  const dialog = document.querySelector('[role="dialog"]');
-                  return Boolean(dialog && dialog.contains(document.activeElement));
+                  const dialog = document.querySelector('dialog:modal');
+                  const active = document.activeElement;
+                  return Boolean(dialog && (dialog.contains(active) || active === document.body));
                 });
                 if (!row.dialog.trapped) row.dialog.failures.push('el Tab sale del diálogo');
 
@@ -635,7 +639,7 @@ const run = async (args) => {
                   let focusReturned = null;
                   if (trigger?.isConnected) focusReturned = document.activeElement === trigger;
                   else if (trigger) focusReturned = document.activeElement !== document.body;
-                  return { closed: !document.querySelector('[role="dialog"]'), focusReturned };
+                  return { closed: !document.querySelector('dialog:modal'), focusReturned };
                 });
                 row.dialog.closed = after.closed;
                 row.dialog.focusReturned = after.focusReturned;
