@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad de la §3 y el consentimiento de la §4, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad y «Almas gemelas» de la §3, el consentimiento de la §4 y «Almas gemelas» de la §9, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -57,6 +57,9 @@ const PrivacyPage = () => {
         <p className="mt-2">
           Comparamos tus valoraciones con las de otras personas para calcular vuestra afinidad. La usamos para
           recomendarte títulos, sin decirte nunca de quién vienen.
+        </p>
+        <p className="mt-2">
+          Solo apareces ante otras personas en «Almas gemelas» si lo activas, y puedes desactivarlo cuando quieras.
         </p>
       </section>
 
@@ -145,6 +148,10 @@ const PrivacyPage = () => {
       <section>
         <h2 className={LEGAL_H2}>9. Edad mínima</h2>
         <p>Para registrarte debes tener 14 años o más (edad de consentimiento digital en España).</p>
+        <p className="mt-2">
+          Para usar «Almas gemelas» pedimos la fecha de nacimiento. Las personas de 14 a 17 años y las adultas no aparecen
+          entre sí ni pueden conectar.
+        </p>
       </section>
 
       <section>

@@ -81,7 +81,7 @@ test.describe('en el móvil', () => {
     const list = page.getByRole('list', { name: 'Mi Kudos' });
 
     await trigger.click();
-    await expect(list.getByRole('link')).toHaveText(['Perfil', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Compara tus gustos', 'Importar notas']);
+    await expect(list.getByRole('link')).toHaveText(['Perfil', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Almas gemelas', 'Compara tus gustos', 'Importar notas']);
     await list.getByRole('link', { name: 'Historial de votos' }).click();
     await expect(page).toHaveURL(/\/profile\/votes$/);
     await expect(list).toBeHidden();
@@ -121,15 +121,15 @@ test.describe('en el móvil', () => {
 test.describe('en escritorio', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test('Mi Kudos es el menú de usuario, y la barra de enlaces no repite lo personal', async ({ page, request }) => {
+  test('Mi Kudos es el menú de usuario, y la barra de enlaces solo repite «Almas gemelas»', async ({ page, request }) => {
     await loginWithoutDailyReward(page, request);
     await expect(bar(page)).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Ranking']);
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Ranking', 'Almas gemelas']);
 
     await userMenuButton(page).click();
     const menu = page.getByRole('menu', { name: 'Mi Kudos' });
     await expect(menu.getByRole('menuitem')).toHaveText([
-      'Perfil', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Compara tus gustos', 'Importar notas', 'Cerrar sesión',
+      'Perfil', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Almas gemelas', 'Compara tus gustos', 'Importar notas', 'Cerrar sesión',
     ]);
     await menu.getByRole('menuitem', { name: 'Wishlist' }).click();
     await expect(page).toHaveURL(/\/wishlist$/);

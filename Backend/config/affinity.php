@@ -39,4 +39,10 @@ return [
         'limit' => 100,
     ],
 
+    // «Almas gemelas»: personas por página y coincidencias que se enseñan de cada una.
+    'soulmates' => [
+        'per_page' => 12,
+        'matches' => 3,
+    ],
+
 ];

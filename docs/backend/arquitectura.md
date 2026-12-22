@@ -86,6 +86,12 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Cada bloque cambia las filas de sus usuarios en los dos sentidos, dentro de una transacción. Si en la lista llena de otra persona queda sitio, se borra la huella de esa persona y su lista se completa en el cálculo siguiente. Al borrar una cuenta se hace lo mismo con todas las listas en las que salía.
   - Al llegar al mínimo de títulos y al terminar una importación no se espera a la noche: se encola el cálculo de esa persona, como mucho uno por hora.
   - Suspender a alguien encola el cálculo que quita sus filas; al levantar o vencer la suspensión, vuelven la noche siguiente.
+- **«Almas gemelas»** (`SoulmateService`): las personas afines guardadas que también lo han activado (`profiles.soulmates_enabled`) y son del mismo grupo de edad.
+  - **El grupo de edad (de 14 a 17 años o adulto) lo impone la API** con la edad del día: `Profile::ageGroup()` y el *scope* `inAgeGroup()` son la misma regla y se cambian juntos. Todo lo que ponga en contacto a dos personas pasa por ella.
+  - La fecha de nacimiento solo cambia de grupo una vez (`profiles.age_group_changed_at`), y al hacerlo «Almas gemelas» se desactiva. Cumplir 18 años no cuenta; borrar la fecha y poner otra de otro grupo, sí. Si alguien demuestra un error al contacto legal, se pone `age_group_changed_at` a `null` a mano.
+  - Los porcentajes se calculan al momento (`AffinityService::withMany()`), también el total: el guardado podría contradecir a los de las categorías. Se calculan todas las candidatas y se pagina después, para que ningún total ni hueco delate un bloqueo.
+  - Descartar a alguien vale en un solo sentido, no se avisa y responde lo mismo con cualquier cuenta.
+  - `user_affinities` guarda las 100 personas más afines entre todas las cuentas, no entre las que lo han activado: con muchos usuarios, alguien activado puede quedarse fuera.
 - La fórmula, los mínimos y los límites, en `config/affinity.php`.
 
 **ADN cultural**

@@ -342,4 +342,12 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(self::class, 'user_blocks', 'blocker_id', 'blocked_id')->withPivot('created_at');
     }
+
+    /**
+     * Personas que este usuario ha descartado en «Almas gemelas».
+     */
+    public function dismissedSoulmates(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'soulmate_dismissals', 'user_id', 'dismissed_user_id')->withPivot('created_at');
+    }
 }

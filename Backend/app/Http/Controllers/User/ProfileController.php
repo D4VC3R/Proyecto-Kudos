@@ -75,6 +75,7 @@ class ProfileController extends Controller
             'lists.listItems.item' => $withTrashed,
             'likedLists' => fn ($query) => $query->withTrashed()->orderBy('list_likes.created_at'),
             'blockedUsers' => fn ($query) => $query->orderBy('user_blocks.created_at'),
+            'dismissedSoulmates' => fn ($query) => $query->orderBy('soulmate_dismissals.created_at'),
             'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
             'proposals.category:id,slug',
             'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),

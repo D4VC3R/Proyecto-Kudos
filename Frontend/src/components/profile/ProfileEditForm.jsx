@@ -104,6 +104,7 @@ const ProfileEditForm = ({profile}) => {
               icon={Calendar}
               registration={register('birthdate')}
               error={errors.birthdate}
+              hint="Si pasas de menor a mayor de edad, o al revés, se desactiva «Almas gemelas». Solo puedes hacerlo una vez."
               disabled={isPending}
             />
             {birthdateText && (

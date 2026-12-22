@@ -9,6 +9,7 @@ Disallow: /wishlist
 Disallow: /mis-listas
 Disallow: /onboarding
 Disallow: /importar
+Disallow: /almas-gemelas
 Disallow: /my-proposals
 Disallow: /admin
 Disallow: /forbidden

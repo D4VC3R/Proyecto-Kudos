@@ -95,9 +95,9 @@ class DeleteAccountAction
                 ->whereIn('id', DB::table('user_affinities')->where('affine_user_id', $userId)->select('user_id'))
                 ->toBase()->update(['affinity_signature' => null]);
 
-            // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus bloqueos (hechos y
-            //     recibidos) y sus afinidades, y deja en null reports.reporter_id, items.creator_id y el resto de
-            //     referencias de moderación.
+            // 10. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus bloqueos y sus descartes
+            //     de «Almas gemelas» (hechos y recibidos) y sus afinidades, y deja en null reports.reporter_id,
+            //     items.creator_id y el resto de referencias de moderación.
             $user->delete();
         }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 
