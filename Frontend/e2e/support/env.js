@@ -9,5 +9,6 @@ export const LIST_ITEM = { id: '0e2e0000-0000-4000-8000-000000000002', category:
 // Los dos únicos videojuegos, sin géneros ni plataformas en común.
 export const FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000003', category: 'videojuegos', name: 'Juego de rol E2E', genre: 'Rol', platform: 'PC' };
 export const OTHER_FILTER_ITEM = { id: '0e2e0000-0000-4000-8000-000000000004', category: 'videojuegos', name: 'Juego de estrategia E2E', genre: 'Estrategia', platform: 'Switch' };
+export const PLACE_ITEM = { id: '0e2e0000-0000-4000-8000-000000000005', category: 'destinos', name: 'Destino de prueba E2E' };
 // Cuenta anterior al registro sin correo. La comparten los tests: que ninguno la modifique.
 export const EMAIL_USER = { username: 'cuenta_con_correo', email: 'cuenta@kudos.test', password: 'contrasena-e2e-1234' };

@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
- * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, cuatro ítems con ID fijo y una
+ * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, cinco ítems con ID fijo y una
  * cuenta con correo, que ya no se puede crear por la API. Los demás tests registran su propia cuenta, así no
  * comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
@@ -29,6 +29,9 @@ class E2eSeeder extends Seeder
     public const FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000003';
 
     public const OTHER_FILTER_ITEM_ID = '0e2e0000-0000-4000-8000-000000000004';
+
+    /** Único destino. Con él son cinco ítems: los que hacen falta en común para calcular una afinidad. */
+    public const PLACE_ITEM_ID = '0e2e0000-0000-4000-8000-000000000005';
 
     /** Cuenta con correo, que el registro no pide, con el aviso de su nombre de usuario. */
     public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
@@ -60,6 +63,7 @@ class E2eSeeder extends Seeder
         $this->createItem(self::OTHER_FILTER_ITEM_ID, 'videojuegos', 'Juego de estrategia E2E', '2022-11-09', [
             'year' => 2022, 'genres' => ['Estrategia'], 'platforms' => ['Switch'],
         ]);
+        $this->createItem(self::PLACE_ITEM_ID, 'destinos', 'Destino de prueba E2E', '2018-06-01');
 
         $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
         $user->update(['email' => self::EMAIL_USER['email']]);
