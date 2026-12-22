@@ -42,18 +42,27 @@ const uploadFile = async ({ file, columns = {}, scale }) => {
   return axiosClient.patch(`/imports/${response.data.id}`, { scale }).catch(() => response);
 };
 
-// Sin el aviso de `useBaseMutation`: el error se lee junto al archivo, y no reconocer las columnas no lo es.
-export const useCreateImport = () => {
+// Sin el aviso de `useBaseMutation`: el error se lee en la página, y no reconocer las columnas no lo es.
+const useStartMutation = (mutationFn, onSuccess) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: uploadFile,
-    onSuccess: useStoreImport(),
+    mutationFn,
+    onSuccess,
     onError: (error) => {
       if (error.status === 409) queryClient.invalidateQueries({ queryKey: IMPORT_KEYS.list });
     },
   });
 };
+
+export const useCreateImport = () => useStartMutation(uploadFile, useStoreImport());
+
+export const useConnectTmdb = () => useStartMutation(
+  () => axiosClient.post('/imports/tmdb'),
+  ({ data }) => window.location.assign(data.approval_url),
+);
+
+export const useCompleteTmdbImport = () => useStartMutation(() => axiosClient.post('/imports/tmdb/complete'), useStoreImport());
 
 export const useUpdateImportScale = () =>
   useImportMutation(({ id, scale }) => axiosClient.patch(`/imports/${id}`, { scale }));

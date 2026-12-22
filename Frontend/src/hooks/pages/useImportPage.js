@@ -4,6 +4,7 @@ import {
   useCancelImport,
   useChooseCandidate,
   useConfirmImport,
+  useConnectTmdb,
   useCreateImport,
   useUpdateImportScale,
 } from '../imports/useImportMutations.js';
@@ -35,6 +36,7 @@ export const useImportPage = () => {
   if (isActive && followedId !== latest.id) setFollowedId(latest.id);
 
   const { mutate: createImport, isPending: isUploading } = useCreateImport();
+  const { mutate: connect, isPending: isConnecting } = useConnectTmdb();
   const { mutate: updateScale, isPending: isUpdatingScale } = useUpdateImportScale();
   const { mutate: choose, isPending: isChoosing } = useChooseCandidate();
   const { mutate: confirmImport, isPending: isConfirming } = useConfirmImport();
@@ -83,6 +85,11 @@ export const useImportPage = () => {
     });
   };
 
+  const connectTmdb = () => {
+    setUploadError(null);
+    connect(undefined, { onError: (error) => setUploadError(error.message) });
+  };
+
   const submitColumns = ({ scale, ...columns }) => upload({
     file: unrecognized.file,
     columns: Object.fromEntries(Object.entries(columns).filter(([, position]) => position !== '')),
@@ -110,6 +117,7 @@ export const useImportPage = () => {
       lastFinished: isFinished ? latest : null,
       serviceId,
       isUploading,
+      isConnecting,
       uploadError,
       unrecognized,
       doubtfulRows,
@@ -127,6 +135,7 @@ export const useImportPage = () => {
     actions: {
       selectService,
       uploadFile: (file) => upload({ file }),
+      connectTmdb,
       submitColumns,
       discardFile,
       changeScale,

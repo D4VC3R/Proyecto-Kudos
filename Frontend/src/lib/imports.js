@@ -41,6 +41,16 @@ export const IMPORT_SERVICES = [
     ],
     link: { href: 'https://letterboxd.com/settings/data/', text: 'Abrir los ajustes de datos de Letterboxd' },
   },
+  {
+    id: 'tmdb',
+    name: 'TMDB',
+    intro: 'Leemos tus notas y tu lista de pendientes una sola vez y después retiramos el permiso.',
+    steps: [
+      'Pulsa «Conectar con TMDB» e inicia sesión allí si te lo pide.',
+      'Da permiso a Kudos: TMDB te traerá de vuelta.',
+    ],
+    canConnect: true,
+  },
   withoutConnection('filmaffinity', 'Filmaffinity'),
   withoutConnection('metacritic', 'Metacritic'),
   withoutConnection('igdb', 'IGDB'),
