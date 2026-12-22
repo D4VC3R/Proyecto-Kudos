@@ -11,11 +11,12 @@ export const IMPORT_KEYS = {
 };
 
 // Las últimas importaciones, la más reciente primero. Solo puede haber una en curso.
-export const useImports = () => useQuery({
+export const useImports = (options = {}) => useQuery({
   queryKey: IMPORT_KEYS.list,
   queryFn: () => axiosClient.get('/imports'),
   select: (response) => response.data,
   refetchInterval: (query) => (isImportRunning(query.state.data?.data[0]) ? POLL_INTERVAL : false),
+  ...options,
 });
 
 export const useDoubtfulRows = (id, { enabled }) => useInfiniteQuery({

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import {
   useCancelImport,
@@ -9,7 +8,6 @@ import {
   useUpdateImportScale,
 } from '../imports/useImportMutations.js';
 import { useDoubtfulRows, useImports } from '../imports/useImportQueries.js';
-import { VOTE_INVALIDATE_KEYS } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { countUnresolved, getUniqueRows, isImportActive } from '../../lib/imports.js';
 
@@ -20,7 +18,6 @@ import { countUnresolved, getUniqueRows, isImportActive } from '../../lib/import
  * @returns {{state: object, actions: object, refs: object}}
  */
 export const useImportPage = () => {
-  const queryClient = useQueryClient();
   const location = useLocation();
   const isOnboarding = useSessionStore((s) => s.onboardingPending);
 
@@ -68,10 +65,7 @@ export const useImportPage = () => {
     const focused = document.activeElement;
     const isFocusLost = focused === document.body || focused.closest('dialog');
     if (previousPhase !== 'loading' && isFocusLost) headingRef.current?.focus();
-    if (previousPhase === 'importing') {
-      VOTE_INVALIDATE_KEYS.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
-    }
-  }, [phase, isCancelOpen, queryClient]);
+  }, [phase, isCancelOpen]);
 
   const selectService = (id) => {
     setUploadError(null);

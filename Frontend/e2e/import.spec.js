@@ -189,6 +189,30 @@ test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', a
   expect(api.sent.map(([, , body]) => body.choices)).toEqual([[{ row: 4, candidate: 0 }], [{ row: 4, candidate: null }]]);
 });
 
+test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al terminar', async ({ page, request }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 2 } }));
+  // Después de entrar: el onboarding sí pregunta por las importaciones.
+  await login(page, await registerUser(request));
+  const reads = [];
+  page.on('request', (sent) => sent.method() === 'GET' && reads.push(new URL(sent.url()).pathname));
+  const countReads = (path) => reads.filter((read) => read === `/api${path}`).length;
+  await page.goto('/profile/votes');
+  await expect.poll(() => countReads('/votes/my-votes')).toBeGreaterThan(0);
+  // Sin una importación en marcha, no se pregunta por ella.
+  expect(countReads('/imports')).toBe(0);
+  await page.getByRole('main').getByRole('link', { name: 'Importar notas' }).click();
+  await page.getByRole('button', { name: 'Importar 2 encontradas' }).click();
+  await expect(heading(page, 'Guardando tus valoraciones')).toBeVisible();
+
+  // Por un enlace de la SPA: con `page.goto` se vaciaría la caché, y la lista se pediría siempre.
+  await page.getByRole('button', { name: /Abrir Mi Kudos/ }).click();
+  await page.getByRole('menuitem', { name: 'Historial de votos' }).click();
+  await expect(page).toHaveURL(/\/profile\/votes$/);
+  const readsBefore = countReads('/votes/my-votes');
+  api.current = newImport({ status: 'completed', counts: { total: 2, imported: 2 } });
+  await expect.poll(() => countReads('/votes/my-votes')).toBeGreaterThan(readsBefore);
+});
+
 test('el error de un archivo se lee junto a él, y una importación en curso se puede cancelar', async ({ page, request }) => {
   const api = await mockImports(page);
   await login(page, await registerUser(request));
