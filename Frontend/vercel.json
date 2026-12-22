@@ -66,6 +66,17 @@
       "destination": "/api/meta?type=profile&username=:username"
     },
     {
+      "source": "/comparar/:code",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Slack-ImgProxy|WhatsApp|TelegramBot|Discordbot|Pinterestbot|redditbot|Embedly|Iframely|SkypeUriPreview|vkShare|Mastodon|Bluesky|Applebot|Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|YandexBot).*"
+        }
+      ],
+      "destination": "/api/meta?type=comparison&code=:code"
+    },
+    {
       "source": "/(.*)",
       "destination": "/app.html"
     }

@@ -1,5 +1,6 @@
 /**
- * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las listas y los perfiles públicos para los rastreadores.
+ * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las listas, los perfiles públicos y los enlaces
+ * de comparación para los rastreadores.
  * La usa `api/meta.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
 
@@ -83,6 +84,9 @@ const CATEGORY_SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
 /** Nombres de usuario que admite `GET /api/users/{username}`. */
 const USERNAME_PATTERN = /^[A-Za-z0-9_]{1,30}$/;
 
+/** Código de un enlace de comparación (`User::issueComparisonCode`). */
+const COMPARISON_CODE_PATTERN = /^[A-Za-z0-9]{20}$/;
+
 /** Valor de `<meta name="robots">` y `X-Robots-Tag` para las páginas que no deben indexarse. */
 export const ROBOTS_NOINDEX = 'noindex';
 
@@ -114,6 +118,11 @@ export function isCategorySlug(value) {
 /** Indica si el valor tiene el formato de un nombre de usuario. */
 export function isUsername(value) {
   return typeof value === 'string' && USERNAME_PATTERN.test(value);
+}
+
+/** Indica si el valor tiene el formato del código de un enlace de comparación. */
+export function isComparisonCode(value) {
+  return typeof value === 'string' && COMPARISON_CODE_PATTERN.test(value);
 }
 
 /** Colapsa los espacios y recorta el texto sin partir palabras, añadiendo «…» si hace falta. */
@@ -351,6 +360,22 @@ export function buildProfileMeta(profile, { origin, env = {} }) {
   };
 }
 
+/** Metadatos de un enlace de comparación. De quien invita solo sale el nombre. No se indexa: es para quien lo recibe. */
+export function buildComparisonMeta(inviter, { origin, code }) {
+  const ogTitle = `Compara tus gustos con ${inviter.name}`;
+
+  return {
+    title: `${ogTitle} · ${SITE_NAME}`,
+    ogTitle,
+    description: `Entra en Kudos y descubre cuánto coinciden tus gustos con los de ${inviter.name} en películas, series, videojuegos y destinos.`,
+    url: `${origin}/comparar/${code}`,
+    ...siteImageMeta(origin),
+    ogType: 'website',
+    jsonLd: null,
+    robots: ROBOTS_NOINDEX,
+  };
+}
+
 /** Metadatos genéricos del sitio. */
 export function buildDefaultMeta({ origin }) {
   return {
@@ -552,7 +577,7 @@ export function parseItemParams(req) {
   return { categorySlug: categorySlug || null, itemId: itemId || null };
 }
 
-/** Decide qué se pide: la portada, una categoría, una lista, un perfil o una ficha de ítem (la query de `vercel.json`, `req.query` o la ruta original). */
+/** Decide qué se pide: la portada, una categoría, una lista, un perfil, un enlace de comparación o una ficha de ítem (la query de `vercel.json`, `req.query` o la ruta original). */
 export function parseRoute(req) {
   const pick = (value) => (Array.isArray(value) ? value[0] : value);
   const url = new URL(req.url ?? '/', 'http://localhost');
@@ -568,6 +593,7 @@ export function parseRoute(req) {
   const type = param('type');
   if (type === 'list') return { type: 'list', slug: param('slug') };
   if (type === 'profile') return { type: 'profile', username: param('username') };
+  if (type === 'comparison') return { type: 'comparison', code: param('code') };
   if (type === 'home') return { type: 'home' };
   if (type === 'category') return { type: 'category', categorySlug: param('categorySlug') };
 
@@ -576,6 +602,8 @@ export function parseRoute(req) {
     if (list) return { type: 'list', slug: decode(list[1]) };
     const profile = url.pathname.match(/^\/u\/([^/]+)\/?$/);
     if (profile) return { type: 'profile', username: decode(profile[1]) };
+    const comparison = url.pathname.match(/^\/comparar\/([^/]+)\/?$/);
+    if (comparison) return { type: 'comparison', code: decode(comparison[1]) };
   }
 
   return { type: 'item', ...parseItemParams(req) };
@@ -721,6 +749,17 @@ export function createMetaHandler({
     return { statusCode: 200, meta: buildProfileMeta(result.data, { origin, env }), cacheable: true };
   }
 
+  async function resolveComparisonPage(code, origin) {
+    if (!isComparisonCode(code)) return genericPage(404, true); // sin llamar a la API
+
+    const result = await fetchApi(`/comparisons/${code}`);
+    if (result.status === 'not_found') return genericPage(404, true);
+    if (result.status !== 'ok') return genericPage(200, false);
+
+    // Sin caché: al anular el enlace, el nombre de quien invita no puede seguir saliendo desde el CDN.
+    return { statusCode: 200, meta: buildComparisonMeta(result.data.inviter, { origin, code }), cacheable: false };
+  }
+
   async function resolveHomePage(origin) {
     const categories = await fetchApi('/categories');
     const list = categories.status === 'ok' && Array.isArray(categories.data) ? categories.data : null;
@@ -768,6 +807,7 @@ export function createMetaHandler({
     else if (route.type === 'category') page = await resolveCategoryPage(route.categorySlug, origin);
     else if (route.type === 'list') page = await resolveListPage(route.slug, origin);
     else if (route.type === 'profile') page = await resolveProfilePage(route.username, origin);
+    else if (route.type === 'comparison') page = await resolveComparisonPage(route.code, origin);
     else page = await resolveItemPage(route.itemId, origin);
 
     const meta = page.meta ?? buildDefaultMeta({ origin });

@@ -138,14 +138,14 @@ function makeJsonResponse(entry) {
   });
 }
 
-/** fetch simulado: la plantilla, y listas, usuarios e ítems según los mapas (`{ status, data }` o `'throw'`). */
-function makeRoutedFetch({ template = TEMPLATE, lists = {}, users = {}, items = {} } = {}) {
+/** fetch simulado: la plantilla, y listas, usuarios, comparaciones e ítems según los mapas (`{ status, data }` o `'throw'`). */
+function makeRoutedFetch({ template = TEMPLATE, lists = {}, users = {}, comparisons = {}, items = {} } = {}) {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
     if (url.endsWith('/index.html')) return new Response(template, { status: 200 });
 
-    for (const [segment, map] of [['/lists/', lists], ['/users/', users], ['/items/', items]]) {
+    for (const [segment, map] of [['/lists/', lists], ['/users/', users], ['/comparisons/', comparisons], ['/items/', items]]) {
       const index = url.indexOf(segment);
       if (index !== -1) {
         const entry = map[decodeURIComponent(url.slice(index + segment.length))];
@@ -165,6 +165,8 @@ function makeReq(url, headers = {}) {
 
 const listUrl = `/api/meta?type=list&slug=${SLUG}`;
 const profileUrl = '/api/meta?type=profile&username=ana_f309';
+const COMPARISON_CODE = 'Ab3dEf6hIj9kLm2nOp5q';
+const comparisonUrl = `/api/meta?type=comparison&code=${COMPARISON_CODE}`;
 const apiCalls = (fetchImpl) => fetchImpl.calls.filter((call) => !call.url.endsWith('/index.html'));
 const itemCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.includes('/items/'));
 const bannerUrl = (id) => `https://api.example.test/storage/items/peliculas/${id}/backdrop-banner.webp`;
@@ -195,11 +197,13 @@ test('is_list_slug_and_is_username_validate_format', () => {
   }
 });
 
-test('parse_route_detects_list_profile_and_item_routes', () => {
+test('parse_route_detects_list_profile_comparison_and_item_routes', () => {
   assert.deepEqual(parseRoute({ url: '/api/meta?type=list&slug=mi-lista' }), { type: 'list', slug: 'mi-lista' });
   assert.deepEqual(parseRoute({ url: '/api/meta?type=profile&username=ana' }), { type: 'profile', username: 'ana' });
   assert.deepEqual(parseRoute({ url: '/listas/mi-lista' }), { type: 'list', slug: 'mi-lista' });
   assert.deepEqual(parseRoute({ url: '/u/ana' }), { type: 'profile', username: 'ana' });
+  assert.deepEqual(parseRoute({ url: comparisonUrl }), { type: 'comparison', code: COMPARISON_CODE });
+  assert.deepEqual(parseRoute({ url: `/comparar/${COMPARISON_CODE}` }), { type: 'comparison', code: COMPARISON_CODE });
 
   const item = { type: 'item', categorySlug: 'peliculas', itemId: FIRST_ID };
   assert.deepEqual(parseRoute({ url: `/api/meta?categorySlug=peliculas&itemId=${FIRST_ID}` }), item);
@@ -383,12 +387,13 @@ test('handler_returns_404_without_leaking_private_list', async () => {
   }
 });
 
-test('handler_returns_404_without_calling_api_for_invalid_list_slug_or_username', async () => {
+test('handler_returns_404_without_calling_api_for_invalid_list_slug_username_or_comparison_code', async () => {
   const urls = [
     '/api/meta?type=list&slug=Mi_Lista',
     '/api/meta?type=list&slug=..%2Fx',
     '/api/meta?type=profile&username=ana-x',
     `/api/meta?type=profile&username=${'a'.repeat(31)}`,
+    '/api/meta?type=comparison&code=corto',
   ];
 
   for (const url of urls) {
@@ -451,4 +456,23 @@ test('handler_falls_back_to_generic_meta_when_list_or_profile_api_fails', async 
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
     assert.equal(apiCalls(fetchImpl).length > 0, expectsApiCall);
   }
+});
+
+test('handler_returns_comparison_meta_noindex_and_uncached', async () => {
+  const data = { inviter: { name: 'ana_f309', avatar: null, rated_count: 12 }, is_owner: false, comparison: null };
+  const { res } = await run(comparisonUrl, { fetch: { comparisons: { [COMPARISON_CODE]: { status: 200, data } } } });
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(res.body.includes('<title>Compara tus gustos con ana_f309 · Kudos</title>'));
+  assert.ok(res.body.includes(`<link rel="canonical" href="${ORIGIN}/comparar/${COMPARISON_CODE}">`));
+  assert.equal(res.headers['x-robots-tag'], 'noindex');
+  // Un enlace anulado no puede seguir enseñando el nombre desde el CDN.
+  assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
+});
+
+test('handler_returns_404_for_a_revoked_comparison_link', async () => {
+  const { res } = await run(comparisonUrl);
+
+  assert.equal(res.statusCode, 404);
+  assert.ok(res.body.includes('<title>Kudos</title>'));
 });
