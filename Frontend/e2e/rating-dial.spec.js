@@ -14,11 +14,11 @@ const pointOf = async (page, rating) => {
   return { x: box.x + box.width / 2 + radius * Math.sin(angle), y: box.y + box.height / 2 - radius * Math.cos(angle) };
 };
 
-// Guarda el cuerpo de los votos que envía la página.
+// Guarda el método y el cuerpo de los votos que envía la página.
 const recordVotes = (page) => {
   const votes = [];
   page.on('request', (sent) => {
-    if (sent.url().startsWith(`${API_URL}/api/votes`) && sent.method() !== 'GET') votes.push(sent.postDataJSON());
+    if (sent.url().startsWith(`${API_URL}/api/votes`) && sent.method() !== 'GET') votes.push({ method: sent.method(), ...sent.postDataJSON() });
   });
   return votes;
 };
@@ -134,7 +134,8 @@ test('con el teclado: cifras, flechas y Intro', async ({ page, request }) => {
   expect(votes).toEqual([expect.objectContaining({ type: 'vote', rating: 0 })]);
 });
 
-test('con una nota anterior, el dial empieza en ella y la deja quitar', async ({ page, request }) => {
+test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar', async ({ page, request }) => {
+  const votes = recordVotes(page);
   // La cola no trae ítems ya votados: se añade el voto a la respuesta hasta que se borra.
   let userVote = { id: 'voto-e2e', type: 'vote', score: 7.2, rating: 72 };
   await page.route(`${API_URL}/api/categories/${VOTE_ITEM.category}/next-item`, async (route) => {
@@ -143,16 +144,24 @@ test('con una nota anterior, el dial empieza en ella y la deja quitar', async ({
     await route.fulfill({ response, json: { ...body, data: { ...body.data, user_vote: userVote } } });
   });
   await page.route(`${API_URL}/api/votes/voto-e2e`, async (route) => {
-    if (route.request().method() === 'DELETE') userVote = null;
-    await route.fulfill({ json: { data: null } });
+    const sent = route.request();
+    userVote = sent.method() === 'PUT' ? { ...userVote, ...sent.postDataJSON() } : null;
+    await route.fulfill({ json: { data: userVote } });
   });
   await login(page, await registerUser(request));
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
 
   await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', '72 de 100, Muy bien');
-  await expect(page.getByRole('button', { name: 'Confirmar 72' })).toBeEnabled();
+  await dial(page).fill('84');
+  await page.getByRole('button', { name: 'Confirmar 84' }).click();
+  await expect(page.getByRole('heading', { name: '¡Hecho!' })).toBeVisible();
+  // El voto ya existe: un `POST` lo devolvería sin cambiar la nota.
+  expect(votes).toEqual([{ method: 'PUT', type: 'vote', rating: 84 }]);
 
+  await page.reload();
+  await page.getByRole('button', { name: /^Sí/ }).click();
+  await expect(dial(page)).toHaveAttribute('aria-valuetext', '84 de 100, Muy bien');
   await page.getByRole('button', { name: 'Quitar nota' }).click();
   await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Sin nota');

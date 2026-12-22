@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNextCategoryItem } from '../categories/useCategoryQueries.js';
-import { useCreateVote, useDeleteVote } from '../votes/useVoteMutations.js';
+import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { VOTE_STEPS } from '../../lib/constants.js';
 import { typeDigit } from '../../lib/ratingDial.js';
@@ -38,9 +38,10 @@ export const useVotePage = () => {
   const kudos = useSessionStore((s) => s.user?.total_kudos ?? 0);
 
   const { data, isLoading, isFetching, error } = useNextCategoryItem(categorySlug);
-  const { mutate: submitVote, isPending: isSubmitting } = useCreateVote();
+  const { mutate: createVote, isPending: isCreating } = useCreateVote();
+  const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
   const { mutate: deleteVote, isPending: isRemoving } = useDeleteVote();
-  const isPending = isSubmitting || isRemoving;
+  const isPending = isCreating || isUpdating || isRemoving;
 
   const item = data?.data;
   const savedRating = item?.user_vote?.rating ?? null;
@@ -79,9 +80,12 @@ export const useVotePage = () => {
   const submit = (payload) => {
     const itemId = item.id;
     setHasInteracted(true);
-    submitVote({ item_id: itemId, categorySlug, ...payload }, {
+    const callbacks = {
       onSuccess: (response) => setDone({ itemId, kudosAwarded: response?.meta?.kudos_awarded ?? 0 }),
-    });
+    };
+    // Con un voto anterior, crear otro devolvería el que ya existe sin cambiarlo.
+    if (item.user_vote) updateVote({ id: item.user_vote.id, data: payload }, callbacks);
+    else createVote({ item_id: itemId, categorySlug, ...payload }, callbacks);
   };
 
   const handleRatingChange = (value) => {
@@ -160,7 +164,7 @@ export const useVotePage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, step, rating, isBusy, isDone, categorySlug, submitVote]);
+  }, [item, step, rating, isBusy, isDone, categorySlug, createVote, updateVote]);
 
   return {
     state: {
