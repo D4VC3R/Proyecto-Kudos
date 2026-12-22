@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { UserX, UserRound } from 'lucide-react';
+import { Ban, UserX, UserRound } from 'lucide-react';
 // Componentes
 import SectionHead from '../components/ui/SectionHead.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -28,6 +28,22 @@ const PublicProfilePage = () => {
     );
   }
 
+  if (state.blockedUser) {
+    return (
+      <FeedbackState
+        icon={Ban}
+        title={`Has bloqueado a ${state.blockedUser.name}`}
+        description="Con la sesión iniciada, no ves su perfil, sus comentarios, sus reseñas ni sus listas, y tampoco ve los tuyos."
+        customLayoutClass="min-h-loading"
+      >
+        <div className="flex flex-wrap justify-center gap-3">
+          <Button isLoading={state.isUnblocking} onClick={actions.handleUnblock}>Desbloquear</Button>
+          <Button variant="secondary" onClick={actions.handleGoHome}>Volver al inicio</Button>
+        </div>
+      </FeedbackState>
+    );
+  }
+
   if (state.isError || !state.profile) {
     return (
       <FeedbackState
@@ -51,7 +67,15 @@ const PublicProfilePage = () => {
         avatar={profile.avatar}
         biography={profile.biography}
       >
-        {state.canReport && <ReportMenu type="user" id={profile.id} label="perfil" />}
+        {state.canReport && (
+          <ReportMenu
+            type="user"
+            id={profile.id}
+            label="perfil"
+            user={{ id: profile.id, name: profile.username }}
+            onBlocked={actions.handleBlocked}
+          />
+        )}
       </ProfileIdentityCard>
 
       {state.isOwner && (

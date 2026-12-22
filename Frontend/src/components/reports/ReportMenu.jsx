@@ -1,14 +1,16 @@
 import React, { useId } from 'react';
-import { Flag, MoreHorizontal } from 'lucide-react';
+import { Ban, Flag, MoreHorizontal } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../ui/Button.jsx';
 import ReportModal from './ReportModal.jsx';
+import BlockUserModal from '../users/BlockUserModal.jsx';
 import { MENU_ITEM } from '../layout/headerStyles.js';
 import { useReportMenu } from '../../hooks/reports/useReportMenu.js';
+import { handleMenuArrows } from '../../lib/menu.js';
 
-// Menú "⋯ → Reportar" de un contenido. `type`: comment | list | user. Sin popover, el panel se coloca respecto al
-// contenedor padre, que debe ser `relative`.
-const ReportMenu = ({ type, id, label }) => {
+// Menú "⋯" de un contenido: «Reportar» y, con `user` ({id, name}), «Bloquear» a esa persona. `type`: comment | list |
+// user. Sin popover, el panel se coloca respecto al contenedor padre, que debe ser `relative`.
+const ReportMenu = ({ type, id, label, user, onBlocked }) => {
   const { state, actions, refs, triggerProps, panelProps } = useReportMenu({ type, id });
   const buttonId = useId();
 
@@ -29,6 +31,8 @@ const ReportMenu = ({ type, id, label }) => {
           {...panelProps}
           role="menu"
           aria-labelledby={buttonId}
+          tabIndex={-1}
+          onKeyDown={handleMenuArrows}
           className="absolute right-0 top-full z-20 mt-1 w-44 rounded-md border border-line bg-surface p-1.5 shadow-raised"
         >
           <button
@@ -41,6 +45,18 @@ const ReportMenu = ({ type, id, label }) => {
             <Flag size={16} className="shrink-0" aria-hidden="true" />
             Reportar
           </button>
+          {user && (
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              onClick={actions.openBlock}
+              className={clsx(MENU_ITEM, 'font-semibold')}
+            >
+              <Ban size={16} className="shrink-0" aria-hidden="true" />
+              Bloquear
+            </button>
+          )}
         </div>
       )}
 
@@ -56,6 +72,15 @@ const ReportMenu = ({ type, id, label }) => {
         onReasonChange={actions.changeReason}
         onDetailsChange={actions.changeDetails}
       />
+      {user && (
+        <BlockUserModal
+          user={user}
+          isOpen={state.isBlockOpen}
+          returnFocusRef={refs.buttonRef}
+          onClose={actions.closeBlock}
+          onBlocked={onBlocked}
+        />
+      )}
     </div>
   );
 };

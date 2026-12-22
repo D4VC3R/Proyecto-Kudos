@@ -1,18 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useItemComments } from './useItemQueries';
 import { useCreateComment, useDeleteComment } from './useItemMutations';
 import { useAdminHideComment } from '../admin/useAdminMutations';
 import { useModal } from '../common/useModal.js';
+import { useUnblockUser } from '../users/useBlockMutations.js';
 import { useSessionStore } from '../../store/useSessionStore';
 
 /**
- * Lógica del hilo de comentarios de un ítem: publicar, responder y moderar (ocultar o eliminar).
+ * Lógica del hilo de comentarios de un ítem: publicar, responder, moderar (ocultar o eliminar) y deshacer un bloqueo.
  *
  * @param {object} options
  * @param {number|string} options.itemId Ítem del que se listan los comentarios.
  * @param {object} [options.userVote] Voto del usuario en el ítem; solo con una nota puede publicar una reseña.
- * @returns {object} `state` (comentarios, reseña, respuesta y modal) y `actions`.
+ * @returns {object} `state` (comentarios, reseña, respuesta, bloqueo y modal) y `actions`.
  */
 export const useCommentThread = ({ itemId, userVote }) => {
   const { data: comments, isLoading } = useItemComments(itemId);
@@ -28,6 +29,10 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const [isReview, setIsReview] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyContent, setReplyContent] = useState('');
+  // A quién se acaba de bloquear: sus comentarios desaparecen, y con ellos el menú para deshacerlo.
+  const [blockedUser, setBlockedUser] = useState(null);
+  const { mutate: unblockUser, isPending: isUnblocking } = useUnblockUser();
+  const sectionRef = useRef(null);
 
   const userId = useSessionStore((state) => state.user?.id);
   // Reseña: solo con una nota (voto "vote") y si el usuario aún no tiene una reseña en la lista.
@@ -68,6 +73,20 @@ export const useCommentThread = ({ itemId, userVote }) => {
     openModal('delete');
   };
 
+  // El foco pasa a la sección, donde está el aviso, después de que el modal lo devuelva al menú.
+  useEffect(() => {
+    if (blockedUser) sectionRef.current.focus();
+  }, [blockedUser]);
+
+  const unblock = () => {
+    unblockUser(blockedUser.id, {
+      onSuccess: () => {
+        setBlockedUser(null);
+        sectionRef.current.focus();
+      },
+    });
+  };
+
   const executeAction = () => {
     if (!activeCommentId) return;
     setModalError(null);
@@ -89,6 +108,9 @@ export const useCommentThread = ({ itemId, userVote }) => {
       replyContent,
       isPosting: createCommentMutation.isPending,
       hideReason,
+      blockedUser,
+      isUnblocking,
+      sectionRef,
       modal: { isOpen, modalType, modalError, isBusy: isDeleting || isHiding },
     },
     actions: {
@@ -104,6 +126,8 @@ export const useCommentThread = ({ itemId, userVote }) => {
       closeModal,
       confirmModal: executeAction,
       setHideReason,
+      setBlockedUser,
+      unblock,
     },
   };
 };

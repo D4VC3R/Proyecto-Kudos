@@ -1,0 +1,25 @@
+import { useQueryClient } from '@tanstack/react-query';
+import axiosClient from '../../core/axiosClient.js';
+import { useBaseMutation } from '../common/useBaseMutation.js';
+import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
+import { ITEM_KEYS } from '../items/useItemQueries.js';
+import { LIST_KEYS } from '../lists/useListQueries.js';
+import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
+import { USER_KEYS } from './useUserQueries.js';
+
+// Bloquear y desbloquear cambian lo mismo: todo lo que se ve de la otra persona.
+const useBlockChange = (mutationFn) => {
+  const queryClient = useQueryClient();
+
+  return useBaseMutation({
+    mutationFn,
+    invalidateKeys: [USER_KEYS.blocks, ITEM_KEYS.details(), LIST_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all],
+    successMessage: (response) => response.message,
+    // Los perfiles se piden desde cero: con solo invalidarlos, el bloqueado seguiría en pantalla hasta el 404.
+    onSuccessExtra: () => queryClient.resetQueries({ queryKey: ['users', 'public'] }),
+  });
+};
+
+export const useBlockUser = () => useBlockChange((userId) => axiosClient.post(`/profile/blocks/${userId}`));
+
+export const useUnblockUser = () => useBlockChange((userId) => axiosClient.delete(`/profile/blocks/${userId}`));
