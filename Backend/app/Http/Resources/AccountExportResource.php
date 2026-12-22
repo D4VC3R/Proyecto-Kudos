@@ -29,6 +29,7 @@ class AccountExportResource extends JsonResource
                 'email_verified_at' => $this->email_verified_at?->toIso8601String(),
                 'privacy_accepted_at' => $this->privacy_accepted_at?->toIso8601String(),
                 'total_kudos' => (int) $this->total_kudos,
+                'comparison_code' => $this->comparison_code,
                 'created_at' => $this->created_at?->toIso8601String(),
             ],
             'profile' => $this->profile === null ? null : [

@@ -122,6 +122,17 @@ class AffinityServiceTest extends TestCase
         $this->assertSame(80, $this->compare()['percentage']);
     }
 
+    public function test_no_interesarle_el_mismo_titulo_a_los_dos_no_suma(): void
+    {
+        $this->rateAll(array_fill(0, 5, [90, 90]));
+        $item = $this->createItem($this->peliculas);
+        foreach ([$this->ana, $this->luis] as $user) {
+            Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        }
+
+        $this->assertSame(75, $this->compare()['percentage']);
+    }
+
     public function test_la_wishlist_no_pasa_el_total_de_100(): void
     {
         config(['affinity.shrinkage' => 0]);

@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Comparison;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\ComparisonResource;
+use App\Models\User;
+use App\Models\Vote;
+use App\Services\ComparisonService;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * «Compara tus gustos»: el enlace propio y lo que ve quien lo abre.
+ */
+class ComparisonController extends Controller
+{
+    public function __construct(private readonly ComparisonService $comparisonService) {}
+
+    /**
+     * GET /api/comparisons/{code}: público. Sin sesión, o si el enlace es propio, `comparison` es null. Un enlace anulado
+     * o de una cuenta suspendida da el mismo 404 que uno que no existe.
+     */
+    public function show(Request $request, string $code): JsonResponse
+    {
+        $inviter = User::findByComparisonCode($code)
+            ?? throw (new ModelNotFoundException)->setModel(User::class, [$code]);
+        $inviter->load('profile')->loadCount(['votes as rated_count' => fn ($votes) => $votes->where('type', Vote::TYPE_VOTE)]);
+
+        $viewer = $request->user();
+        $isOwner = $inviter->is($viewer);
+
+        return $this->respondData(new ComparisonResource(
+            $inviter,
+            $isOwner,
+            $viewer === null || $isOwner ? null : $this->comparisonService->compare($viewer, $inviter),
+        ));
+    }
+
+    /**
+     * GET /api/profile/comparison-link: código del enlace propio, o null si no hay.
+     */
+    public function link(Request $request): JsonResponse
+    {
+        return $this->respondData(['code' => $request->user()->comparison_code]);
+    }
+
+    /**
+     * POST /api/profile/comparison-link: crea el enlace. Si ya había uno, deja de valer.
+     */
+    public function createLink(Request $request): JsonResponse
+    {
+        return $this->respondMutation('Enlace creado.', ['code' => $request->user()->issueComparisonCode()], status: 201);
+    }
+
+    /**
+     * DELETE /api/profile/comparison-link: anula el enlace.
+     */
+    public function revokeLink(Request $request): JsonResponse
+    {
+        $request->user()->forceFill(['comparison_code' => null])->save();
+
+        return $this->respondMutation('Enlace anulado.');
+    }
+}

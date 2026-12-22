@@ -36,6 +36,7 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'recovery_code_hash',
+        'comparison_code',
     ];
 
     protected $attributes = [
@@ -126,6 +127,27 @@ class User extends Authenticatable
         $this->save();
 
         return $code;
+    }
+
+    /**
+     * Guarda un código nuevo para el enlace «Compara tus gustos»; el enlace anterior deja de valer.
+     */
+    public function issueComparisonCode(): string
+    {
+        $this->comparison_code = Str::random(20);
+        $this->save();
+
+        return $this->comparison_code;
+    }
+
+    /**
+     * Dueño de un enlace de comparación, o null si el código no existe, se anuló o la cuenta está suspendida.
+     */
+    public static function findByComparisonCode(string $code): ?self
+    {
+        $user = self::query()->where('comparison_code', $code)->first();
+
+        return $user?->isCurrentlyBanned() ? null : $user;
     }
 
     /**
