@@ -93,6 +93,11 @@ Schedule::command('wishlist:notify-releases')->dailyAt('06:00')->withoutOverlapp
 Schedule::command('notifications:prune')->dailyAt('02:40')->withoutOverlapping();
 
 /**
+ * Purga diaria de las filas de las importaciones de valoraciones abandonadas (kudos.imports.retention_days).
+ */
+Schedule::command('imports:prune')->dailyAt('02:45')->withoutOverlapping();
+
+/**
  * Purga diaria de los jobs fallidos con más de 30 días: guardan el payload y la traza entera, y un proveedor
  * caído puede hacer fallar los refrescos de todo un día. 30 días dejan margen para revisarlos y reintentarlos.
  */

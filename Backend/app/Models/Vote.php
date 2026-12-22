@@ -44,10 +44,12 @@ class Vote extends Model
         'type',
         'score',
         'rating',
+        'imported_at',
     ];
 
     protected $casts = [
         'score' => 'float',
+        'imported_at' => 'datetime',
     ];
 
     protected $hidden = [

@@ -122,6 +122,34 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
     }
 
     /**
+     * Títulos en inglés de los resultados de una búsqueda, por external_id. Solo sirven para comparar: nunca se guardan.
+     *
+     * @return array<string, string>
+     */
+    public function searchEnglishTitles(string $query): array
+    {
+        $results = $this->client
+            ->getInEnglish("search/{$this->mediaType()}", ['query' => $query, 'include_adult' => 'false'])
+            ->throw()
+            ->json('results');
+
+        return collect($results)
+            ->mapWithKeys(fn (array $result) => ["{$this->mediaType()}:{$result['id']}" => (string) ($result[$this->titleField()] ?? '')])
+            ->all();
+    }
+
+    /**
+     * Títulos de este tipo en la respuesta de find/{id}, que trae juntas las películas y las series.
+     *
+     * @param  array<mixed>  $payload
+     * @return list<CatalogItemData>
+     */
+    public function fromFindResponse(array $payload): array
+    {
+        return $this->mapListResults($payload["{$this->mediaType()}_results"] ?? []);
+    }
+
+    /**
      * Ficha completa en español. 404 → null; cualquier otro error lanza RequestException, para que
      * un fallo temporal nunca se confunda con "ya no existe".
      */

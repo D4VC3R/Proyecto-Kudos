@@ -70,6 +70,7 @@ class ProfileController extends Controller
             'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
             'proposals.category:id,slug',
             'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+            'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
         ]);
 
         return $this->respondData(new AccountExportResource($user));

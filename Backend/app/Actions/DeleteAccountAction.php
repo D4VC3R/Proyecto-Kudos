@@ -9,6 +9,7 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
+use App\Models\VoteImport;
 use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ListLikedNotification;
 use App\Services\ItemStatsService;
@@ -86,11 +87,14 @@ class DeleteAccountAction
                 $this->itemStatsService->recalculate($itemId);
             }
 
-            // 7. Transacciones de kudos y perfil.
+            // 7. Importaciones de valoraciones (sus filas caen por la FK).
+            VoteImport::query()->where('user_id', $userId)->delete();
+
+            // 8. Transacciones de kudos y perfil.
             KudosTransaction::query()->where('user_id', $userId)->delete();
             Profile::query()->where('user_id', $userId)->delete();
 
-            // 8. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas y deja en null
+            // 9. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas y deja en null
             //    reports.reporter_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
         });

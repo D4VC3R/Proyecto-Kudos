@@ -103,6 +103,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'User' => 'El usuario no existe.',
                         'UserList' => 'La lista no existe.',
                         'Vote' => 'El voto no existe.',
+                        'VoteImport' => 'La importación no existe.',
                         'DatabaseNotification' => 'La notificación no existe.',
                     ];
 

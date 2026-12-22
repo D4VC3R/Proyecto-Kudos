@@ -50,6 +50,8 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits` (las series solo necesitan `external_ids`: creadores y cadenas vienen en el propio detalle). `external_ids.wikidata_id` da el QID.
 - Novedades y populares: `/movie/now_playing`, `/movie/upcoming`, `/movie/popular`, `/tv/on_the_air` y `/tv/popular`, con `language=es-ES&region=ES`.
 - Búsqueda: `/search/movie` y `/search/tv`, con `?query=…&language=es-ES`.
+- Por ID de IMDb: `/find/{imdb_id}?external_source=imdb_id&language=es-ES` (importación de valoraciones).
+- La misma búsqueda con `language=en-US`, solo en esa importación y solo para comparar títulos: los archivos suelen traer el título en inglés y es-ES responde con el español y el original. Nada de esa respuesta se guarda.
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Si `overview` es-ES está vacío, se usa la cadena de la descripción. **Nunca** se guarda la sinopsis en inglés.
@@ -107,7 +109,22 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - Encapsula los dos en `WikipediaClient`.
 - En los municipios, la miniatura del resumen suele ser la **bandera**: la foto se toma de P18.
 
-## 5. Cobertura esperada en español
+## 5. Notas de la persona en otros servicios
+
+Qué permite cada uno para traer sus valoraciones (comprobado el 22-12-2026):
+
+| Servicio | Conectar la cuenta | Archivo | Fuente |
+|---|---|---|---|
+| TMDB | Sí, con permiso oficial del usuario | – | [Autorización](https://developer.themoviedb.org/v4/docs/authentication-user) y [películas valoradas](https://developer.themoviedb.org/v4/reference/account-rated-movies) |
+| IMDb | No | Sí: botón «Export» de sus valoraciones | [Ayuda de IMDb](https://help.imdb.com/article/imdb/track-movies-tv/ratings-faq/G67Y87TFYYP6TWAV) |
+| Letterboxd | API solo con autorización previa | Sí: exportación con `ratings.csv` | [API](https://letterboxd.com/api-beta/) y [preguntas frecuentes](https://letterboxd.com/about/faq/) |
+| Filmaffinity y Metacritic | No se ha encontrado una API oficial con las notas del usuario | No se ha encontrado una exportación oficial | – |
+| IGDB y RAWG | Su API pública es solo de catálogo | No se ha encontrado una exportación oficial | [IGDB](https://api-docs.igdb.com/) y [RAWG](https://api.rawg.io/docs/) |
+
+- Un único importador de CSV reconoce IMDb y Letterboxd y acepta cualquier otro CSV con título y nota: [arquitectura.md](../backend/arquitectura.md) §2.
+- **Prohibido** leer las páginas de otro servicio con *scrapers*, aunque el usuario dé permiso (R10).
+
+## 6. Cobertura esperada en español
 
 Estimación a partir de unas 12 muestras; solo los videojuegos tienen una medición real (debajo de la tabla).
 
@@ -124,6 +141,6 @@ Estimación a partir de unas 12 muestras; solo los videojuegos tienen una medici
 
 Lo que no tiene descripción en español se importa igualmente, pero su `quality_score` nunca llega al umbral (`catalog.min_quality_for_discovery`), tenga imagen o atributos, así que queda fuera de la portada y de la cola.
 
-## 6. Pendiente de verificar
+## 7. Pendiente de verificar
 
 - Si vuelven los libros o el anime: la cuota de Google Books y los términos de AniList.

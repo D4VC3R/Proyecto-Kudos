@@ -38,8 +38,10 @@ return [
 
     // Ítems que encola cada catalog:refresh. fetch-new solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día
     // hasta agotar sus listados), y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB:
-    // el pico llega a ~900 refrescos al día. A largo plazo (~26.000 ítems) bastan unos 170.
-    'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 1000),
+    // el pico llega a ~900 refrescos al día. A largo plazo (~26.000 ítems) bastan unos 170. El resto del lote es para los
+    // títulos que crean las importaciones de valoraciones (hasta kudos.imports.max_new_items cada una): aun en el pico,
+    // unas 66 importaciones completas cada 30 días.
+    'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 2000),
 
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
     'tmdb_max_age_days' => 180,
