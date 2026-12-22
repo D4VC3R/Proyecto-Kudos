@@ -57,6 +57,14 @@ class ConversationController extends Controller
     }
 
     /**
+     * GET /api/conversations/{partner}/matches: títulos que les gustan a las dos, para proponer cómo empezar a hablar.
+     */
+    public function matches(Request $request, string $partner): JsonResponse
+    {
+        return $this->respondData($this->chatService->matches($request->user(), $partner)->map->only('id', 'name')->all());
+    }
+
+    /**
      * POST /api/conversations/{partner}/messages: envía un mensaje (201). Repetido con el mismo `client_id`, devuelve el ya guardado (200).
      */
     public function store(SendMessageRequest $request, string $partner): JsonResponse

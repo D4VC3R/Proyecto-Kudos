@@ -299,6 +299,7 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 | `GET /api/conversations` | Conversaciones con mensajes, de la más reciente a la más antigua: `partner`, `last_message` y `unread_count`. Paginada con `page` |
 | `GET /api/conversations/unread-count` | `data.unread_count`: mensajes sin leer entre todas |
 | `GET /api/conversations/{partner}/messages` | Los 50 últimos, en orden. `before=<position>`: los anteriores. `after=<position>`: solo los posteriores, para el sondeo |
+| `GET /api/conversations/{partner}/matches` | Hasta 3 títulos (`id` y `name`) a los que las dos personas han dado 80 o más, para proponer cómo empezar |
 | `POST /api/conversations/{partner}/messages` | Envía `body` (texto, hasta 1000 caracteres) con un `client_id` (uuid) |
 | `POST /api/conversations/{partner}/read` | Marca como leídos los mensajes hasta `position`, incluido. Nunca retrocede |
 | `DELETE /api/conversations/{partner}/messages/{message}` | Borra un mensaje propio, para las dos personas |
