@@ -3,6 +3,11 @@ import { API_URL, DRAMA_ITEM_IDS } from './support/env.js';
 
 const CONTENT = '#contenido';
 
+// Aviso aprobado: es el consentimiento, y se publica literal.
+const NOTICE = 'Otras personas con gustos parecidos verán tu nombre de usuario, tu avatar, vuestra afinidad y algunos títulos en los '
+  + 'que coincidís. Si tu perfil es público, también verán tu biografía y un enlace a tu perfil. No verán el resto de tus votos ni tu '
+  + 'wishlist. Puedes desactivarlo cuando quieras.';
+
 // Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad.
 const createVoter = async (request) => {
   const user = await registerUser(request);
@@ -34,7 +39,7 @@ test('activar, ver a una persona afín, descartarla y desactivar', async ({ page
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Almas gemelas' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Almas gemelas' })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-  await expect(page.getByText('No verán el resto de tus votos ni tu wishlist.')).toBeVisible();
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible();
 
   // Sin la fecha, el navegador no envía el formulario.
   const activate = page.getByRole('button', { name: 'Activar «Almas gemelas»' });
