@@ -15,6 +15,8 @@ use Illuminate\Support\Facades\DB;
  */
 class CreateVoteImportAction
 {
+    public const IN_PROGRESS_MESSAGE = 'Ya tienes una importación en curso. Termínala o cancélala antes de empezar otra.';
+
     private const INSERT_CHUNK = 500;
 
     public function execute(User $user, ParsedVoteFile $file): VoteImport
@@ -36,7 +38,7 @@ class CreateVoteImportAction
                 return $import;
             });
         } catch (UniqueConstraintViolationException) {
-            abort(409, 'Ya tienes una importación en curso. Termínala o cancélala antes de empezar otra.');
+            abort(409, self::IN_PROGRESS_MESSAGE);
         }
 
         MatchVoteImportJob::dispatch($import->id);

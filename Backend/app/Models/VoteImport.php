@@ -22,6 +22,8 @@ class VoteImport extends Model
 
     public const SOURCE_GENERIC = 'generic';
 
+    public const SOURCE_TMDB = 'tmdb';
+
     public const STATUS_MATCHING = 'matching';
 
     public const STATUS_READY = 'ready';
