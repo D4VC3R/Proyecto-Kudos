@@ -51,27 +51,12 @@ kudos-dc() {
 |---|---|---|
 | `api.kudos` | A | IPv4 del VPS |
 | `api.kudos` | AAAA | IPv6 del VPS (si tiene) |
-| `kudos` | CNAME | El que indique Vercel al añadir el dominio (paso 9) |
+| `kudos` | CNAME | El que indique Vercel al añadir el dominio (paso 8) |
 
 Comprobar antes de seguir: `dig +short api.kudos.dcerdan.es` debe devolver la IP del VPS.
 El registro CAA ya autoriza a Let's Encrypt.
 
-### 2. Correo (nada que hacer por ahora)
-
-El dominio solo tiene el producto de redirecciones de OVH, sin buzones, así que la API no envía
-correos:
-
-- `AUTH_EMAIL_VERIFICATION=false`: las cuentas se crean ya verificadas y el frontend lleva
-  directamente al login tras registrarse. La funcionalidad sigue en el código, solo apagada.
-- `MAIL_MAILER=log`: el correo de "olvidé mi contraseña" no llega a nadie.
-
-Para enviar correos más adelante (y poder encender la verificación), configura un proveedor
-SMTP transaccional (Resend, Brevo...), verifica el dominio añadiendo sus registros DNS en OVH,
-cambia las variables `MAIL_*` y ejecuta `kudos-dc up -d`. Antes, comprueba desde el VPS que
-puede salir por el puerto 587 (`nc -zv smtp.resend.com 587`): algunos proveedores de VPS
-bloquean el envío de correo.
-
-### 3. Código
+### 2. Código
 
 ```bash
 mkdir -p ~/apps
@@ -79,7 +64,7 @@ git clone https://github.com/D4VC3R/Proyecto-Kudos.git ~/apps/kudos
 cd ~/apps/kudos/Backend
 ```
 
-### 4. `.env.production`
+### 3. `.env.production`
 
 ```bash
 cp .env.production.example .env.production
@@ -100,7 +85,7 @@ docker compose -f compose.prod.yml --env-file .env.production run --rm --no-deps
 
 Copia la salida (`base64:...`) en `APP_KEY=` dentro de `.env.production`.
 
-### 5. Desplegar y sembrar
+### 4. Desplegar y sembrar
 
 ```bash
 cd ~/apps/kudos
@@ -134,7 +119,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8001/up     # 200
 sudo ss -tulpn | grep 8001                         # solo 127.0.0.1:8001
 ```
 
-### 6. Nginx del host
+### 5. Nginx del host
 
 ```bash
 sudo cp ~/apps/kudos/deploy/nginx/api.kudos.dcerdan.es.conf /etc/nginx/sites-available/api.kudos.dcerdan.es
@@ -146,10 +131,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://api.kudos.dcerdan.es/up    # 200
 
 El bloque **sobrescribe** las cabeceras `X-Forwarded-*` en vez de añadir a las del cliente.
 Este Nginx es la puerta de entrada, así que lo que mande el cliente en esas cabeceras no es de
-fiar. El throttle del login se calcula por IP, y las URLs firmadas de verificación dependen de
+fiar. El throttle del login se calcula por IP, y las URLs que genera la API dependen de
 `X-Forwarded-Proto`.
 
-### 7. Certificado
+### 6. Certificado
 
 ```bash
 sudo certbot --nginx -d api.kudos.dcerdan.es
@@ -161,7 +146,7 @@ Certbot añade el bloque 443 y la redirección de HTTP a HTTPS **en el fichero d
 repositorio. Es lo esperado: la copia del repo es el punto de partida, no se vuelve a copiar
 encima.
 
-### 8. Copias de seguridad
+### 7. Copias de seguridad
 
 Hay dos scripts y los dos dejan las copias en `~/backups/kudos`, con 7 días de rotación:
 
@@ -226,7 +211,7 @@ proveedor, así que tarda horas:
 for c in peliculas series videojuegos destinos; do kudos-dc exec app php artisan catalog:refresh --older-than=0 --category=$c --batch=100000; done
 ```
 
-### 9. Vercel
+### 8. Vercel
 
 1. **Settings → General → Root Directory**: `Frontend`. `Frontend/vercel.json` incluye un
    `ignoreCommand` que, en las vistas previas, salta el build cuando la rama no cambia `Frontend/`
@@ -242,9 +227,9 @@ for c in peliculas series videojuegos destinos; do kudos-dc exec app php artisan
 
 CORS solo admite `FRONTEND_URL` (`https://kudos.dcerdan.es`). Si quieres probar antes desde la
 URL `*.vercel.app`, añádela separada por coma (`FRONTEND_URL=https://kudos.dcerdan.es,https://xxx.vercel.app`)
-y ejecuta `kudos-dc up -d`. El primer valor es el que se usa en los enlaces de los correos.
+y ejecuta `kudos-dc up -d`. El primer valor es el que se usa en los enlaces del sitemap.
 
-### 10. Comprobaciones finales
+### 9. Comprobaciones finales
 
 ```bash
 sudo ss -tulpn                    # nada nuevo en 0.0.0.0 salvo 22, 80 y 443
@@ -262,7 +247,7 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 2. Inicia sesión, vota y sube un avatar.
 3. Comprueba que la consola no muestra errores de CORS.
 
-### 11. Vigilancia
+### 10. Vigilancia
 
 Hay dos piezas, y ninguna gasta memoria fija en el VPS:
 
@@ -400,8 +385,8 @@ antes hace falta `docker login ghcr.io` (ver `docs/infra/produccion.md` §6).
 El servicio `scheduler` ejecuta `php artisan schedule:work` (128M) y lanza las tareas de
 `Backend/routes/console.php`, que encolan jobs en la cola `catalog` o `default`, salvo las purgas de
 notificaciones y jobs fallidos, que son `DELETE` directos. El `worker` (512M, con
-`memory_limit` de 384M) escucha `--queue=default,catalog` y atiende siempre antes `default` (correos y
-avisos de estreno de la wishlist). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app`.
+`memory_limit` de 384M) escucha `--queue=default,catalog` y atiende siempre antes `default` (avisos de
+estreno de la wishlist). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app`.
 
 Tareas actuales, en UTC:
 

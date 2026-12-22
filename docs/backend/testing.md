@@ -9,7 +9,6 @@
   <env name="DB_DATABASE" value="testing" force="true"/>
   <env name="CACHE_STORE" value="array"/>
   <env name="QUEUE_CONNECTION" value="sync"/>
-  <env name="MAIL_MAILER" value="array"/>
   <env name="SESSION_DRIVER" value="array"/>
   ```
   `DB_HOST`, `DB_USERNAME` y `DB_PASSWORD` se heredan de `.env` (el servicio `pgsql` y las credenciales con las que se creó el volumen).
@@ -69,7 +68,7 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 
 **Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
 - `seedRolesAndPermissions()`: ejecuta `PermissionSeeder` y `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
-- `actingAsUser(array $attrs = [])`: crea un usuario verificado y sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
+- `actingAsUser(array $attrs = [])`: crea un usuario sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
 - `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
 
 `tests/Concerns/BrowsesAsFrontend.php` (la sesión con cookie de Sanctum, sin `actingAs`):
@@ -86,7 +85,7 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 - **Feature:** contra endpoints reales (`$this->postJson('/api/votes', …)`) con `RefreshDatabase`. Comprueba el estado HTTP, el JSON (`assertJsonPath`, `assertJsonStructure`) y la base de datos (`assertDatabaseHas`).
 - **Unit:** solo lógica pura.
 - **Nombres:** `test_<comportamiento_en_snake_case>` o `#[Test]`. Por ejemplo, `test_cambiar_un_voto_mantiene_los_medios_puntos`.
-- **Factories:** existen `Category`, `Item`, `ItemComment`, `ListItem`, `Profile`, `Proposal`, `Report`, `User`, `UserList` y `Vote`. `UserFactory` crea usuarios verificados por defecto. `VoteFactory` ya tiene `->rated(float)` (nota decimal, tipo `vote`; `->withScore(int)` trunca los medios puntos). Añade *states* (`->want()`, …) en lugar de repetir arrays.
+- **Factories:** existen `Category`, `Item`, `ItemComment`, `ListItem`, `Profile`, `Proposal`, `Report`, `User`, `UserList` y `Vote`. `VoteFactory` ya tiene `->rated(float)` (nota decimal, tipo `vote`; `->withScore(int)` trunca los medios puntos). Añade *states* (`->want()`, …) en lugar de repetir arrays.
 - **Trampa de las factories:** `ItemFactory::definition()` elige categoría (`Category::inRandomOrder()`) y creador (`User::inRandomOrder()`), y `VoteFactory::definition()` elige usuario e ítem activo, **siempre**, aunque pases *overrides*. Antes de crear un ítem o un voto tiene que existir en la base de datos al menos un usuario (y una categoría, o un ítem activo). `CategoryFactory` elige el nombre de una lista corta que se reinicia, así que pasa siempre `name` y `slug` explícitos o dos categorías del mismo test pueden chocar. Usa `CreatesItems`.
 - **Tiempo:** `$this->travelTo(...)` o `Carbon::setTestNow`.
 - **Caché:** `Cache::flush()` al probar `NextCategoryItemService`. El azar de la cola usa `mt_rand()`: para un orden reproducible, `mt_srand(semilla)` **después** de crear los datos (Faker también consume `mt_rand`) y `mt_srand()` al terminar para no dejar la semilla fijada.
@@ -122,7 +121,7 @@ Http::fake([
 | Descubrimiento | `want`/`not_interested`; normalización de `skip`; de `want` a valoración (kudos una sola vez); *wishlist*; cola ponderada; similares; listas editoriales en la portada; métricas de uso (`kudos:metrics`) |
 | Comunidad | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
 | Videojuegos y destinos | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
-| API heredada | Caracterización: login y logout, recuperación y verificación de correo, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real y con la cookie de sesión; login, logout, "Recordarme" y cada forma de cerrar todas las sesiones con la cookie de Sanctum (`SessionLoginTest`, `SessionRevocationTest`), `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
+| API heredada | Caracterización: login y logout, baneos y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real y con la cookie de sesión; login, logout, "Recordarme" y cada forma de cerrar todas las sesiones con la cookie de Sanctum (`SessionLoginTest`, `SessionRevocationTest`), `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
 
 ## 7. CI (GitHub Actions)
 

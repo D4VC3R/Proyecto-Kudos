@@ -6,7 +6,7 @@
 
 - VPS (OVH) de 4 GB compartido; Kudos dispone de ~2–2,5 GB, 2 vCores y 40 GB de disco.
 - Frontend en Vercel (`kudos.dcerdan.es`); API en el VPS (`api.kudos.dcerdan.es`).
-- Vigilancia: el *workflow* `.github/workflows/uptime.yml` comprueba `/api/health` (la API con su base de datos, Redis y la cola) y la portada cada 15 minutos (GitHub avisa si falla), y `deploy/monitor.sh`, con cron en el VPS, avisa por ntfy del disco, la memoria, los OOM, la salud de los contenedores y las colas ([deploy/README.md](../../deploy/README.md) §11).
+- Vigilancia: el *workflow* `.github/workflows/uptime.yml` comprueba `/api/health` (la API con su base de datos, Redis y la cola) y la portada cada 15 minutos (GitHub avisa si falla), y `deploy/monitor.sh`, con cron en el VPS, avisa por ntfy del disco, la memoria, los OOM, la salud de los contenedores y las colas ([deploy/README.md](../../deploy/README.md) §10).
 - La función `Frontend/api/meta.js` lee `VITE_API_URL` y `VITE_STORAGE_URL` en tiempo de ejecución: deben estar definidas en los entornos *Production* y *Preview* de Vercel.
 - `Backend/compose.prod.yml` (proyecto `kudos`; ancla `x-laravel: &laravel` compartida por `app`, `worker` y `scheduler`):
 
@@ -37,7 +37,7 @@ Cada servicio tiene `memswap_limit` igual a su límite de memoria, así que no p
 
   Si el Nginx del host tiene `proxy_set_header Accept-Encoding ""` o `gunzip on` para este sitio, anula la compresión del interno y hay que quitarlo.
 
-  **BREACH:** no se excluye ninguna ruta de gzip, porque ninguna respuesta lleva en el cuerpo un secreto fijo. El login ya no devuelve ningún token, `forgot-password` y `reset-password` solo devuelven mensajes fijos, y el código de recuperación que devuelven `register`, `recover` y `profile/recovery-code` es distinto en cada respuesta. Con la autenticación por cookie ([ADR 0007](../adr/0007-cookie-sanctum.md)), `XSRF-TOKEN` y la sesión van en cabeceras (`Set-Cookie`/`Cookie`), que gzip no comprime, y además son `SameSite=lax`. Hay que revisarlo si una respuesta llega a incluir en el cuerpo un secreto que se repite (un token CSRF en el JSON, una clave, un enlace firmado) junto a una entrada que el usuario controla y que se refleja, o si con cookie hay peticiones GET autenticadas que reflejan esa entrada. En ese caso, esas rutas se excluyen con un `location` exacto que repita el bloque FastCGI con `gzip off`: `gzip` no admite variables, y un `location` normal no basta, porque `try_files` redirige internamente a `/index.php`.
+  **BREACH:** no se excluye ninguna ruta de gzip, porque ninguna respuesta lleva en el cuerpo un secreto fijo. El login ya no devuelve ningún token, y el código de recuperación que devuelven `register`, `recover` y `profile/recovery-code` es distinto en cada respuesta. Con la autenticación por cookie ([ADR 0007](../adr/0007-cookie-sanctum.md)), `XSRF-TOKEN` y la sesión van en cabeceras (`Set-Cookie`/`Cookie`), que gzip no comprime, y además son `SameSite=lax`. Hay que revisarlo si una respuesta llega a incluir en el cuerpo un secreto que se repite (un token CSRF en el JSON, una clave, un enlace firmado) junto a una entrada que el usuario controla y que se refleja, o si con cookie hay peticiones GET autenticadas que reflejan esa entrada. En ese caso, esas rutas se excluyen con un `location` exacto que repita el bloque FastCGI con `gzip off`: `gzip` no admite variables, y un `location` normal no basta, porque `try_files` redirige internamente a `/index.php`.
 
 ## 2. Servicios de `compose.prod.yml`
 
@@ -48,7 +48,7 @@ Cada servicio tiene `memswap_limit` igual a su límite de memoria, así que no p
 
   `schedule:work` ejecuta cada tarea **dentro de este contenedor**, así que las tareas programadas solo encolan jobs (`Schedule::job(...)`, o comandos que recorren IDs y despachan). El trabajo va al worker. Las únicas excepciones son las purgas (`notifications:prune` y `queue:prune-failed`): son `DELETE` directos que no cargan filas en memoria.
 - **Worker:**
-  - `command: ["php", "-d", "memory_limit=384M", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (correos y avisos de estreno de la wishlist) tiene prioridad sobre `catalog` (importaciones, imágenes del catálogo y recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app` durante la petición (`dispatchSync`);
+  - `command: ["php", "-d", "memory_limit=384M", "artisan", "queue:work", "--queue=default,catalog", "--tries=3", "--backoff=60", "--max-time=3600"]`. `default` (avisos de estreno de la wishlist) tiene prioridad sobre `catalog` (importaciones, imágenes del catálogo y recálculos). Los avatares y las imágenes de las propuestas no pasan por la cola: se procesan en `app` durante la petición (`dispatchSync`);
   - los jobs del catálogo declaran `$tries`, `$backoff` y `$timeout` (120 s), que prevalecen sobre las opciones del comando; `retry_after` de la cola es 180;
   - `memory_limit` de 384M solo en el worker (el de la imagen es 512M, el que usa `app`), por debajo de los 512M del contenedor: con una imagen enorme aborta PHP y deja *Allowed memory size … exhausted* en el log. Con 512M en los dos, el sistema mataba el proceso (`OOMKilled`) antes de que PHP escribiera nada. En los dos casos el proceso termina, Docker lo reinicia y el job se reintenta hasta agotar sus intentos;
   - 512M.
@@ -67,7 +67,7 @@ Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.prod
 | `CATALOG_IMPORT_LIMIT` | Máximo de ítems **nuevos** por categoría en `catalog:fetch-new` (50 en local, 300 en producción); los que ya existen no cuentan |
 | `CATALOG_REFRESH_BATCH` | Ítems que encola cada `catalog:refresh` diario; vacía = 1000. `fetch-new` solo trae nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de ~30 días: el pico llega a ~900 refrescos al día. A largo plazo bastan ~170 |
 | `LEGAL_CONTACT_EMAIL` | Correo de contacto legal (se lee en `config/kudos.php`): se publica en `GET /api/legal` y se muestra en `/aviso-legal` y `/privacidad`, y es la vía de reclamación que reciben los autores cuando se oculta o borra su contenido. **Lo elige el humano**: debe ser un buzón que reciba correo. Vacío, el aviso al autor no incluye la vía de reclamación |
-| `KUDOS_AUTH_PER_MINUTE` | Peticiones por IP y minuto del limitador `auth`, compartido por `register`, `login`, `recover`, `forgot-password` y `reset-password` (se lee en `config/kudos.php`); vacía = 6. Cuenta también los logins correctos: si muchos usuarios entran a la vez desde la misma IP (un aula, una presentación), súbela en `.env.production` y recrea el servicio `app` con `kudos-dc up -d app` (la función de [deploy/README.md](../../deploy/README.md), que mantiene la etiqueta en marcha de `.deployed-tag`; `dc` usaría `main`), sin desplegar código: el *entrypoint* regenera la caché de configuración al arrancar. Vacía, no entera o menor que 1 = 6 |
+| `KUDOS_AUTH_PER_MINUTE` | Peticiones por IP y minuto del limitador `auth`, compartido por `register`, `login` y `recover` (se lee en `config/kudos.php`); vacía = 6. Cuenta también los logins correctos: si muchos usuarios entran a la vez desde la misma IP (un aula, una presentación), súbela en `.env.production` y recrea el servicio `app` con `kudos-dc up -d app` (la función de [deploy/README.md](../../deploy/README.md), que mantiene la etiqueta en marcha de `.deployed-tag`; `dc` usaría `main`), sin desplegar código: el *entrypoint* regenera la caché de configuración al arrancar. Vacía, no entera o menor que 1 = 6 |
 | `KUDOS_REGISTRATIONS_PER_DAY` | Cuentas nuevas por IP y día (se lee en `config/kudos.php`). Solo cuentan los registros completados. Vacía, no entera o menor que 1 = 20. Se sube igual que `KUDOS_AUTH_PER_MINUTE` si muchas personas se registran desde la misma IP |
 | `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET` | Twitch/IGDB (proveedor de videojuegos). La Steam Store API no lleva clave |
 | `KUDOS_TAG` | Etiqueta de las imágenes de GHCR (`kudos-api` y `kudos-web`) que usa `compose.prod.yml`: el SHA corto del commit o `main` (por defecto). La fijan `deploy.sh` y la función `kudos-dc`; **no va en los `.env`** ni en sus plantillas (§6) |
@@ -77,9 +77,11 @@ Las propias de Kudos. Van vacías en `Backend/.env.example` y `Backend/.env.prod
 | `SANCTUM_STATEFUL_DOMAINS` | Hosts del frontend, separados por comas y sin esquema, cuyas peticiones autenticará Sanctum con la cookie de sesión (se lee en `config/sanctum.php`). En producción, `kudos.dcerdan.es`; en local hace falta el puerto (`localhost:5174`, …), porque el valor por defecto lo omite |
 | `SKIP_BACKUP`, `HEALTH_URL`, `HEALTH_RETRIES`, `HEALTH_DELAY` | Variables opcionales de `deploy.sh` (por defecto: sin definir, `http://127.0.0.1:8001/up`, 24 y 5 s). `SKIP_BACKUP=1` omite la copia previa y es solo para el primer despliegue; las otras tres ajustan la comprobación de `/up`. Son del script: **no van en los `.env`** ni en sus plantillas (§6) |
 
+**Sobran en el servidor.** Desde que la aplicación no envía correos, nada lee `AUTH_EMAIL_VERIFICATION`, las `MAIL_*`, `AUTH_PASSWORD_BROKER` ni `AUTH_PASSWORD_RESET_TOKEN_TABLE`. Se pueden borrar de `.env.production` en cualquier momento: sin ellas, una imagen anterior tampoco verifica cuentas ni envía correos.
+
 ## 4. Copia de seguridad de imágenes
 
-`deploy/backup-storage.sh` hace un `tar.gz` en `~/backups/kudos`, con la misma rotación que los volcados (`RETENTION_DAYS`, 7 días). Desde el 11-12-2026 copia solo lo que suben las personas: `avatars/`, `proposals/`, `categories/` y las imágenes de las fichas sin fuente de catálogo. Las del catálogo ocupaban ya 2,3 GB y se pueden volver a descargar (`deploy/README.md` §8). Con `STORAGE_SCOPE=all` copia el volumen entero. El `tar` corre en un contenedor efímero de `kudos-api:latest` (`--pull never`, `--network none`, volumen `:ro`). Antes de copiar comprueba que el volumen existe, y después que el gzip está entero. La instalación, la línea de cron (03:45, después de `backup-db.sh`) y la restauración están en `deploy/README.md` §8; en el VPS lo instala el humano.
+`deploy/backup-storage.sh` hace un `tar.gz` en `~/backups/kudos`, con la misma rotación que los volcados (`RETENTION_DAYS`, 7 días). Desde el 11-12-2026 copia solo lo que suben las personas: `avatars/`, `proposals/`, `categories/` y las imágenes de las fichas sin fuente de catálogo. Las del catálogo ocupaban ya 2,3 GB y se pueden volver a descargar (`deploy/README.md` §7). Con `STORAGE_SCOPE=all` copia el volumen entero. El `tar` corre en un contenedor efímero de `kudos-api:latest` (`--pull never`, `--network none`, volumen `:ro`). Antes de copiar comprueba que el volumen existe, y después que el gzip está entero. La instalación, la línea de cron (03:45, después de `backup-db.sh`) y la restauración están en `deploy/README.md` §7; en el VPS lo instala el humano.
 
 ## 5. *Runbook*: puesta en marcha desde cero
 
@@ -93,7 +95,7 @@ Rehace producción con el esquema limpio y el catálogo importado de nuevo (es c
 diff <(grep -o '^[A-Z_]*=' .env.production.example | sort) <(grep -o '^[A-Z_]*=' .env.production | sort)
 ```
 
-En Vercel, `VITE_API_URL` y `VITE_STORAGE_URL` en *Production* y *Preview* (§1 y `deploy/README.md` §9).
+En Vercel, `VITE_API_URL` y `VITE_STORAGE_URL` en *Production* y *Preview* (§1 y `deploy/README.md` §8).
 
 **2. Pausar el despliegue de Vercel (solo si hay usuarios).** Sirve para que nadie vea el frontend nuevo contra la API antigua durante la ventana; sin usuarios activos se puede omitir. El ajuste "Auto-assign Custom Production Domains" no está en Settings → Environments → Production: búscalo en Settings → Git o en el menú ⋯ del despliegue. Al desactivarlo, el *push* a `main` construye el despliegue, pero no lo asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el "Ignored Build Step" del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, antes del *push* anota el *bundle* servido:
 
@@ -167,7 +169,7 @@ dc logs -f --tail=100 worker                        # Ctrl+C solo deja de mirar
 
 **Logs:** `storage-logs` es un volumen con nombre del ancla `x-laravel` (`app`, `worker` y `scheduler`), así que sobrevive a `deploy.sh`, a `migrate:fresh` y al paso 6. En él están `moderation/` (30 días) y `security/` (90 días); `LOG_CHANNEL=stderr` solo afecta al canal por defecto. Este *runbook* no lo borra.
 
-**Si algo sale mal:** restaurar el volcado y las imágenes como en `deploy/README.md` §8 (restaurar las imágenes no borra los archivos nuevos). Mientras no se promueva el despliegue, el dominio sigue sirviendo el frontend anterior.
+**Si algo sale mal:** restaurar el volcado y las imágenes como en `deploy/README.md` §7 (restaurar las imágenes no borra los archivos nuevos). Mientras no se promueva el despliegue, el dominio sigue sirviendo el frontend anterior.
 
 `VoteSeeder` y `VolumeSeeder` se niegan a ejecutarse fuera de local (fallan con "… solo se ejecuta en local…"), y `UserSeeder` solo crea los 50 usuarios de prueba en local: en producción la base queda con el admin como único usuario.
 
@@ -216,7 +218,7 @@ gh workflow run deploy.yml -f ref=<etiqueta o SHA anterior>
 
 Despliega esa versión del backend (con copia previa y comprobación de `/up`, como cualquier otro). El frontend se vuelve atrás aparte, con *Instant Rollback* en Vercel (Deployments → el despliegue anterior → ⋯).
 
-**Si una migración rompe.** Volver a la imagen anterior no deshace las migraciones. Si el esquema queda a medias o la versión anterior falla con el esquema nuevo, restaura la copia que `deploy.sh` hizo justo antes de migrar (la última de `~/backups/kudos`; orden en `deploy/README.md` §8). Por eso las migraciones han de ser compatibles hacia atrás (*expand/contract*, `docs/guia-agentes.md` R5).
+**Si una migración rompe.** Volver a la imagen anterior no deshace las migraciones. Si el esquema queda a medias o la versión anterior falla con el esquema nuevo, restaura la copia que `deploy.sh` hizo justo antes de migrar (la última de `~/backups/kudos`; orden en `deploy/README.md` §7). Por eso las migraciones han de ser compatibles hacia atrás (*expand/contract*, `docs/guia-agentes.md` R5).
 
 **Configuración** (la hace el humano):
 
