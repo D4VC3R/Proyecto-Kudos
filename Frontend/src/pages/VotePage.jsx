@@ -7,7 +7,7 @@ import ItemDetailPoster from '../components/items/ItemDetailPoster.jsx';
 import VoteActionButtons from '../components/votes/VoteActionButtons.jsx';
 import SwipeVoteCard from '../components/votes/SwipeVoteCard.jsx';
 import VoteKnowStep from '../components/votes/VoteKnowStep.jsx';
-import VoteScoreLevels from '../components/votes/VoteScoreLevels.jsx';
+import VoteRatingStep from '../components/votes/VoteRatingStep.jsx';
 import VoteInterestStep from '../components/votes/VoteInterestStep.jsx';
 import VoteDoneStep from '../components/votes/VoteDoneStep.jsx';
 import EmptyVoteState from "../components/votes/EmptyVoteState.jsx";
@@ -22,7 +22,7 @@ import { hasText } from '../lib/text.js';
 import { formatCount } from '../lib/formatters.js';
 
 export const VotePage = () => {
-  const { state, actions } = useVotePage();
+  const { state, actions, refs } = useVotePage();
   const { item } = state;
 
   if (state.isLoading) {
@@ -108,9 +108,13 @@ export const VotePage = () => {
                     />
                   )}
                   {state.step === VOTE_STEPS.RATE && (
-                    <VoteScoreLevels
-                      onRate={actions.handleVote}
+                    <VoteRatingStep
+                      rating={state.rating}
+                      dialRef={refs.dial}
+                      onChange={actions.handleRatingChange}
+                      onConfirm={actions.handleConfirm}
                       onBack={actions.handleBack}
+                      onRemove={state.hasSavedRating ? actions.handleRemove : undefined}
                       isPending={state.isBusy}
                       autoFocus={state.hasInteracted}
                     />

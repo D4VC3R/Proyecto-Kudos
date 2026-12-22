@@ -83,7 +83,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | *Placeholder* generativo | Un ítem sin imagen pinta un degradado a partir de su nombre, el icono de la categoría y sus iniciales |
 | Atributos | Genéricos a partir de `attribute_schema`: ninguna categoría tiene código propio. Los `show_in_card` van en la tarjeta y como chips en la ficha; el resto, en `ItemFacts` |
 | Atribución | Obligatoria ([../legal/cumplimiento.md](../legal/cumplimiento.md)): la fuente de los datos y de la descripción al pie de la ficha, el autor y la licencia bajo el póster si es de Commons, y TMDB e IGDB en el pie de todas las páginas. En tarjetas y listados no se pinta |
-| Notas | Media con un decimal y coma. El voto usa cinco niveles ([ADR 0004](../adr/0004-escala-cinco-niveles.md)) |
+| Notas | Media con un decimal y coma. En «Descubrir» se vota de 0 a 100 ([ADR 0008](../adr/0008-escala-0-100.md)) con el dial; en el resto de sitios siguen los cinco niveles |
 | Enlace al perfil de un usuario | Siempre con `UserLink`: enlaza si la API manda `username` y, si no (perfil privado), deja el nombre como texto |
 | `item.creator` puede ser `null` | Los ítems importados no tienen creador |
 | Aplazado | «Cara a cara» y «Trivia» ([../producto/vision.md](../producto/vision.md) §3) |
@@ -94,6 +94,8 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 |---|---|
 | Votar en dos pasos | «¿Lo conoces?» y después la nota o el interés ([ADR 0005](../adr/0005-votacion-dos-pasos-wishlist.md)). La pregunta va en su caja, nunca encima de la imagen, y todo se puede hacer con el teclado |
 | «No me interesa» solo se marca en «Descubrir» | A la ficha llega quien ya ha elegido ver ese ítem. Si ya está descartado, la ficha lo dice y deja deshacerlo, sin decir dónde se marcó: quitar algo de la *wishlist* también lo guarda así |
+| El dial de votación (`RatingDial`) | La nota no se envía hasta pulsar «Confirmar 84»: un dedo que resbala no vota. El 0 es una nota y sin nota se pinta «–», así que se compara con `null`. El teclado y los lectores de pantalla usan un `<input type="range">` invisible, que trae las teclas y los gestos del móvil; el puntero, el anillo, con 46 px de zona táctil. `touch-action: none` va solo en el dibujo, para que arrastrar no desplace la página. El ángulo, el tope entre el 100 y el 0 y las cifras escritas se calculan en `lib/ratingDial.js`. No se anima |
+| Colores del dial | `rating-low`, `rating-mid` y `rating-high`, iguales en las cuatro paletas. Contrastan 3:1 con `surface` y con `line`; por eso el amarillo es ocre en claro. El color nunca va solo: el centro dice la nota y su palabra |
 | «La quiero» dice el estado, no la acción | Lleva `aria-pressed`; un texto como «Quitar» lo contradiría. Con nota va desactivado, porque la API no convierte una nota en `want` |
 | Los botones no se desactivan mientras se vota | Perderían el foco: se ignoran los clics repetidos |
 | Quitar de la *wishlist* no pide confirmación | Se deshace desde el *toast*, que no caduca si se quitó con el teclado o un lector de pantalla |

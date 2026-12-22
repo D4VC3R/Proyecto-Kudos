@@ -56,7 +56,8 @@ for (const expected of CASES) {
       test('el toast de votar', async ({ page }) => {
         await page.goto(`/${VOTE_ITEM.category}/descubrir`);
         await page.getByRole('button', { name: /^Sí/ }).click();
-        await page.getByRole('button', { name: /Me encantó/ }).click();
+        await page.getByRole('slider', { name: 'Tu nota' }).press('End');
+        await page.getByRole('button', { name: 'Confirmar 100' }).click();
 
         // La barra del toast y su icono: sus animaciones CSS siguen en `getAnimations` al terminar (`forwards`).
         const bar = page.getByText('Voto registrado correctamente.').locator('..');

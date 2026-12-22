@@ -14,7 +14,7 @@ La votación original solo tenía "votar con nota" y "saltar". Saltar mezclaba d
 - **Sí** → se valora con una nota de 0 a 100 ([ADR 0008](0008-escala-0-100.md));
 - **No** → "Me interesa" (`want`) o "No me interesa" (`not_interested`).
 
-En móvil la tarjeta se desliza (derecha = Sí, izquierda = No), con botones visibles como alternativa; con teclado, S/N y 1–5.
+En móvil la tarjeta se desliza (derecha = Sí, izquierda = No), con botones visibles como alternativa; con teclado, S/N y las cifras de la nota.
 
 **Reglas.**
 - Solo `vote` lleva nota y cuenta para las medias, el ranking y los kudos (`Vote::RATED_TYPES`).
