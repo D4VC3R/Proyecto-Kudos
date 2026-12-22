@@ -50,7 +50,7 @@ function makeItem(overrides = {}) {
     original_title: 'Street Fighter',
     description: LONG_DESCRIPTION,
     released_at: '2026-10-13',
-    vote_avg: 7.25,
+    rating_avg: 72.5,
     vote_count: 4,
     category: { slug: 'peliculas', name: 'Películas' },
     images: [
@@ -190,9 +190,9 @@ test('build_item_meta_builds_title_url_and_image', () => {
 test('build_item_meta_includes_aggregate_rating_only_with_votes', () => {
   const origin = 'https://kudos.example.test';
   const withVotes = buildItemMeta(makeItem(), { origin, env: ENV }).jsonLd.aggregateRating;
-  assert.equal(withVotes.ratingValue, 7.3);
+  assert.equal(withVotes.ratingValue, 73);
   assert.equal(withVotes.ratingCount, 4);
-  assert.equal(withVotes.bestRating, 10);
+  assert.equal(withVotes.bestRating, 100);
   assert.equal(withVotes.worstRating, 0);
 
   const withoutVotes = buildItemMeta(makeItem({ vote_count: 0 }), { origin, env: ENV });
