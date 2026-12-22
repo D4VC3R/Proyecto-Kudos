@@ -23,7 +23,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
-- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones y la búsqueda e importación del catálogo.
+- **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones, «Conectar», los mensajes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
 - **Registro sin correo:** se pide nombre de usuario y contraseña. El freno a las altas masivas es el límite `registrations`: cuentas creadas por IP y día (`KUDOS_REGISTRATIONS_PER_DAY`).
@@ -99,6 +99,13 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Conectar, romper y bloquear a alguien bloquean antes las dos filas de `users`, siempre en el mismo orden; desactivar «Almas gemelas» y borrar la cuenta, la propia. Lo que escriba en estas tablas tiene que hacer lo mismo, o dos acciones simultáneas podrían duplicar la conexión o dejar una que ya no debe existir. La transacción se repite si hay un *deadlock*: borrar la cuenta toca las mismas filas en otro orden.
   - Romperla no se avisa y borra los avisos de conexión de los dos y los intereses que guardaran mientras no tenía efecto, para que no vuelvan a conectar sin pedirlo. Quien rompe no sale en «Almas gemelas» de la otra persona durante un plazo; bloquear cuenta como romper.
   - Desactivar «Almas gemelas», cambiar de grupo de edad o borrar la fecha de nacimiento rompe todas las conexiones y retira los intereses propios: no vuelven al activarlo de nuevo.
+- **Chat** (`ChatService`): mensajes de texto entre dos personas conectadas, sin WebSockets; la web pregunta cada pocos segundos. Las rutas, en [api-contract.md](../../Backend/docs/api-contract.md) §10.
+  - Leer y escribir pasa por `connectedTo()` en cada petición, y sin conexión siempre se responde el mismo 404, sea cual sea el motivo. Vale también para la administración.
+  - Enviar bloquea las dos filas de `users`, como conectar y romper, y vuelve a comprobar la conexión: ningún mensaje entra en una conversación que se está cerrando.
+  - Al romper la conexión, bloquear, desactivar «Almas gemelas» o cambiar de grupo de edad, la conversación se cierra (`closed_at`) y se borra a los 30 días. Si vuelven a conectar, empieza otra. Si la conexión solo está sin efecto, no se cierra: vuelve con ella.
+  - Cada mensaje lleva su posición en la conversación, que no cambia ni se reutiliza: con ella se pagina, se piden los nuevos y se guarda hasta dónde ha leído cada uno.
+  - **La administración solo ve la copia que guarda el reporte** (`reports.message_copy`): el mensaje y los 5 de antes y de después, tal como estaban. Nada del panel lee `messages`. La copia se borra a los 12 meses, también si el reporte sigue pendiente. Se puede reportar un mensaje recibido aunque la conexión ya esté rota.
+  - **El texto de un mensaje no sale de `messages` y de esa copia**: ni avisos, ni jobs, ni logs. Por eso la conexión de PostgreSQL oculta los valores en los errores de consulta (`mask_bindings_in_exception_messages`) y ninguna restricción de la tabla depende de `body`.
 - La fórmula, los mínimos, los límites y los plazos, en `config/affinity.php`.
 
 **ADN cultural**
@@ -147,7 +154,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Propuestas, moderación y reportes**
 - Revisar una propuesta que ya no está pendiente da 409. Un fallo al procesar la imagen no impide crearla: la respuesta lo dice con `meta.images_failed`.
 - Ocultar o borrar contenido ajeno se registra con `ModerationAuditLogger` y avisa al autor con el motivo y el correo de reclamación (`LEGAL_CONTACT_EMAIL`). Los comentarios pasan por `ModerateCommentAction` y los reportes, por `ResolveReportAction`, que cierra también los demás reportes pendientes del mismo contenido.
-- Una lista ocultada por moderación lleva `hidden_by_moderation_at`, para que su dueño no pueda volver a publicarla. Un perfil no se oculta: se vacía.
+- Una lista ocultada por moderación lleva `hidden_by_moderation_at`, para que su dueño no pueda volver a publicarla. Un perfil no se oculta: se vacía. Un mensaje privado tampoco: se elimina.
 - `reportable_type` guarda el nombre de la clase, sin *morph map*, por Spatie.
 
 **Media**

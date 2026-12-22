@@ -289,3 +289,37 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 
 - `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` del póster de la ficha. Las tarjetas pintan solo `thumb` y usan `banner` para precargar el póster antes de abrir la ficha.
 - Si la imagen no tiene alguna de las variantes, su clave va a `null`.
+
+## 10) Chat entre conexiones
+
+`{partner}` es el id de la otra persona. Si no hay conexión con efecto con ella, todas las rutas dan el mismo `404` («La conversación no existe.»), sin decir el motivo.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/conversations` | Conversaciones con mensajes, de la más reciente a la más antigua: `partner`, `last_message` y `unread_count`. Paginada con `page` |
+| `GET /api/conversations/unread-count` | `data.unread_count`: mensajes sin leer entre todas |
+| `GET /api/conversations/{partner}/messages` | Los 50 últimos, en orden. `before=<position>`: los anteriores. `after=<position>`: solo los posteriores, para el sondeo |
+| `POST /api/conversations/{partner}/messages` | Envía `body` (texto, hasta 1000 caracteres) con un `client_id` (uuid) |
+| `POST /api/conversations/{partner}/read` | Marca como leídos los mensajes hasta `position`, incluido. Nunca retrocede |
+| `DELETE /api/conversations/{partner}/messages/{message}` | Borra un mensaje propio, para las dos personas |
+
+```json
+{
+  "data": [
+    { "id": "…", "position": 12, "client_id": "…", "is_mine": true, "body": "Hola", "created_at": "2026-12-22T12:00:00+00:00" }
+  ],
+  "meta": {
+    "partner": { "id": "…", "name": "ana", "username": null, "avatar": null },
+    "has_more": false
+  }
+}
+```
+
+- `client_id` solo sale en los mensajes propios. Al reintentar un envío se repite el mismo: si ya se había guardado, la respuesta es `200` con ese mensaje en lugar de `201`.
+- `position` crece dentro de la conversación y tiene huecos si se borran mensajes. Con `has_more` a `true` se pide la página siguiente desde el primero (`before`) o el último (`after`) recibido.
+- `after=0` sirve para una conversación vacía. Con `after` no viene `meta.partner`.
+- El sondeo no dice qué mensajes se han borrado: desaparecen al volver a cargar la conversación.
+- Si dos personas rompen y vuelven a conectar, la conversación es otra y las posiciones empiezan de nuevo en 1: tras un `404` hay que cargarla desde el principio.
+- `partner.username` es `null` si su perfil no es público; el nombre visible es `name`.
+- Enviar tiene dos límites, por minuto y por día (`429`); cuentan también los reintentos.
+- Un mensaje recibido se reporta con `POST /api/reports` y `reportable_type: "message"`, también con la conexión rota. En `GET /api/admin/reports`, su `content` lleva `messages`: el reportado y los de alrededor (`body`, `sent_at`, `sent_by`: `author` o `reporter`, e `is_reported`). `content` es `null` cuando la copia se borra por su plazo. La acción `hide` no vale para un mensaje (`422`).
