@@ -22,7 +22,8 @@ const BlockedUsersCard = () => {
       <h2 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Personas bloqueadas</h2>
       <p className="text-small text-ink-muted">
         Con la sesión iniciada, no ves su perfil, sus comentarios, sus reseñas ni sus listas, y tampoco ven los
-        tuyos. Puedes bloquear a alguien desde su perfil o desde sus comentarios. No se lo decimos.
+        tuyos. Puedes bloquear a alguien desde su perfil, sus comentarios, «Almas gemelas» o tus conexiones. No se lo
+        decimos.
       </p>
       {isError && <p role="alert" className="text-small text-danger">No se ha podido cargar la lista. Recarga la página.</p>}
       {blockedUsers?.length === 0 && <p className="text-small text-ink">No has bloqueado a nadie.</p>}

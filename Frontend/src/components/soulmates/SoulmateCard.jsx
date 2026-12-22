@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { UserCircle, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
 import { buildItemUrl } from '../../lib/search.js';
 import { hasText } from '../../lib/text.js';
+import ConnectButton from '../connections/ConnectButton.jsx';
+import PersonCardHeader from '../users/PersonCardHeader.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
 import Chip from '../ui/Chip.jsx';
-import StorageImage from '../ui/StorageImage.jsx';
-import UserLink from '../ui/UserLink.jsx';
 
 /**
  * Persona afín. La biografía y el enlace al perfil solo llegan si es público.
@@ -16,22 +16,11 @@ import UserLink from '../ui/UserLink.jsx';
  * @param {object} props
  * @param {object} props.person Persona de GET /soulmates.
  * @param {(person: object) => void} props.onDismissClick
+ * @param {(person: object) => void} props.onRemoved Se llama al conectar con esa persona o al bloquearla: sale de la lista.
  */
-const SoulmateCard = ({ person, onDismissClick }) => (
+const SoulmateCard = ({ person, onDismissClick, onRemoved }) => (
   <Card as="li" className="flex flex-col gap-4 p-6">
-    <div className="flex items-center gap-4">
-      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">
-        <StorageImage src={person.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-      </div>
-      <div className="min-w-0">
-        <h2 className="wrap-break-word font-display text-h3 text-ink">
-          <UserLink username={person.username}>{person.name}</UserLink>
-        </h2>
-        <p className="text-small text-ink-muted">
-          <span className="font-display text-h3 font-semibold tabular-nums text-stamp">{person.percentage} %</span> de afinidad
-        </p>
-      </div>
-    </div>
+    <PersonCardHeader person={person} onBlocked={onRemoved} />
 
     {hasText(person.biography) && <p className="whitespace-pre-line wrap-break-word text-ink">{person.biography}</p>}
 
@@ -64,15 +53,22 @@ const SoulmateCard = ({ person, onDismissClick }) => (
       </div>
     )}
 
-    <Button
-      variant="secondary"
-      icon={X}
-      className="mt-auto self-start"
-      aria-label={`No me interesa: ${person.name}`}
-      onClick={() => onDismissClick(person)}
-    >
-      No me interesa
-    </Button>
+    <div className="mt-auto flex flex-wrap items-center gap-3">
+      <ConnectButton
+        path={`/connections/${person.id}`}
+        name={person.name}
+        isInterested={person.interested}
+        onConnected={() => onRemoved(person)}
+      />
+      <Button
+        variant="secondary"
+        icon={X}
+        aria-label={`No me interesa: ${person.name}`}
+        onClick={() => onDismissClick(person)}
+      >
+        No me interesa
+      </Button>
+    </div>
   </Card>
 );
 

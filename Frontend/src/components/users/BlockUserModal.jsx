@@ -53,7 +53,7 @@ const BlockUserModal = ({ user, isOpen, onClose, onBlocked, returnFocusRef }) =>
       <div className="flex flex-col gap-2">
         <p className="text-ink">
           Con la sesión iniciada, ninguno verá el perfil, los comentarios, las reseñas ni las listas del otro, y no
-          podréis responderos ni comparar vuestros gustos.
+          podréis responderos ni comparar vuestros gustos. Si habéis conectado, se rompe la conexión.
         </p>
         <p className="text-small text-ink-muted">
           No se lo diremos. Puedes desbloquear cuando quieras desde tu perfil, en «Privacidad».

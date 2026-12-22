@@ -69,6 +69,9 @@ test('activar, ver a una persona afín, descartarla y desactivar', async ({ page
   await expect(card).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Desactivar' }).press('Enter');
+  const deactivation = page.getByRole('dialog', { name: '¿Desactivar «Almas gemelas»?' });
+  await expect(deactivation).toContainText('se romperán tus conexiones');
+  await deactivation.getByRole('button', { name: 'Desactivar' }).press('Enter');
   await expect(activate).toBeVisible();
   await expect(birthdate).toHaveValue('1992-03-04');
   await page.reload();

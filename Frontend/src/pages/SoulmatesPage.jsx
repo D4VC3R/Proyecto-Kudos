@@ -6,6 +6,7 @@ import FeedbackState from '../components/ui/FeedbackState.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import Pagination from '../components/ui/Pagination.jsx';
 import SelectFilter from '../components/ui/SelectFilter.jsx';
+import DeactivateSoulmatesModal from '../components/soulmates/DeactivateSoulmatesModal.jsx';
 import DismissSoulmateModal from '../components/soulmates/DismissSoulmateModal.jsx';
 import SoulmateCard from '../components/soulmates/SoulmateCard.jsx';
 import SoulmatesEmptyState from '../components/soulmates/SoulmatesEmptyState.jsx';
@@ -41,9 +42,14 @@ const SoulmatesPage = () => {
 
     return (
       <>
-        <ol className="grid gap-4 lg:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {state.people.map((person) => (
-            <SoulmateCard key={person.id} person={person} onDismissClick={actions.setPersonToDismiss} />
+            <SoulmateCard
+              key={person.id}
+              person={person}
+              onDismissClick={actions.setPersonToDismiss}
+              onRemoved={actions.handleRemoved}
+            />
           ))}
         </ol>
         <Pagination meta={state.meta} onPageChange={actions.setPage} />
@@ -55,7 +61,7 @@ const SoulmatesPage = () => {
     <div className="flex min-h-loading w-full flex-col gap-8">
       <PageHeader title="Almas" highlight="gemelas" subtitle="Personas con gustos parecidos a los tuyos.">
         {state.isEnabled && (
-          <Button variant="secondary" isLoading={state.isDeactivating} onClick={actions.handleDeactivate}>Desactivar</Button>
+          <Button variant="secondary" onClick={() => actions.setIsConfirmingDeactivation(true)}>Desactivar</Button>
         )}
       </PageHeader>
 
@@ -79,7 +85,11 @@ const SoulmatesPage = () => {
       <DismissSoulmateModal
         person={state.personToDismiss}
         onClose={() => actions.setPersonToDismiss(null)}
-        onDismissed={actions.handleDismissed}
+        onDismissed={actions.handleRemoved}
+      />
+      <DeactivateSoulmatesModal
+        isOpen={state.isConfirmingDeactivation}
+        onClose={() => actions.setIsConfirmingDeactivation(false)}
       />
     </div>
   );
