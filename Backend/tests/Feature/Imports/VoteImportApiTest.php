@@ -433,6 +433,21 @@ class VoteImportApiTest extends TestCase
         return [$import, (new ImportVotesJob($id))->withFakeQueueInteractions()];
     }
 
+    public function test_si_falla_a_medias_conserva_los_votos_guardados_y_recalcula_sus_medias(): void
+    {
+        Queue::fake([RecalculateItemStatsJob::class]);
+        $item = $this->item('Dos');
+        $item->sources()->create(['provider' => 'tmdb', 'external_id' => 'movie:2']);
+        [$import, $job] = $this->importWithFailingTitle();
+        $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
+
+        $job->failed(new RuntimeException('TMDB no responde'));
+
+        $this->assertSame('failed', $import->refresh()->status);
+        $this->assertSame([$item->id], $this->user->votes()->pluck('item_id')->all());
+        Queue::assertPushed(RecalculateItemStatsJob::class, fn (RecalculateItemStatsJob $job) => $job->itemIds === [$item->id]);
+    }
+
     public function test_si_la_fuente_sigue_fallando_la_importacion_termina_con_error_y_sin_filas(): void
     {
         $import = $this->readyImport("Matrix,9\n");
