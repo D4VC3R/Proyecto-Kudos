@@ -3,16 +3,23 @@
 namespace App\Actions;
 
 use App\Models\User;
+use App\Services\ConnectionService;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Bloquea a una persona, sin avisarla. Es idempotente.
+ * Bloquea a una persona, sin avisarla, y rompe la conexión que tuvieran. Es idempotente.
  */
 class BlockUserAction
 {
+    public function __construct(private readonly ConnectionService $connectionService) {}
+
     public function execute(User $blocker, User $blocked): void
     {
         DB::transaction(function () use ($blocker, $blocked) {
+            // Lo primero, porque bloquea las filas de los dos. El interés de la persona bloqueada se queda: si lo perdiera,
+            // lo vería en su exportación.
+            $this->connectionService->disconnect($blocker, $blocked);
+
             DB::table('user_blocks')->insertOrIgnore([
                 'blocker_id' => $blocker->id,
                 'blocked_id' => $blocked->id,
@@ -21,7 +28,7 @@ class BlockUserAction
 
             $this->deleteNotifications($blocker, $blocked);
             $this->deleteNotifications($blocked, $blocker);
-        });
+        }, 3);
     }
 
     /**

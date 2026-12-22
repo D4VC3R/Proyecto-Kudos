@@ -350,4 +350,21 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(self::class, 'soulmate_dismissals', 'user_id', 'dismissed_user_id')->withPivot('created_at');
     }
+
+    /**
+     * Personas con las que este usuario quiere conectar y que aún no le corresponden. Solo sus intereses: los recibidos no
+     * se enseñan nunca.
+     */
+    public function connectionInterests(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'connection_interests', 'user_id', 'target_id')->withPivot('created_at');
+    }
+
+    /**
+     * Personas con las que este usuario ha roto.
+     */
+    public function brokenConnections(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'connection_breaks', 'user_id', 'target_id')->withPivot('created_at');
+    }
 }

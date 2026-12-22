@@ -148,7 +148,7 @@ class SoulmatesTest extends TestCase
         $response = $this->assertSees(['berto']);
 
         $this->assertEqualsCanonicalizing(
-            ['id', 'name', 'username', 'avatar', 'biography', 'percentage', 'categories', 'matches'],
+            ['id', 'name', 'username', 'avatar', 'biography', 'interested', 'percentage', 'categories', 'matches'],
             array_keys($response->json('data.0')),
         );
         $this->assertNull($response->json('data.0.username'));

@@ -104,6 +104,13 @@ Schedule::command('notifications:prune')->dailyAt('02:40')->withoutOverlapping()
 Schedule::command('imports:prune')->dailyAt('02:45')->withoutOverlapping();
 
 /**
+ * Purga diaria de las conexiones rotas cuyo plazo sin verse en «Almas gemelas» ya ha pasado.
+ */
+Schedule::call(fn () => DB::table('connection_breaks')
+    ->where('created_at', '<=', now()->subDays(config('affinity.connections.hidden_days_after_break')))
+    ->delete())->name('connection-breaks:prune')->dailyAt('02:55')->withoutOverlapping();
+
+/**
  * Purga diaria de los jobs fallidos con más de 30 días: guardan el payload y la traza entera, y un proveedor
  * caído puede hacer fallar los refrescos de todo un día. 30 días dejan margen para revisarlos y reintentarlos.
  */

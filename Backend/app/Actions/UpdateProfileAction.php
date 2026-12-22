@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Jobs\ProcessUserAvatarJob;
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\ConnectionService;
 use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\TemporaryUploadStore;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -17,7 +18,10 @@ use Illuminate\Validation\ValidationException;
  */
 class UpdateProfileAction
 {
-    public function __construct(protected TemporaryUploadStore $uploads) {}
+    public function __construct(
+        protected TemporaryUploadStore $uploads,
+        private readonly ConnectionService $connectionService,
+    ) {}
 
     /**
      * Actualiza el usuario y su perfil en una transacción y procesa el avatar después.
@@ -62,6 +66,9 @@ class UpdateProfileAction
     private function updateUserAndProfile(User $user, array $data): void
     {
         DB::transaction(function () use ($user, $data) {
+            // Lo exige disconnectFromAll().
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
             try {
                 $user->forceFill(Arr::only($data, ['username', 'email']))->save();
             } catch (UniqueConstraintViolationException $e) {
@@ -72,7 +79,13 @@ class UpdateProfileAction
 
             // Bloqueado: dos peticiones a la vez podrían gastar dos veces el único cambio de grupo de edad.
             $profile = $user->profile()->lockForUpdate()->firstOrFail();
+            $wasEnabled = $profile->soulmates_enabled;
             $this->saveProfile($profile, Arr::except($data, ['username', 'email', 'password']));
+
+            // Desactivarlo, a mano o por la fecha de nacimiento, retira el consentimiento con el que se conectó.
+            if ($wasEnabled && ! $profile->soulmates_enabled) {
+                $this->connectionService->disconnectFromAll($user);
+            }
         });
     }
 

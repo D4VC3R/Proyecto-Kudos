@@ -45,4 +45,12 @@ return [
         'matches' => 3,
     ],
 
+    // Conexiones: personas por página, «Conectar» al día por usuario y días que quien rompe no sale en «Almas gemelas» de
+    // la otra persona.
+    'connections' => [
+        'per_page' => 24,
+        'per_day' => 30,
+        'hidden_days_after_break' => 90,
+    ],
+
 ];

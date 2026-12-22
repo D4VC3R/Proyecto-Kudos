@@ -7,6 +7,7 @@ use App\Http\Requests\Soulmates\ListSoulmatesRequest;
 use App\Http\Resources\SoulmateResource;
 use App\Models\User;
 use App\Models\Vote;
+use App\Services\ConnectionService;
 use App\Services\SoulmateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,10 @@ use Illuminate\Http\Request;
  */
 class SoulmateController extends Controller
 {
-    public function __construct(private readonly SoulmateService $soulmateService) {}
+    public function __construct(
+        private readonly SoulmateService $soulmateService,
+        private readonly ConnectionService $connectionService,
+    ) {}
 
     /**
      * GET /api/soulmates: personas afines, paginadas. Sin haberlo activado, 403 `soulmates_disabled`.
@@ -25,15 +29,13 @@ class SoulmateController extends Controller
     public function index(ListSoulmatesRequest $request): JsonResponse
     {
         $user = $request->user();
-        $ageGroup = $user->profile->ageGroup();
 
-        if (! $user->profile->soulmates_enabled || $ageGroup === null) {
+        if (! $user->profile->soulmates_enabled || $user->profile->ageGroup() === null) {
             return $this->respondError('soulmates_disabled', 'Activa «Almas gemelas» para ver a otras personas.', status: 403);
         }
 
         $soulmates = $this->soulmateService->paginate(
             $user,
-            $ageGroup,
             $request->validated('category'),
             (int) $request->validated('page', 1),
         );
@@ -46,12 +48,13 @@ class SoulmateController extends Controller
     }
 
     /**
-     * POST /api/soulmates/{user}/dismiss: «No me interesa». La respuesta es la misma con cualquier cuenta: no dice si esa
-     * persona lo tiene activado ni si hay un bloqueo.
+     * POST /api/soulmates/{user}/dismiss: «No me interesa». También retira el interés en conectar. La respuesta es la misma
+     * con cualquier cuenta: no dice si esa persona lo tiene activado ni si hay un bloqueo.
      */
     public function dismiss(Request $request, User $user): JsonResponse
     {
         $this->soulmateService->dismiss($request->user(), $user);
+        $this->connectionService->disconnect($request->user(), $user);
 
         return $this->respondMutation('No volverás a ver a esta persona en «Almas gemelas».');
     }

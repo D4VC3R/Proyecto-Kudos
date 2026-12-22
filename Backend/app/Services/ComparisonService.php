@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 
 /**
@@ -15,7 +16,25 @@ class ComparisonService
     public function __construct(
         private readonly AffinityService $affinityService,
         private readonly OnboardingItemsService $onboardingItemsService,
+        private readonly UserBlockService $userBlockService,
     ) {}
+
+    /**
+     * Quien invita con ese código. Un enlace anulado o de una cuenta suspendida, o si hay un bloqueo entre los dos, da el
+     * mismo 404 que uno que no existe.
+     *
+     * @throws ModelNotFoundException
+     */
+    public function inviter(string $code, ?User $viewer): User
+    {
+        $inviter = User::findByComparisonCode($code);
+
+        if ($inviter === null || $this->userBlockService->isBlocked($viewer, $inviter)) {
+            throw (new ModelNotFoundException)->setModel(User::class, [$code]);
+        }
+
+        return $inviter;
+    }
 
     /**
      * La afinidad de los dos con sus categorías y sus ítems cargados. Si les faltan títulos en común, `suggestions` trae
