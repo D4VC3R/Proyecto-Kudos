@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /**
  * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
  * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
- * Acepta `username` y `email` (se guardan en `users`) e `is_public`. Cambiar cualquiera de los dos primeros exige la
+ * Acepta `username` y `email` (se guardan en `users`), `is_public` y `show_dna`. Cambiar cualquiera de los dos primeros exige la
  * contraseña actual, porque sirven para iniciar sesión.
  * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
  */
@@ -55,6 +55,7 @@ class UpdateProfileRequest extends FormRequest
             'email' => ['sometimes', 'nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
             'password' => $this->changesLogin() ? ['bail', 'required', 'string', 'current_password:sanctum'] : ['exclude'],
             'is_public' => ['sometimes', 'boolean'],
+            'show_dna' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -99,6 +100,7 @@ class UpdateProfileRequest extends FormRequest
             'interests.*.distinct' => 'Has repetido una categoría.',
             'interests.*.exists' => 'Alguna de las categorías elegidas no existe o no está disponible.',
             'is_public.boolean' => 'La visibilidad del perfil no es válida.',
+            'show_dna.boolean' => 'La visibilidad de tu ADN no es válida.',
         ];
     }
 }

@@ -87,6 +87,7 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     Route::prefix('profile')->group(function () {
         Route::get('/minimal', [ProfileController::class, 'minimal']);
         Route::get('/statistics', [ProfileController::class, 'statistics']);
+        Route::get('/dna', [ProfileController::class, 'dna']);
         Route::get('/', [ProfileController::class, 'show']);
         // Puede traer un avatar que se procesa durante la petición. Límite compartido en AppServiceProvider.
         Route::put('/', [ProfileController::class, 'update'])->middleware('throttle:image-uploads');

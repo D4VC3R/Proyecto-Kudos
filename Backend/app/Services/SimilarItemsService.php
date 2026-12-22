@@ -15,7 +15,7 @@ class SimilarItemsService
 {
     /**
      * Década del candidato: año de released_at o, si no hay, attributes.year
-     * (mismo criterio que el slug, Item::slugYear()), dividido entre 10.
+     * (mismo criterio que Item::releaseYear()), dividido entre 10.
      */
     private const DECADE_SQL = "(COALESCE(EXTRACT(YEAR FROM items.released_at)::int, CASE WHEN items.attributes->>'year' ~ '^[0-9]{1,4}$' THEN (items.attributes->>'year')::int END) / 10)";
 

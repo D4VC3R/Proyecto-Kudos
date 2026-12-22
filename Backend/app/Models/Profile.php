@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Representa el perfil de un usuario en la aplicación.
  * Cada perfil pertenece a un usuario y contiene información adicional como avatar, biografía, enlaces sociales, ciudad y fecha de nacimiento.
  * También guarda los intereses del usuario (slugs de categoría elegidos en el onboarding).
- * `is_public` decide si el perfil se ve en /u/{username} (privado por defecto).
+ * `is_public` decide si el perfil se ve en /u/{username} (privado por defecto), y `show_dna` si enseña el ADN cultural.
  * Proporciona una relación de pertenencia con el modelo User para acceder al usuario asociado a este perfil.
  */
 class Profile extends Model
@@ -26,11 +26,13 @@ class Profile extends Model
         'birthdate',
         'interests',
         'is_public',
+        'show_dna',
     ];
 
     // Privado por defecto: un perfil recién creado devuelve false sin recargarlo.
     protected $attributes = [
         'is_public' => false,
+        'show_dna' => false,
     ];
 
     protected $casts = [
@@ -38,6 +40,7 @@ class Profile extends Model
         'birthdate' => 'date',
         'interests' => 'array',
         'is_public' => 'boolean',
+        'show_dna' => 'boolean',
     ];
 
     /*
