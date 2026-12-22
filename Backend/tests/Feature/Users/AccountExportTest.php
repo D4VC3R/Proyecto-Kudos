@@ -47,6 +47,7 @@ class AccountExportTest extends TestCase
         ]);
 
         $comparisonCode = $a->issueComparisonCode();
+        $a->dismissedSoulmates()->attach($b);
 
         $response = $this->getJson('/api/profile/export')
             ->assertOk()
@@ -57,6 +58,8 @@ class AccountExportTest extends TestCase
             ->assertJsonPath('data.account.comparison_code', $comparisonCode)
             ->assertJsonPath('data.profile.biography', 'Cinéfila')
             ->assertJsonPath('data.profile.interests', ['peliculas'])
+            ->assertJsonPath('data.profile.soulmates_enabled', false)
+            ->assertJsonPath('data.dismissed_soulmates.0.username', $b->username)
             ->assertJsonPath('data.lists.0.items.0.item_id', $itemOne->id)
             ->assertJsonPath('data.liked_lists.0.list_id', $listOfB->id)
             ->assertJsonPath('data.liked_lists.0.title', $listOfB->title)

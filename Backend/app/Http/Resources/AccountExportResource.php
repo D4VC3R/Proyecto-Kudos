@@ -41,6 +41,9 @@ class AccountExportResource extends JsonResource
                 'interests' => $this->profile->interests ?? [],
                 'is_public' => (bool) $this->profile->is_public,
                 'show_dna' => (bool) $this->profile->show_dna,
+                'soulmates_enabled' => (bool) $this->profile->soulmates_enabled,
+                'age_group_changed_at' => $this->profile->age_group_changed_at?->toIso8601String(),
+                'last_age_group' => $this->profile->last_age_group,
             ],
             'votes' => $this->votes->map(fn ($vote) => [
                 'item_id' => $vote->item_id,
@@ -102,6 +105,11 @@ class AccountExportResource extends JsonResource
                 'user_id' => $blocked->id,
                 'username' => $blocked->username,
                 'blocked_at' => Carbon::parse($blocked->pivot->created_at)->toIso8601String(),
+            ])->values()->all(),
+            'dismissed_soulmates' => $this->dismissedSoulmates->map(fn ($dismissed) => [
+                'user_id' => $dismissed->id,
+                'username' => $dismissed->username,
+                'dismissed_at' => Carbon::parse($dismissed->pivot->created_at)->toIso8601String(),
             ])->values()->all(),
             'proposals' => $this->proposals->map(fn ($proposal) => [
                 'id' => $proposal->id,

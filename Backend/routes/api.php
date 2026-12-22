@@ -23,6 +23,7 @@ use App\Http\Controllers\Proposal\ProposalController;
 use App\Http\Controllers\Recommendation\RecommendationController;
 use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Seo\SitemapController;
+use App\Http\Controllers\Soulmate\SoulmateController;
 use App\Http\Controllers\User\DailyRewardController;
 use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\User\PublicProfileController;
@@ -105,6 +106,10 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::post('/blocks/{user}', [UserBlockController::class, 'store'])->whereUuid('user');
         Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy'])->whereUuid('user');
     });
+
+    // «Almas gemelas». Se activa con soulmates_enabled en PUT /profile.
+    Route::get('/soulmates', [SoulmateController::class, 'index']);
+    Route::post('/soulmates/{user}/dismiss', [SoulmateController::class, 'dismiss'])->whereUuid('user');
 
     // Notificaciones dentro de la app: solo canal database, sin correo.
     Route::prefix('notifications')->group(function () {
