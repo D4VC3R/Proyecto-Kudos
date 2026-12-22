@@ -117,7 +117,8 @@ class VoteImportMatcher
                 array_push($inSource, ...$this->fromSource($slug, $results));
             }
 
-            $candidates = collect([...$inCatalog, ...$inSource])
+            // Del mismo ítem se conserva la candidata de la fuente: trae también sus títulos y su external_id.
+            $candidates = collect([...$inSource, ...$inCatalog])
                 ->unique(fn (array $candidate) => $candidate['item_id'] ?? $candidate['external_id'])
                 ->values()->all();
 

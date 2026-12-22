@@ -93,6 +93,19 @@ class VoteImportMatcherTest extends TestCase
         $this->assertSame('movie:146', $this->match(['title' => 'Crouching Tiger, Hidden Dragon', 'year' => 2000, 'category' => 'peliculas'])['external_id']);
     }
 
+    public function test_el_titulo_en_ingles_vale_tambien_si_la_pelicula_ya_esta_en_kudos(): void
+    {
+        $item = $this->linkedItem('movie:670', ['name' => 'Old Boy', 'released_at' => '2003-11-21']);
+        $this->fakeSources(
+            movies: [$this->movie(670, 'Old Boy', '올드보이', 2003)],
+            englishMovies: [$this->movie(670, 'Oldboy', '올드보이', 2003)],
+        );
+
+        $match = $this->match(['title' => 'Oldboy', 'year' => 2003, 'category' => 'peliculas']);
+
+        $this->assertSame(['found', $item->id], [$match['status'], $match['item_id'] ?? null]);
+    }
+
     public function test_con_varias_igual_de_buenas_es_dudosa_con_un_maximo_de_cinco(): void
     {
         $this->fakeSources(movies: array_map(fn (int $id) => $this->movie($id, 'Drácula', 'Dracula', 1950 + $id), range(1, 7)));
