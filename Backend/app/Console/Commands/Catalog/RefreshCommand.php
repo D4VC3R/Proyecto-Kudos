@@ -22,7 +22,7 @@ class RefreshCommand extends Command
     protected $signature = 'catalog:refresh
         {--older-than= : Días desde la última sincronización (por defecto, catalog.refresh_older_than_days = 150, o el de la categoría: destinos, 90; 0 = todos)}
         {--category= : Solo esta categoría (slug con proveedor: peliculas, series, videojuegos o destinos)}
-        {--batch= : Máximo de ítems que se encolan en esta ejecución (por defecto, catalog.refresh_batch = 1000)}';
+        {--batch= : Máximo de ítems que se encolan en esta ejecución (por defecto, catalog.refresh_batch = 2000)}';
 
     protected $description = 'Encola el refresco de los ítems del catálogo sincronizados hace más de N días en la cola catalog';
 
@@ -35,7 +35,7 @@ class RefreshCommand extends Command
             ['options' => ['min_range' => 0]]
         );
         $batch = filter_var(
-            $this->option('batch') ?? config('catalog.refresh_batch', 1000),
+            $this->option('batch') ?? config('catalog.refresh_batch', 2000),
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 1]]
         );
