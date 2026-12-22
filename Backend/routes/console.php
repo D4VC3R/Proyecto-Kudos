@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos con el total del ledger}', function () {
     $rows = DB::table('users')
         ->leftJoin('kudos_transactions as kt', 'users.id', '=', 'kt.user_id')
-        ->selectRaw('users.id, users.email, users.total_kudos, COALESCE(SUM(kt.kudos_amount), 0) as ledger_total')
-        ->groupBy('users.id', 'users.email', 'users.total_kudos')
-        ->orderBy('users.email')
+        ->selectRaw('users.id, users.username, users.total_kudos, COALESCE(SUM(kt.kudos_amount), 0) as ledger_total')
+        ->groupBy('users.id', 'users.username', 'users.total_kudos')
+        ->orderBy('users.username')
         ->get();
 
     $mismatches = $rows->filter(fn ($row) => (int) $row->total_kudos !== (int) $row->ledger_total)->values();
@@ -28,13 +28,13 @@ Artisan::command('kudos:audit-consistency {--fix : Reconciliar users.total_kudos
     }
 
     $tableRows = $mismatches->map(fn ($row) => [
-        $row->email,
+        $row->username,
         (int) $row->total_kudos,
         (int) $row->ledger_total,
         (int) $row->ledger_total - (int) $row->total_kudos,
     ])->all();
 
-    $this->table(['email', 'cached_total', 'ledger_total', 'delta'], $tableRows);
+    $this->table(['username', 'cached_total', 'ledger_total', 'delta'], $tableRows);
 
     if (! $this->option('fix')) {
         $this->warn('Ejecuta el comando con --fix para ajustar los Kudos del usuario.');

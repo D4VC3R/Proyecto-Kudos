@@ -95,11 +95,11 @@ class Report extends Model
     public function scopeWithAdminRelations(Builder $query): Builder
     {
         return $query->with([
-            'reporter:id,name',
-            'resolver:id,name',
+            'reporter:id,username',
+            'resolver:id,username',
             'reportable' => fn (MorphTo $morphTo) => $morphTo->constrain([
-                ItemComment::class => fn (Builder $q) => $q->withTrashed()->with(['user:id,name', 'item:id,category_id', 'item.category:id,slug']),
-                UserList::class => fn (Builder $q) => $q->withTrashed()->with('user:id,name'),
+                ItemComment::class => fn (Builder $q) => $q->withTrashed()->with(['user:id,username', 'item:id,category_id', 'item.category:id,slug']),
+                UserList::class => fn (Builder $q) => $q->withTrashed()->with('user:id,username'),
                 User::class => fn (Builder $q) => $q->with('profile:id,user_id,biography,is_public'),
             ]),
         ]);

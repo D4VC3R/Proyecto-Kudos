@@ -19,7 +19,7 @@ use Illuminate\Http\JsonResponse;
 class ItemCommentController extends Controller
 {
     /** Lo que ItemCommentResource necesita del autor: nombre, avatar y si se puede enlazar su perfil (User::hasPublicProfile()). */
-    private const AUTHOR_RELATIONS = ['user:id,name,username', 'user.profile:id,user_id,avatar,is_public'];
+    private const AUTHOR_RELATIONS = ['user:id,username', 'user.profile:id,user_id,avatar,is_public'];
 
     public function index(ListItemCommentsRequest $request, Item $item): JsonResponse
     {

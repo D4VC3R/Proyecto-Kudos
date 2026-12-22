@@ -19,6 +19,7 @@ use App\Policies\UserListPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VotePolicy;
 use Closure;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -26,10 +27,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Proveedor de servicios de la aplicación.
@@ -86,12 +90,20 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Report::class, ReportPolicy::class);
 
+        // Con una cuenta que no existe el login no llega a comprobar ninguna contraseña: se calcula un hash igual
+        // de costoso para que el tiempo de respuesta no la delate.
+        Event::listen(function (Failed $event) {
+            if ($event->user === null) {
+                Hash::make('cuenta-inexistente');
+            }
+        });
+
         $this->configureRateLimiting();
     }
 
     /**
      * Límites con nombre: importación bajo demanda, cuenta y subidas de imágenes (por minuto) y reportes (por hora), por usuario.
-     * Registro y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
+     * Registro, inicio de sesión y recuperación de contraseña, por IP. Responden 429 con el formato de error de la API y un mensaje propio.
      */
     private function configureRateLimiting(): void
     {
@@ -118,6 +130,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute((int) config('kudos.auth.per_minute', 6))
             ->by((string) $request->ip())
             ->response($this->tooManyRequests('Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')));
+
+        // Solo cuentan las cuentas creadas: un formulario con errores no gasta el cupo del día.
+        RateLimiter::for('registrations', fn (Request $request) => Limit::perDay((int) config('kudos.auth.registrations_per_day', 20))
+            ->by((string) $request->ip())
+            ->after(fn (Response $response) => $response->getStatusCode() === 201)
+            ->response($this->tooManyRequests('Se han creado demasiadas cuentas desde tu conexión. Vuelve a intentarlo mañana.')));
     }
 
     private function tooManyRequests(string $message): Closure

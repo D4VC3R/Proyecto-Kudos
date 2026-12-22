@@ -134,7 +134,7 @@ class InAppNotificationsTest extends TestCase
     {
         $user = User::factory()->create();
         $item = $this->createItem($this->createCategory('peliculas'));
-        $replier = User::factory()->create(['name' => 'Marta']);
+        $replier = User::factory()->create(['username' => 'marta']);
         $reply = ItemComment::factory()->create([
             'item_id' => $item->id,
             'user_id' => $replier->id,
@@ -147,10 +147,10 @@ class InAppNotificationsTest extends TestCase
 
         $this->assertSame('comment_replied', $data['kind']);
         $this->assertSame("/peliculas/item/{$item->id}", $data['url']);
-        $this->assertSame('Marta', $data['replier_name']);
+        $this->assertSame('marta', $data['replier_name']);
         $this->assertSame('Totalmente de acuerdo contigo', $data['excerpt']);
         $this->assertSame($item->id, $data['item_id']);
-        $this->assertStringContainsString('Marta', $data['message']);
+        $this->assertStringContainsString('marta', $data['message']);
     }
 
     public function test_list_liked_enlaza_a_la_lista(): void

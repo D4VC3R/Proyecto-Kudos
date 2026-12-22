@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -30,8 +31,7 @@ class RegisterTest extends TestCase
     private function validPayload(array $overrides = []): array
     {
         return array_merge([
-            'name' => 'Usuario Nuevo',
-            'email' => 'nuevo@kudos.test',
+            'username' => 'usuario_nuevo',
             'password' => 'Secreta123!',
             'password_confirmation' => 'Secreta123!',
             'accept_privacy' => true,
@@ -43,14 +43,9 @@ class RegisterTest extends TestCase
     {
         $this->freezeTime();
 
-        $this->postJson('/api/register', $this->validPayload())
-            ->assertCreated()
-            ->assertJsonStructure([
-                'message',
-                'data' => ['user' => ['id', 'name', 'email'], 'requires_email_verification'],
-            ]);
+        $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
-        $user = User::query()->where('email', 'nuevo@kudos.test')->first();
+        $user = User::query()->where('username', 'usuario_nuevo')->first();
 
         $this->assertNotNull($user);
         $this->assertNotNull($user->privacy_accepted_at);
@@ -59,19 +54,73 @@ class RegisterTest extends TestCase
 
     public function test_la_respuesta_del_registro_mantiene_exactamente_sus_campos(): void
     {
-        config(['auth.verification.enabled' => true]);
-
         $response = $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
-        $user = User::query()->where('email', 'nuevo@kudos.test')->firstOrFail();
+        $user = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
 
         $response->assertExactJson([
             'message' => 'Usuario creado correctamente.',
             'data' => [
-                'user' => ['id' => $user->id, 'name' => 'Usuario Nuevo', 'email' => 'nuevo@kudos.test'],
-                'requires_email_verification' => true,
+                'user' => ['id' => $user->id, 'name' => 'usuario_nuevo', 'username' => 'usuario_nuevo'],
+                'requires_email_verification' => false,
             ],
         ]);
+    }
+
+    public function test_el_nombre_y_el_correo_enviados_no_se_leen(): void
+    {
+        $this->postJson('/api/register', $this->validPayload(['name' => 'Ana Pérez', 'email' => 'no-es-un-correo']))->assertCreated();
+
+        $this->assertDatabaseHas('users', ['username' => 'usuario_nuevo', 'name' => 'usuario_nuevo', 'email' => null]);
+    }
+
+    public function test_el_nombre_de_usuario_se_guarda_en_minusculas(): void
+    {
+        $this->postJson('/api/register', $this->validPayload(['username' => ' Usuario_NUEVO ']))
+            ->assertCreated()
+            ->assertJsonPath('data.user.username', 'usuario_nuevo');
+    }
+
+    public function test_un_nombre_de_usuario_repetido_da_422_tambien_con_mayusculas(): void
+    {
+        User::factory()->create(['username' => 'usuario_nuevo']);
+
+        foreach (['usuario_nuevo', 'Usuario_Nuevo'] as $username) {
+            $this->postJson('/api/register', $this->validPayload(['username' => $username]))
+                ->assertStatus(422)
+                ->assertJsonPath('error.details.username.0', 'Ese nombre de usuario ya está en uso.');
+        }
+    }
+
+    public function test_si_otra_alta_se_queda_antes_con_el_nombre_da_422(): void
+    {
+        // El nombre se ocupa entre la validación y el guardado: lo detecta el índice único.
+        User::creating(function () {
+            User::withoutEvents(fn () => User::factory()->create(['username' => 'usuario_nuevo']));
+        });
+
+        $this->postJson('/api/register', $this->validPayload())
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.username.0', 'Ese nombre de usuario ya está en uso.');
+    }
+
+    #[TestWith([null], 'sin nombre')]
+    #[TestWith(['ab'], 'corto')]
+    #[TestWith(['aaaaaaaaaabbbbbbbbbbccccccccccd'], 'largo')]
+    #[TestWith(['ana-99'], 'con guion')]
+    #[TestWith(['ana@kudos.test'], 'correo')]
+    #[TestWith(['añil'], 'con eñe')]
+    #[TestWith(['admin'], 'reservado')]
+    #[TestWith(['ADMIN'], 'reservado en mayúsculas')]
+    #[TestWith([['ana']], 'lista')]
+    public function test_un_nombre_de_usuario_no_admitido_da_422(mixed $username): void
+    {
+        $this->postJson('/api/register', $this->validPayload(['username' => $username]))
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonStructure(['error' => ['details' => ['username']]]);
+
+        $this->assertSame(0, User::query()->count());
     }
 
     public function test_registro_asigna_el_rol_user_crea_el_perfil_y_lanza_registered_una_vez(): void
@@ -80,7 +129,7 @@ class RegisterTest extends TestCase
 
         $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
-        $user = User::query()->where('email', 'nuevo@kudos.test')->firstOrFail();
+        $user = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
 
         $this->assertTrue($user->hasRole('user'));
         $this->assertNotNull($user->profile);
@@ -89,26 +138,14 @@ class RegisterTest extends TestCase
         Event::assertDispatched(Registered::class, fn (Registered $event) => $event->user->is($user));
     }
 
-    public function test_con_la_verificacion_apagada_la_cuenta_nace_verificada(): void
-    {
-        config(['auth.verification.enabled' => false]);
-
-        $this->postJson('/api/register', $this->validPayload())
-            ->assertCreated()
-            ->assertJsonPath('data.requires_email_verification', false);
-
-        $this->assertNotNull(User::query()->where('email', 'nuevo@kudos.test')->value('email_verified_at'));
-    }
-
-    public function test_con_la_verificacion_encendida_la_cuenta_queda_sin_verificar(): void
+    public function test_la_cuenta_nace_verificada_aunque_la_verificacion_este_encendida(): void
     {
         config(['auth.verification.enabled' => true]);
 
-        $this->postJson('/api/register', $this->validPayload())
-            ->assertCreated()
-            ->assertJsonPath('data.requires_email_verification', true);
+        $this->postJson('/api/register', $this->validPayload())->assertCreated();
 
-        $this->assertNull(User::query()->where('email', 'nuevo@kudos.test')->value('email_verified_at'));
+        $this->assertNotNull(User::query()->where('username', 'usuario_nuevo')->value('email_verified_at'));
+        Notification::assertNothingSent();
     }
 
     public function test_si_falla_el_perfil_no_queda_el_usuario(): void
@@ -125,7 +162,7 @@ class RegisterTest extends TestCase
             $this->assertSame('Fallo simulado al crear el perfil.', $exception->getMessage());
         }
 
-        $this->assertDatabaseMissing('users', ['email' => 'nuevo@kudos.test']);
+        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }
 
     public function test_registro_sin_aceptar_la_privacidad_da_422(): void
@@ -139,7 +176,7 @@ class RegisterTest extends TestCase
             ->assertJsonStructure(['error' => ['details' => ['accept_privacy']]])
             ->assertJsonPath('error.details.accept_privacy.0', 'Debes aceptar la política de privacidad.');
 
-        $this->assertDatabaseMissing('users', ['email' => 'nuevo@kudos.test']);
+        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }
 
     public function test_registro_sin_confirmar_la_edad_da_422(): void
@@ -153,7 +190,7 @@ class RegisterTest extends TestCase
             ->assertJsonStructure(['error' => ['details' => ['age_confirmation']]])
             ->assertJsonPath('error.details.age_confirmation.0', 'Debes confirmar que tienes 14 años o más.');
 
-        $this->assertDatabaseMissing('users', ['email' => 'nuevo@kudos.test']);
+        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }
 
     public function test_registro_con_las_casillas_desmarcadas_da_422(): void
@@ -165,6 +202,6 @@ class RegisterTest extends TestCase
             ->assertJsonPath('error.code', 'validation_error')
             ->assertJsonStructure(['error' => ['details' => ['accept_privacy', 'age_confirmation']]]);
 
-        $this->assertDatabaseMissing('users', ['email' => 'nuevo@kudos.test']);
+        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }
 }

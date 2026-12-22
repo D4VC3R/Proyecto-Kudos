@@ -30,7 +30,7 @@ class PublicProfileResource extends JsonResource
         return [
             'id' => $this->id, // el frontend lo usa para "Reportar" (reportable_id)
             'username' => $this->username,
-            'name' => $this->name,
+            'name' => $this->username,
             'avatar' => $this->profile?->avatar,
             'biography' => $this->profile?->biography,
             'is_public' => (bool) ($this->profile?->is_public ?? false),

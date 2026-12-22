@@ -15,8 +15,8 @@ class RegisteredUserResource extends JsonResource
         return [
             'user' => [
                 'id' => $this->id,
-                'name' => $this->name,
-                'email' => $this->email,
+                'name' => $this->username,
+                'username' => $this->username,
             ],
             // El frontend decide con esto si muestra "revisa tu correo" o manda directamente al login.
             'requires_email_verification' => ! $this->resource->hasVerifiedEmail(),

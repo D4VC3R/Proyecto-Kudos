@@ -31,7 +31,7 @@ class AdminItemController extends Controller
         $perPage = (int) ($validated['per_page'] ?? 20);
 
         $items = Item::query()
-            ->with(['category:id,name,slug', 'creator:id,name,email'])
+            ->with(['category:id,name,slug', 'creator:id,username,email'])
             ->adminApplyFilters($validated)
             ->adminApplySorting($validated['sort_by'] ?? 'created_at', $validated['sort_direction'] ?? 'desc')
             ->paginate(min(max($perPage, 1), 100));

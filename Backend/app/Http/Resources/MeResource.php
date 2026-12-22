@@ -21,7 +21,8 @@ class MeResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'name' => $this->username,
+            'username' => $this->username,
             'email_verified_at' => $this->email_verified_at,
             'total_kudos' => $this->total_kudos,
             'role' => $isAdmin ? 'admin' : 'user',

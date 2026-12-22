@@ -59,7 +59,7 @@ class ItemListResource extends JsonResource
             'category' => new CategoryResource($this->whenLoaded('category')),
             'creator' => $this->whenLoaded('creator', fn () => [
                 'id' => $item->creator->id,
-                'name' => $item->creator->name,
+                'name' => $item->creator->username,
             ]),
         ];
     }

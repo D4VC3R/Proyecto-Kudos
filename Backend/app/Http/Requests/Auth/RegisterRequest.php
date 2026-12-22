@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\User;
+use App\Http\Requests\Concerns\ValidatesUsername;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -11,16 +11,22 @@ use Illuminate\Validation\Rules\Password;
  */
 class RegisterRequest extends FormRequest
 {
+    use ValidatesUsername;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->lowercaseUsername();
+    }
+
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'username' => $this->usernameRules(),
             'password' => ['required', 'confirmed', Password::defaults()],
             // RGPD: casilla sin marcar de aceptación de la política de privacidad y declaración de edad
             // (14 años: edad de consentimiento digital en España). "accepted" admite true, 1, "1", "yes", "on".
@@ -35,10 +41,7 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.unique' => 'El correo electrónico introducido ya está en uso. Por favor, utiliza otro o inicia sesión.',
-            'name.required' => 'El nombre es obligatorio.',
-            'email.required' => 'El correo electrónico es obligatorio.',
-            'email.email' => 'Debes proporcionar una dirección de correo válida.',
+            ...$this->usernameMessages(),
             'password.required' => 'La contraseña es obligatoria.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
             'accept_privacy.required' => 'Debes aceptar la política de privacidad.',

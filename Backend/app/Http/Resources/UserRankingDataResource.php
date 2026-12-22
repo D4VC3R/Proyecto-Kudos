@@ -35,7 +35,7 @@ class UserRankingDataResource extends JsonResource
                 return [
                     'rank' => $offset + $index + 1,
                     'id' => $user->id,
-                    'name' => $user->name,
+                    'name' => $user->username,
                     // Solo con perfil público: es lo que permite enlazarlo.
                     'username' => $user->publicUsername(),
                     'total_kudos' => $user->total_kudos,

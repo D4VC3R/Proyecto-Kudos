@@ -23,7 +23,7 @@ class PublicProfileTest extends TestCase
 
     private function profileUser(bool $public = true, string $username = 'ana_99'): User
     {
-        $user = User::factory()->create(['name' => 'Ana', 'email_verified_at' => now()]);
+        $user = User::factory()->create(['email_verified_at' => now()]);
         $user->forceFill(['username' => $username])->save();
         $user->profile->update(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid']);
 
@@ -44,7 +44,7 @@ class PublicProfileTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $user->id)
             ->assertJsonPath('data.username', 'ana_99')
-            ->assertJsonPath('data.name', 'Ana')
+            ->assertJsonPath('data.name', 'ana_99')
             ->assertJsonPath('data.biography', 'Cinéfila')
             ->assertJsonPath('data.is_public', true)
             ->assertJsonPath('data.is_owner', false)

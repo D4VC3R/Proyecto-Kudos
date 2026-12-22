@@ -182,7 +182,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $query
             ->when(! empty($filters['search']), function ($q) use ($filters) {
                 $pattern = Like::contains($filters['search']);
-                $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
+                $q->where(fn ($sub) => $sub->where('username', 'ilike', $pattern)
                     ->orWhere('email', 'ilike', $pattern));
             })
             ->when(isset($filters['is_banned']), fn ($q) => $q->where('is_banned', filter_var($filters['is_banned'], FILTER_VALIDATE_BOOLEAN)))
@@ -208,7 +208,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Aplica la ordenación para la vista de administración.
-     * Soporta ordenación por nombre, email, rol, estado de baneo y fecha de creación.
+     * Soporta ordenación por nombre de usuario (`name`), email, rol, estado de baneo y fecha de creación.
      * La ordenación por estado de baneo clasifica primero los usuarios activos, luego los baneados permanentes y finalmente los baneados temporales.
      */
     public function scopeAdminApplySorting($query, array $filters)
@@ -230,7 +230,7 @@ class User extends Authenticatable implements MustVerifyEmail
                 [self::class]
             ),
             'created_at' => $query->orderBy('created_at', $sortDirection),
-            default => $query->orderBy('name', $sortDirection),
+            default => $query->orderBy('username', $sortDirection),
         };
 
         if ($sortBy !== 'created_at') {

@@ -38,7 +38,7 @@ class ListController extends Controller
             $list->loadExists(['likes as liked_by_me' => fn ($q) => $q->where('users.id', $viewer->id)]);
         }
 
-        $list->loadMissing(['user:id,name,username', 'user.profile:id,user_id,avatar,is_public']);
+        $list->loadMissing(['user:id,username', 'user.profile:id,user_id,avatar,is_public']);
 
         return $this->respondData(new UserListResource($list));
     }

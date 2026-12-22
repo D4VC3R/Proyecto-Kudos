@@ -32,7 +32,7 @@ class ItemController extends Controller
 
         $items = Item::query()
             ->visible()
-            ->with(['category:id,name,slug,image,description,attribute_schema,icon,sort_order,created_at,updated_at', 'creator:id,name'])
+            ->with(['category:id,name,slug,image,description,attribute_schema,icon,sort_order,created_at,updated_at', 'creator:id,username'])
             ->when($user, fn ($q) => $q->with(['userVote' => fn ($vQ) => $vQ->where('user_id', $user->id)]))
             ->applyFilters($filters)
             ->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc')

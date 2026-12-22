@@ -17,11 +17,11 @@ class CommentRepliedNotification extends InAppNotification
      */
     public function toArray(object $notifiable): array
     {
-        $this->reply->loadMissing(['user:id,name', 'item:id,name,category_id', 'item.category:id,slug']);
+        $this->reply->loadMissing(['user:id,username', 'item:id,name,category_id', 'item.category:id,slug']);
 
         $item = $this->reply->item;
         // Si el autor es null (la cuenta se borró y el comentario se anonimizó) no hay nombre que mostrar.
-        $replierName = $this->reply->user?->name ?? 'Alguien';
+        $replierName = $this->reply->user?->username ?? 'Alguien';
         $excerpt = Str::limit((string) $this->reply->content, 100);
 
         return [

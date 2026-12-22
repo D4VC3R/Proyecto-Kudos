@@ -24,6 +24,7 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'username' => 'user_'.Str::lower(Str::random(12)),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => Hash::make('password'),

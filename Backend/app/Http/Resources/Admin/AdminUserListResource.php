@@ -22,7 +22,7 @@ class AdminUserListResource extends AdminUserBaseResource
 
         return [
             'id' => $user->id,
-            'name' => $user->name,
+            'name' => $user->username,
             'email' => $user->email,
             'is_verified' => $user->hasVerifiedEmail(),
             'role' => $this->resolveUserRole($user),

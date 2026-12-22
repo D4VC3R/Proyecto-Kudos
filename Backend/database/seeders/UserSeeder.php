@@ -42,7 +42,8 @@ class UserSeeder extends Seeder
 
         User::factory()
             ->create([
-                'name' => $admin['name'],
+                'name' => $admin['username'],
+                'username' => $admin['username'],
                 'email' => $admin['email'],
                 'password' => Hash::make($admin['password']),
                 'email_verified_at' => now(),
