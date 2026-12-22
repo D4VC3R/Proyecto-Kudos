@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad y «Almas gemelas» de la §3, el consentimiento de la §4 y «Almas gemelas» de la §9, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad, «Almas gemelas» y los mensajes privados de la §3, el consentimiento de la §4, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -61,6 +61,10 @@ const PrivacyPage = () => {
         <p className="mt-2">
           Solo apareces ante otras personas en «Almas gemelas» si lo activas, y puedes desactivarlo cuando quieras.
         </p>
+        <p className="mt-2">
+          La administración solo lee los mensajes privados que alguien reporta, con los inmediatamente anteriores y
+          posteriores para entender el contexto.
+        </p>
       </section>
 
       <section>
@@ -91,6 +95,11 @@ const PrivacyPage = () => {
             los avisos de que hemos retirado u ocultado un contenido tuyo, leídos o no, 12 meses, para que puedas
             reclamar.
           </li>
+          <li>
+            Mensajes privados: mientras exista la conexión. Si uno de los dos la rompe, la conversación deja de verse y se
+            borra a los 30 días. Si borras tu cuenta, se borran tus mensajes.
+          </li>
+          <li>Mensajes reportados: la copia que acompaña al reporte, 12 meses.</li>
           <li>Registro de auditoría de moderación (acciones sobre reportes): 30 días.</li>
           <li>Copias de seguridad (base de datos e imágenes): 7 días.</li>
         </ul>
