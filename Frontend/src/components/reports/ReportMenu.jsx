@@ -11,7 +11,7 @@ import { handleMenuArrows } from '../../lib/menu.js';
 // Menú "⋯" de un contenido: «Reportar» y, con `user` ({id, name}), «Bloquear» a esa persona. `type`: comment | list |
 // user. Sin popover, el panel se coloca respecto al contenedor padre, que debe ser `relative`.
 const ReportMenu = ({ type, id, label, user, onBlocked }) => {
-  const { state, actions, refs, triggerProps, panelProps } = useReportMenu({ type, id });
+  const { state, actions, refs, triggerProps, panelProps, reportModalProps } = useReportMenu({ type, id });
   const buttonId = useId();
 
   return (
@@ -60,18 +60,7 @@ const ReportMenu = ({ type, id, label, user, onBlocked }) => {
         </div>
       )}
 
-      <ReportModal
-        isOpen={state.isModalOpen}
-        returnFocusRef={refs.buttonRef}
-        onClose={actions.closeModal}
-        onSubmit={actions.submit}
-        isPending={state.isPending}
-        reason={state.reason}
-        details={state.details}
-        error={state.error}
-        onReasonChange={actions.changeReason}
-        onDetailsChange={actions.changeDetails}
-      />
+      <ReportModal {...reportModalProps} returnFocusRef={refs.buttonRef} />
       {user && (
         <BlockUserModal
           user={user}

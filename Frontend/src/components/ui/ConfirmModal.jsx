@@ -9,8 +9,9 @@ import ModalButtons from './ModalButtons.jsx';
  * @param {object} props.mutation Resultado de `useBaseMutation`.
  * @param {*} props.variables Lo que recibe la mutación.
  * @param {() => void} [props.onConfirmed] Se llama al terminar bien, antes de cerrar.
+ * @param {React.RefObject<HTMLElement>} [props.returnFocusRef] Como en `Modal`.
  */
-const ConfirmModal = ({ isOpen, onClose, title, confirmText, actionStyle, mutation, variables, onConfirmed, children }) => {
+const ConfirmModal = ({ isOpen, onClose, title, confirmText, actionStyle, mutation, variables, onConfirmed, returnFocusRef, children }) => {
   const [error, setError] = useState(null);
 
   const close = () => {
@@ -34,6 +35,7 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, actionStyle, mutati
     <Modal
       isOpen={isOpen}
       onClose={close}
+      returnFocusRef={returnFocusRef}
       title={title}
       isBusy={mutation.isPending}
       error={error}

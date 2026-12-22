@@ -11,6 +11,7 @@ Disallow: /onboarding
 Disallow: /importar
 Disallow: /almas-gemelas
 Disallow: /conexiones
+Disallow: /mensajes
 Disallow: /my-proposals
 Disallow: /admin
 Disallow: /forbidden

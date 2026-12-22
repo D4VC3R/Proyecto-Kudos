@@ -2,13 +2,14 @@ import React from 'react';
 import { Bell } from 'lucide-react';
 import clsx from 'clsx';
 import { FOCUS_RING, ICON_BUTTON } from './headerStyles.js';
+import UnreadBadge from './UnreadBadge.jsx';
 import { formatDate } from '../../lib/formatters.js';
 import { useNotificationBell } from '../../hooks/notifications/useNotificationBell.js';
 
 // Campana de notificaciones de la cabecera: contador de no leídas y desplegable con las últimas.
 const NotificationBell = () => {
   const { state, actions, refs, triggerProps, panelProps } = useNotificationBell();
-  const { isPanelMounted, notifications, unreadCount, badgeLabel, isLoading, isError, isMarkingAll } = state;
+  const { isPanelMounted, notifications, unreadCount, isLoading, isError, isMarkingAll } = state;
 
   const ariaLabel = unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : 'Notificaciones';
   const emptyMessageStyles = 'px-4 py-3 text-small text-ink-muted';
@@ -23,14 +24,7 @@ const NotificationBell = () => {
         className={ICON_BUTTON}
       >
         <Bell size={18} aria-hidden="true" />
-        {badgeLabel && (
-          <span
-            aria-hidden="true"
-            className="absolute -right-1 -top-1 h-5 min-w-5 rounded-full border-2 border-canvas bg-accent px-1 text-center text-caption font-bold leading-4 text-on-accent"
-          >
-            {badgeLabel}
-          </span>
-        )}
+        <UnreadBadge count={unreadCount} />
       </button>
 
       {isPanelMounted && (

@@ -9,10 +9,11 @@ import { useDisconnect } from '../../hooks/connections/useConnectionMutations.js
  * @param {{id: string, name: string} | null} props.person Con quién se rompe; con `null` está cerrado.
  * @param {(person: object) => void} props.onBroken Se llama con esa persona al terminar.
  */
-const BreakConnectionModal = ({ person, onClose, onBroken }) => (
+const BreakConnectionModal = ({ person, onClose, onBroken, returnFocusRef }) => (
   <ConfirmModal
     isOpen={Boolean(person)}
     onClose={onClose}
+    returnFocusRef={returnFocusRef}
     title={`¿Romper la conexión con ${person?.name}?`}
     confirmText="Romper conexión"
     actionStyle="danger"
@@ -20,7 +21,7 @@ const BreakConnectionModal = ({ person, onClose, onBroken }) => (
     variables={`/connections/${person?.id}`}
     onConfirmed={() => onBroken(person)}
   >
-    Desaparecerá de tus conexiones y tú de las suyas. No se lo diremos.
+    Desaparecerá de tus conexiones y tú de las suyas, y ninguno verá ya vuestra conversación. No se lo diremos.
   </ConfirmModal>
 );
 

@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useBaseMutation } from '../common/useBaseMutation.js';
+import { CHAT_KEYS } from '../chat/useUnreadMessages.js';
 import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
 import { CONNECTION_KEYS } from '../connections/useConnectionQueries.js';
 import { ITEM_KEYS } from '../items/useItemQueries.js';
@@ -15,14 +16,18 @@ const useBlockChange = (mutationFn) => {
 
   return useBaseMutation({
     mutationFn,
-    invalidateKeys: [USER_KEYS.blocks, USER_KEYS.ranking, ITEM_KEYS.details(), LIST_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all],
+    invalidateKeys: [
+      USER_KEYS.blocks, USER_KEYS.ranking, ITEM_KEYS.details(), LIST_KEYS.all, COMPARISON_KEYS.all, NOTIFICATION_KEYS.all,
+      CHAT_KEYS.unread,
+    ],
     successMessage: (response) => response.message,
-    // Los perfiles, las almas gemelas y las conexiones se piden desde cero: con solo invalidarlos, el bloqueado seguiría
-    // en pantalla hasta que llegara la respuesta.
+    // Los perfiles, las almas gemelas, las conexiones y las conversaciones se piden desde cero: con solo invalidarlos, el
+    // bloqueado seguiría en pantalla hasta que llegara la respuesta.
     onSuccessExtra: () => {
       queryClient.resetQueries({ queryKey: ['users', 'public'] });
       queryClient.resetQueries({ queryKey: SOULMATE_KEYS.all });
       queryClient.resetQueries({ queryKey: CONNECTION_KEYS.all });
+      queryClient.resetQueries({ queryKey: CHAT_KEYS.conversations });
     },
   });
 };
