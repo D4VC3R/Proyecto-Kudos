@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 use Tests\Concerns\BuildsVoteFiles;
 use Tests\Concerns\CreatesItems;
