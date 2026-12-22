@@ -39,7 +39,7 @@ const Suggestions = ({ suggestions, inviterName, onRateClick }) => {
   if (suggestions.length === 0) {
     return (
       <p className="text-ink-muted">
-        Ya has votado todo lo que ha valorado {inviterName}. Vuelve cuando haya valorado más títulos.
+        Ahora mismo no hay más títulos de {inviterName} para valorar. Vuelve más adelante.
       </p>
     );
   }
