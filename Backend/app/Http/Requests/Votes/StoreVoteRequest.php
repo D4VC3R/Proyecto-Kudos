@@ -5,6 +5,7 @@ namespace App\Http\Requests\Votes;
 use App\Models\Item;
 use App\Models\Vote;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -32,8 +33,8 @@ class StoreVoteRequest extends FormRequest
         }
 
         $itemId = $this->input('item_id');
-        if (! is_string($itemId) || $itemId === '') {
-            return true; // Dejamos que rules() atrape la falta de ID
+        if (! Str::isUuid($itemId)) {
+            return true; // Dejamos que rules() atrape la falta de ID o uno que no es un UUID (PostgreSQL no lo admite)
         }
 
         $item = Item::query()->select(['id', 'status'])->find($itemId);
