@@ -103,8 +103,11 @@ class AdminReportResource extends ReportResource
             return null;
         }
 
+        $reported = collect($this->message_copy)->firstWhere('is_reported', true);
+
         return [
-            'excerpt' => Str::limit(collect($this->message_copy)->firstWhere('is_reported', true)['body'], 200),
+            // Una recomendación puede ir sin texto.
+            'excerpt' => Str::limit($reported['body'] !== '' ? $reported['body'] : $reported['item_name'], 200),
             'author' => $this->person($this->messageAuthor),
             'is_hidden' => false,
             'is_deleted' => $this->reportable === null,

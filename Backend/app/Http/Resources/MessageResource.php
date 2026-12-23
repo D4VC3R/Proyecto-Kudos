@@ -27,6 +27,8 @@ class MessageResource extends JsonResource
             'client_id' => $this->when($isMine, $this->client_id),
             'is_mine' => $isMine,
             'body' => $this->body,
+            // Solo en las recomendaciones: null si la ficha ya no está visible.
+            'item' => $this->when($this->item_id !== null, fn () => $this->item ? new ItemListResource($this->item) : null),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

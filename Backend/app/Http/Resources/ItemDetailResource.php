@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Catalog\Support\Sources;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\ConnectionService;
 use App\Services\ItemStatsService;
 use App\Services\UserBlockService;
 use Illuminate\Http\Request;
@@ -89,6 +90,11 @@ class ItemDetailResource extends JsonResource
             ),
 
             'can_vote' => $this->resolveCanVote($user, $item),
+            // «Recomiéndaselo» solo sale si hay a quién. Va con la ficha para que el botón no aparezca después y la mueva.
+            'can_recommend' => $this->when(
+                $user instanceof User,
+                fn () => $item->status === Item::STATUS_ACTIVE && app(ConnectionService::class)->connectedTo($user)->exists(),
+            ),
             'can_edit' => $this->when($user instanceof User, fn () => $user->can('update', $item)),
             'can_delete' => $this->when($user instanceof User, fn () => $user->can('delete', $item)),
 

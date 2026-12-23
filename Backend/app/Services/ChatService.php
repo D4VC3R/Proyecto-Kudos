@@ -6,9 +6,12 @@ use App\Models\Conversation;
 use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -121,21 +124,21 @@ class ChatService
 
         return [
             'conversation_id' => $conversationId,
-            'messages' => Message::hydrate($rows->take($perPage)->sortBy('position')->values()->all()),
+            'messages' => Message::hydrate($rows->take($perPage)->sortBy('position')->values()->all())->load($this->itemFor($user)),
             'has_more' => $rows->count() > $perPage,
         ];
     }
 
     /**
-     * Envía un mensaje. Repetir el envío con el mismo $clientId devuelve el que ya se guardó.
+     * Envía un mensaje, que con $itemId recomienda un título. Repetir el envío con el mismo $clientId devuelve el que ya se guardó.
      *
      * @throws ModelNotFoundException<Conversation> si no están conectadas.
      */
-    public function send(User $user, string $partnerId, string $clientId, #[SensitiveParameter] string $body): Message
+    public function send(User $user, string $partnerId, string $clientId, #[SensitiveParameter] string $body, ?string $itemId = null): Message
     {
         $partner = $this->connectedPartner($user, $partnerId);
 
-        return DB::transaction(function () use ($user, $partner, $clientId, $body) {
+        $message = DB::transaction(function () use ($user, $partner, $clientId, $body, $itemId) {
             try {
                 [$user, $partner] = $this->connectionService->lockPair($user, $partner);
             } catch (ModelNotFoundException) {
@@ -161,8 +164,11 @@ class ChatService
                 'client_id' => $clientId,
                 'position' => $conversation->last_position,
                 'body' => $body,
+                'item_id' => $itemId,
             ]);
         }, 3);
+
+        return $message->load($this->itemFor($user));
     }
 
     /**
@@ -250,6 +256,7 @@ class ChatService
     public function sentBy(User $user): Collection
     {
         return Message::query()
+            ->with(['item' => fn (BelongsTo $item) => $item->withTrashed()])
             ->where('sender_id', $user->id)
             ->join('conversations', 'conversations.id', '=', 'messages.conversation_id')
             ->leftJoin('users AS recipients', fn (JoinClause $join) => $join
@@ -258,6 +265,17 @@ class ChatService
             ->orderBy('messages.conversation_id')
             ->orderBy('position')
             ->get(['messages.*', 'recipients.id AS recipient_id', 'recipients.username AS recipient_username']);
+    }
+
+    /**
+     * El título recomendado, si su ficha sigue visible, con el voto de quien lee el mensaje.
+     *
+     * @return array<string, Closure>
+     */
+    private function itemFor(User $user): array
+    {
+        return ['item' => fn (BelongsTo $item) => $item->visible()
+            ->with(['category', 'userVote' => fn (HasOne $vote) => $vote->where('user_id', $user->id)])];
     }
 
     /**

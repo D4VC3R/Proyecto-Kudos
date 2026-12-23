@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Mensaje privado. Su texto no puede salir de la conversación: ni logs, ni avisos, ni jobs, ni administración (que solo ve
  * la copia de los reportados, Report::$message_copy).
  *
+ * Con `item_id` recomienda un título, y entonces `body` puede ir vacío.
+ *
  * `position` numera los mensajes de una conversación en el orden en que se guardan, y no se reutiliza al borrar uno.
  */
 class Message extends Model
@@ -23,6 +25,7 @@ class Message extends Model
         'client_id',
         'position',
         'body',
+        'item_id',
     ];
 
     public function conversation(): BelongsTo
@@ -33,5 +36,10 @@ class Message extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(Item::class);
     }
 }
