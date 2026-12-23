@@ -22,8 +22,6 @@ const NO_ITEMS = [];
  *   origen del login. En ambos casos el aviso se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
  * - Con bastantes valoraciones importadas de otro servicio, el paso 1 es el último.
  * - "No lo conozco" no envía nada: solo pasa al siguiente.
- *
- * @returns {{state: object, actions: object}}
  */
 export const useOnboardingPage = () => {
   const navigate = useNavigate();

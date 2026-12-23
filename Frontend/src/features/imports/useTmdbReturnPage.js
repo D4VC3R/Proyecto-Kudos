@@ -3,8 +3,6 @@ import { useCompleteTmdbImport } from './useImportMutations.js';
 
 /**
  * Lógica de la vuelta de TMDB: termina la conexión que empezó en esta sesión y crea la importación.
- *
- * @returns {{state: object, actions: object}}
  */
 export const useTmdbReturnPage = () => {
   const { mutate: complete, isSuccess, error } = useCompleteTmdbImport();

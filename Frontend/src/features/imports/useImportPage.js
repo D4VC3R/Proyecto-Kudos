@@ -15,8 +15,6 @@ import { countUnresolved, getUniqueRows, isImportActive } from './imports.js';
 /**
  * Lógica de la página de importar notas. La fase (`start`, `columns`, `matching`, `ready`, `importing` o `result`) sale
  * de la última importación del servidor, así que se puede salir y volver en cualquier momento.
- *
- * @returns {{state: object, actions: object, refs: object}}
  */
 export const useImportPage = () => {
   const location = useLocation();
