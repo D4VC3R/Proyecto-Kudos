@@ -3,8 +3,8 @@ import HomeItemRow from './HomeItemRow.jsx';
 import RowArrows from './RowArrows.jsx';
 import { useScrollRow } from '../../hooks/common/useScrollRow.js';
 
-// Una fila de "Para ti" con su título («Porque te gustó X», «Porque quieres ver X» o «Populares») y sus flechas.
-// `because` es el nombre del ítem de origen; los populares no lo llevan.
+// Una fila de "Para ti" con su título («Porque te gustó X», «Populares»…) y sus flechas.
+// `because` es el nombre del ítem de origen, si lo tiene.
 const HomeRowGroup = ({ id, title, because, items, priority = false }) => {
   // `ref` no puede ir en el spread de las flechas: React lo trataría como el ref del componente.
   const { ref, ...arrows } = useScrollRow(items?.length ?? 0);
