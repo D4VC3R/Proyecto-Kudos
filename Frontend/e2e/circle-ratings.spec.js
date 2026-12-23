@@ -13,7 +13,7 @@ const actions = (page) => page.getByRole('group', { name: 'Acciones' });
 test.beforeEach(({ page }) => skipDailyReward(page));
 
 test('la ficha enseña la nota de tus afines y la de una conexión mientras lo permite, sin mover nada', async ({ page, browser, request }) => {
-  for (let i = 0; i < 3; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     const { api } = await createVoter(request);
     expect((await api.post('/logout')).ok()).toBe(true);
   }

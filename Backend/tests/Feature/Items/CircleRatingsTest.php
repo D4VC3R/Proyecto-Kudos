@@ -50,17 +50,27 @@ class CircleRatingsTest extends TestCase
         $this->getJson('/api/profile/export')->assertOk()->assertJsonPath('data.profile.ratings_visible_to_connections', true);
     }
 
-    public function test_la_media_necesita_tres_personas_afines_y_no_dice_quienes_ni_cuantas(): void
+    public function test_la_media_necesita_cinco_personas_afines_y_no_dice_quienes_ni_cuantas(): void
     {
-        $this->affinePerson(9);
-        $this->affinePerson(8);
+        $this->affinePeople(9, 8, 6, 6);
         $this->wants($this->affinePerson());
         // Sin afinidad con Ana, su nota no cuenta.
         $this->rate(User::factory()->create(), 1);
         $this->ratings()->assertExactJson(['data' => ['affinity_rating' => null, 'connections' => []]]);
 
         $this->affinePerson(6);
-        $this->ratings()->assertExactJson(['data' => ['affinity_rating' => 77, 'connections' => []]]);
+        $this->ratings()->assertExactJson(['data' => ['affinity_rating' => 70, 'connections' => []]]);
+    }
+
+    public function test_la_media_se_redondea_a_multiplos_de_cinco(): void
+    {
+        // 77
+        $this->affinePeople(9, 8, 6, 6, 9.5);
+        $this->ratings()->assertJsonPath('data.affinity_rating', 75);
+
+        // 78,33
+        $this->affinePerson(8.5);
+        $this->ratings()->assertJsonPath('data.affinity_rating', 80);
     }
 
     /**
@@ -79,8 +89,7 @@ class CircleRatingsTest extends TestCase
     public function test_la_media_no_cuenta_a_bloqueadas_ni_baneadas(Closure $exclude): void
     {
         $person = $this->affinePerson(9);
-        $this->affinePerson(9);
-        $this->affinePerson(9);
+        $this->affinePeople(9, 9, 9, 9);
         $this->ratings()->assertJsonPath('data.affinity_rating', 90);
 
         $exclude($this, $person);
@@ -122,8 +131,7 @@ class CircleRatingsTest extends TestCase
     {
         $this->affineTo($this->berto);
         $this->rate($this->berto, 10);
-        $this->affinePerson(5);
-        $this->affinePerson(5);
+        $this->affinePeople(5, 5, 5, 5);
         $this->ratings()->assertJsonPath('data.affinity_rating', null)->assertJsonCount(1, 'data.connections');
 
         $this->affinePerson(5);
@@ -196,6 +204,13 @@ class CircleRatingsTest extends TestCase
         }
 
         return $person;
+    }
+
+    private function affinePeople(float ...$scores): void
+    {
+        foreach ($scores as $score) {
+            $this->affinePerson($score);
+        }
     }
 
     private function affineTo(User $person): void
