@@ -266,7 +266,7 @@ class ProposalFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        $this->getJson('/api/admin/proposals/pending')
+        $this->getJson('/api/admin/proposals?status=pending')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $pending->id);
@@ -284,7 +284,6 @@ class ProposalFlowTest extends TestCase
 
         $routes = [
             ['GET', '/api/admin/proposals', []],
-            ['GET', '/api/admin/proposals/pending', []],
             ['PATCH', "/api/admin/proposals/{$proposal->id}/review", ['status' => 'accepted']],
         ];
 
@@ -319,7 +318,6 @@ class ProposalFlowTest extends TestCase
             ['PUT', "/api/proposals/{$proposal->id}", ['name' => 'Nombre nuevo']],
             ['DELETE', "/api/proposals/{$proposal->id}", []],
             ['GET', '/api/admin/proposals', []],
-            ['GET', '/api/admin/proposals/pending', []],
             ['PATCH', "/api/admin/proposals/{$proposal->id}/review", ['status' => 'accepted']],
         ];
 
