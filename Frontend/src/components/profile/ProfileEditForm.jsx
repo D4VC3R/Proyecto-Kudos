@@ -37,6 +37,7 @@ const ProfileEditForm = ({profile}) => {
       is_public: Boolean(profile?.is_public),
       show_dna: Boolean(profile?.show_dna),
       wishlist_matches_enabled: Boolean(profile?.wishlist_matches_enabled),
+      ratings_visible_to_connections: Boolean(profile?.ratings_visible_to_connections),
     }
   });
 
@@ -182,6 +183,14 @@ const ProfileEditForm = ({profile}) => {
           description={WISHLIST_MATCHES_NOTICE}
           registration={register('wishlist_matches_enabled')}
           error={errors.wishlist_matches_enabled}
+          disabled={isPending}
+        />
+
+        <Checkbox
+          label="Mis conexiones pueden ver mis notas"
+          description="En la ficha de cada título que hayas valorado, tus conexiones verán tu nombre de usuario y tu nota."
+          registration={register('ratings_visible_to_connections')}
+          error={errors.ratings_visible_to_connections}
           disabled={isPending}
         />
 

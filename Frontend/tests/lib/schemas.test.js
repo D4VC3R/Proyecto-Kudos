@@ -30,6 +30,7 @@ const validProfile = {
   is_public: false,
   show_dna: false,
   wishlist_matches_enabled: false,
+  ratings_visible_to_connections: false,
 };
 
 test('login: el usuario y la contraseña son obligatorios', () => {

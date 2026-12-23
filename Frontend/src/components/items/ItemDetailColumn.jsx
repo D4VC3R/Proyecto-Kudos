@@ -1,6 +1,7 @@
 import React from 'react';
 import { Info } from 'lucide-react';
 import AttributeChips from './AttributeChips.jsx';
+import CircleRatings from './CircleRatings.jsx';
 import ItemActionBar from './ItemActionBar.jsx';
 import ItemFacts from './ItemFacts.jsx';
 import ItemPlaceMap from './ItemPlaceMap.jsx';
@@ -46,7 +47,11 @@ const ItemDetailColumn = ({ item }) => {
       <ItemFacts entries={facts} />
 
       <div className="my-6 flex items-center gap-6">
-        <ScoreStamp score={score} size="lg" />
+        <div className="relative shrink-0">
+          <ScoreStamp score={score} size="lg" />
+          {/* Sin votos no hay reparto, ni el hueco que ocupa, ni nada que enseñar. */}
+          {score !== null && <CircleRatings itemId={item.id} />}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3 text-small">
             <p className="font-semibold">Nota de la comunidad</p>
