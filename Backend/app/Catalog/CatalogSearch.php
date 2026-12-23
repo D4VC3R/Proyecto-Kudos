@@ -2,9 +2,6 @@
 
 namespace App\Catalog;
 
-use App\Catalog\Concerns\CallsProvidersOnDemand;
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Exceptions\CatalogUnavailableException;
 use App\Models\Item;
 use App\Models\ItemSource;
 use Illuminate\Support\Facades\Cache;

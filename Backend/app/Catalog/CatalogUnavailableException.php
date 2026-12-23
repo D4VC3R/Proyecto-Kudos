@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Exceptions;
+namespace App\Catalog;
 
 use RuntimeException;
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Data;
+namespace App\Data;
 
 use App\Models\Item;
 

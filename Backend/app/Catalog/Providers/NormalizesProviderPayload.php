@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Concerns;
+namespace App\Catalog\Providers;
 
 /**
  * Normalización común de los payloads de los proveedores (TMDB, IGDB, Wikidata y el resolver de descripciones):

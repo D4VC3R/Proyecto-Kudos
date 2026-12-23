@@ -4,7 +4,7 @@ namespace App\Jobs\Catalog;
 
 use App\Catalog\CatalogImporter;
 use App\Catalog\CatalogProviderRegistry;
-use App\Catalog\Enrichment\DescriptionResolver;
+use App\Catalog\DescriptionResolver;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;

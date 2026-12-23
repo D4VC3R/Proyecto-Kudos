@@ -2,9 +2,9 @@
 
 namespace App\Actions\Votes;
 
+use App\Catalog\CallsProvidersOnDemand;
+use App\Catalog\CatalogUnavailableException;
 use App\Catalog\Clients\TmdbClient;
-use App\Catalog\Concerns\CallsProvidersOnDemand;
-use App\Catalog\Exceptions\CatalogUnavailableException;
 use App\Jobs\ReadTmdbAccountJob;
 use App\Jobs\RevokeTmdbAccessJob;
 use App\Models\User;

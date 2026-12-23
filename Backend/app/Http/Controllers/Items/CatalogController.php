@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Items;
 
 use App\Actions\Items\ImportCatalogItemOnDemandAction;
 use App\Catalog\CatalogSearch;
-use App\Catalog\Data\OnDemandImportResult;
-use App\Catalog\Exceptions\CatalogUnavailableException;
+use App\Catalog\CatalogUnavailableException;
+use App\Data\OnDemandImportResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\ImportCatalogItemRequest;
 use App\Http\Requests\Items\SearchCatalogRequest;

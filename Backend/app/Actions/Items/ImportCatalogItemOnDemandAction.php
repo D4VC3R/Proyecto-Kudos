@@ -2,13 +2,13 @@
 
 namespace App\Actions\Items;
 
+use App\Catalog\CallsProvidersOnDemand;
 use App\Catalog\CatalogImporter;
 use App\Catalog\CatalogProviderRegistry;
-use App\Catalog\Concerns\CallsProvidersOnDemand;
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Data\OnDemandImportResult;
-use App\Catalog\Enrichment\DescriptionResolver;
-use App\Catalog\Exceptions\CatalogUnavailableException;
+use App\Catalog\CatalogUnavailableException;
+use App\Catalog\DescriptionResolver;
+use App\Catalog\Providers\CatalogProvider;
+use App\Data\OnDemandImportResult;
 use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Models\Item;
 use App\Models\ItemSource;

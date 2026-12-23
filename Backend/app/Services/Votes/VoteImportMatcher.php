@@ -2,9 +2,9 @@
 
 namespace App\Services\Votes;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\CatalogProviderRegistry;
 use App\Catalog\Clients\TmdbClient;
-use App\Catalog\Data\CatalogItemData;
 use App\Catalog\Providers\AbstractTmdbProvider;
 use App\Models\Category;
 use App\Models\Item;

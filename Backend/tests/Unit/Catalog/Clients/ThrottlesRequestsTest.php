@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\ThrottlesRequests;
+use App\Catalog\Clients\ThrottlesRequests;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;

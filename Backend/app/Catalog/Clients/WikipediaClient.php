@@ -2,7 +2,6 @@
 
 namespace App\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 

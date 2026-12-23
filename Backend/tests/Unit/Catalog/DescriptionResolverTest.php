@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\Unit\Catalog\Enrichment;
+namespace Tests\Unit\Catalog;
 
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Enrichment\DescriptionResolver;
+use App\Catalog\CatalogItemData;
+use App\Catalog\DescriptionResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;

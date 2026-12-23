@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Items;
 
 use App\Catalog\CatalogProviderRegistry;
-use App\Catalog\Contracts\RecognizesExternalIds;
+use App\Catalog\Providers\RecognizesExternalIds;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 

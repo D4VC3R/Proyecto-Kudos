@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Contracts;
+namespace App\Catalog\Providers;
 
 /**
  * Proveedor que añade a sus fichas fuentes secundarias de otros servicios (IGDB, la página de Steam). Las que

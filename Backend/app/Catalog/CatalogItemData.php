@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Data;
+namespace App\Catalog;
 
 /**
  * DTO normalizado e inmutable que entregan los proveedores. Nunca contiene el payload en bruto de la fuente

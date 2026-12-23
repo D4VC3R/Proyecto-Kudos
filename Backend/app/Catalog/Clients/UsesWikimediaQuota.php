@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Clients\Concerns;
+namespace App\Catalog\Clients;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;

@@ -2,15 +2,10 @@
 
 namespace App\Catalog\Providers;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\Clients\IgdbClient;
 use App\Catalog\Clients\SteamStoreClient;
 use App\Catalog\Clients\WikidataClient;
-use App\Catalog\Concerns\NormalizesProviderPayload;
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Contracts\DeclaresSecondaryProviders;
-use App\Catalog\Contracts\RecognizesExternalIds;
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Support\InterleavedPager;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
 use InvalidArgumentException;

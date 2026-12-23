@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Catalog\Contracts;
+namespace App\Catalog\Providers;
 
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\CatalogItemData;
 
 /**
  * Fuente externa de una categoría del catálogo (TMDB, Wikidata…). Solo se usa desde jobs y comandos,

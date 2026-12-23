@@ -2,8 +2,7 @@
 
 namespace App\Catalog;
 
-use App\Catalog\Contracts\DeclaresSecondaryProviders;
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\Providers\DeclaresSecondaryProviders;
 use App\Catalog\Support\Sources;
 use App\Models\Category;
 use App\Models\Item;

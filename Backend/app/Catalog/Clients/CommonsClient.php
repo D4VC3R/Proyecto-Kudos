@@ -2,7 +2,6 @@
 
 namespace App\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use App\Catalog\Support\Html;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Str;

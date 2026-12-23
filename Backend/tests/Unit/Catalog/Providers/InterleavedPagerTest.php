@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\Unit\Catalog\Support;
+namespace Tests\Unit\Catalog\Providers;
 
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Support\InterleavedPager;
+use App\Catalog\CatalogItemData;
+use App\Catalog\Providers\InterleavedPager;
 use PHPUnit\Framework\TestCase;
 
 class InterleavedPagerTest extends TestCase

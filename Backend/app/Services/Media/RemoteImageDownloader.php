@@ -2,7 +2,7 @@
 
 namespace App\Services\Media;
 
-use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
+use App\Catalog\Clients\UsesWikimediaQuota;
 use App\Contracts\Media\HostResolverInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;

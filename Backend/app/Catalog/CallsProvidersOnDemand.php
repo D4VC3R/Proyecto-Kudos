@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Catalog\Concerns;
+namespace App\Catalog;
 
-use App\Catalog\Exceptions\CatalogUnavailableException;
 use App\Catalog\Support\SoftFail;
 use Illuminate\Support\Facades\Log;
 use Throwable;

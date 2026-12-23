@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Catalog;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\CatalogProviderRegistry;
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\Providers\CatalogProvider;
 use App\Catalog\Providers\IgdbGameProvider;
 use App\Catalog\Providers\TmdbMovieProvider;
 use App\Catalog\Providers\TmdbTvProvider;

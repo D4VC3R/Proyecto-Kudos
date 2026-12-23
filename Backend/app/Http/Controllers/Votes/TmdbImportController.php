@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Votes;
 
 use App\Actions\Votes\CreateTmdbImportAction;
+use App\Catalog\CatalogUnavailableException;
 use App\Catalog\Clients\TmdbClient;
-use App\Catalog\Exceptions\CatalogUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Votes\VoteImportResource;
 use Illuminate\Http\JsonResponse;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Contracts;
+namespace App\Catalog\Providers;
 
 /**
  * Proveedor que sabe, sin hacer peticiones, si un external_id es suyo. Sirve para traducir

@@ -1,8 +1,8 @@
 <?php
 
-namespace Tests\Unit\Catalog\Data;
+namespace Tests\Unit\Catalog;
 
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\CatalogItemData;
 use Error;
 use ReflectionClass;
 use Tests\TestCase;

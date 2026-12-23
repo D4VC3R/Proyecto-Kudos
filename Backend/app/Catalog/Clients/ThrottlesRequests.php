@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Catalog\Clients\Concerns;
+namespace App\Catalog\Clients;
 
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;

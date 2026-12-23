@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Catalog\Enrichment;
+namespace App\Catalog;
 
 use App\Catalog\Clients\WikipediaClient;
-use App\Catalog\Concerns\NormalizesProviderPayload;
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\Providers\NormalizesProviderPayload;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
 use Illuminate\Support\Str;

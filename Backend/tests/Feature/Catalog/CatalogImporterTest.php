@@ -3,7 +3,7 @@
 namespace Tests\Feature\Catalog;
 
 use App\Catalog\CatalogImporter;
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\CatalogItemData;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;

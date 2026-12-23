@@ -2,16 +2,13 @@
 
 namespace App\Catalog\Providers;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\Clients\CommonsClient;
 use App\Catalog\Clients\WikidataClient;
-use App\Catalog\Concerns\NormalizesProviderPayload;
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Contracts\RecognizesExternalIds;
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Enrichment\WikidataEntityCache;
 use App\Catalog\Support\Qid;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
+use App\Catalog\WikidataEntityCache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;

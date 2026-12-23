@@ -2,12 +2,8 @@
 
 namespace App\Catalog\Providers;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\Clients\TmdbClient;
-use App\Catalog\Concerns\NormalizesProviderPayload;
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Contracts\RecognizesExternalIds;
-use App\Catalog\Data\CatalogItemData;
-use App\Catalog\Support\InterleavedPager;
 use App\Catalog\Support\Qid;
 use App\Catalog\Support\Sources;
 use Illuminate\Support\Facades\Cache;

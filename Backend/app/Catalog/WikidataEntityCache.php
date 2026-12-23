@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Catalog\Enrichment;
+namespace App\Catalog;
 
 use App\Catalog\Clients\WikidataClient;
-use App\Catalog\Concerns\NormalizesProviderPayload;
+use App\Catalog\Providers\NormalizesProviderPayload;
 use App\Catalog\Support\SoftFail;
 
 /**

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Catalog\Support;
+namespace App\Catalog\Providers;
 
-use App\Catalog\Data\CatalogItemData;
+use App\Catalog\CatalogItemData;
 use Generator;
 
 /**
