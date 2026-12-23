@@ -104,39 +104,28 @@ class DatabaseSeederTest extends TestCase
         $this->assertTrue(User::query()->where('email', 'admin@kudos.test')->firstOrFail()->hasRole('admin'));
     }
 
-    public function test_fuera_de_local_no_siembra_votos(): void
+    public function test_no_siembra_votos_ni_siquiera_en_local(): void
     {
         $this->fakeHttp();
         $category = $this->createCategory('peliculas', 'Películas');
         $this->createItem($category);
-
-        $this->seed();
-
-        $this->assertFalse(app()->isLocal());
-        $this->assertSame(0, Vote::query()->count());
-    }
-
-    public function test_en_local_siembra_votos(): void
-    {
-        $this->fakeHttp();
-        $category = $this->createCategory('peliculas', 'Películas');
-        $item = $this->createItem($category);
         $this->actAsLocal();
 
         $this->seed();
 
-        $this->assertGreaterThan(0, Vote::query()->count());
-        $this->assertGreaterThan(0, $item->fresh()->vote_count);
+        $this->assertSame(0, Vote::query()->count());
     }
 
     public function test_vote_seeder_da_la_recompensa_de_voting_reward_por_voto(): void
     {
         $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category);
+        $item = $this->createItem($category);
         User::factory()->count(5)->create();
         $this->actAsLocal();
 
         $this->seed(VoteSeeder::class);
+
+        $this->assertSame(5, $item->fresh()->vote_count);
 
         // El seeder usa kudos.voting.reward (rewards.vote_first_time_item ya no existe).
         $amounts = DB::table('kudos_transactions')->pluck('kudos_amount')
@@ -200,7 +189,7 @@ class DatabaseSeederTest extends TestCase
 
         // La secuencia de desarrollo es en local (50 usuarios de prueba y VoteSeeder permitido).
         $this->actAsLocal();
-        // 1. sail artisan migrate:fresh --seed (RefreshDatabase ya deja el esquema limpio; VoteSeeder avisa: aún no hay ítems)
+        // 1. sail artisan migrate:fresh --seed (RefreshDatabase ya deja el esquema limpio)
         $this->seed();
         // 2. sail artisan catalog:fetch-new --all --limit=50
         $this->artisan('catalog:fetch-new', ['--all' => true, '--limit' => 5])->assertSuccessful();

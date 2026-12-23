@@ -10,21 +10,14 @@ use App\Models\Category;
 use Illuminate\Database\Seeder;
 
 /**
- * Siembra `peliculas`, `series`, `videojuegos` y `destinos` activas, con el attribute_schema de sus
- * proveedores (TMDB, IGDB y Wikidata). Ya no crea las categorías heredadas y no borra las
- * que ya existan (eso lo hace migrate:fresh en el reset).
+ * Crea o actualiza las cuatro categorías, con el attribute_schema de sus proveedores.
  */
 class CategorySeeder extends Seeder
 {
-    /**
-     * Ejecuta el seeder para crear o actualizar las categorías en la base de datos.
-     * Las categorías se crean sin portada: el frontend pinta el icono de cada una.
-     */
     public function run(): void
     {
-        // Las categorías heredadas (libros, álbumes, artistas, países, ciudades y políticos) ya no se siembran.
         // Sin portada: las que había eran fotos de terceros (carteles y capturas) sin licencia para
-        // redistribuirlas, y el seeder se ejecuta en producción.
+        // redistribuirlas, y el seeder se ejecuta en producción. El frontend pinta el icono de cada una.
         $rows = [
             [
                 'name' => 'Películas',
@@ -69,18 +62,7 @@ class CategorySeeder extends Seeder
         ];
 
         foreach ($rows as $row) {
-            Category::query()->updateOrCreate(
-                ['slug' => $row['slug']],
-                [
-                    'name' => $row['name'],
-                    'description' => $row['description'],
-                    'image' => $row['image'],
-                    'attribute_schema' => $row['attribute_schema'],
-                    'is_active' => $row['is_active'],
-                    'sort_order' => $row['sort_order'],
-                    'icon' => $row['icon'],
-                ]
-            );
+            Category::query()->updateOrCreate(['slug' => $row['slug']], $row);
         }
     }
 }

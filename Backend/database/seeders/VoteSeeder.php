@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Jobs\RecalculateItemStatsJob;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
@@ -75,7 +76,7 @@ class VoteSeeder extends Seeder
                     'user_id' => $voterId,
                     'kudos_amount' => $reward,
                     'reason' => $reason,
-                    // Replicamos la lógica del buildActionKey del KudosService (implode con ':')[cite: 49]
+                    // La misma clave que KudosService::buildActionKey().
                     'action_key' => "{$reason}:{$voterId}:{$itemId}",
                     'reference_type' => Item::class,
                     'reference_id' => $itemId,
@@ -101,38 +102,8 @@ class VoteSeeder extends Seeder
             }
         });
 
-        $voteStats = Vote::query()
-            ->where('type', Vote::TYPE_VOTE)
-            ->selectRaw('item_id, AVG(score) as avg_score, COUNT(*) as total_votes')
-            ->groupBy('item_id')
-            ->get();
-
-        DB::transaction(function () use ($voteStats) {
-            foreach ($voteStats as $stat) {
-                Item::where('id', $stat->item_id)->update([
-                    'vote_avg' => round((float) $stat->avg_score, 2),
-                    'vote_count' => (int) $stat->total_votes,
-                ]);
-            }
-        });
-
-        // bayes_score: los update() directos de arriba no pasan por ItemStatsService, así que se calcula aquí.
-        $itemStatsService = app(ItemStatsService::class);
-        $categoryMeans = Category::query()->pluck('id')
-            ->mapWithKeys(fn ($id) => [$id => $itemStatsService->refreshCategoryMean($id)]);
-
-        DB::transaction(function () use ($itemStatsService, $categoryMeans) {
-            Item::query()
-                ->where('vote_count', '>', 0)
-                ->get(['id', 'category_id', 'vote_avg', 'vote_count'])
-                ->each(fn (Item $item) => Item::whereKey($item->id)->update([
-                    'bayes_score' => $itemStatsService->bayesScore(
-                        (int) $item->vote_count,
-                        (float) $item->vote_avg,
-                        $categoryMeans[$item->category_id] ?? $itemStatsService->categoryMean(null)
-                    ),
-                ]));
-        });
+        Category::query()->pluck('id')->each(fn (string $id) => app(ItemStatsService::class)->refreshCategoryMean($id));
+        RecalculateItemStatsJob::dispatchSync($itemIds->all());
 
         $this->command->info(count($voteRows).' votos generados.');
     }

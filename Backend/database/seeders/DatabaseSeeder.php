@@ -6,34 +6,20 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeder principal que orquesta la ejecución de los seeders específicos.
- * Orden: categorías, roles, usuarios y, solo en local, votos de prueba. No siembra ítems ni
- * propuestas: el catálogo lo importa catalog:fetch-new.
+ * Siembra la base mínima: categorías, roles y usuarios. El catálogo lo importa catalog:fetch-new y los votos de
+ * prueba van aparte, con VoteSeeder, porque necesitan ítems (docs/infra/entorno-local.md §3).
  */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Ejecuta los seeders en el orden correcto: categorías, roles, usuarios y votos (solo en local).
-     * No crea ítems ni propuestas; la secuencia de desarrollo está en docs/infra/entorno-local.md §3.
-     * Al finalizar, muestra un mensaje indicando que el seeding ha sido completado.
-     */
     public function run(): void
     {
-        $seeders = [
-            CategorySeeder::class,  // Primero las categorías
+        $this->call([
+            CategorySeeder::class,
             RoleSeeder::class,
-            UserSeeder::class,      // Luego los usuarios
-        ];
-
-        // El catálogo no se siembra: lo importa catalog:fetch-new. Los votos de prueba, solo en local:
-        // en producción los votos son de usuarios reales.
-        if (app()->isLocal()) {
-            $seeders[] = VoteSeeder::class;
-        }
-
-        $this->call($seeders);
+            UserSeeder::class,
+        ]);
 
         $this->command->info('Seeding completado.');
     }
