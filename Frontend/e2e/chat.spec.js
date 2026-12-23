@@ -181,6 +181,9 @@ test('si la otra persona borra su cuenta, la conversación se queda sin su nombr
   await field(bertoPage).press('Enter');
   await expect(message(bertoPage, 'Hola, Ana').getByRole('button', { name: /^Eliminar mensaje/ })).toBeVisible(ARRIVES);
   await field(bertoPage).fill('Lo estaba escribiendo');
+  // La conversación que se conserva, con su propio id, no llega a la primera.
+  const keptUrl = (url) => /\/conversations\/[^/]+\/messages$/.test(url.pathname) && !url.pathname.includes(ana.id);
+  await bertoPage.route(keptUrl, (route) => route.abort());
 
   await page.goto('/profile/privacy');
   await page.getByRole('button', { name: 'Borrar mi cuenta' }).click();
@@ -191,7 +194,12 @@ test('si la otra persona borra su cuenta, la conversación se queda sin su nombr
   await deleting.getByRole('button', { name: 'Borrar definitivamente' }).click();
   await expect(page.getByRole('button', { name: 'Borrar mi cuenta' })).toHaveCount(0);
 
-  // Con la conversación abierta, cambia sola, con el foco en la explicación y sin perder lo que se escribía.
+  const retry = bertoPage.getByRole('button', { name: 'Reintentar' });
+  await expect(retry).toBeVisible(ARRIVES);
+  await bertoPage.unroute(keptUrl);
+  await retry.click();
+
+  // Con la conversación abierta, cambia sin salir de ella, con el foco en la explicación y sin perder lo que se escribía.
   await expect(bertoPage.getByRole('heading', { level: 2, name: 'Cuenta borrada' })).toBeVisible(ARRIVES);
   await expect(bertoPage.getByText('Puedes leer la conversación, pero no responder.')).toBeFocused();
   await expect(bertoPage.getByRole('textbox', { name: 'No se ha enviado' })).toHaveValue('Lo estaba escribiendo');
