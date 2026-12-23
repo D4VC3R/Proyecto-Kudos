@@ -1,7 +1,6 @@
-import { UserCircle } from 'lucide-react';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 import ReportMenu from '../moderation/ReportMenu.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 
 /**
@@ -17,9 +16,7 @@ const PersonCardHeader = ({ person, onBlocked }) => {
 
   return (
     <div className="flex items-center gap-4">
-      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">
-        <StorageImage src={person.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-      </div>
+      <Avatar src={person.avatar} className="h-14 w-14 border border-line bg-canvas" />
       <div className="min-w-0 flex-1">
         <h2 className="wrap-break-word font-display text-h3 text-ink">
           <UserLink username={person.username}>{person.name}</UserLink>
