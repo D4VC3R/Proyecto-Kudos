@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useFilters } from '../../../hooks/useFilters';
 import { useAdminItems, useAdminList } from '../useAdminQueries';
 import { useAdminAddListItem, useAdminRemoveListItem, useAdminReorderListItems } from '../useAdminMutations';
@@ -10,7 +10,6 @@ import { useAdminAddListItem, useAdminRemoveListItem, useAdminReorderListItems }
  */
 export const useAdminListDetailPage = () => {
   const { listId } = useParams();
-  const navigate = useNavigate();
 
   const { data: list, isLoading, isError } = useAdminList(listId);
   const entries = list?.items ?? [];
@@ -42,8 +41,6 @@ export const useAdminListDetailPage = () => {
     reorderItems({ listId, itemIds: ids });
   };
 
-  const handleGoBack = () => navigate('/admin/lists');
-
   return {
     state: {
       list,
@@ -61,7 +58,6 @@ export const useAdminListDetailPage = () => {
       handleAdd,
       handleRemove,
       handleMove,
-      handleGoBack,
       isInList,
     },
   };

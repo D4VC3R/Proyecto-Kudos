@@ -20,7 +20,7 @@ const AdminListDetailPage = () => {
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">
       <SectionHead title={state.list.title}>
-        <Button onClick={actions.handleGoBack} variant="ghost" icon={ArrowLeft}>
+        <Button as={Link} to="/admin/lists" variant="ghost" icon={ArrowLeft}>
           Volver a listas
         </Button>
         <Button as={Link} to={`/listas/${state.list.slug}`} variant="secondary">

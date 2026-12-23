@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import Chip from '../../../components/ui/Chip.jsx';
+import { FOCUS_RING } from '../../../components/ui/styles.js';
 import { formatMessageTime } from '../../chat/chat.js';
 
 const DELETED_USER = 'Usuario eliminado';
@@ -10,7 +11,7 @@ const ReportedConversation = ({ messages, author, reporter }) => {
 
   return (
     <details className="mt-2 max-w-sm">
-      <summary className="w-fit cursor-pointer rounded-sm text-small text-accent underline underline-offset-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2">
+      <summary className={`w-fit cursor-pointer rounded-sm text-small text-accent underline underline-offset-3 ${FOCUS_RING}`}>
         Ver la conversación
       </summary>
       <ol className="mt-2 flex flex-col gap-2">

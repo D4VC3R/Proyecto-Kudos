@@ -1,7 +1,17 @@
 import SectionHead from '../../../components/ui/SectionHead.jsx';
 import KudosBadge from '../../../components/ui/KudosBadge.jsx';
-import AdminStatCard from './AdminStatCard.jsx';
+import Card from '../../../components/ui/Card.jsx';
 import { Award, FileText, CheckCircle, MessageSquare, PlusSquare, Eye, Key } from 'lucide-react';
+
+const AdminStatCard = ({ icon: Icon, value, label, children }) => {
+  return (
+    <Card className="flex flex-col items-center justify-center gap-1 text-center">
+      <Icon className="text-ink-muted" size={24} aria-hidden="true" />
+      {children ?? <span className="font-display text-h2 text-ink">{value || 0}</span>}
+      <span className="text-caption font-semibold uppercase tracking-wide text-ink-muted">{label}</span>
+    </Card>
+  );
+};
 
 const AdminUserStatsPanel = ({ user }) => {
   return (
