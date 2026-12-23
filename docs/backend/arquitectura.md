@@ -69,6 +69,9 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Similares, recomendaciones y portada**
 - Los similares se calculan al vuelo en SQL y se cachean **como IDs**, sin invalidación; al servirlos se comprueba que sigan siendo elegibles. No hay tabla de similitudes: el cálculo programado de todo el catálogo tardaba de 4 a 15 minutos y ocupaba 74 MB, más que el Redis de producción.
 - En las recomendaciones, la *wishlist* ocupa sitio dentro del máximo de filas, y un ítem no se repite entre filas.
+- **«A tus almas gemelas les encanta…»** sale de las personas afines guardadas (`user_affinities`), tengan o no activado «Almas gemelas»: la fila no enseña a nadie. Como los votos pueden ser privados, un título necesita que les guste a 3 personas o más, contadas sin las bloqueadas ni las suspendidas, y la respuesta no dice quiénes ni cuántas son: no se añade ese dato ni se baja el mínimo.
+  - Cada persona pesa lo que su afinidad pasa del 50 %, que es la neutra. Con el porcentaje entero, muchas personas poco afines ganarían a pocas muy afines.
+  - No se cachea: con 100 personas afines la consulta tarda unos 7 ms, y así los votos, los bloqueos y las suspensiones se notan al momento.
 - La parte anónima de la portada también se cachea como IDs, porque cada tarjeta lleva el voto del usuario. Quien escriba en una lista editorial llama a `HomeFeedService::forgetCache()`.
 - Novedades y populares se reparten por turnos entre categorías: cada fuente mide la popularidad en su propia escala y no se pueden ordenar juntas.
 - Los pesos y los límites, en `config/discovery.php`.
