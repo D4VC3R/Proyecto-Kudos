@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getNeighborVoteId, getTodayDateString, isReleased, removeVoteFromPages, splitWishlistByRelease } from '../../src/lib/wishlist.js';
+import { getNeighborVoteId, getTodayDateString, isReleased, removeVoteFromPages, splitWishlistByRelease } from '../../src/features/wishlist/wishlist.js';
 
 const TODAY = '2026-01-05';
 const vote = (id, releasedAt) => ({ id, item: { released_at: releasedAt } });

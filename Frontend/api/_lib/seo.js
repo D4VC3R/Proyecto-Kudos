@@ -4,8 +4,8 @@
  * La usan `api/meta.js` y `api/share-image.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
 import { createHash } from 'node:crypto';
-import { LANDSCAPE } from '../../src/lib/shareImage.js';
-import { buildDnaContent, buildInvitationContent } from '../../src/lib/shareImageContent.js';
+import { LANDSCAPE } from '../../src/lib/share/shareImage.js';
+import { buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
 
 /** Nombre del sitio en `og:site_name` y en el sufijo del título. */
 export const SITE_NAME = 'Kudos';

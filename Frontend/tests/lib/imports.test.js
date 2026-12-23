@@ -7,7 +7,7 @@ import {
   hasEnoughImported,
   IMPORT_ROWS_PER_PAGE,
   IMPORT_SERVICES,
-} from '../../src/lib/imports.js';
+} from '../../src/features/imports/imports.js';
 
 const counts = { pending: 6, found: 10, doubtful: 2, not_found: 1, already_rated: 1, imported: 0, not_imported: 0 };
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useReducedMotion } from '../../hooks/common/useReducedMotion.js';
+import { useReducedMotion } from '../../hooks/useReducedMotion.js';
 import { twMerge } from '../../lib/twMerge.js';
 import { Star } from 'lucide-react';
 

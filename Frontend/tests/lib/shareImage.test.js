@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitText } from '../../src/lib/shareImage.js';
-import { buildComparisonContent, buildDnaContent, buildInvitationContent } from '../../src/lib/shareImageContent.js';
+import { fitText } from '../../src/lib/share/shareImage.js';
+import { buildComparisonContent, buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
 
 const MOVIES = { id: 'c1', name: 'Películas', slug: 'peliculas' };
 const PLACES = { id: 'c2', name: 'Destinos', slug: 'destinos' };

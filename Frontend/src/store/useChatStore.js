@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { unsentText } from '../lib/chat.js';
+import { unsentText } from '../features/chat/chat.js';
 import { useSessionStore } from './useSessionStore.js';
 
 const EMPTY = { drafts: {}, outbox: [] };

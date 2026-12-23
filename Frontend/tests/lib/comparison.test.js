@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildComparisonPath, getComparisonCode } from '../../src/lib/comparison.js';
+import { buildComparisonPath, getComparisonCode } from '../../src/features/comparison/comparison.js';
 
 const CODE = 'Ab3dEf6hIj9kLm2nOp5q';
 

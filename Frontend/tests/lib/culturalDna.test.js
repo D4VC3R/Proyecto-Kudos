@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDecade, formatTitles, getVerdictText } from '../../src/lib/culturalDna.js';
+import { formatDecade, formatTitles, getVerdictText } from '../../src/lib/share/culturalDna.js';
 
 test('la década se abrevia solo cuando no es ambigua', () => {
   assert.equal(formatDecade(1990), 'Años 90');

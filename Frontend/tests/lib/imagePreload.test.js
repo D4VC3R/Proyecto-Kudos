@@ -1,6 +1,6 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { isImagePreloaded, preloadImage } from '../../src/lib/imagePreload.js';
+import { isImagePreloaded, preloadImage } from '../../src/features/items/imagePreload.js';
 
 // `Image` de mentira: cada `decode()` queda pendiente hasta que el test lo resuelve o lo rechaza.
 let created;

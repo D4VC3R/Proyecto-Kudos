@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPlaceCoordinates, getPlaceMapZoom } from '../../src/lib/places.js';
+import { getPlaceCoordinates, getPlaceMapZoom } from '../../src/features/items/places.js';
 
 test('getPlaceCoordinates convierte las coordenadas a número', () => {
   assert.deepEqual(getPlaceCoordinates({ coordinates: { lat: 40.4, lng: '-3.7' } }), { lat: 40.4, lng: -3.7 });

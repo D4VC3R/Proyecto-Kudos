@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { formatErrorAnnouncement, getFieldErrorMessages, getNewErrorFields } from '../../lib/formErrors.js';
+import { formatErrorAnnouncement, getFieldErrorMessages, getNewErrorFields } from './formErrors.js';
 
 // Etiqueta visible del campo del error: react-hook-form guarda su elemento en `ref`.
 const getFieldLabel = (error) => error?.ref?.labels?.[0]?.textContent ?? '';

@@ -1,10 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { CircleCheck, CircleX } from 'lucide-react';
-import { AppErrorBoundary } from '../core/AppErrorBoundary.jsx';
+import { AppErrorBoundary } from './AppErrorBoundary.jsx';
 import { queryClient } from '../core/queryClient.js';
-import { useTheme } from '../hooks/common/useTheme.js';
-import { useReducedMotion } from '../hooks/common/useReducedMotion.js';
+import { useTheme } from '../components/layout/theme/useTheme.js';
+import { useReducedMotion } from '../hooks/useReducedMotion.js';
 
 // react-hot-toast pone el fondo y el color en línea, así que los tokens van en `style` con las variables CSS
 // (cambian con la paleta y el modo).

@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatUnreadCount } from '../../lib/notifications.js';
+import { formatUnreadCount } from '../../features/notifications/notifications.js';
 
 // Contador sobre un botón de la cabecera. No se lee: el número va en el nombre del botón.
 const UnreadBadge = ({ count }) => {

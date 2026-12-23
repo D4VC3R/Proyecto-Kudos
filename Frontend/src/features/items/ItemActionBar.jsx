@@ -1,0 +1,116 @@
+import React, { useId } from 'react';
+import { Link } from 'react-router-dom';
+import clsx from 'clsx';
+import { ListPlus, Star } from 'lucide-react';
+import Button from '../../components/ui/Button.jsx';
+import KudosBadge from '../../components/ui/KudosBadge.jsx';
+import AddToListButton from '../lists/AddToListButton.jsx';
+import RateModal from '../votes/RateModal.jsx';
+import RecommendButton from '../chat/RecommendButton.jsx';
+import WantContent from '../votes/WantContent.jsx';
+import { ITEM_ACTION, ITEM_ACTION_COMPACT, ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';
+import { useItemVote } from '../votes/useItemVote.js';
+
+// Las tres acciones tal como se ven sin votar: con ellas se pintan los enlaces al login.
+const ACTIONS = [
+  { id: 'rate', content: 'Valorar', icon: Star, variant: 'primary', className: ITEM_ACTION_MAIN },
+  { id: 'want', content: <WantContent />, variant: 'secondary', className: ITEM_ACTION },
+  { id: 'list', content: 'Añadir a lista', icon: ListPlus, variant: 'secondary', className: ITEM_ACTION },
+];
+
+// Barra de acciones de la ficha: valorar, wishlist, añadir a una lista y, con alguna conexión, recomendar. «No me
+// interesa» solo se marca en la cola de «Descubrir»; aquí, si ya lo está, se dice y se puede deshacer. Los botones no se
+// desactivan mientras se envía el voto (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
+const ItemActionBar = ({ item, className }) => {
+  const { state, actions, refs } = useItemVote(item);
+  const hintId = useId();
+  const dismissedId = useId();
+  const isRated = state.rating !== null;
+  const isWanted = state.voteType === 'want';
+  const actionClass = item.can_recommend ? ITEM_ACTION_COMPACT : ITEM_ACTION;
+
+  if (!state.isAuthenticated) {
+    return (
+      <div className={className}>
+        <div role="group" aria-label="Acciones" className={ITEM_ACTIONS_ROW}>
+          {ACTIONS.map(({ id, content, ...buttonProps }) => (
+            <Button key={id} as={Link} to="/login" state={state.loginLinkState} {...buttonProps}>{content}</Button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={className}>
+      <div
+        ref={refs.barRef}
+        role="group"
+        aria-label="Acciones"
+        aria-describedby={isRated ? hintId : undefined}
+        tabIndex={-1}
+        className={clsx(ITEM_ACTIONS_ROW, 'outline-hidden')}
+      >
+        <Button
+          onClick={actions.handleOpenRate}
+          aria-haspopup="dialog"
+          variant={isRated ? 'secondary' : 'primary'}
+          icon={Star}
+          className={item.can_recommend ? ITEM_ACTION_COMPACT : ITEM_ACTION_MAIN}
+        >
+          {isRated ? (
+            <span><span>Tu nota: {state.rating}</span><span className="sr-only"> de 100. Cambiar o quitar</span></span>
+          ) : (
+            'Valorar'
+          )}
+        </Button>
+        {/* La API no convierte una nota en «La quiero»: primero hay que quitarla. */}
+        <Button
+          onClick={actions.handleToggleWant}
+          aria-pressed={isWanted}
+          disabled={isRated}
+          variant="secondary"
+          className={actionClass}
+        >
+          <WantContent isWanted={isWanted} />
+        </Button>
+        <AddToListButton item={item} variant="detail" className={actionClass} />
+        {item.can_recommend && <RecommendButton item={item} className={actionClass} />}
+      </div>
+
+      {state.voteType === 'not_interested' && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-small text-ink-muted">
+          <span id={dismissedId}>Lo marcaste como «No me interesa».</span>
+          <Button ref={refs.undoRef} onClick={actions.handleRemove} variant="link" aria-describedby={dismissedId} className="min-h-8">
+            Deshacer
+          </Button>
+        </p>
+      )}
+      {isRated && (
+        <p id={hintId} className="mt-2 text-small text-ink-muted">
+          Para usar «La quiero», quita antes tu nota.
+        </p>
+      )}
+      <p role="status" className="text-small text-ink-muted">
+        {state.kudosAwarded > 0 && (
+          <span className="mt-2 inline-block">
+            Tu voto suma <KudosBadge value={state.kudosAwarded}>+{state.kudosAwarded}</KudosBadge>
+          </span>
+        )}
+      </p>
+
+      <RateModal
+        isOpen={state.isRating}
+        onClose={actions.handleCloseRate}
+        itemName={item.name}
+        savedRating={state.rating}
+        onRate={actions.handleRate}
+        onRemove={isRated ? actions.handleRemove : undefined}
+        isBusy={state.isBusy}
+        error={state.rateError}
+      />
+    </div>
+  );
+};
+
+export default ItemActionBar;

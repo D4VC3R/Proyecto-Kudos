@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getForYouRows } from '../../src/lib/home.js';
+import { getForYouRows } from '../../src/features/home/home.js';
 
 const items = [{ id: 'i1' }];
 

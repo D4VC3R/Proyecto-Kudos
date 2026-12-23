@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupActivity } from '../../src/lib/activity.js';
+import { groupActivity } from '../../src/features/follows/activity.js';
 
 const entry = (id, user, type = 'rating', happenedAt = '2026-12-23T12:00:00') => ({
   id, type, user: { id: user }, happened_at: happenedAt,

@@ -4,13 +4,13 @@ import { LogOut, UserCircle } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
 import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
-import { useMediaQuery } from '../../hooks/common/useMediaQuery.js';
-import { useMyKudosItems } from '../../hooks/common/useMyKudosItems.js';
-import { usePopover } from '../../hooks/common/usePopover.js';
-import { useLogout } from '../../hooks/auth/useAuthMutations.js';
-import { useMinimalProfile } from '../../hooks/users/useUserQueries.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { useMyKudosItems } from './useMyKudosItems.js';
+import { usePopover } from '../ui/popover/usePopover.js';
+import { useLogout } from '../../features/auth/useAuthMutations.js';
+import { useMinimalProfile } from '../../features/profile/useUserQueries.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { focusMenuItem, handleMenuArrows } from '../../lib/menu.js';
+import { focusMenuItem, handleMenuArrows } from '../ui/popover/menu.js';
 
 const PILL = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`;
 

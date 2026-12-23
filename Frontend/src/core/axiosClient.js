@@ -2,7 +2,7 @@ import axios from 'axios';
 import {useSessionStore} from '../store/useSessionStore.js';
 import toast from 'react-hot-toast';
 import {ApiError} from './apiError.js';
-import {csrfCookieUrl} from '../lib/csrf.js';
+import {csrfCookieUrl} from './csrf.js';
 
 /**
  * Instancia de Axios configurada para interactuar con la API del backend.

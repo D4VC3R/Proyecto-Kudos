@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_ROW_SIZE, getCardImagePriority } from '../../src/lib/imagePriority.js';
+import { FIRST_ROW_SIZE, getCardImagePriority } from '../../src/features/items/imagePriority.js';
 
 test('la primera tarjeta de la primera fila va con prioridad alta', () => {
   assert.equal(getCardImagePriority(0, true), 'high');

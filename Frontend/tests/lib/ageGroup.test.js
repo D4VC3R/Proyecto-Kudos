@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getAgeGroup } from '../../src/lib/ageGroup.js';
+import { getAgeGroup } from '../../src/features/profile/ageGroup.js';
 
 test('getAgeGroup cambia el día en que se cumplen 14 y 18 años', () => {
   const today = '2026-12-22';

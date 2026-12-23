@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { menuPosition, supportsInvokerCommands, supportsPopover } from '../../src/lib/popover.js';
+import { menuPosition, supportsInvokerCommands, supportsPopover } from '../../src/components/ui/popover/popover.js';
 
 const viewport = { width: 1000, height: 800 };
 const panel = { width: 200, height: 150 };

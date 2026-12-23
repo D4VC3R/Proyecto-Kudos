@@ -1,6 +1,6 @@
 import { test, expect, login, registerUser } from './support/fixtures.js';
 import { API_URL, VOTE_ITEM } from './support/env.js';
-import { ratingToAngle } from '../src/lib/ratingDial.js';
+import { ratingToAngle } from '../src/features/votes/ratingDial.js';
 
 const dial = (page) => page.getByRole('slider', { name: 'Tu nota' });
 const confirmButton = (page) => page.getByRole('button', { name: /^Confirmar/ });
