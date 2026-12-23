@@ -31,15 +31,17 @@ class ComparisonController extends Controller
         $inviter->load('profile')->loadCount(['votes as rated_count' => fn ($votes) => $votes->where('type', Vote::TYPE_VOTE)]);
 
         $isOwner = $inviter->is($viewer);
+        $comparison = null;
 
-        return $this->respondData(new ComparisonResource(
-            $inviter,
-            $isOwner,
-            $viewer === null || $isOwner ? null : [
+        if ($viewer !== null && ! $isOwner) {
+            $comparison = [
                 ...$this->comparisonService->compare($viewer, $inviter),
                 'connection_status' => $this->connectionService->status($viewer, $inviter),
-            ],
-        ));
+            ];
+            $this->comparisonService->recordUse($viewer, $inviter);
+        }
+
+        return $this->respondData(new ComparisonResource($inviter, $isOwner, $comparison));
     }
 
     /**
