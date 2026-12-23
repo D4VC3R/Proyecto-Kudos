@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Services\ModerationAuditLogger;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery\MockInterface;
 use Tests\Concerns\CreatesItems;

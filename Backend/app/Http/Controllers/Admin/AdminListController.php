@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\AddItemToListAction;
-use App\Actions\RemoveItemFromListAction;
-use App\Actions\ReorderListItemsAction;
+use App\Actions\Lists\AddItemToListAction;
+use App\Actions\Lists\RemoveItemFromListAction;
+use App\Actions\Lists\ReorderListItemsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lists\AddEditorialListItemRequest;
 use App\Http\Requests\Lists\DeleteEditorialListRequest;
@@ -14,10 +14,10 @@ use App\Http\Requests\Lists\ReorderEditorialListItemsRequest;
 use App\Http\Requests\Lists\ShowEditorialListRequest;
 use App\Http\Requests\Lists\StoreEditorialListRequest;
 use App\Http\Requests\Lists\UpdateEditorialListRequest;
-use App\Http\Resources\UserListResource;
+use App\Http\Resources\Lists\UserListResource;
 use App\Models\ListItem;
 use App\Models\UserList;
-use App\Services\HomeFeedService;
+use App\Services\Items\HomeFeedService;
 use Illuminate\Http\JsonResponse;
 
 /**

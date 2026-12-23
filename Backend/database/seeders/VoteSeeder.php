@@ -6,7 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\ItemStatsService;
+use App\Services\Items\ItemStatsService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;

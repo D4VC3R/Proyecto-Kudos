@@ -2,7 +2,6 @@
 
 namespace App\Catalog\Clients;
 
-use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use App\Catalog\Support\Qid;
 use Illuminate\Http\Client\RequestException;
 use InvalidArgumentException;

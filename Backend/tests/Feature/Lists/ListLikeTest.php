@@ -5,7 +5,7 @@ namespace Tests\Feature\Lists;
 use App\Models\User;
 use App\Models\UserList;
 use App\Notifications\ListLikedNotification;
-use App\Services\UsageMetricsService;
+use App\Services\Site\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;

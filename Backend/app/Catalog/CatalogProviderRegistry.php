@@ -2,8 +2,8 @@
 
 namespace App\Catalog;
 
-use App\Catalog\Contracts\CatalogProvider;
-use App\Catalog\Contracts\RecognizesExternalIds;
+use App\Catalog\Providers\CatalogProvider;
+use App\Catalog\Providers\RecognizesExternalIds;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use UnexpectedValueException;

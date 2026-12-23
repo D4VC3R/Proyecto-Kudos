@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\RecalculateItemStatsJob;
 use App\Models\Category;
 use App\Models\Item;
-use App\Services\ItemStatsService;
+use App\Services\Items\ItemStatsService;
 use Illuminate\Console\Command;
 
 /**

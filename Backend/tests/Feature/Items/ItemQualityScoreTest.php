@@ -3,7 +3,7 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
-use App\Services\ItemQualityScorer;
+use App\Services\Items\ItemQualityScorer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;

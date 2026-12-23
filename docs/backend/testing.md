@@ -20,7 +20,7 @@
 Backend/tests/
 ├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
 ├── Concerns/        # helpers: seedRolesAndPermissions, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
-├── Feature/         # Votes/, Ranking/, Items/, Kudos/, Catalog/…
+├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1); un helper que solo use una va dentro
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
 └── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
 ```
@@ -64,7 +64,7 @@ abstract class TestCase extends BaseTestCase
 
 El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), así que no cambia el orden de la protección de la base de datos; `verify-test-db-guard.sh` lo comprueba.
 
-`tests/Feature/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
+`tests/Feature/Site/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
 
 **Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
 - `seedRolesAndPermissions()`: ejecuta `PermissionSeeder` y `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
@@ -104,7 +104,7 @@ Http::fake([
 
 `fakePng()` es de `Tests\Concerns\FakesRemoteImages`. Si el job descarga varias imágenes, la respuesta va en un *closure*: el cuerpo en streaming de una respuesta reutilizada ya estaría consumido en la segunda descarga.
 
-- **Protección global:** `tests/TestCase.php::setUp()` activa `Http::preventStrayRequests()` para toda clase que extienda `Tests\TestCase`; cada test solo declara sus `Http::fake()`. Las clases no la repiten en su `setUp()`. Los tests `Unit` que extienden `PHPUnit\Framework\TestCase` no arrancan la app ni pueden usar `Http` (si lo necesitan, que extiendan `Tests\TestCase`). `tests/Feature/StrayRequestsTest.php` comprueba la protección.
+- **Protección global:** `tests/TestCase.php::setUp()` activa `Http::preventStrayRequests()` para toda clase que extienda `Tests\TestCase`; cada test solo declara sus `Http::fake()`. Las clases no la repiten en su `setUp()`. Los tests `Unit` que extienden `PHPUnit\Framework\TestCase` no arrancan la app ni pueden usar `Http` (si lo necesitan, que extiendan `Tests\TestCase`). `tests/Feature/Site/StrayRequestsTest.php` comprueba la protección.
 - **Fixtures:** capturadas una vez a mano con `curl` y recortadas. **Sin tokens**, ni en las URLs ni en el contenido. `Tests\Concerns\LoadsFixtures::fixture('catalog/tmdb/…')` devuelve el JSON decodificado.
 - **Casos de error en cada proveedor:** 404, 429, campo vacío (por ejemplo, sinopsis es-ES vacía) y *timeout*.
 - **Reintentos y límites:** los clientes de `app/Catalog/Clients` reintentan con esperas y limitan con `RateLimiter`; en sus tests usa `Sleep::fake()` (o `Sleep::fake(syncWithCarbon: true)` con `freezeTime()` para probar el límite) y `Http::sequence()` para encadenar 429/5xx.

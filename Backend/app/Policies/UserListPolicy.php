@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\User;
 use App\Models\UserList;
-use App\Services\UserBlockService;
+use App\Services\Social\UserBlockService;
 
 /**
  * Política de permisos para las listas.

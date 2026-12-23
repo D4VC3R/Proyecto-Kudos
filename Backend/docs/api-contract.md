@@ -210,13 +210,13 @@ Respuesta `200`:
 
 ## 6) Grupos de rutas
 
-Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
+`routes/api.php` agrupa las rutas por el acceso que exigen, con un archivo de `routes/api/` para cada grupo:
 
-- **Públicas** (`auth.optional`): con token, los recursos conocen al usuario; sin él, es un invitado. Por ejemplo, `categories`, `items` y `home`.
-- **Autenticadas** (`auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
-- **Administración** (las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
+- **Públicas** (`public.php`, `auth.optional`): con token, los recursos conocen al usuario; sin él, es un invitado. Por ejemplo, `categories`, `items` y `home`.
+- **Autenticadas** (`user.php`; `auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
+- **Administración** (`admin.php`, las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
 
-`routes/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.
+`routes/api/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.
 
 ## 7) Cambios respecto a la API anterior
 

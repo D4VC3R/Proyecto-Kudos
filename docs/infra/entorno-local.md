@@ -24,7 +24,7 @@ docker compose build kudos-app      # imagen de desarrollo con PHP 8.5 y Compose
 docker compose run --rm --no-deps -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
   kudos-app composer install
 alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'   # añádelo a ~/.bashrc
-sail up -d                  # kudos-app (PHP 8.5, imagen docker/8.5), pgsql, redis
+sail up -d                  # kudos-app (PHP 8.5, imagen docker/dev), pgsql, redis
 sail artisan key:generate
 sail artisan migrate
 sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo crea en cada petición)
@@ -32,7 +32,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.
 - `APP_SERVICE=kudos-app` en `.env`: el servicio de la app no se llama `laravel.test` (el nombre que Sail usa por defecto). Sin esa variable, `sail artisan` y `sail test` fallan con `service "laravel.test" is not running`.
-- **Versión de PHP.** `docker/8.5/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
+- **Versión de PHP.** `docker/dev/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
 - **Imagen de redis.** Va fijada en `compose.yml`, en la misma versión que `compose.prod.yml`. Para actualizarla, se cambia la etiqueta.
 - **`composer.lock`.** Si cambias `composer.json` (también `config.platform`), regenera el lock: `sail composer update --lock` si solo cambia la configuración o el `content-hash`, y `sail composer update <paquete>` para actualizar un paquete. Comprueba con `sail composer validate --no-check-publish` (sin errores del lock) y `sail composer install` (sin aviso).
 - **Sembrado.** `sail artisan migrate:fresh --seed` **borra la base de desarrollo** y crea las categorías (las cuatro activas, `peliculas`, `series`, `videojuegos` y `destinos`, cada una con su `attribute_schema`), los permisos y roles, el admin (`SEED_ADMIN_*`) y, solo en local, 50 usuarios de prueba. **No crea ítems.** El catálogo se importa de TMDB (hace falta `TMDB_API_TOKEN`; con `QUEUE_CONNECTION=sync` el comando hace todo el trabajo, imágenes incluidas, y tarda unos minutos) y después se siembran los votos de prueba:
@@ -43,7 +43,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
   ```
   - **Videojuegos:** `catalog:fetch-new --all` también importa `videojuegos` y necesita `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET` en `Backend/.env` (las da de alta el humano en Twitch; sin ellas, el job de `videojuegos` falla). Steam y Wikimedia no llevan clave. Con Steam a 1 petición cada 2 s, cada juego tarda más que una película. Para solo videojuegos: `sail artisan catalog:fetch-new --category=videojuegos --limit=40`.
   - **Destinos:** `destinos` está activa, pero `catalog:fetch-new --all` **no** la importa (es de carga manual). Para cargarla: `sail artisan catalog:fetch-new --category=destinos --limit=40`; el listado (una consulta SPARQL por país) se hace en el propio comando: con `--limit=40` solo se consulta España (unos segundos) y el listado completo dura unos 25 minutos, y cada destino son unas 5 peticiones a Wikimedia (entidad, etiqueta del país, Commons, Wikipedia y los datos del resolver). Wikidata, Commons y Wikipedia no llevan clave.
-  - En local, `migrate:fresh --seed` también ejecuta `VoteSeeder`, pero sin ítems solo avisa ("No hay ítems activos…"). `VoteSeeder` se niega a ejecutarse fuera de local (lanza una excepción). El catálogo no se siembra y `CategorySeeder` no descarga nada (las categorías no tienen portada), así que `migrate:fresh --seed` no hace ninguna petición externa. Sin token, la secuencia la cubre `tests/Feature/Seeders/DatabaseSeederTest.php` con un proveedor falso.
+  - En local, `migrate:fresh --seed` también ejecuta `VoteSeeder`, pero sin ítems solo avisa ("No hay ítems activos…"). `VoteSeeder` se niega a ejecutarse fuera de local (lanza una excepción). El catálogo no se siembra y `CategorySeeder` no descarga nada (las categorías no tienen portada), así que `migrate:fresh --seed` no hace ninguna petición externa. Sin token, la secuencia la cubre `tests/Feature/Site/DatabaseSeederTest.php` con un proveedor falso.
 - **URLs:**
   - API: `http://localhost:8095/api`;
   - PostgreSQL: `localhost:5432`, base de datos `kudos_db`, con el `DB_USERNAME`/`DB_PASSWORD` de tu `.env`.
@@ -55,7 +55,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 La configuración de `phpunit.xml` está en [../backend/testing.md](../backend/testing.md) §1.
 
-- `compose.yml` monta `docker/pgsql/create-testing-database.sql`, pero ese script **solo se ejecuta al crear el volumen**. Si el volumen `backend_sail-pgsql` ya existía, ejecútalo a mano una vez (es idempotente y usa el usuario con el que se creó el volumen):
+- `compose.yml` monta `docker/dev/create-testing-database.sql`, pero ese script **solo se ejecuta al crear el volumen**. Si el volumen `backend_sail-pgsql` ya existía, ejecútalo a mano una vez (es idempotente y usa el usuario con el que se creó el volumen):
   ```bash
   sail exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/10-create-testing-database.sql'
   ```

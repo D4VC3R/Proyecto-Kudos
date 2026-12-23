@@ -4,7 +4,7 @@ namespace App\Http\Requests\Items;
 
 use App\Models\ItemComment;
 use App\Models\Vote;
-use App\Services\UserBlockService;
+use App\Services\Social\UserBlockService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 

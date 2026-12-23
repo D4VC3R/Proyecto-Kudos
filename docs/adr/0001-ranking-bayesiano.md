@@ -27,4 +27,4 @@ bayes = 0                        si v = 0
 - Los ítems sin votos van al final.
 - El contrato de la API no cambia: el parámetro sigue siendo `sort_by=vote_avg` y la respuesta conserva `vote_avg` y `vote_count`.
 - `C` tiene hasta 1 h de retraso en los votos en vivo; el recálculo nocturno la refresca.
-- Parámetros: `config/kudos.php` → `ranking`; cálculo: `app/Services/ItemStatsService.php`.
+- Parámetros: `config/kudos.php` → `ranking`; cálculo: `app/Services/Items/ItemStatsService.php`.

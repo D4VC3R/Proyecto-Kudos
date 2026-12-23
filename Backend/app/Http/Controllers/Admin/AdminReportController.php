@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\ResolveReportAction;
+use App\Actions\Admin\ResolveReportAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListAdminReportsRequest;
 use App\Http\Requests\Admin\ResolveReportRequest;

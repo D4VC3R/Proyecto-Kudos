@@ -8,18 +8,40 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 | Capa | Ubicación | Responsabilidad |
 |---|---|---|
-| Rutas | `routes/` | Middleware: `auth:sanctum`, `not_banned`, `admin`, `guest` y `auth.optional` (sesión opcional en las rutas públicas). `routes/console.php` lleva la programación |
+| Rutas | `routes/` | Middleware: `auth:sanctum`, `not_banned`, `admin`, `guest` y `auth.optional` (sesión opcional en las rutas públicas). `routes/api.php` pone el de cada grupo de `routes/api/` y `routes/console.php` lleva la programación |
 | Controller | `app/Http/Controllers/<Dominio>/` | HTTP de entrada y salida; sin lógica de negocio |
 | Form Request | `app/Http/Requests/<Dominio>/` | Validación y `authorize()` con *policies*; mensajes en español |
-| Action | `app/Actions/` (sin subcarpetas) | Un caso de uso de escritura, transaccional, con `execute(...)` |
+| Action | `app/Actions/<Dominio>/` | Un caso de uso de escritura, transaccional, con `execute(...)` |
 | DTO | `app/Data/` | El resultado de una Action cuando es más que un modelo |
-| Service | `app/Services/` | Lógica reutilizable y lecturas complejas |
+| Service | `app/Services/<Dominio>/` | Lógica reutilizable y lecturas complejas |
 | Model | `app/Models/` | Relaciones, *scopes* y *casts*. Todos usan UUID |
-| Resource | `app/Http/Resources/` | Toda respuesta JSON |
+| Resource | `app/Http/Resources/<Dominio>/` | Toda respuesta JSON |
 | Policy | `app/Policies/` | Autorización por modelo; `can_edit` y similares salen de ella |
 | Job | `app/Jobs/` | Trabajo en cola: `default` (avisos) o `catalog` (catálogo y recálculos) |
 | Support | `app/Support/` | Utilidades sin estado |
 | Catálogo | `app/Catalog/` | Proveedores e importación: [../integraciones/pipeline-catalogo.md](../integraciones/pipeline-catalogo.md) |
+
+### Dónde va cada archivo
+
+Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se dividen en los mismos dominios:
+
+| Dominio | Qué incluye |
+|---|---|
+| `Account` | Sesión, alta y recuperación, perfil propio, estadísticas, ADN cultural, kudos y recompensa diaria, avisos |
+| `Admin` | El panel y la moderación |
+| `Items` | Categorías, ítems, comentarios, propuestas, búsqueda e importación del catálogo, portada, onboarding, recomendaciones |
+| `Votes` | Votos e importación de valoraciones |
+| `Lists` | Listas y sus «me gusta» |
+| `Social` | Perfil público, ranking de personas, seguir, conexiones, chat, bloqueos, envío de reportes, afinidad, «Almas gemelas», comparación, «Qué vemos juntos» |
+| `Site` | Salud, legal, sitemap, métricas de uso |
+
+- Un Request, Resource, Action o Service nuevo va al dominio del controlador que lo usa; si lo usan varios, al del dato que maneja.
+- Lo que va tras el middleware `admin` es de `Admin`. Las rutas de administración de categorías, ítems, comentarios y propuestas siguen en los controladores de `Items`, y los Requests y las Actions que solo usan esos controladores van también en `Items`. Las peticiones de las listas editoriales se quedan en `Lists`, junto a las de las listas propias, que extienden varias de ellas.
+- Un dominio solo tiene carpeta en una capa si tiene archivos en ella, y no se añaden más niveles. Un trait que usen varios dominios va en `Concerns/`, dentro de su capa.
+- `Models`, `Notifications` y `Jobs` no se dividen por dominio: la base de datos y la cola guardan el nombre de la clase, así que moverlas dejaría sin efecto lo ya guardado. `Data`, `Policies`, `Console` y `Support` tampoco.
+- Un Resource que envuelve un modelo lo declara con `@mixin Modelo`: Scramble solo lo deduce del nombre si el Resource no está en una subcarpeta, y sin él la especificación OpenAPI pierde los tipos.
+- Aparte van `app/Services/Media/` (imágenes) y `app/Catalog/`: en la raíz, la importación, la búsqueda y sus datos; `Clients/`, el HTTP de cada fuente; `Providers/`, el contrato y un proveedor por categoría; `Support/`, utilidades sin estado.
+- En `tests/Feature`, el dominio es el de la ruta o la clase que se prueba. `Site` reúne además lo transversal (errores, documentación, rendimiento, *seeders* y protecciones), y `Catalog/` y `Media/` siguen a `app/Catalog/` y `app/Services/Media/`. `tests/Unit` repite la ruta de `app/`.
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.

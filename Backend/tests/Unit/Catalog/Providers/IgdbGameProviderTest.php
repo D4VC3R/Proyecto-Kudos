@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
-use App\Catalog\Contracts\DeclaresSecondaryProviders;
+use App\Catalog\Providers\DeclaresSecondaryProviders;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
