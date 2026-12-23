@@ -47,10 +47,11 @@ Lo que estaba aplazado en Kudos 2.0 y ahora entra en las etapas: el filtrado col
 
 ## 4. Métricas (comando `kudos:metrics`)
 
-- Usuarios activos por semana (al menos un voto o comentario).
+- Usuarios activos por semana (al menos un voto o comentario; importar no cuenta).
 - Votos al día y su reparto por tipo (`vote`, `want`, `not_interested`).
 - Porcentaje de ítems con al menos 5 valoraciones.
 - Listas creadas y listas con al menos un "me gusta".
-- Cuando exista la parte social: conexiones mutuas por semana y conversaciones con respuesta.
+- Por semana: conexiones mutuas nuevas, conversaciones con respuesta, enlaces de comparación usados e importaciones terminadas, con sus títulos.
+- Personas con «Almas gemelas» activado y porcentaje de usuarios activos con alguna persona afín.
 
 Definiciones exactas: [backend/arquitectura.md](../backend/arquitectura.md) §2 (Métricas).
