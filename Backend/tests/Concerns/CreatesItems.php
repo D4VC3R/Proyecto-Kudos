@@ -15,7 +15,7 @@ use App\Services\Items\ItemStatsService;
 trait CreatesItems
 {
     /**
-     * Crea una categoría con nombre y slug explícitos (CategoryFactory puede repetirlos).
+     * Crea una categoría con nombre y slug explícitos.
      */
     protected function createCategory(string $slug = 'peliculas', string $name = 'Películas'): Category
     {
