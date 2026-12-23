@@ -17,12 +17,27 @@ use Illuminate\Support\Facades\DB;
  * Personas más afines de cada usuario, guardadas en `user_affinities`. El porcentaje es el de AffinityService::between(),
  * calculado en SQL para comparar a un usuario con todos los demás a la vez.
  *
- * No tiene en cuenta los bloqueos: quien muestre estas filas las filtra con UserBlockService::blockedIds(), para que un
- * bloqueo se note al momento.
+ * Las filas guardadas no tienen en cuenta los bloqueos: quien las muestre las filtra con UserBlockService::blockedIds(),
+ * para que un bloqueo se note al momento.
  */
 class UserAffinityService
 {
     private const AFFINITY_TYPES = [Vote::TYPE_VOTE, Vote::TYPE_WANT];
+
+    public function __construct(private readonly UserBlockService $blocks) {}
+
+    /**
+     * Notas de las personas afines de un usuario, sin las de quien está suspendido o tiene un bloqueo con él.
+     */
+    public function affineVotes(User $user): Builder
+    {
+        return DB::table('user_affinities')
+            ->join('votes', 'votes.user_id', '=', 'user_affinities.affine_user_id')
+            ->where('user_affinities.user_id', $user->id)
+            ->whereIn('user_affinities.affine_user_id', User::query()->notCurrentlyBanned()->select('id'))
+            ->whereNotIn('user_affinities.affine_user_id', $this->blocks->blockedIds($user))
+            ->where('votes.type', Vote::TYPE_VOTE);
+    }
 
     /**
      * Encola el cálculo de un usuario, como mucho una vez por hora. Si ya se hizo en la última hora, lo deja para cuando

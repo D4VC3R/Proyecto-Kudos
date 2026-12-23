@@ -6,10 +6,9 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\Social\ConnectionService;
-use App\Services\Social\UserBlockService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * «Qué opinan los tuyos»: la nota media de las personas afines, anónima, y la de cada conexión que lo permite, con su
@@ -19,7 +18,7 @@ class CircleRatingsService
 {
     public function __construct(
         private readonly ConnectionService $connections,
-        private readonly UserBlockService $blocks,
+        private readonly UserAffinityService $affinities,
     ) {}
 
     /**
@@ -61,14 +60,9 @@ class CircleRatingsService
      */
     private function affinityRating(User $user, Item $item, Collection $namedIds): ?int
     {
-        $average = DB::table('user_affinities')
-            ->join('votes', 'votes.user_id', '=', 'user_affinities.affine_user_id')
-            ->where('user_affinities.user_id', $user->id)
-            ->whereIn('user_affinities.affine_user_id', User::query()->notCurrentlyBanned()->select('id'))
-            ->whereNotIn('user_affinities.affine_user_id', $this->blocks->blockedIds($user))
+        $average = $this->affinities->affineVotes($user)
             ->whereNotIn('user_affinities.affine_user_id', $namedIds)
             ->where('votes.item_id', $item->id)
-            ->where('votes.type', Vote::TYPE_VOTE)
             ->havingRaw('COUNT(*) >= ?', [config('affinity.circle.min_people')])
             ->selectRaw('AVG(votes.score) AS average')
             ->value('average');
