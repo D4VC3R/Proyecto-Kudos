@@ -55,7 +55,7 @@ const ActivityEmptyState = () => {
         title="Aún no hay nada que ver"
         titleAs="h2"
         description="Sigue a alguien desde su perfil público y aquí verás sus valoraciones, reseñas y listas nuevas."
-        customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+        isBoxed
       />
       {people?.length > 0 && <SuggestedProfiles people={people} />}
       {!isPending && !people?.length && <EditorialLists />}

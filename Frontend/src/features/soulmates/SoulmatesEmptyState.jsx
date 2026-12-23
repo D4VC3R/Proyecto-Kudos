@@ -4,8 +4,6 @@ import { getProfileTabPath } from '../profile/profileTabs.js';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 
-const LAYOUT = 'rounded-md border border-line bg-surface p-8 sm:p-12';
-
 /**
  * Por qué no hay nadie: faltan votos, no hay nadie en la categoría del filtro o aún no hay personas afines.
  *
@@ -21,7 +19,7 @@ const SoulmatesEmptyState = ({ missingVotes, category, onClearCategory }) => {
         title={`No hay nadie afín en ${category.name}`}
         titleAs="h2"
         description="Prueba con otra categoría o quita el filtro."
-        customLayoutClass={LAYOUT}
+        isBoxed
       >
         <Button variant="secondary" onClick={onClearCategory}>Quitar filtro</Button>
       </FeedbackState>
@@ -38,7 +36,7 @@ const SoulmatesEmptyState = ({ missingVotes, category, onClearCategory }) => {
       description={missingVotes > 0
         ? 'Con ellos podremos comparar tus gustos con los de otras personas.'
         : 'Nadie con gustos parecidos a los tuyos lo ha activado todavía. Cuantos más títulos valores, más fácil será encontraros.'}
-      customLayoutClass={LAYOUT}
+      isBoxed
     >
       <div className="flex flex-wrap justify-center gap-3">
         <Button as={Link} to="/descubrir">Votar</Button>

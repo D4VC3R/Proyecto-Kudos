@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Loader2, UserCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, UserCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { useConversation } from './useConversation.js';
 import { useDeleteMessage } from './useConversationMutations.js';
@@ -46,7 +46,7 @@ const Conversation = ({ partnerId }) => {
   const renderContent = () => {
     if (state.isClosed) return <ClosedConversation unsentText={state.unsentText} />;
     if (state.isLoading) {
-      return <FeedbackState icon={Loader2} isLoading description="Cargando..." customLayoutClass="flex-1 justify-center" />;
+      return <FeedbackState isLoading description="Cargando..." customLayoutClass="flex-1 justify-center" />;
     }
     if (state.isError) {
       return (

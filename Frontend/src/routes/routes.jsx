@@ -1,4 +1,3 @@
-import {Loader2} from 'lucide-react';
 import {Navigate, useParams} from 'react-router-dom';
 import App from '../app/App.jsx';
 import RequireGuest from './guards/RequireGuest.jsx';
@@ -20,7 +19,7 @@ import ItemDetailPage from "../features/items/ItemDetailPage.jsx";
 import ErrorPage from "../components/ui/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 
-const RouteFallback = () => <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
+const RouteFallback = () => <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
 
 // Las páginas que visita poca gente o solo quien tiene sesión se cargan bajo demanda: aligera el chunk inicial y la
 // primera carga. Al navegar, el router baja su código antes de cambiar de página (mientras, sigue la anterior); si se

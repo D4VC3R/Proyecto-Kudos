@@ -1,18 +1,21 @@
 import clsx from 'clsx';
+import { Loader2 } from 'lucide-react';
 import Button from './Button.jsx';
 
 // Entrada en cascada: cada hijo directo de `[data-stagger]` aparece con el retraso que le pone `styles/base.css` por su posición.
 const STAGGER = 'motion-safe:animate-stagger';
 
+// Con `isLoading` el icono gira; con `isBoxed` va en una caja con borde.
 const FeedbackState = ({
-                         icon: Icon,
+                         isLoading = false,
+                         isBoxed = false,
+                         icon: Icon = Loader2,
                          iconColorClass = 'bg-accent/10 text-accent',
                          title,
                          titleAs: Title = 'h1',
                          description,
                          actionText,
                          onAction,
-                         isLoading = false,
                          customLayoutClass = '',
                          children
                        }) => {
@@ -20,7 +23,11 @@ const FeedbackState = ({
     <div
       data-stagger
       role={isLoading ? 'status' : undefined}
-      className={clsx("flex flex-col items-center text-center", customLayoutClass)}
+      className={clsx(
+        'flex flex-col items-center text-center',
+        isBoxed && 'rounded-md border border-line bg-surface p-8 sm:p-12',
+        customLayoutClass,
+      )}
     >
       <div className={STAGGER}>
         {isLoading ? (

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Loader2, AlertTriangle} from 'lucide-react';
+import {AlertTriangle} from 'lucide-react';
 // Componentes
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import ItemDetailColumn from './ItemDetailColumn.jsx';
@@ -54,7 +54,6 @@ const ItemDetailPage = () => {
         )}
         {isLoading ? (<div className="flex min-h-state items-center justify-center">
           <FeedbackState
-            icon={Loader2}
             title="Cargando detalles"
             description="Estamos preparando la información del ítem."
             isLoading

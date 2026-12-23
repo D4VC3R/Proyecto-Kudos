@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { Check, Loader2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 
 // Paso 1 del onboarding: rejilla de categorías para elegir los intereses.
 const OnboardingInterestsStep = ({ categories, selectedSlugs, onToggle, onContinue, onSkip, isLoading, isSaving, canSkipRating, importLinkState }) => {
   if (isLoading) {
-    return <FeedbackState icon={Loader2} isLoading description="Cargando las temáticas..." />;
+    return <FeedbackState isLoading description="Cargando las temáticas..." />;
   }
 
   return (

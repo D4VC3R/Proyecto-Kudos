@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Loader2 } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ModalButtons from '../../components/ui/ModalButtons.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -28,17 +28,8 @@ const ImportPage = () => {
   const { headingRef } = refs;
 
   const renderPhase = () => {
-    if (phase === 'loading') return <FeedbackState icon={Loader2} isLoading description="Cargando..." />;
-    if (state.isError && !latest) {
-      return (
-        <FeedbackState
-          icon={AlertTriangle}
-          title="No hemos podido cargar tus importaciones"
-          titleAs="h2"
-          description="Inténtalo más tarde."
-        />
-      );
-    }
+    if (phase === 'loading') return <FeedbackState isLoading description="Cargando..." />;
+    if (state.isError && !latest) return <LoadError title="No hemos podido cargar tus importaciones" />;
     if (phase === 'columns') {
       return (
         <ImportColumnsForm

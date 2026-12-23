@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 // Componentes
 import CommentBox from '../comments/CommentBox';
@@ -28,7 +27,6 @@ export const VotePage = () => {
       <div className="min-h-loading">
         <div className="flex min-h-state items-center justify-center">
           <FeedbackState
-            icon={Loader2}
             isLoading
             description="Buscando el siguiente candidato..."
           />

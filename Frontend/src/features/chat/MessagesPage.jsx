@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Loader2, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import clsx from 'clsx';
 // Componentes
 import Conversation from './Conversation.jsx';
 import ConversationList from './ConversationList.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 // Hooks
 import { useMessagesPage } from './useMessagesPage.js';
@@ -14,18 +15,8 @@ const MessagesPage = () => {
   const { state, actions } = useMessagesPage();
 
   const renderList = () => {
-    if (state.isError) {
-      return (
-        <FeedbackState
-          icon={AlertTriangle}
-          title="No hemos podido cargar tus conversaciones"
-          titleAs="h2"
-          description="Inténtalo más tarde."
-          customLayoutClass="p-6"
-        />
-      );
-    }
-    if (state.isLoading) return <FeedbackState icon={Loader2} isLoading description="Cargando..." customLayoutClass="p-6" />;
+    if (state.isError) return <LoadError customLayoutClass="p-6" title="No hemos podido cargar tus conversaciones" />;
+    if (state.isLoading) return <FeedbackState isLoading description="Cargando..." customLayoutClass="p-6" />;
     if (state.conversations.length === 0) {
       return (
         <FeedbackState

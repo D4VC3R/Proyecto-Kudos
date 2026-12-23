@@ -1,4 +1,4 @@
-import { Compass, Loader2, ShieldAlert } from 'lucide-react';
+import { Compass, ShieldAlert } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ActionButton from '../categories/ActionButton.jsx';
@@ -13,7 +13,7 @@ const DiscoverPage = () => {
   if (state.isLoading) {
     return (
       <div className="min-h-loading">
-        <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading" />
+        <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading" />
       </div>
     );
   }

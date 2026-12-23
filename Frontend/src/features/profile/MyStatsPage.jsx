@@ -1,4 +1,4 @@
-import {Loader2, AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
+import {AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
 // Componentes
 import ProfileStatCard from './ProfileStatCard.jsx';
 import SectionHead from "../../components/ui/SectionHead.jsx";
@@ -17,7 +17,7 @@ const MyStatsPage = () => {
         <SectionHead title="Tus estadísticas" />
         <p className="text-small text-ink-muted">Así estás usando Kudos.</p>
         {isLoading ? (
-          <FeedbackState icon={Loader2} isLoading/>
+          <FeedbackState isLoading/>
         ) : (isError || !stats) ? (
           <FeedbackState
             icon={AlertCircle}

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { AlertCircle, Compass, Dna, FileUp, Loader2 } from 'lucide-react';
+import { AlertCircle, Compass, Dna, FileUp } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import ShareImageButtons from '../share/ShareImageButtons.jsx';
 import CulturalDnaCard from './CulturalDnaCard.jsx';
@@ -17,18 +18,9 @@ const MyDnaPage = () => {
   const { data: dna, isLoading, isError } = useProfileDna();
   const name = useSessionStore((state) => state.user?.name);
 
-  if (isLoading) return <FeedbackState icon={Loader2} isLoading />;
+  if (isLoading) return <FeedbackState isLoading />;
 
-  if (isError) {
-    return (
-      <FeedbackState
-        icon={AlertCircle}
-        titleAs="h2"
-        title="No hemos podido cargar tu ADN"
-        description="Inténtalo más tarde."
-      />
-    );
-  }
+  if (isError) return <LoadError icon={AlertCircle} title="No hemos podido cargar tu ADN" />;
 
   if (dna.missing > 0) {
     return (

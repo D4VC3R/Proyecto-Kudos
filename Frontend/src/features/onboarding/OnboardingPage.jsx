@@ -1,4 +1,4 @@
-import { Loader2, SearchX } from 'lucide-react';
+import { SearchX } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
@@ -16,7 +16,7 @@ const OnboardingPage = () => {
 
   const renderRating = () => {
     if (state.isLoadingItems) {
-      return <FeedbackState icon={Loader2} isLoading description="Preparando las propuestas..." />;
+      return <FeedbackState isLoading description="Preparando las propuestas..." />;
     }
     if (state.isItemsError || state.isEmpty) {
       return (
