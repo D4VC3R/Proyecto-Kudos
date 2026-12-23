@@ -36,15 +36,17 @@ const RecommendForm = ({ itemId, onSend, isSending }) => {
 
   const handleSend = (person) => {
     if (isSending || sentToPerson(person.id)) return;
+    const isRetry = person.id in clientIds.current;
     clientIds.current[person.id] ??= crypto.randomUUID();
     const phrase = body.trim();
     onSend(
       { partnerId: person.id, clientId: clientIds.current[person.id], body: phrase },
       {
         // Si un intento anterior sí llegó, la API devuelve ese mensaje, con la frase que tenía entonces.
+        // En el primero no se compara: la API quita de los extremos caracteres invisibles que `trim()` deja.
         onSuccess: ({ data: message }) => setSentTo((current) => [
           ...current,
-          { ...person, hasOldPhrase: message.body !== phrase },
+          { ...person, hasOldPhrase: isRetry && message.body !== phrase },
         ]),
       },
     );

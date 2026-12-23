@@ -107,6 +107,16 @@ test('si la recomendación ya había llegado, cambiar la frase y repetir el env�
   await expect(own).toContainText('La primera frase');
 });
 
+test('un primer envío no avisa de otra frase aunque la API le quite caracteres invisibles', async ({ page, browser, request }) => {
+  const { berto } = await connectPeople({ page, browser, request });
+  await page.goto(ITEM_PATH);
+  await recommendButton(page).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Añade una frase (opcional)').fill('Te va a encantar\u200B');
+  await dialog.getByRole('button', { name: `Enviar a ${berto.username}` }).click();
+  await expect(dialog.getByRole('status')).toHaveText(`Enviado a ${berto.username}`);
+});
+
 test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si comparte sus notas', async ({ page, browser, request }) => {
   const { berto, bertoPage } = await connectPeople({ page, browser, request });
   await page.goto(`/peliculas/item/${RATED_ITEM_ID}`);
