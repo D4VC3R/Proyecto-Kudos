@@ -97,7 +97,7 @@ Códigos usados:
 - Es idempotente por (`user_id`, `item_id`):
   - si la interacción ya existe, responde `200` sin mutar.
   - si se crea nueva, responde `201`.
-- Un ítem borrado (*soft delete*) responde `422` `validation_error` con `details.item_id` ("El ítem no existe o ya no está disponible."), aunque ya hubiera una interacción. Un ítem inactivo responde `403` `forbidden`.
+- Un ítem borrado (*soft delete*) responde `422` `validation_error` con `details.item_id` ("El ítem no existe o ya no está disponible."), aunque ya hubiera una interacción. Un ítem inactivo responde `403` `forbidden`, y uno de una categoría inactiva, `404` `not_found`.
 
 `meta` trae `total_kudos`, `kudos_awarded`, `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested` y `skip`; `null` si se crea).
 

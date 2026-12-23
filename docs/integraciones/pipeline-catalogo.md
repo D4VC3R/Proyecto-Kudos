@@ -37,7 +37,7 @@ Backend/app/Catalog/
 │   ├── SteamStoreClient.php               # appdetails sin clave (solo short_description en español, 1 cada 2 s)
 │   ├── RetryPolicy.php                    # cuándo reintentar (429, 5xx, conexión) y la espera (lineal; respeta Retry-After con tope)
 │   ├── ThrottlesRequests.php              # RateLimiter por proveedor
-│   └── UsesWikimediaQuota.php             # la cuota compartida de Wikimedia (`catalog:wikimedia`) y su `request()`; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
+│   └── UsesWikimediaQuota.php             # la cuota compartida de Wikimedia (`catalog:wikimedia`) y la petición a MediaWiki con sus errores; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons (solo la cuota)
 └── Support/
     ├── SoftFail.php                       # `attempt()`, `orNull()` y `rememberNullable()`/`putNullable()` (caché que también guarda null); nunca oculta una `StrayRequestException`
     ├── Qid.php                            # validación de QID de Wikidata y extracción de la URI de entidad
