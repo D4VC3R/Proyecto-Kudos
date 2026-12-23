@@ -22,8 +22,6 @@ use Illuminate\Support\Facades\DB;
  */
 class UserAffinityService
 {
-    private const AFFINITY_TYPES = [Vote::TYPE_VOTE, Vote::TYPE_WANT];
-
     public function __construct(private readonly UserBlockService $blocks) {}
 
     /**
@@ -116,7 +114,7 @@ class UserAffinityService
     private function signatures(): Builder
     {
         return DB::table('votes')
-            ->whereIn('type', self::AFFINITY_TYPES)
+            ->whereIn('type', AffinityService::VOTE_TYPES)
             ->whereIn('user_id', User::query()->notCurrentlyBanned()->select('id'))
             ->groupBy('user_id')
             ->selectRaw("user_id, md5(string_agg(concat_ws(' ', item_id, type, score), ',' ORDER BY item_id)) AS signature");
@@ -135,7 +133,7 @@ class UserAffinityService
         $ratings = Item::query()
             ->visible()
             ->join('votes', 'votes.item_id', '=', 'items.id')
-            ->whereIn('votes.type', self::AFFINITY_TYPES)
+            ->whereIn('votes.type', AffinityService::VOTE_TYPES)
             ->whereIn('votes.user_id', User::query()->notCurrentlyBanned()->select('id'))
             ->selectRaw('votes.user_id, votes.item_id, votes.type, CAST(votes.score * 10 AS integer) - ?::int AS rating', [config('affinity.center')])
             ->toBase();

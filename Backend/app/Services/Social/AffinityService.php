@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\DB;
  */
 class AffinityService
 {
+    /** Los votos que cuentan para la afinidad: notas y wishlist. */
+    public const VOTE_TYPES = [Vote::TYPE_VOTE, Vote::TYPE_WANT];
+
     // La nota sale de votes.score, el dato de referencia mientras exista
     private const RATING_A = 'CAST(vote_a.score * 10 AS integer)';
 
@@ -138,7 +141,7 @@ class AffinityService
             ->join('votes as vote_a', fn (JoinClause $join) => $join->on('vote_a.item_id', '=', 'items.id')->where('vote_a.user_id', $a->id))
             ->join('votes as vote_b', 'vote_b.item_id', '=', 'items.id')
             ->whereColumn('vote_a.type', 'vote_b.type')
-            ->whereIn('vote_a.type', [Vote::TYPE_VOTE, Vote::TYPE_WANT])
+            ->whereIn('vote_a.type', self::VOTE_TYPES)
             ->toBase();
     }
 
