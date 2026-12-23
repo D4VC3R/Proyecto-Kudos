@@ -1,39 +1,10 @@
-import { test, expect, apiSession, createVoter, login, skipDailyReward } from './support/fixtures.js';
+import { test, expect, connectPeople, login, openPage, skipDailyReward } from './support/fixtures.js';
 import { ADMIN_USER, API_URL } from './support/env.js';
 
-// Con 15 o 16 años, para no llenar la primera página de «Almas gemelas» de los tests que la miran, que son de adultos.
-const ENABLED = { soulmates_enabled: true, birthdate: `${new Date().getFullYear() - 16}-06-15` };
 // Un mensaje llega con la siguiente consulta, cada 5 segundos.
 const ARRIVES = { timeout: 12_000 };
 
 test.beforeEach(({ page }) => skipDailyReward(page));
-
-const userId = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('kudos_session')).state.user.id);
-const openPage = async (browser) => {
-  const page = await (await browser.newContext()).newPage();
-  await skipDailyReward(page);
-  return page;
-};
-
-// Dos personas conectadas, cada una con su sesión en su página. `ana` es la de `request`.
-const connectPeople = async ({ page, browser, request }) => {
-  const berto = await createVoter(request, ENABLED);
-  expect((await berto.api.post('/logout')).ok()).toBe(true);
-  const ana = await createVoter(request, ENABLED);
-  const bertoPage = await openPage(browser);
-  await login(page, ana);
-  await login(bertoPage, berto);
-  ana.id = await userId(page);
-  berto.id = await userId(bertoPage);
-
-  expect((await ana.api.post(`/connections/${berto.id}`)).status()).toBe(200);
-  expect((await ana.api.post('/logout')).ok()).toBe(true);
-  const bertoApi = await apiSession(request, berto);
-  expect((await (await bertoApi.post(`/connections/${ana.id}`)).json()).data.status).toBe('connected');
-  expect((await bertoApi.post('/logout')).ok()).toBe(true);
-  ana.api = await apiSession(request, ana);
-  return { ana, berto, bertoPage };
-};
 
 const field = (page) => page.getByRole('textbox', { name: /^Mensaje para/ });
 const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
