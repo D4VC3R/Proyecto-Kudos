@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import clsx from 'clsx';
 import PodiumItem from './PodiumItem.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion.js';
+import RankingBand from './RankingBand.jsx';
 import { buildItemUrl } from '../../lib/search.js';
 
 // Ranking de una categoría como banda (la de la portada). No es una caja con scroll interno, para no
@@ -12,26 +14,21 @@ const Ranking = ({ title, items = [], categorySlug, meta, onPageChange, isChangi
   // La paginación queda debajo de la lista: al cambiar de página se vuelve al principio de la banda.
   const handlePageChange = (page) => {
     onPageChange(page);
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    sectionRef.current?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+    sectionRef.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   // Los ítems del ranking no traen su posición: sale de la página y del tamaño de página.
   const offset = meta ? (meta.current_page - 1) * meta.per_page : 0;
 
   return (
-    <section
+    <RankingBand
       ref={sectionRef}
-      aria-labelledby="category-ranking"
-      data-ranking-band
-      data-title-top
-      className="home-ranking relative grid scroll-mt-20 grid-cols-1 gap-6 overflow-hidden rounded-md bg-band px-5 pb-7 pt-8 text-ink md:grid-cols-band md:items-start md:gap-10 md:px-10 md:pb-8 md:pt-10"
+      id="category-ranking"
+      kicker="Ranking"
+      title={`Top ${title}`}
+      description="Ordenado por la nota media de quienes votan."
+      isTitleTop
     >
-      <div>
-        <p className="text-caption font-semibold uppercase tracking-widest text-kicker">Ranking</p>
-        <h2 id="category-ranking" className="font-display text-h2">Top {title}</h2>
-        <p className="mt-2 max-w-md text-ink-muted">Ordenado por la nota media de quienes votan.</p>
-      </div>
       <div
         aria-busy={isChangingPage || undefined}
         className={clsx('transition-opacity duration-300', isChangingPage && 'pointer-events-none opacity-60')}
@@ -53,7 +50,7 @@ const Ranking = ({ title, items = [], categorySlug, meta, onPageChange, isChangi
         )}
         <Pagination meta={meta} onPageChange={handlePageChange} />
       </div>
-    </section>
+    </RankingBand>
   );
 };
 
