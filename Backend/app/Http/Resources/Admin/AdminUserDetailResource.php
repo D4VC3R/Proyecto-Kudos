@@ -6,42 +6,32 @@ use App\Models\User;
 use Illuminate\Http\Request;
 
 /**
- * Recurso para representar la información detallada de un usuario en el panel de administración.
- * Extiende el recurso base AdminUserBaseResource para incluir información adicional específica del detalle del usuario.
+ * Ficha de un usuario en el panel de administración.
+ *
+ * @mixin User
  */
-class AdminUserDetailResource extends AdminUserBaseResource
+class AdminUserDetailResource extends AdminUserListResource
 {
     /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
-        /** @var User $user */
-        $user = $this->resource;
-        $banState = $this->resolveBanState($user);
-
         return [
-            'id' => $user->id,
-            'name' => $user->username,
-            'email' => $user->email,
-            'role' => $this->resolveUserRole($user),
-            'is_banned' => (bool) $user->is_banned,
-            'ban_state' => $banState,
-            'ban_state_label' => $this->resolveBanStateLabel($banState),
-            'banned_at' => $user->banned_at?->toIso8601String(),
-            'banned_until' => $user->banned_until?->toIso8601String(),
-            'ban_reason' => $user->ban_reason,
-            'total_kudos' => (int) $user->total_kudos,
-            'creations_accepted' => (int) $user->creations_accepted,
-            'proposals_count' => (int) $user->proposals_count,
-            'votes_count' => (int) $user->votes_count,
-            'comments_count' => (int) $user->comments_count,
-            'items_count' => (int) $user->items_count,
-            'reviewed_proposals_count' => (int) $user->reviewed_proposals_count,
-            'sessions_count' => $user->activeSessionsCount(),
+            ...parent::toArray($request),
+            'banned_at' => $this->banned_at?->toIso8601String(),
+            'ban_reason' => $this->ban_reason,
+            'total_kudos' => $this->total_kudos,
+            'creations_accepted' => $this->creations_accepted,
+            'proposals_count' => $this->proposals_count,
+            'votes_count' => $this->votes_count,
+            'comments_count' => $this->comments_count,
+            'items_count' => $this->items_count,
+            'reviewed_proposals_count' => $this->reviewed_proposals_count,
+            'sessions_count' => $this->activeSessionsCount(),
             'profile' => [
-                'city' => $user->profile?->city,
-                'birthdate' => $user->profile?->birthdate?->format('Y-m-d'),
+                'city' => $this->profile?->city,
+                'birthdate' => $this->profile?->birthdate?->format('Y-m-d'),
             ],
         ];
     }
