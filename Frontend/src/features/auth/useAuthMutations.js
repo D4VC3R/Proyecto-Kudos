@@ -50,26 +50,20 @@ export const useLogout = () => {
 };
 
 /** useRegister: Maneja el proceso de registro de nuevos usuarios.
- * Al finalizar, limpia el caché de consultas para reflejar cualquier cambio relacionado con la autenticación.
  * Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
  */
-export const useRegister = ({ setError } = {}) => {
-  const queryClient = useQueryClient();
-
+export const useRegister = ({ setError }) => {
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/register', data),
     setError,
     successMessage: 'Cuenta creada.',
-    onSuccessExtra: () => {
-      queryClient.clear();
-    }
   });
 };
 
 /** useRecoverAccount: Cambia la contraseña con el código de recuperación. La respuesta trae el código nuevo.
  * Acepta `{setError}`, como `useRegister`.
  */
-export const useRecoverAccount = ({ setError } = {}) => {
+export const useRecoverAccount = ({ setError }) => {
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/recover', data),
     setError,
