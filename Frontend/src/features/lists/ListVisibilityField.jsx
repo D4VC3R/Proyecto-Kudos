@@ -1,5 +1,5 @@
 import Radio from '../../components/ui/Radio.jsx';
-import { FIELD_LABEL } from '../../components/ui/fieldStyles.js';
+import { FIELD_LABEL } from '../../components/ui/styles.js';
 import { LIST_VISIBILITY_OPTIONS } from './lists.js';
 
 // Selector de visibilidad de una lista: privada, no listada o pública, con su explicación.

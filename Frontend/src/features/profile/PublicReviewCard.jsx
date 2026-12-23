@@ -5,7 +5,7 @@ import { formatDate } from '../../lib/formatters';
 import { buildItemUrl } from '../../lib/search.js';
 import Card from '../../components/ui/Card.jsx';
 import Chip from '../../components/ui/Chip.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // Reseña de un usuario en su perfil público o en la actividad de quienes sigues, donde la fecha ya va en la entrada.
 const PublicReviewCard = ({ review, as = 'li' }) => {

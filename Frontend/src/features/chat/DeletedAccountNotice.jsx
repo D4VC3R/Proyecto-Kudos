@@ -38,7 +38,7 @@ const DeletedAccountNotice = ({ conversationId, unsentText, onDeleted }) => {
         onClose={() => setIsConfirming(false)}
         title="¿Borrar esta conversación?"
         confirmText="Borrar"
-        actionStyle="danger"
+        isDanger
         mutation={deleteConversation}
         variables={conversationId}
         onConfirmed={onDeleted}

@@ -94,7 +94,7 @@ const ItemActionBar = ({ item, className }) => {
       <p role="status" className="text-small text-ink-muted">
         {state.kudosAwarded > 0 && (
           <span className="mt-2 inline-block">
-            Tu voto suma <KudosBadge value={state.kudosAwarded}>+{state.kudosAwarded}</KudosBadge>
+            Tu voto suma <KudosBadge value={`+${state.kudosAwarded}`} />
           </span>
         )}
       </p>

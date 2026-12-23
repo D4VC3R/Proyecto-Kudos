@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import Button from './Button.jsx';
-import { FIELD_ERROR, fieldControlClass } from './fieldStyles.js';
+import { FIELD_ERROR, fieldControlClass } from './styles.js';
 
 // Los botones de los extremos y el salto a una página hacen falta porque hay listados con muchas páginas.
 const Pagination = ({ meta, onPageChange }) => {

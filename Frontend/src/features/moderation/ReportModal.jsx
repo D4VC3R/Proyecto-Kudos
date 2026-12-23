@@ -1,7 +1,7 @@
 import Modal from '../../components/ui/Modal.jsx';
 import ModalButtons from '../../components/ui/ModalButtons.jsx';
 import Radio from '../../components/ui/Radio.jsx';
-import TextAreaField from '../../components/ui/TextAreaField.jsx';
+import Textarea from '../../components/ui/Textarea.jsx';
 import { REPORT_REASONS, REPORT_DETAILS_MAX_LENGTH } from './reports.js';
 
 // Modal para reportar un contenido: motivo obligatorio y detalles opcionales ("Otro" los exige).
@@ -18,7 +18,7 @@ const ReportModal = ({ isOpen, onClose, onSubmit, isPending, reason, details, er
         onConfirm={onSubmit}
         isPending={isPending}
         confirmText="Enviar reporte"
-        actionStyle="danger"
+        isDanger
       />
     }
   >
@@ -38,7 +38,7 @@ const ReportModal = ({ isOpen, onClose, onSubmit, isPending, reason, details, er
         ))}
       </fieldset>
 
-      <TextAreaField
+      <Textarea
         label={reason === 'otro' ? 'Detalles (obligatorio)' : 'Detalles'}
         placeholder="Cuéntanos qué ha pasado..."
         rows={3}

@@ -4,7 +4,7 @@ import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { buildItemUrl } from '../../lib/search.js';
 import Card from '../../components/ui/Card.jsx';
 import ItemThumb from '../items/ItemThumb.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // Un título de la comparación. A la derecha (debajo, en móvil) van las dos notas o el botón de valorar.
 const ComparisonItemRow = ({ item, titleAs: Title = 'h3', children }) => {

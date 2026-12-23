@@ -7,7 +7,7 @@ import ItemDetailPoster from './ItemDetailPoster.jsx';
 import ItemDetailColumnSkeleton from './ItemDetailColumnSkeleton.jsx';
 import ItemAttribution from './ItemAttribution.jsx';
 import SimilarItemsRow from './SimilarItemsRow.jsx';
-import {FOCUS_RING} from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import {hasAttribution} from './attribution.js';
 // Hooks
 import {useParams, useNavigate, useLocation, useViewTransitionState, Link} from 'react-router-dom';

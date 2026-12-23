@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';
 import ReportModal from './ReportModal.jsx';
 import BlockUserModal from './BlockUserModal.jsx';
-import { MENU_ITEM } from '../../components/layout/headerStyles.js';
+import { MENU_ITEM } from '../../components/ui/styles.js';
 import { useReportMenu } from './useReportMenu.js';
 import { handleMenuArrows } from '../../components/ui/popover/menu.js';
 

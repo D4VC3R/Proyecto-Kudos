@@ -2,7 +2,7 @@ import { FolderGit2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import LogoMark from './LogoMark.jsx';
 import ThemePicker from './theme/ThemePicker.jsx';
-import { FOCUS_RING } from './headerStyles.js';
+import { FOCUS_RING } from '../ui/styles.js';
 
 const LINK = `rounded-sm underline underline-offset-4 hover:text-ink ${FOCUS_RING}`;
 

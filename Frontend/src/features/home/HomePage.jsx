@@ -4,7 +4,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SliderSkeleton from '../../components/ui/SliderSkeleton.jsx';
 import CategoryShortcuts from './CategoryShortcuts.jsx';
-import HomeSection from '../../components/ui/PageSection.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import HomeRowSection from '../items/ItemRowSection.jsx';
 import HomeRowGroup from './HomeRowGroup.jsx';
 import HomeRankingBand from './HomeRankingBand.jsx';
@@ -55,7 +55,7 @@ const HomePage = () => {
             <HomeRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} priority />
           )}
           {state.forYouRows.length > 0 && !hasOnlyPopular && (
-            <HomeSection id="home-for-you" title={state.forYouTitle}>
+            <PageSection id="home-for-you" title={state.forYouTitle}>
               <div className="flex flex-col gap-7">
                 {state.forYouRows.map((row, index) => (
                   <HomeRowGroup
@@ -68,7 +68,7 @@ const HomePage = () => {
                   />
                 ))}
               </div>
-            </HomeSection>
+            </PageSection>
           )}
 
           <HomeRankingBand ranking={state.ranking} isAuthenticated={state.isAuthenticated} />
@@ -82,13 +82,13 @@ const HomePage = () => {
           )}
 
           {state.editorialLists.length > 0 && (
-            <HomeSection id="home-editorial-lists" title="Listas destacadas">
+            <PageSection id="home-editorial-lists" title="Listas destacadas">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {state.editorialLists.map((list) => (
                   <EditorialListCard key={list.id} list={list} />
                 ))}
               </div>
-            </HomeSection>
+            </PageSection>
           )}
         </>
       )}

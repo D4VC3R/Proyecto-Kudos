@@ -7,7 +7,7 @@ import { formatDate } from '../../lib/formatters.js';
 import { buildItemUrl } from '../../lib/search.js';
 import Button from '../../components/ui/Button.jsx';
 import ItemThumb from '../items/ItemThumb.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const RemovingIcon = (props) => <Loader2 {...props} className="shrink-0 animate-spin" />;
 

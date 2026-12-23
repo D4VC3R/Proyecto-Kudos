@@ -7,7 +7,7 @@ import { buildItemUrl } from '../../lib/search.js';
 import Button from '../../components/ui/Button.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import ItemThumb from '../items/ItemThumb.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import { getVoteType } from './votes.js';
 
 const VOTE_TYPE_LABELS = {

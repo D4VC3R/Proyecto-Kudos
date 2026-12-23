@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import ItemThumb from '../items/ItemThumb.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import { LIST_NOTE_MAX_LENGTH } from './lists.js';
 
 // Fila de una entrada en la edición de una lista propia. El asa arrastra (`Reorder` de motion);

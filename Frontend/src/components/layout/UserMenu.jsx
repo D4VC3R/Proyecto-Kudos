@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { LogOut, UserCircle } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
-import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
+import { FOCUS_RING, MENU_ITEM } from '../ui/styles.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useMyKudosItems } from './useMyKudosItems.js';
 import { usePopover } from '../ui/popover/usePopover.js';

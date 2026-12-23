@@ -226,7 +226,7 @@ const ProfileEditForm = ({profile}) => {
         onClose={() => setUnconfirmed(null)}
         title="¿Guardar y desactivar «Almas gemelas»?"
         confirmText="Guardar y desactivar"
-        actionStyle="danger"
+        isDanger
         mutation={updateProfile}
         variables={unconfirmed}
       >

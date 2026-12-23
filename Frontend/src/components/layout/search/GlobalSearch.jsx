@@ -3,7 +3,7 @@ import { twMerge } from '../../../lib/twMerge.js';
 import ItemThumb from '../../../features/items/ItemThumb.jsx';
 import { useGlobalSearch } from './useGlobalSearch.js';
 import { getOptionId } from './combobox.js';
-import { FOCUS_RING } from '../headerStyles.js';
+import { FOCUS_RING } from '../../ui/styles.js';
 
 // `inline`: los resultados van a continuación del campo, dentro del panel que lo contiene, en vez de en un desplegable.
 const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) => {

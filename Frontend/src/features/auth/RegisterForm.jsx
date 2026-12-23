@@ -10,6 +10,7 @@ import FormErrorAnnouncer from '../../components/ui/FormErrorAnnouncer.jsx';
 
 import {useForm} from 'react-hook-form';
 import {useRegister} from './useAuthMutations';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // `onRegistered` recibe la respuesta de la API, con el código de recuperación de la cuenta.
 const RegisterForm = ({onRegistered}) => {
@@ -72,7 +73,7 @@ const RegisterForm = ({onRegistered}) => {
               to="/privacidad"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+              className={`rounded-sm font-semibold text-accent underline underline-offset-4 ${FOCUS_RING}`}
             >
               política de privacidad
             </Link>

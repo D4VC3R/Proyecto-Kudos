@@ -130,7 +130,7 @@ const ImportPage = () => {
             isPending={state.isCancelling}
             confirmText="Cancelar la importación"
             cancelText="Volver"
-            actionStyle="danger"
+            isDanger
           />
         )}
       >

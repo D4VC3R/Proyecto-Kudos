@@ -1,6 +1,6 @@
 import { Bell } from 'lucide-react';
 import clsx from 'clsx';
-import { FOCUS_RING, ICON_BUTTON } from './headerStyles.js';
+import { FOCUS_RING, ICON_BUTTON } from '../ui/styles.js';
 import UnreadBadge from './UnreadBadge.jsx';
 import { formatDate } from '../../lib/formatters.js';
 import { useNotificationBell } from '../../features/notifications/useNotificationBell.js';

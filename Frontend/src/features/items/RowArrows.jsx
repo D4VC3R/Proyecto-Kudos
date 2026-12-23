@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ICON_BUTTON } from '../../components/layout/headerStyles.js';
+import { ICON_BUTTON } from '../../components/ui/styles.js';
 
 const ARROW = `${ICON_BUTTON} disabled:cursor-default disabled:border-transparent disabled:text-line-strong`;
 

@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Radio from '../../components/ui/Radio.jsx';
 import Select from '../../components/ui/Select.jsx';
-import { FIELD_ERROR, FIELD_LABEL } from '../../components/ui/fieldStyles.js';
+import { FIELD_ERROR, FIELD_LABEL } from '../../components/ui/styles.js';
 import ImportHeading from './ImportHeading.jsx';
 import { IMPORT_SCALES } from './imports.js';
 import { importColumnsSchema } from '../../lib/schemas.js';

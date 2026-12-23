@@ -1,16 +1,8 @@
 import Select from './Select.jsx';
 
-const SelectFilter = ({value, onChange, options, defaultOption = "Todos", icon, label}) => (
-  <Select
-    hideLabel
-    label={label ?? defaultOption}
-    placeholder={defaultOption}
-    options={options}
-    icon={icon}
-    value={value}
-    onChange={onChange}
-    selectClassName="w-auto max-w-full text-ellipsis"
-  />
+// Filtro de un listado. `defaultOption` es la opción sin filtrar y, sin `label`, también su nombre accesible.
+const SelectFilter = ({ defaultOption, label = defaultOption, ...props }) => (
+  <Select hideLabel label={label} placeholder={defaultOption} selectClassName="w-auto max-w-full text-ellipsis" {...props} />
 );
 
 export default SelectFilter;

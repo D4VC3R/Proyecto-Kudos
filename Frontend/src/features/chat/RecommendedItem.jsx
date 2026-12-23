@@ -5,7 +5,7 @@ import { useItemVote } from '../votes/useItemVote.js';
 import { buildItemUrl } from '../../lib/search.js';
 import ItemThumb from '../items/ItemThumb.jsx';
 import WantContent from '../votes/WantContent.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import Button from '../../components/ui/Button.jsx';
 import RateModal from '../votes/RateModal.jsx';
 

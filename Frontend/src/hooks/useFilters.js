@@ -51,6 +51,6 @@ export const useFilters = ({ initialSort = '', initialFilters = {}, debounceDela
         page, setPage,
         searchInput, setSearchInput, handleSearchChange,
         sortValue, handleSortChange, sortBy, sortOrder,
-        filters, handleFilterChange, setFilters
+        filters, handleFilterChange,
     };
 };

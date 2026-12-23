@@ -92,7 +92,7 @@ const ComparisonLinkCard = ({ code }) => {
             onConfirm={() => revokeLink()}
             isPending={isRevokePending}
             confirmText="Anular enlace"
-            actionStyle="danger"
+            isDanger
           />
         }
       >

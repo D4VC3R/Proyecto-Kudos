@@ -143,7 +143,7 @@ const Conversation = ({ partnerId }) => {
         onClose={() => setMessageToDelete(null)}
         title="¿Eliminar este mensaje?"
         confirmText="Eliminar"
-        actionStyle="danger"
+        isDanger
         mutation={deleteMessage}
         variables={messageToDelete?.id}
         onConfirmed={() => { isDeletedRef.current = true; }}

@@ -2,6 +2,7 @@ import { m } from 'motion/react';
 import { Gift, Sparkles } from 'lucide-react';
 import { gamifiedEntryVariants, floatingLoopVariants, pulseLoopVariants } from './animations';
 import { useReducedMotion } from '../../hooks/useReducedMotion.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const MysteryBox = ({ onReveal }) => {
   // El destello late sin fin y es decorativo: `MotionConfig` solo le quitaría la escala, así que con movimiento
@@ -15,7 +16,7 @@ const MysteryBox = ({ onReveal }) => {
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="flex flex-col items-center rounded-lg p-2 group focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+      className={`flex flex-col items-center rounded-lg p-2 group ${FOCUS_RING}`}
       onClick={onReveal}
     >
       <m.div

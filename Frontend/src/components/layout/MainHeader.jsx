@@ -8,7 +8,7 @@ import NotificationBell from './NotificationBell.jsx';
 import ThemeToggle from './theme/ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
 import LogoMark from './LogoMark.jsx';
-import { FOCUS_RING } from './headerStyles.js';
+import { FOCUS_RING } from '../ui/styles.js';
 import { useSearchShortcut } from './search/useSearchShortcut.js';
 import { useSessionStore, selectIsAuthenticated } from '../../store/useSessionStore.js';
 

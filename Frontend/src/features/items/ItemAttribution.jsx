@@ -1,6 +1,6 @@
 import { hasText } from '../../lib/text.js';
 import { hasAttribution } from './attribution.js';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const linkClassName = `rounded-sm font-semibold text-ink underline decoration-line-strong underline-offset-2 transition-colors hover:text-accent ${FOCUS_RING}`;
 

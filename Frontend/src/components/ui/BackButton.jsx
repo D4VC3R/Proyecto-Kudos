@@ -1,19 +1,13 @@
-import {ArrowLeft} from 'lucide-react';
-import {useNavigate} from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Button from './Button.jsx';
 
-const BackButton = ({to = -1, label = 'Volver', className = ''}) => {
+const BackButton = () => {
   const navigate = useNavigate();
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      icon={ArrowLeft}
-      className={`w-fit self-start ${className}`}
-      onClick={() => navigate(to)}
-    >
-      {label}
+    <Button variant="ghost" icon={ArrowLeft} className="w-fit self-start" onClick={() => navigate(-1)}>
+      Volver
     </Button>
   );
 };

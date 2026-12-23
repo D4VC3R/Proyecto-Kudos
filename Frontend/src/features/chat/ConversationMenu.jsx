@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { usePopover } from '../../components/ui/popover/usePopover.js';
 import { focusMenuItem, handleMenuArrows } from '../../components/ui/popover/menu.js';
 import BreakConnectionModal from '../connections/BreakConnectionModal.jsx';
-import { MENU_ITEM } from '../../components/layout/headerStyles.js';
+import { MENU_ITEM } from '../../components/ui/styles.js';
 import Button from '../../components/ui/Button.jsx';
 import BlockUserModal from '../moderation/BlockUserModal.jsx';
 

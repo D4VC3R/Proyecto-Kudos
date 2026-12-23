@@ -1,4 +1,4 @@
-import HomeSection from '../../components/ui/PageSection.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import HomeItemRow from './ItemRow.jsx';
 import RowArrows from './RowArrows.jsx';
 import { useScrollRow } from '../../hooks/useScrollRow.js';
@@ -9,9 +9,9 @@ const HomeRowSection = ({ id, title, items, priority = false }) => {
   const { ref, ...arrows } = useScrollRow(items?.length ?? 0);
 
   return (
-    <HomeSection id={id} title={title} tools={<RowArrows controls={`${id}-row`} {...arrows} />}>
+    <PageSection id={id} title={title} tools={<RowArrows controls={`${id}-row`} {...arrows} />}>
       <HomeItemRow id={`${id}-row`} labelledBy={id} rowRef={ref} items={items} priority={priority} />
-    </HomeSection>
+    </PageSection>
   );
 };
 

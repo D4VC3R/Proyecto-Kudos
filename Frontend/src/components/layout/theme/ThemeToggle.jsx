@@ -2,7 +2,7 @@ import { Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import { useTheme } from './useTheme.js';
 import { centerOf, runThemeTransition } from './themeTransition.js';
-import { ICON_BUTTON } from '../headerStyles.js';
+import { ICON_BUTTON } from '../../ui/styles.js';
 
 // Alterna entre claro y oscuro desde la cabecera; la paleta y el modo "Sistema" se eligen en el pie.
 const ThemeToggle = ({ className }) => {
