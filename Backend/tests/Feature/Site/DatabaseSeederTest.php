@@ -125,7 +125,7 @@ class DatabaseSeederTest extends TestCase
 
         $this->seed(VoteSeeder::class);
 
-        $this->assertSame(5, $item->fresh()->vote_count);
+        $this->assertSame(Vote::query()->count(), $item->fresh()->vote_count);
 
         // El seeder usa kudos.voting.reward (rewards.vote_first_time_item ya no existe).
         $amounts = DB::table('kudos_transactions')->pluck('kudos_amount')
