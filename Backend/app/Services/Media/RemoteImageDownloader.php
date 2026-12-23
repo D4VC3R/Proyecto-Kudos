@@ -4,9 +4,13 @@ namespace App\Services\Media;
 
 use App\Catalog\Clients\Concerns\UsesWikimediaQuota;
 use App\Contracts\Media\HostResolverInterface;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
 use RuntimeException;
 
 /**
@@ -18,6 +22,9 @@ class RemoteImageDownloader
 
     /** Hosts de las fotos de Commons: la página del archivo y el servidor de subidas. */
     private const WIKIMEDIA_HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org'];
+
+    /** Special:FilePath de Commons necesita uno; el resto es margen para otros servidores de imágenes. */
+    private const MAX_REDIRECTS = 3;
 
     public function __construct(private readonly HostResolverInterface $hostResolver) {}
 
@@ -44,7 +51,7 @@ class RemoteImageDownloader
             $this->throttleWikimedia();
         }
 
-        $head = Http::timeout(10)->withUserAgent((string) config('catalog.user_agent'))->head($url);
+        $head = $this->client(10)->head($url);
         if ($head->successful()) {
             $this->assertImageHeaders($head->headers(), $maxBytes);
         }
@@ -57,7 +64,7 @@ class RemoteImageDownloader
             $this->throttleWikimedia();
         }
 
-        $response = Http::timeout(30)->withUserAgent((string) config('catalog.user_agent'))->withOptions(['stream' => true])->get($url);
+        $response = $this->client(30)->withOptions(['stream' => true])->get($url);
 
         if ($response->status() === 429) {
             throw new RemoteImageRateLimitedException($this->retryAfter($response->header('Retry-After')));
@@ -93,6 +100,17 @@ class RemoteImageDownloader
         }
 
         return $tempPath;
+    }
+
+    /** Cliente del HEAD y del GET: cada redirección se valida igual que la URL inicial, antes de pedirse. */
+    private function client(int $timeout): PendingRequest
+    {
+        return Http::timeout($timeout)
+            ->withUserAgent((string) config('catalog.user_agent'))
+            ->withOptions(['allow_redirects' => [
+                'max' => self::MAX_REDIRECTS,
+                'on_redirect' => fn (RequestInterface $request, ResponseInterface $response, UriInterface $uri) => $this->assertSafeUrl((string) $uri),
+            ]]);
     }
 
     private function isWikimedia(string $url): bool

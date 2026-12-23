@@ -7,12 +7,15 @@ use App\Services\Media\DnsHostResolver;
 use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageRateLimitedException;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
+use Throwable;
 
 class RemoteImageDownloaderTest extends TestCase
 {
@@ -105,6 +108,74 @@ class RemoteImageDownloaderTest extends TestCase
             RuntimeException::class,
         );
         Http::assertNothingSent();
+    }
+
+    #[TestWith(['HEAD'])]
+    #[TestWith(['GET'])]
+    public function test_rechaza_una_redireccion_a_una_red_privada_sin_pedirla(string $method): void
+    {
+        $this->fakeHostResolver('8.8.8.8', ['interno.test' => '10.0.0.5']);
+        Http::fake(fn (Request $request) => $request->method() === $method && $request->url() === 'https://image.tmdb.org/a.png'
+            ? Http::response('', 302, ['Location' => 'http://interno.test/a.png'])
+            : Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']));
+
+        $this->assertThrows(
+            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
+            RuntimeException::class,
+            'El host remoto no es accesible o es una red privada.',
+        );
+        Http::assertSent(fn (Request $request) => $request->method() === $method);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'interno.test'));
+    }
+
+    public function test_rechaza_una_redireccion_con_un_esquema_no_permitido(): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake(['*' => Http::response('', 302, ['Location' => 'ftp://image.tmdb.org/a.png'])]);
+
+        $this->assertThrows(
+            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
+            Throwable::class,
+            'ftp',
+        );
+        Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), 'ftp:'));
+    }
+
+    public function test_deja_de_seguir_redirecciones_al_llegar_al_maximo(): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        $requests = 0;
+        Http::fake(function () use (&$requests) {
+            $requests++;
+
+            return Http::response('', 302, ['Location' => "/{$requests}.png"]);
+        });
+
+        $this->assertThrows(
+            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
+            Throwable::class,
+            'redirects',
+        );
+        $this->assertSame(4, $requests); // la inicial y tres saltos, todos en el HEAD
+    }
+
+    #[TestWith(['https://commons.wikimedia.org/wiki/Special:FilePath/Foto.png', 'https://upload.wikimedia.org/a/ab/Foto.png', 'https://upload.wikimedia.org/a/ab/Foto.png'])]
+    #[TestWith(['https://image.tmdb.org/t/p/a.png', '../b.png', 'https://image.tmdb.org/t/b.png'])]
+    public function test_descarga_la_imagen_tras_una_redireccion_permitida(string $url, string $location, string $target): void
+    {
+        $this->fakeHostResolver('8.8.8.8');
+        Http::fake([
+            $url => Http::response('', 302, ['Location' => $location]),
+            $target => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']),
+        ]);
+
+        $path = app(RemoteImageDownloader::class)->downloadToTemp($url);
+
+        $this->assertSame($this->fakePng(), Storage::disk('local')->get($path));
+        $this->assertSame(
+            ["HEAD {$url}", "HEAD {$target}", "GET {$url}", "GET {$target}"],
+            Http::recorded()->map(fn (array $pair) => $pair[0]->method().' '.$pair[0]->url())->all(),
+        );
     }
 
     public function test_por_defecto_resuelve_con_dns(): void

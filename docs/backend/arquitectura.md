@@ -188,7 +188,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 **Media**
 - Las imágenes de los usuarios se procesan en la propia petición (`dispatchSync`), no en el *worker*: de ahí el limitador `image-uploads` y el tope de píxeles (`media.max_pixels`), que se comprueba leyendo la cabecera antes de decodificar.
 - Solo `TemporaryUploadStore` escribe en `temp_uploads` desde HTTP, y lo hace antes de tocar la base de datos, para que una imagen no válida dé un 422 sin dejar nada a medias. Los jobs borran el temporal también si fallan.
-- Toda descarga de una URL pasa por `RemoteImageDownloader` (protección contra SSRF, tipo, tamaño y píxeles).
+- Toda descarga de una URL pasa por `RemoteImageDownloader` (protección contra SSRF, tipo, tamaño y píxeles). El host se valida en la URL inicial y en cada redirección, antes de pedirla.
 - Los ficheros que se sustituyen o se rechazan se borran después del commit (`DB::afterCommit`).
 - El formato de `items.images` está en [base-de-datos.md](base-de-datos.md) §3.
 

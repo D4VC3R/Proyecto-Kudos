@@ -10,16 +10,20 @@ use Illuminate\Http\UploadedFile;
  */
 trait FakesRemoteImages
 {
-    /** Sustituye la resolución DNS de RemoteImageDownloader. Con null, el host "no resuelve" (devuelve el host). */
-    protected function fakeHostResolver(?string $ip = '8.8.8.8'): void
+    /**
+     * Sustituye la resolución DNS de RemoteImageDownloader. Con null, el host "no resuelve" (devuelve el host).
+     *
+     * @param  array<string, string>  $ipsByHost  IP de los hosts que no resuelven a `$ip`.
+     */
+    protected function fakeHostResolver(?string $ip = '8.8.8.8', array $ipsByHost = []): void
     {
-        $this->app->instance(HostResolverInterface::class, new class($ip) implements HostResolverInterface
+        $this->app->instance(HostResolverInterface::class, new class($ip, $ipsByHost) implements HostResolverInterface
         {
-            public function __construct(private readonly ?string $ip) {}
+            public function __construct(private readonly ?string $ip, private readonly array $ipsByHost) {}
 
             public function resolve(string $host): string
             {
-                return $this->ip ?? $host;
+                return $this->ipsByHost[$host] ?? $this->ip ?? $host;
             }
         });
     }
