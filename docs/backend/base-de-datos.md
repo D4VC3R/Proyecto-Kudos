@@ -14,7 +14,7 @@ PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` 
 | Tabla | Columnas relevantes |
 |---|---|
 | `users` | `name` (no único, sin uso visible), `email` (único, nullable), `email_verified_at`, `total_kudos`, `creations_accepted`, rachas, `is_banned`, `banned_until`, `ban_reason`, `banned_by`, `username` (string(30), único, nullable), `comparison_code` (único, nullable), `affinity_signature` (char(32), nullable) |
-| `profiles` | 1:1 con `users`: `avatar`, `biography`, `social_links` (jsonb), `city`, `birthdate`, `interests` (jsonb, default `'[]'`: slugs de categoría elegidos en el onboarding), `is_public`, `show_dna` y `soulmates_enabled` (bool, default `false`), `age_group_changed_at` (nullable), `last_age_group` (string(10), nullable) |
+| `profiles` | 1:1 con `users`: `avatar`, `biography`, `social_links` (jsonb), `city`, `birthdate`, `interests` (jsonb, default `'[]'`: slugs de categoría elegidos en el onboarding), `is_public`, `show_dna`, `soulmates_enabled` y `wishlist_matches_enabled` (bool, default `false`), `age_group_changed_at` (nullable), `last_age_group` (string(10), nullable) |
 | `user_blocks` | `blocker_id` y `blocked_id` (FK a `users`, cascade), `created_at`. PK `(blocker_id, blocked_id)` e índice `(blocked_id)` |
 | `user_affinities` | `user_id` y `affine_user_id` (FK a `users`, cascade), `percentage` (smallint), `common` (títulos valorados por los dos), `calculated_at`. PK `(user_id, affine_user_id)` e índice `(affine_user_id)` |
 | `soulmate_dismissals` | `user_id` y `dismissed_user_id` (FK a `users`, cascade), `created_at`. PK `(user_id, dismissed_user_id)` e índice `(dismissed_user_id)` |
@@ -185,6 +185,7 @@ La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota;
 - `profiles.is_public`: bool, default **false** (privacidad por defecto, [../legal/cumplimiento.md](../legal/cumplimiento.md) §4).
 - `profiles.show_dna`: bool, default **false**, por el mismo motivo. Enseña el ADN cultural en el perfil público; con el perfil privado no tiene efecto.
 - `profiles.soulmates_enabled`: bool, default **false**, por el mismo motivo. Solo puede ser `true` con fecha de nacimiento.
+- `profiles.wishlist_matches_enabled`: bool, default **false**, por el mismo motivo. Solo tiene efecto con las conexiones que también lo tengan activado.
 - `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [arquitectura.md](arquitectura.md) §2.
 - `user_blocks`: una fila por bloqueo hecho, no por pareja: si los dos se bloquean, hay dos y cada uno quita la suya. El índice `(blocked_id)` es para la búsqueda en el otro sentido.
 - `user_affinities`: las 100 personas más afines a cada usuario, y no todas las parejas, para que la tabla crezca con los usuarios y no con su cuadrado. Por el límite, una pareja puede estar en un solo sentido. No guarda quién no llega al mínimo: que falte una fila no dice por qué.

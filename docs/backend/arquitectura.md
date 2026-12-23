@@ -110,6 +110,10 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Cada mensaje lleva su posición en la conversación, que no cambia ni se reutiliza: con ella se pagina, se piden los nuevos y se guarda hasta dónde ha leído cada uno.
   - **La administración solo ve la copia que guarda el reporte** (`reports.message_copy`): el mensaje y los 5 de antes y de después, tal como estaban. Nada del panel lee `messages`. La copia se borra a los 12 meses, también si el reporte sigue pendiente. Se puede reportar un mensaje recibido aunque la conexión ya esté rota.
   - **El texto de un mensaje no sale de `messages` y de esa copia**: ni avisos, ni jobs, ni logs. Por eso la conexión de PostgreSQL oculta los valores en los errores de consulta (`mask_bindings_in_exception_messages`) y ninguna restricción de la tabla depende de `body`.
+- **«Qué vemos juntos»** (`WatchTogetherService`): los títulos que dos personas conectadas tienen en las dos *wishlist*. Pasa por `connectedTo()` en cada petición, con el mismo 404 que el chat.
+  - **La *wishlist* es privada: un título que solo está en una no sale nunca**, tampoco entre las sugerencias. Hace falta que las dos personas tengan `profiles.wishlist_matches_enabled`; si no, `meta.enabled` es `false` y no se dice de quién falta.
+  - Con pocas coincidencias se añaden similares a lo que comparten (lo que gusta a las dos o quieren ver las dos), sin nada que haya votado alguna y sin decir de qué título sale cada uno.
+  - No se cachea: apagar el ajuste o romper la conexión vale desde la siguiente petición.
 - La fórmula, los mínimos, los límites y los plazos, en `config/affinity.php`.
 
 **ADN cultural**

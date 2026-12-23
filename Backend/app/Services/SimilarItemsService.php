@@ -80,18 +80,18 @@ class SimilarItemsService
     }
 
     /**
-     * Similares sin voto del usuario (de ningún tipo) de varios ítems de origen, con las mismas comprobaciones que
+     * Similares sin voto de ninguno de los usuarios (de ningún tipo) de varios ítems de origen, con las mismas comprobaciones que
      * eligibleItems() pero en una sola consulta para todos, en lugar de tres por origen. Ningún ítem se repite
      * entre listas: un similar compartido va al primer origen de $items que lo tenga. Las listas vacías se omiten.
      * La categoría se toma del origen (los similares son de su misma categoría) y userVote queda a null sin
-     * consultarlo, porque la propia consulta descarta los ítems que el usuario ha votado.
+     * consultarlo, porque la propia consulta descarta los ítems votados.
      *
      * @param  Collection<int, Item>  $items  Ítems de origen, con la categoría cargada.
      * @param  int  $limit  Máximo de ítems por origen.
-     * @param  User  $viewer  Usuario cuyos votos se excluyen.
+     * @param  User  ...$voters  Usuarios cuyos votos se excluyen.
      * @return array<string, Collection<int, Item>> Similares por ID de origen, en el orden de $items.
      */
-    public function distinctUnvotedItems(Collection $items, int $limit, User $viewer): array
+    public function distinctUnvotedItems(Collection $items, int $limit, User ...$voters): array
     {
         if ($limit <= 0) {
             return [];
@@ -109,7 +109,7 @@ class SimilarItemsService
             ->whereIn('category_id', $items->pluck('category_id')->unique()->values()->all())
             ->active()
             ->discoverable()
-            ->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $viewer->id))
+            ->whereDoesntHave('votes', fn ($votes) => $votes->whereIn('user_id', array_column($voters, 'id')))
             ->get()
             ->keyBy('id');
 

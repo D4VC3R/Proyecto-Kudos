@@ -113,6 +113,7 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     Route::get('/soulmates', [SoulmateController::class, 'index']);
     Route::post('/soulmates/{user}/dismiss', [SoulmateController::class, 'dismiss'])->whereUuid('user');
     Route::get('/connections', [ConnectionController::class, 'index']);
+    Route::get('/connections/{partner}/watch-together', [ConnectionController::class, 'watchTogether'])->whereUuid('partner');
     Route::post('/connections/{user}', [ConnectionController::class, 'store'])->whereUuid('user')->middleware('throttle:connections');
     Route::delete('/connections/{user}', [ConnectionController::class, 'destroy'])->whereUuid('user');
     Route::post('/comparisons/{code}/connection', [ConnectionController::class, 'storeFromComparison'])->whereAlphaNumeric('code')->middleware('throttle:connections');

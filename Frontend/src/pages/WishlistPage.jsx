@@ -130,7 +130,8 @@ const WishlistPage = () => {
       />
 
       <WishlistPickModal
-        vote={picker.pick}
+        title="Elige por mí"
+        item={picker.pick?.item}
         hasAnother={picker.hasAnother}
         isPicking={picker.isPicking}
         error={picker.error}

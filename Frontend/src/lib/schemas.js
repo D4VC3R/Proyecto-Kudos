@@ -25,6 +25,7 @@ const username = z.string().check(
  * - password: La contraseña actual, requerida al cambiar el correo o el nombre de usuario (si no, el campo no existe).
  * - is_public: Perfil público.
  * - show_dna: El ADN cultural en el perfil público.
+ * - wishlist_matches_enabled: «Qué vemos juntos» con las conexiones.
  * */
 export const profileSchema = z.object({
   avatar: z.nullable(z.union([z.string().check(z.url('Debe ser una URL válida')), z.literal('')])),
@@ -37,6 +38,7 @@ export const profileSchema = z.object({
   password: z.optional(z.string().check(z.minLength(1, 'La contraseña es obligatoria'))),
   is_public: z.boolean(),
   show_dna: z.boolean(),
+  wishlist_matches_enabled: z.boolean(),
 });
 
 /**

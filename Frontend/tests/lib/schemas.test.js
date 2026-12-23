@@ -29,6 +29,7 @@ const validProfile = {
   username: 'ana',
   is_public: false,
   show_dna: false,
+  wishlist_matches_enabled: false,
 };
 
 test('login: el usuario y la contraseña son obligatorios', () => {

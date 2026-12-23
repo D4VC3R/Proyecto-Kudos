@@ -11,8 +11,8 @@ use Illuminate\Validation\Rule;
 /**
  * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
  * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
- * Acepta `username` y `email` (se guardan en `users`), `is_public`, `show_dna` y `soulmates_enabled`. Cambiar cualquiera de los dos primeros
- * exige la contraseña actual, porque sirven para iniciar sesión.
+ * Acepta `username` y `email` (se guardan en `users`), `is_public`, `show_dna`, `soulmates_enabled` y `wishlist_matches_enabled`.
+ * Cambiar cualquiera de los dos primeros exige la contraseña actual, porque sirven para iniciar sesión.
  * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
  */
 class UpdateProfileRequest extends FormRequest
@@ -57,6 +57,7 @@ class UpdateProfileRequest extends FormRequest
             'is_public' => ['sometimes', 'boolean'],
             'show_dna' => ['sometimes', 'boolean'],
             'soulmates_enabled' => ['sometimes', 'boolean'],
+            'wishlist_matches_enabled' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -103,6 +104,7 @@ class UpdateProfileRequest extends FormRequest
             'is_public.boolean' => 'La visibilidad del perfil no es válida.',
             'show_dna.boolean' => 'La visibilidad de tu ADN no es válida.',
             'soulmates_enabled.boolean' => 'El valor de «Almas gemelas» no es válido.',
+            'wishlist_matches_enabled.boolean' => 'El valor de «Qué vemos juntos» no es válido.',
         ];
     }
 }

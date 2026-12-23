@@ -20,6 +20,14 @@ const ConnectionCard = ({ connection, onBreakClick, onBlocked }) => (
         Escribir
       </Button>
       <Button
+        as={Link}
+        variant="secondary"
+        to={`/conexiones/${connection.id}/que-vemos-juntos`}
+        aria-label={`Qué vemos juntos: ${connection.name}`}
+      >
+        Qué vemos juntos
+      </Button>
+      <Button
         variant="secondary"
         aria-label={`Romper conexión: ${connection.name}`}
         onClick={() => onBreakClick(connection)}

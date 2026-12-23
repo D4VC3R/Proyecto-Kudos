@@ -53,4 +53,12 @@ return [
         'hidden_days_after_break' => 90,
     ],
 
+    // «Qué vemos juntos»: máximo de coincidencias de las dos wishlist. Con menos de fill_to se completa hasta ahí con
+    // similares a todas ellas y a los seeds títulos mejor valorados que gustan a las dos personas.
+    'watch_together' => [
+        'limit' => 60,
+        'fill_to' => 12,
+        'seeds' => 6,
+    ],
+
 ];
