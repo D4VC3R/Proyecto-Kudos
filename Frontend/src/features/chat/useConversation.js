@@ -44,12 +44,12 @@ export const useConversation = (partnerId) => {
   const lastReceivedPosition = lastReceived?.position ?? 0;
 
   // Un mensaje por enviar deja de serlo cuando está entre los de la conversación, también si su envío pareció fallar.
-  const arrivedIds = new Set(messages.map(({ client_id: clientId }) => clientId));
+  const arrivedIds = useMemo(() => new Set(messages.map(({ client_id: clientId }) => clientId)), [messages]);
   const pending = outbox.filter((entry) => entry.partnerId === partnerId && !arrivedIds.has(entry.clientId));
   useEffect(() => {
-    const arrived = outbox.filter(({ clientId }) => messages.some((message) => message.client_id === clientId));
+    const arrived = outbox.filter(({ clientId }) => arrivedIds.has(clientId));
     if (arrived.length > 0) removeFromOutbox(arrived.map(({ clientId }) => clientId));
-  }, [messages, outbox, removeFromOutbox]);
+  }, [arrivedIds, outbox, removeFromOutbox]);
 
   const isEmpty = Boolean(query.data) && messages.length === 0 && !query.hasNextPage && pending.length === 0;
   const { data: matches = [] } = useConversationMatches(partnerId, { enabled: isEmpty && !isReadOnly && !isGone });
