@@ -16,7 +16,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 | Service | `app/Services/<Dominio>/` | Lógica reutilizable y lecturas complejas |
 | Model | `app/Models/` | Relaciones, *scopes* y *casts*. Todos usan UUID |
 | Resource | `app/Http/Resources/<Dominio>/` | Toda respuesta JSON |
-| Policy | `app/Policies/` | Autorización por modelo; `can_edit` y similares salen de ella |
+| Policy | `app/Policies/` | Autorización por modelo |
 | Job | `app/Jobs/` | Trabajo en cola: `default` (avisos) o `catalog` (catálogo y recálculos) |
 | Support | `app/Support/` | Utilidades sin estado |
 | Catálogo | `app/Catalog/` | Proveedores e importación: [../integraciones/pipeline-catalogo.md](../integraciones/pipeline-catalogo.md) |
@@ -44,7 +44,7 @@ Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se di
 - En `tests/Feature`, el dominio es el de la ruta o la clase que se prueba. `Site` reúne además lo transversal (errores, documentación, rendimiento, *seeders* y protecciones), y `Catalog/` y `Media/` siguen a `app/Catalog/` y `app/Services/Media/`. `tests/Unit` repite la ruta de `app/`.
 
 - **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
-- **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
+- **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva (también al listar sus comentarios, comentarlo o votarlo) responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
 - **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones, «Conectar», los mensajes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
 - **Sesión:** el login no emite tokens. Para cerrar sesiones se usa `User::revokeAllSessions()`, que también rota `remember_token`; borrar solo las filas de `sessions` dejaría viva la cookie de «Recordarme». `User` mantiene `HasApiTokens` porque lo necesita `Sanctum::actingAs` en los tests.
@@ -80,7 +80,7 @@ Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se di
 - `slug` se genera al crear y no cambia al renombrar (`HasUniqueSlug`, compartido con las listas).
 - `quality_score` se recalcula al guardar si cambia algo de lo que depende. Sin descripción nunca llega al umbral de descubrimiento.
 - El orden por nota usa `bayes_score` ([ADR 0001](../adr/0001-ranking-bayesiano.md)), aunque la API sigue enseñando la media.
-- Las columnas de `ItemListResource` (`can_vote`, `user_vote`) salen de la relación `userVote`, que carga quien lista.
+- El `user_vote` de `ItemListResource` sale de la relación `userVote`, que carga quien lista.
 - **Filtros por atributos:** `Category::filterableAttributes()` es la única definición de «atributo filtrable» (`filterable` en el esquema y tipo `tags` o `string`; por eso `year` no filtra). Los valores se comparan exactos y con varias claves se exigen todas, en una sola contención (`attributes @> …`), que es lo que puede usar el índice GIN. El recuento de cada valor se cachea sin invalidación: es orientativo.
 - `POST /items` y las rutas de edición no aceptan `images`: las imágenes solo entran por las propuestas, el avatar y el catálogo.
 

@@ -101,11 +101,9 @@ class PublicListTest extends TestCase
         $this->addEntry($list, $voted, 1);
         $this->addEntry($list, $free, 2);
 
-        // Sin sesión: sin voto y no se puede votar
         $this->getJson("/api/lists/{$list->slug}")
             ->assertOk()
-            ->assertJsonMissingPath('data.items.0.item.user_vote')
-            ->assertJsonPath('data.items.0.item.can_vote', false);
+            ->assertJsonMissingPath('data.items.0.item.user_vote');
 
         $user = $this->actingAsUser();
         Vote::factory()->byUser($user)->forItem($voted)->rated(7.0)->create();
@@ -113,9 +111,7 @@ class PublicListTest extends TestCase
         $this->getJson("/api/lists/{$list->slug}")
             ->assertOk()
             ->assertJsonPath('data.items.0.item.user_vote.score', 7)
-            ->assertJsonPath('data.items.0.item.can_vote', false)
-            ->assertJsonMissingPath('data.items.1.item.user_vote')
-            ->assertJsonPath('data.items.1.item.can_vote', true);
+            ->assertJsonMissingPath('data.items.1.item.user_vote');
     }
 
     public function test_la_lista_muestra_al_autor_con_perfil_publico(): void

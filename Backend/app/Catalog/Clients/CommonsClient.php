@@ -41,27 +41,16 @@ final class CommonsClient
             return null;
         }
 
-        $response = $this->request()->get(self::API_URL, [
+        $data = $this->mediaWiki(self::API_URL, [
             'action' => 'query',
             'prop' => 'imageinfo',
             'iiprop' => 'extmetadata|url|user',
             'iiextmetadatafilter' => 'LicenseShortName|Artist|AttributionRequired',
             'titles' => 'File:'.$fileName,
-            'format' => 'json',
             'formatversion' => 2,
         ]);
 
-        if ($response->notFound()) {
-            return null;
-        }
-
-        $response->throw();
-
-        if ($response->json('error') !== null) {
-            throw new RuntimeException('Commons devolvió un error: '.$response->json('error.code'));
-        }
-
-        $page = $response->json('query.pages.0');
+        $page = $data['query']['pages'][0] ?? null;
 
         if (! is_array($page) || ! empty($page['missing']) || ! empty($page['invalid'])) {
             return null;
@@ -89,22 +78,17 @@ final class CommonsClient
     /** URL de la foto a un ancho dado (Special:FilePath redirige a la miniatura de upload.wikimedia.org). */
     public static function filePathUrl(string $fileName, int $width): string
     {
-        return self::FILE_PATH_URL.self::encode(self::normalize($fileName)).'?width='.$width;
+        return self::FILE_PATH_URL.self::encodeTitle(self::normalize($fileName)).'?width='.$width;
     }
 
     public static function filePageUrl(string $fileName): string
     {
-        return self::FILE_PAGE_URL.self::encode(self::normalize($fileName));
+        return self::FILE_PAGE_URL.self::encodeTitle(self::normalize($fileName));
     }
 
     /** Nombre del archivo sin el prefijo File: y sin espacios sobrantes. */
     private static function normalize(string $fileName): string
     {
         return trim((string) preg_replace('/^(File|Archivo):/i', '', trim($fileName)));
-    }
-
-    private static function encode(string $fileName): string
-    {
-        return rawurlencode(str_replace(' ', '_', $fileName));
     }
 }

@@ -75,14 +75,13 @@ class HomeTest extends TestCase
         $this->assertNotContains($hidden->id, array_column($groups[0]['items'], 'id'));
     }
 
-    public function test_sin_sesion_los_items_no_llevan_user_vote_y_no_se_pueden_votar(): void
+    public function test_sin_sesion_los_items_no_llevan_user_vote(): void
     {
         $this->createItem($this->createCategory(), ['vote_count' => 5, 'vote_avg' => 8]);
 
         $this->getJson('/api/home')
             ->assertOk()
-            ->assertJsonMissingPath('data.top_rated.0.user_vote')
-            ->assertJsonPath('data.top_rated.0.can_vote', false);
+            ->assertJsonMissingPath('data.top_rated.0.user_vote');
     }
 
     public function test_con_sesion_for_you_usa_las_recomendaciones_por_contenido(): void
@@ -160,8 +159,7 @@ class HomeTest extends TestCase
         $this->getJson('/api/home')
             ->assertOk()
             ->assertJsonPath('data.top_rated.0.id', $item->id)
-            ->assertJsonPath('data.top_rated.0.user_vote.score', 9)
-            ->assertJsonPath('data.top_rated.0.can_vote', false);
+            ->assertJsonPath('data.top_rated.0.user_vote.score', 9);
     }
 
     public function test_new_releases_filtra_por_fecha_categoria_activa_y_calidad(): void

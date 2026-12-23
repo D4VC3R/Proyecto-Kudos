@@ -119,4 +119,11 @@ class CategoryResourceTest extends TestCase
         $this->assertFalse($porSlug['destinos']['has_catalog_provider']);
         $this->assertTrue($porSlug['peliculas']['has_catalog_provider']);
     }
+
+    public function test_la_factory_no_repite_nombre_ni_slug_al_crear_muchas_categorias(): void
+    {
+        Category::factory()->count(9)->create();
+
+        $this->getJson('/api/categories')->assertOk()->assertJsonCount(9, 'data');
+    }
 }

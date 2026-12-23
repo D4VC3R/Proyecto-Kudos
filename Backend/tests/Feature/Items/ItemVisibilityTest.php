@@ -4,13 +4,14 @@ namespace Tests\Feature\Items;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
- * Visibilidad de los ítems de una categoría inactiva en el listado y en la ficha.
+ * Visibilidad de los ítems de una categoría inactiva: listado, ficha, comentarios y votos.
  */
 class ItemVisibilityTest extends TestCase
 {
@@ -90,5 +91,57 @@ class ItemVisibilityTest extends TestCase
         $this->getJson("/api/items/{$inactive->id}")
             ->assertForbidden()
             ->assertJsonPath('error.code', 'forbidden');
+    }
+
+    public function test_los_comentarios_de_un_item_de_una_categoria_inactiva_dan_404_a_un_invitado(): void
+    {
+        $this->getJson("/api/items/{$this->hidden->id}/comments")
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'not_found')
+            ->assertJsonPath('error.message', 'El ítem no existe.');
+    }
+
+    public function test_un_usuario_no_puede_comentar_ni_votar_en_un_item_de_una_categoria_inactiva(): void
+    {
+        $this->actingAsUser();
+
+        $this->getJson("/api/items/{$this->hidden->id}/comments")->assertNotFound();
+        $this->postJson("/api/items/{$this->hidden->id}/comments", ['content' => 'Un comentario'])
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'not_found');
+        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'score' => 8])
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'not_found');
+
+        $this->assertDatabaseCount('item_comments', 0);
+        $this->assertDatabaseCount('votes', 0);
+    }
+
+    public function test_el_admin_comenta_y_vota_en_un_item_de_una_categoria_inactiva(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->getJson("/api/items/{$this->hidden->id}/comments")->assertOk();
+        $this->postJson("/api/items/{$this->hidden->id}/comments", ['content' => 'Un comentario'])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'score' => 8])->assertCreated();
+    }
+
+    public function test_se_puede_quitar_el_voto_de_un_item_cuya_categoria_se_ha_ocultado(): void
+    {
+        $user = $this->actingAsUser();
+        $vote = Vote::factory()->create(['user_id' => $user->id, 'item_id' => $this->hidden->id]);
+
+        $this->deleteJson("/api/votes/{$vote->id}")->assertOk();
+
+        $this->assertModelMissing($vote);
+    }
+
+    public function test_los_comentarios_de_un_item_inactivo_de_una_categoria_activa_siguen_dando_403(): void
+    {
+        $inactive = $this->createItem($this->visible->category, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
+        $this->actingAsUser();
+
+        $this->getJson("/api/items/{$inactive->id}/comments")->assertForbidden();
+        $this->postJson("/api/items/{$inactive->id}/comments", ['content' => 'Un comentario'])->assertForbidden();
     }
 }

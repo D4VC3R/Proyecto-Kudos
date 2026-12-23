@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Política de permisos para los votos.
@@ -33,14 +34,16 @@ class VotePolicy
     }
 
     /**
-     * Indica si se puede crear un voto para un item.
+     * Indica si se puede crear un voto para un item: hay que poder verlo y que esté activo, también para el admin.
      *
      * @param  User  $user  Usuario autenticado.
      * @param  Item  $item  Item sobre el que se vota.
      */
-    public function create(User $user, Item $item): bool
+    public function create(User $user, Item $item): Response|bool
     {
-        return $item->status === Item::STATUS_ACTIVE;
+        $view = (new ItemPolicy)->view($user, $item);
+
+        return $view === true ? $item->status === Item::STATUS_ACTIVE : $view;
     }
 
     /**

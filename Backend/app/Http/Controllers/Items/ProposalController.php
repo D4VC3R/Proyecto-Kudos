@@ -7,7 +7,6 @@ use App\Actions\Items\ReviewProposalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\DeleteProposalRequest;
 use App\Http\Requests\Items\ListAdminProposalsRequest;
-use App\Http\Requests\Items\ListPendingProposalsRequest;
 use App\Http\Requests\Items\ReviewProposalRequest;
 use App\Http\Requests\Items\ShowProposalRequest;
 use App\Http\Requests\Items\StoreProposalRequest;
@@ -72,24 +71,6 @@ class ProposalController extends Controller
         $proposal->delete();
 
         return $this->respondMutation('Propuesta eliminada correctamente.');
-    }
-
-    public function pending(ListPendingProposalsRequest $request): JsonResponse
-    {
-        $validated = $request->validated();
-        $perPage = (int) ($validated['per_page'] ?? 15);
-
-        $pending = Proposal::with(['creator:id,username', 'category:id,name,slug'])
-            ->where('status', Proposal::STATUS_PENDING)
-            ->latest()
-            ->paginate($perPage);
-
-        return $this->respondList(
-            data: ProposalListResource::collection($pending),
-            meta: [
-                ...$this->paginationMeta($pending),
-            ],
-        );
     }
 
     public function adminIndex(ListAdminProposalsRequest $request): JsonResponse

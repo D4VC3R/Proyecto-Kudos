@@ -4,6 +4,7 @@ namespace App\Catalog\Clients;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use RuntimeException;
 
 /**
  * Cliente de Wikipedia en español (fuentes-externas §4), con el límite compartido de Wikimedia.
@@ -27,6 +28,7 @@ final class WikipediaClient
      * @return array{title: string, extract: string, url: string}|null
      *
      * @throws RequestException si la Action API falla con 429/5xx persistente
+     * @throws RuntimeException si la Action API devuelve un error
      */
     public function summary(string $title): ?array
     {
@@ -54,25 +56,18 @@ final class WikipediaClient
      */
     private function fromActionApi(string $title): ?array
     {
-        $response = $this->request()->get(self::ACTION_URL, [
+        $data = $this->mediaWiki(self::ACTION_URL, [
             'action' => 'query',
             'prop' => 'extracts|info',
             'exintro' => 1,
             'explaintext' => 1,
             'redirects' => 1,
             'inprop' => 'url',
-            'format' => 'json',
             'formatversion' => 2,
             'titles' => $title,
         ]);
 
-        if ($response->notFound()) {
-            return null;
-        }
-
-        $response->throw();
-
-        $page = $response->json('query.pages.0');
+        $page = $data['query']['pages'][0] ?? null;
 
         if (! is_array($page) || ! empty($page['missing']) || ! empty($page['invalid'])) {
             return null;
@@ -102,11 +97,5 @@ final class WikipediaClient
         }
 
         return ['title' => $title, 'extract' => $extract, 'url' => $url ?: self::PAGE_URL.self::encodeTitle($title)];
-    }
-
-    /** Codifica también `/`, paréntesis y tildes. */
-    private static function encodeTitle(string $title): string
-    {
-        return rawurlencode(str_replace(' ', '_', $title));
     }
 }

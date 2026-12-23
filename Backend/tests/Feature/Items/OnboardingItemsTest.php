@@ -166,7 +166,7 @@ class OnboardingItemsTest extends TestCase
         $this->assertEqualsCanonicalizing([$first->id, $second->id, $third->id], $ids);
     }
 
-    public function test_incluye_los_datos_de_tarjeta_y_can_vote(): void
+    public function test_incluye_los_datos_de_tarjeta(): void
     {
         $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
@@ -177,8 +177,7 @@ class OnboardingItemsTest extends TestCase
             ->assertJsonStructure(['data' => [['id', 'name', 'images', 'released_at', 'category' => ['slug']]]])
             ->assertJsonPath('data.0.name', 'Una película')
             ->assertJsonPath('data.0.released_at', '2020-05-01')
-            ->assertJsonPath('data.0.category.slug', 'peliculas')
-            ->assertJsonPath('data.0.can_vote', true);
+            ->assertJsonPath('data.0.category.slug', 'peliculas');
     }
 
     public function test_respeta_el_limite_configurado(): void

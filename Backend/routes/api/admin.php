@@ -36,7 +36,6 @@ Route::prefix('admin/users')->group(function () {
 
 Route::prefix('admin/proposals')->group(function () {
     Route::get('/', [ProposalController::class, 'adminIndex']);
-    Route::get('/pending', [ProposalController::class, 'pending']);
     Route::patch('/{proposal}/review', [ProposalController::class, 'review']);
 });
 

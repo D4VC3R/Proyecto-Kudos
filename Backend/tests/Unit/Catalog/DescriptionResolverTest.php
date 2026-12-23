@@ -176,6 +176,22 @@ class DescriptionResolverTest extends TestCase
         $this->assertWarningLogged('no se pudo consultar Wikipedia');
     }
 
+    public function test_un_error_de_wikipedia_con_http_200_no_se_guarda_como_sin_descripcion(): void
+    {
+        Log::spy();
+        Http::fake([
+            self::WIKIDATA => Http::response($this->fixture('catalog/wikidata/Q190050-eswiki.json')),
+            self::WIKIPEDIA_REST => Http::sequence()
+                ->push([], 503)->push([], 503)->push([], 503) // los tres intentos de la primera vez
+                ->push($this->fixture('catalog/wikipedia/summary-el-club-de-la-lucha.json')),
+            self::WIKIPEDIA_ACTION => Http::response(['error' => ['code' => 'ratelimited']]),
+        ]);
+
+        $this->assertSame('wikidata', $this->resolver()->resolve($this->data())->descriptionSource);
+        $this->assertWarningLogged('no se pudo consultar Wikipedia');
+        $this->assertSame('wikipedia_es', $this->resolver()->resolve($this->data())->descriptionSource);
+    }
+
     public function test_si_wikidata_falla_la_descripcion_queda_null(): void
     {
         Log::spy();

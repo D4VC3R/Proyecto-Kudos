@@ -102,6 +102,16 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
+    public function test_un_item_id_que_no_es_un_uuid_da_422(): void
+    {
+        $this->actingAsUser();
+
+        $this->postJson('/api/votes', ['item_id' => '123', 'type' => 'vote', 'score' => 8])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonStructure(['error' => ['details' => ['item_id']]]);
+    }
+
     public function test_no_se_puede_votar_un_item_borrado(): void
     {
         $this->actingAsUser();

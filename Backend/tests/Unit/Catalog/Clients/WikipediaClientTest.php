@@ -6,6 +6,7 @@ use App\Catalog\Clients\WikipediaClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use RuntimeException;
 use Tests\TestCase;
 
 class WikipediaClientTest extends TestCase
@@ -117,6 +118,19 @@ class WikipediaClientTest extends TestCase
         ]);
 
         $this->assertNull(app(WikipediaClient::class)->summary('No existe'));
+    }
+
+    public function test_summary_lanza_si_la_action_api_devuelve_un_error_con_http_200(): void
+    {
+        Http::fake([
+            self::REST => Http::response([], 503),
+            self::ACTION => Http::response(['error' => ['code' => 'ratelimited', 'info' => 'Demasiadas peticiones.']]),
+        ]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('ratelimited');
+
+        app(WikipediaClient::class)->summary('Matrix');
     }
 
     public function test_summary_devuelve_null_si_no_hay_extracto(): void

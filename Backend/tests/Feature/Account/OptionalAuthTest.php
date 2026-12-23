@@ -68,7 +68,6 @@ class OptionalAuthTest extends TestCase
 
         $this->withToken('1|no-valido')->getJson('/api/items')
             ->assertOk()
-            ->assertJsonMissingPath('data.0.user_vote')
-            ->assertJsonMissingPath('data.0.can_edit');
+            ->assertJsonMissingPath('data.0.user_vote');
     }
 }

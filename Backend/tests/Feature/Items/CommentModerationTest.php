@@ -11,8 +11,7 @@ use Tests\TestCase;
 
 /**
  * Caracterización: edición, borrado y moderación de comentarios.
- * No se fija la ausencia de aviso ni de registro al ocultar o borrar,
- * ni `can_edit`/`can_delete`.
+ * No se fija la ausencia de aviso ni de registro al ocultar o borrar.
  */
 class CommentModerationTest extends TestCase
 {

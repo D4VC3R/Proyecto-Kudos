@@ -301,8 +301,7 @@ class VoteTypesTest extends TestCase
         $this->getJson("/api/items/{$item->id}")
             ->assertOk()
             ->assertJsonPath('data.user_vote.type', 'want')
-            ->assertJsonPath('data.user_vote.score', null)
-            ->assertJsonPath('data.can_vote', false);
+            ->assertJsonPath('data.user_vote.score', null);
     }
 
     public function test_user_vote_incluye_el_tipo_en_el_listado(): void

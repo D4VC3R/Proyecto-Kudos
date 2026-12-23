@@ -102,9 +102,9 @@ class AdminItemModerationTest extends TestCase
 
     public function test_un_usuario_normal_recibe_403_al_editar_o_moderar_items(): void
     {
-        $item = $this->createItem($this->createCategory());
         $this->seedRolesAndPermissions();
-        $this->actingAsUser();
+        $user = $this->actingAsUser();
+        $item = $this->createItem($this->createCategory(), ['creator_id' => $user->id]); // ni siquiera el suyo
 
         $this->putJson("/api/admin/items/{$item->id}", ['name' => 'Intento de edición'])
             ->assertForbidden()

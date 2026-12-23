@@ -43,8 +43,6 @@ class ItemCommentResource extends JsonResource
                 'username' => $this->user?->publicUsername(),
                 'avatar' => $this->user?->profile?->avatar,
             ],
-            'can_edit' => $this->when($user instanceof User, fn () => $user->can('update', $this->resource)),
-            'can_delete' => $this->when($user instanceof User, fn () => $user->can('delete', $this->resource)),
             'replies' => ItemCommentResource::collection($this->whenLoaded('replies')),
         ];
     }

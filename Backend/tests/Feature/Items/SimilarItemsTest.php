@@ -188,7 +188,7 @@ class SimilarItemsTest extends TestCase
         $this->getJson('/api/items/00000000-0000-0000-0000-000000000000/similar')->assertNotFound();
     }
 
-    public function test_con_sesion_cada_item_lleva_user_vote(): void
+    public function test_con_sesion_los_items_votados_llevan_user_vote(): void
     {
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
@@ -202,8 +202,6 @@ class SimilarItemsTest extends TestCase
         // Los similares no excluyen lo votado
         $this->assertSame([$voted->id, $unvoted->id], $response->json('data.*.id'));
         $response->assertJsonPath('data.0.user_vote.type', Vote::TYPE_VOTE)
-            ->assertJsonPath('data.0.can_vote', false)
-            ->assertJsonPath('data.1.can_vote', true)
             ->assertJsonMissingPath('data.1.user_vote');
     }
 }
