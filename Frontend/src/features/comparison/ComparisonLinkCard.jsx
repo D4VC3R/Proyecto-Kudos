@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Copy, Link2, Link2Off, Share2 } from 'lucide-react';
+import { copyText } from '../../lib/clipboard.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -20,14 +21,7 @@ const LinkActions = ({ url, onRevoke }) => {
     }
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success('Enlace copiado.');
-    } catch {
-      toast.error('No se ha podido copiar. Selecciona el enlace y cópialo a mano.');
-    }
-  };
+  const copy = () => copyText(url, 'Enlace copiado.', 'No se ha podido copiar. Selecciona el enlace y cópialo a mano.');
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
+import { recoverFocus } from '../../lib/focus.js';
 // Componentes
 import ConnectButton from '../connections/ConnectButton.jsx';
 import SoulmatesIntro from '../soulmates/SoulmatesIntro.jsx';
@@ -32,7 +33,7 @@ const ComparisonConnection = ({ code, inviterName, status }) => {
 
   // El botón pulsado desaparece al pasar de un paso a otro: el foco se queda en el bloque.
   useEffect(() => {
-    if (previousViewRef.current && document.activeElement === document.body) sectionRef.current?.focus();
+    if (previousViewRef.current) recoverFocus(sectionRef.current);
     previousViewRef.current = view;
   }, [view]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
+import { recoverFocus } from '../../lib/focus.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { useComparison } from './useComparisonQueries.js';
@@ -36,7 +37,7 @@ export const useComparisonPage = () => {
   useEffect(() => {
     if (!ratedIdRef.current || comparison?.suggestions.some(({ id }) => id === ratedIdRef.current)) return;
     ratedIdRef.current = null;
-    if (document.activeElement === document.body) resultRef.current?.focus({ preventScroll: true });
+    recoverFocus(resultRef.current);
   }, [comparison]);
 
   const handleOpenRate = (item) => {

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { recoverFocus } from '../../lib/focus.js';
 import { useDeleteConversation } from './useConversationMutations.js';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
@@ -21,7 +22,7 @@ const DeletedAccountNotice = ({ conversationId, unsentText, onDeleted }) => {
   // Si se estaba escribiendo cuando la borró, el campo que tenía el foco acaba de desaparecer. En `useLayoutEffect`
   // porque también cambia la URL, y `useRouteFocus` solo respeta el foco que ya está dentro de `main`.
   useLayoutEffect(() => {
-    if (document.activeElement === document.body) ref.current.focus({ preventScroll: true });
+    recoverFocus(ref.current);
   }, []);
 
   return (

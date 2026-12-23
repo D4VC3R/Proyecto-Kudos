@@ -1,34 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { useCategories } from '../categories/useCategoryQueries.js';
+import { useParams } from 'react-router-dom';
+import { recoverFocus } from '../../lib/focus.js';
+import { useCategoryFilter } from '../categories/useCategoryFilter.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { useWatchTogether } from './useConnectionQueries.js';
 import { useUpdateProfile } from '../profile/useUserMutations.js';
 import { useProfile } from '../profile/useUserQueries.js';
 
-const CATEGORY_PARAM = 'category';
-
 /**
  * Hook para la página «Qué vemos juntos» con una conexión.
  *
- * @returns {object} `state` con la otra persona, los títulos, la categoría del filtro (vive en la URL: `?category=series`),
+ * @returns {object} `state` con la otra persona, los títulos, el filtro de categoría (`useCategoryFilter`),
  * si está activado por las dos personas, si falta el ajuste propio y la propuesta de «Elige por los dos»; `actions` y `refs`.
  */
 export const useWatchTogetherPage = () => {
   const { partnerId } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [pickedId, setPickedId] = useState(null);
   const contentRef = useRef(null);
-  const filterRef = useRef(null);
   const couldActivateRef = useRef(false);
 
-  // La API responde 422 a una categoría que no existe: el slug de la URL se comprueba antes con la lista cacheada.
-  const { data: categories, isLoading: isLoadingCategories } = useCategories();
-  const categorySlug = searchParams.get(CATEGORY_PARAM);
-  const category = categories?.find(({ slug }) => slug === categorySlug) ?? null;
-
-  const { data: response, isPending, isError, error } = useWatchTogether(partnerId, category?.slug, {
-    enabled: !categorySlug || !isLoadingCategories,
+  const categoryFilter = useCategoryFilter();
+  const { data: response, isPending, isError, error } = useWatchTogether(partnerId, categoryFilter.category?.slug, {
+    enabled: categoryFilter.isReady,
   });
   const { data: profile } = useProfile();
   const updateProfile = useUpdateProfile();
@@ -40,17 +33,11 @@ export const useWatchTogetherPage = () => {
 
   useDocumentMeta({ title: 'Qué vemos juntos · Kudos', robots: 'noindex' });
 
-  // El botón pulsado desaparece al activarlo. El foco pasa al contenido, salvo que ya esté en otro sitio.
+  // El botón pulsado desaparece al activarlo.
   useEffect(() => {
-    if (couldActivateRef.current && !canActivate && document.activeElement === document.body) {
-      contentRef.current?.focus({ preventScroll: true });
-    }
+    if (couldActivateRef.current && !canActivate) recoverFocus(contentRef.current);
     couldActivateRef.current = canActivate;
   }, [canActivate]);
-
-  const handleCategoryChange = (slug) => {
-    setSearchParams(slug ? { [CATEGORY_PARAM]: slug } : {}, { replace: true, preventScrollReset: true });
-  };
 
   return {
     state: {
@@ -63,19 +50,12 @@ export const useWatchTogetherPage = () => {
       isActivating: updateProfile.isPending,
       matches,
       suggestions,
-      category,
-      categoryOptions: (categories ?? []).map(({ slug, name }) => ({ value: slug, label: name })),
+      categoryFilter,
       // Sale de los títulos que se ven: si uno deja de estar, su propuesta se cierra.
       pick: isError ? null : titles.find(({ id }) => id === pickedId),
       hasAnother: titles.length > 1,
     },
     actions: {
-      handleCategoryChange,
-      handleClearCategory: () => {
-        handleCategoryChange(null);
-        // El botón pulsado desaparece con el filtro: sin esto, el foco se perdería.
-        filterRef.current?.querySelector('select')?.focus();
-      },
       handleActivate: () => updateProfile.mutate({ wishlist_matches_enabled: true }),
       handlePick: () => {
         const options = titles.filter(({ id }) => id !== pickedId);
@@ -83,6 +63,6 @@ export const useWatchTogetherPage = () => {
       },
       handleClosePick: () => setPickedId(null),
     },
-    refs: { contentRef, filterRef },
+    refs: { contentRef },
   };
 };

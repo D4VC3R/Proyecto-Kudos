@@ -1,40 +1,33 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import UndoToast from './UndoToast.jsx';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll.js';
-import { useCategories } from '../categories/useCategoryQueries.js';
+import { useCategoryFilter } from '../categories/useCategoryFilter.js';
 import { useInfiniteMyVotes, VOTE_KEYS } from '../votes/useVoteQueries.js';
 import { useWishlistPick } from './useWishlistPick.js';
 import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
 import { getNeighborVoteId, removeVoteFromPages, splitWishlistByRelease } from './wishlist.js';
 
 const WISHLIST_PAGE_SIZE = 50;
-const CATEGORY_PARAM = 'category';
 const UNDO_DURATION = 10000;
 
 /**
  * Hook personalizado para manejar la lógica de la página "Wishlist".
  *
  * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
- * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, categoría del filtro (`category`, que vive en la URL: `?category=series`) y sus opciones, estados de carga y de actualización, el voto que se está valorando y `picker`, la propuesta de «Elige por mí» (`useWishlistPick`, con sus acciones).
- * - `actions`: abrir y cerrar el modal de valorar, valorar ("Ya lo conozco"), quitar (borra el voto y ofrece deshacerlo) y cambiar o quitar el filtro.
- * - `refs`: referencia para el scroll infinito, el contenedor de la lista y el del filtro.
+ * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, filtro de categoría (`useCategoryFilter`), estados de carga y de actualización, el voto que se está valorando y `picker`, la propuesta de «Elige por mí» (`useWishlistPick`, con sus acciones).
+ * - `actions`: abrir y cerrar el modal de valorar, valorar ("Ya lo conozco") y quitar (borra el voto y ofrece deshacerlo).
+ * - `refs`: referencia para el scroll infinito y el contenedor de la lista.
  * */
 export const useWishlistPage = () => {
   const queryClient = useQueryClient();
-  const [searchParams, setSearchParams] = useSearchParams();
   const listRef = useRef(null);
-  const filterRef = useRef(null);
   const undoToastRef = useRef(null);
   const restoredVoteRef = useRef(null);
 
-  // La API responde 422 a una categoría que no existe: el slug de la URL se comprueba antes con la lista cacheada.
-  const { data: categories, isLoading: isLoadingCategories } = useCategories();
-  const categorySlug = searchParams.get(CATEGORY_PARAM);
-  const category = categories?.find(({ slug }) => slug === categorySlug) ?? null;
-  const activeSlug = category?.slug;
+  const categoryFilter = useCategoryFilter();
+  const activeSlug = categoryFilter.category?.slug;
 
   // La wishlist son los votos de tipo `want`. La clave de caché cuelga de VOTE_KEYS.myVotesList(),
   // que se invalida al crear, cambiar o borrar un voto.
@@ -43,8 +36,6 @@ export const useWishlistPage = () => {
     [activeSlug]
   );
 
-  const areFiltersReady = !categorySlug || !isLoadingCategories;
-
   const {
     data: response,
     isPending,
@@ -52,9 +43,9 @@ export const useWishlistPage = () => {
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage
-  } = useInfiniteMyVotes(filters, WISHLIST_PAGE_SIZE, { enabled: areFiltersReady });
+  } = useInfiniteMyVotes(filters, WISHLIST_PAGE_SIZE, { enabled: categoryFilter.isReady });
 
-  const picker = useWishlistPick(filters, { enabled: areFiltersReady });
+  const picker = useWishlistPick(filters, { enabled: categoryFilter.isReady });
 
   const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
   const { mutate: deleteVote, isPending: isDeleting, variables: deletingId } = useDeleteVote({ showSuccessToast: false });
@@ -164,27 +155,12 @@ export const useWishlistPage = () => {
     });
   };
 
-  // `replace`: cambiar de filtro no llena el historial.
-  const handleCategoryChange = (slug) => setSearchParams((previous) => {
-    const next = new URLSearchParams(previous);
-    if (slug) next.set(CATEGORY_PARAM, slug);
-    else next.delete(CATEGORY_PARAM);
-    return next;
-  }, { replace: true, preventScrollReset: true });
-
-  const handleClearCategory = () => {
-    handleCategoryChange(null);
-    // El botón pulsado desaparece con el filtro: sin esto, el foco se perdería.
-    filterRef.current?.querySelector('select')?.focus();
-  };
-
   return {
     state: {
       available,
       upcoming,
       total: response?.pages[0]?.meta?.total ?? 0,
-      category,
-      categoryOptions: (categories ?? []).map(({ slug, name }) => ({ value: slug, label: name })),
+      categoryFilter,
       isEmpty: !showSkeletons && wishlist.length === 0,
       showSkeletons,
       isFetchingNextPage,
@@ -201,13 +177,10 @@ export const useWishlistPage = () => {
       handleCloseRate,
       handleRate,
       handleRemove,
-      handleCategoryChange,
-      handleClearCategory,
     },
     refs: {
       lastElementRef,
       listRef,
-      filterRef,
     }
   };
 };

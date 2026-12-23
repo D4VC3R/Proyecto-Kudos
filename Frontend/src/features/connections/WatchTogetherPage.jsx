@@ -1,18 +1,17 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Bookmark, Dices, Filter, Loader2 } from 'lucide-react';
+import { AlertTriangle, Bookmark, Dices } from 'lucide-react';
 import { WISHLIST_MATCHES_LABEL, WISHLIST_MATCHES_NOTICE } from './watchTogether.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
-import SelectFilter from '../../components/ui/SelectFilter.jsx';
+import CategoryFilter from '../categories/CategoryFilter.jsx';
 import ItemGrid from '../items/ItemGrid.jsx';
 import WishlistPickModal from '../wishlist/WishlistPickModal.jsx';
 // Hooks
 import { useWatchTogetherPage } from './useWatchTogetherPage.js';
-
-const BOXED = 'rounded-md border border-line bg-surface p-8 sm:p-12';
 
 const WatchTogetherPage = () => {
   const { state, actions, refs } = useWatchTogetherPage();
@@ -27,23 +26,14 @@ const WatchTogetherPage = () => {
           title="No está disponible"
           titleAs="h2"
           description="Solo puedes ver «Qué vemos juntos» con tus conexiones."
-          customLayoutClass={BOXED}
+          isBoxed
         >
           <Button as={Link} to="/conexiones">Ver mis conexiones</Button>
         </FeedbackState>
       );
     }
-    if (state.isError) {
-      return (
-        <FeedbackState
-          icon={AlertTriangle}
-          title="No hemos podido cargar «Qué vemos juntos»"
-          titleAs="h2"
-          description="Inténtalo más tarde."
-        />
-      );
-    }
-    if (state.isLoading) return <FeedbackState icon={Loader2} isLoading description="Cargando..." />;
+    if (state.isError) return <LoadError title="No hemos podido cargar «Qué vemos juntos»" />;
+    if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (!state.isEnabled) {
       // No dice de quién falta: quien ya lo tiene activado ve el mismo texto, sin el botón.
       return (
@@ -52,7 +42,7 @@ const WatchTogetherPage = () => {
           title="Tenéis que activarlo las dos personas"
           titleAs="h2"
           description={`Se activa en el perfil, con «${WISHLIST_MATCHES_LABEL}».`}
-          customLayoutClass={BOXED}
+          isBoxed
         >
           {state.canActivate && (
             <div className="flex max-w-sm flex-col items-center gap-4">
@@ -63,16 +53,16 @@ const WatchTogetherPage = () => {
         </FeedbackState>
       );
     }
-    if (!hasTitles && state.category) {
+    if (!hasTitles && state.categoryFilter.category) {
       return (
         <FeedbackState
           icon={Bookmark}
-          title={`No tenemos nada de ${state.category.name} para proponeros`}
+          title={`No tenemos nada de ${state.categoryFilter.category.name} para proponeros`}
           titleAs="h2"
           description="Prueba con otra categoría o quita el filtro."
-          customLayoutClass={BOXED}
+          isBoxed
         >
-          <Button variant="secondary" onClick={actions.handleClearCategory}>Quitar filtro</Button>
+          <Button variant="secondary" onClick={state.categoryFilter.clear}>Quitar filtro</Button>
         </FeedbackState>
       );
     }
@@ -83,7 +73,7 @@ const WatchTogetherPage = () => {
           title="Aún no coincidís en nada"
           titleAs="h2"
           description="Aquí saldrán los títulos que las dos personas tengáis en la wishlist."
-          customLayoutClass={BOXED}
+          isBoxed
         >
           <Button as={Link} to="/descubrir">Descubrir</Button>
         </FeedbackState>
@@ -121,16 +111,7 @@ const WatchTogetherPage = () => {
 
       {state.isEnabled && !state.isError && (
         <div className="flex flex-wrap items-center gap-3">
-          <div ref={refs.filterRef}>
-            <SelectFilter
-              label="Categoría"
-              icon={Filter}
-              value={state.category?.slug ?? ''}
-              onChange={(event) => actions.handleCategoryChange(event.target.value)}
-              options={state.categoryOptions}
-              defaultOption="Todas las categorías"
-            />
-          </div>
+          <CategoryFilter filter={state.categoryFilter} />
           {hasTitles && <Button variant="secondary" icon={Dices} onClick={actions.handlePick}>Elige por los dos</Button>}
         </div>
       )}

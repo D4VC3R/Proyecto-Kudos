@@ -1,8 +1,8 @@
 import {useEffect, useRef, useState} from 'react';
-import toast from 'react-hot-toast';
 import {Copy, Download} from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
+import {copyText} from '../../lib/clipboard.js';
 import {downloadText} from '../../lib/download.js';
 
 const fileContent = (username, code) => [
@@ -33,14 +33,7 @@ const RecoveryCode = ({code, username, continueText, onContinue}) => {
   // Sustituye al formulario que tenía el foco: sin esto se iría a `<body>` y un lector de pantalla no lo anunciaría.
   useEffect(() => regionRef.current.focus(), []);
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      toast.success('Código copiado.');
-    } catch {
-      toast.error('No se ha podido copiar. Selecciona el código y cópialo a mano.');
-    }
-  };
+  const copy = () => copyText(code, 'Código copiado.', 'No se ha podido copiar. Selecciona el código y cópialo a mano.');
 
   return (
     <div

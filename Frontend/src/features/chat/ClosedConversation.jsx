@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircleOff } from 'lucide-react';
+import { recoverFocus } from '../../lib/focus.js';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
@@ -16,7 +17,7 @@ const ClosedConversation = ({ unsentText }) => {
 
   // Si se estaba escribiendo, el campo que tenía el foco acaba de desaparecer.
   useEffect(() => {
-    if (document.activeElement === document.body) ref.current.focus({ preventScroll: true });
+    recoverFocus(ref.current);
   }, []);
 
   return (

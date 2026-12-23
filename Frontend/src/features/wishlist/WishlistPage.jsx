@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
-import { Bookmark, Dices, Filter, Loader2 } from 'lucide-react';
+import { Bookmark, Dices, Loader2 } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
-import SelectFilter from '../../components/ui/SelectFilter.jsx';
+import CategoryFilter from '../categories/CategoryFilter.jsx';
 import MyVoteItemCardSkeleton from '../votes/MyVoteItemCardSkeleton.jsx';
 import WishlistItemCard from './WishlistItemCard.jsx';
 import WishlistPickModal from './WishlistPickModal.jsx';
@@ -47,22 +47,13 @@ const WishlistPage = () => {
         subtitle="Lo que te interesa y aún no has visto o jugado."
       >
         <p className="text-small text-ink-muted">
-          <span className="font-semibold tabular-nums text-ink">{state.total}</span> {state.category ? `en ${state.category.name}` : 'en tu lista'}
+          <span className="font-semibold tabular-nums text-ink">{state.total}</span> {state.categoryFilter.category ? `en ${state.categoryFilter.category.name}` : 'en tu lista'}
         </p>
       </PageHeader>
 
       {/* El alto del botón, reservado: aparece cuando la API dice si hay algo que proponer. */}
       <div className="flex min-h-11 items-center gap-3">
-        <div ref={refs.filterRef} className="min-w-0">
-          <SelectFilter
-            label="Categoría"
-            icon={Filter}
-            value={state.category?.slug ?? ''}
-            onChange={(event) => actions.handleCategoryChange(event.target.value)}
-            options={state.categoryOptions}
-            defaultOption="Todas las categorías"
-          />
-        </div>
+        <CategoryFilter filter={state.categoryFilter} />
         {picker.canPick && (
           <Button
             variant="secondary"
@@ -84,15 +75,15 @@ const WishlistPage = () => {
                 <MyVoteItemCardSkeleton key={i}/>
               ))}
             </div>
-          ) : state.isEmpty && state.category ? (
+          ) : state.isEmpty && state.categoryFilter.category ? (
             <FeedbackState
               icon={Bookmark}
-              title={`No tienes nada de ${state.category.name} en tu wishlist`}
+              title={`No tienes nada de ${state.categoryFilter.category.name} en tu wishlist`}
               titleAs="h2"
               description="Prueba con otra categoría o quita el filtro para verlo todo."
-              customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+              isBoxed
             >
-              <Button variant="secondary" onClick={actions.handleClearCategory}>Quitar filtro</Button>
+              <Button variant="secondary" onClick={state.categoryFilter.clear}>Quitar filtro</Button>
             </FeedbackState>
           ) : state.isEmpty ? (
             <FeedbackState
@@ -100,7 +91,7 @@ const WishlistPage = () => {
               title="Tu wishlist está vacía"
               titleAs="h2"
               description='Cuando descubras algo que no conoces y marques "Me interesa", o pulses "La quiero" en una ficha, aparecerá aquí.'
-              customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+              isBoxed
             >
               <Button as={Link} to="/descubrir" variant="primary" size="lg">
                 Descubrir
