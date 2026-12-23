@@ -16,10 +16,6 @@ use Illuminate\Validation\Rule;
  */
 class StoreReportRequest extends FormRequest
 {
-    private ?Model $reportable = null;
-
-    private bool $reportableResolved = false;
-
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -30,7 +26,7 @@ class StoreReportRequest extends FormRequest
         return [
             'reportable_type' => ['required', 'string', Rule::in(array_keys(Report::REPORTABLE_TYPES))],
             'reportable_id' => ['required', 'uuid'],
-            'reason' => ['required', 'string', Rule::in(Report::REASONS)],
+            'reason' => ['required', 'string', Rule::in(array_keys(Report::REASON_LABELS))],
             'details' => ['nullable', 'string', 'max:1000', 'required_if:reason,otro'],
         ];
     }
@@ -40,25 +36,16 @@ class StoreReportRequest extends FormRequest
      */
     public function reportable(): ?Model
     {
-        if ($this->reportableResolved) {
-            return $this->reportable;
-        }
+        $id = $this->input('reportable_id');
 
-        $this->reportableResolved = true;
-        $id = (string) $this->input('reportable_id');
-
-        $this->reportable = match ($this->input('reportable_type')) {
+        return once(fn () => match ($this->input('reportable_type')) {
             'comment' => ItemComment::query()->find($id),
             'list' => UserList::query()->where('visibility', '!=', UserList::VISIBILITY_PRIVATE)->find($id),
             'user' => User::query()->find($id),
             // Basta con participar en la conversación, aunque ya esté cerrada: quien acosa y rompe la conexión no se libra.
-            'message' => Message::query()
-                ->whereHas('conversation', fn ($query) => $query->whereAny(['user_a_id', 'user_b_id'], $this->user()->id))
-                ->find($id),
+            'message' => Message::query()->whereHas('conversation', fn ($query) => $query->of($this->user()))->find($id),
             default => null,
-        };
-
-        return $this->reportable;
+        });
     }
 
     public function withValidator($validator): void

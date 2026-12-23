@@ -6,10 +6,9 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\Social\UserBlockService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Recomendaciones por contenido, "Porque te gustó X" (valoraciones altas) y "Porque quieres ver X" (wishlist), y por
@@ -33,7 +32,7 @@ class RecommendationService
     public function __construct(
         private readonly SimilarItemsService $similarItems,
         private readonly OnboardingItemsService $onboardingItems,
-        private readonly UserBlockService $blocks
+        private readonly UserAffinityService $affinities
     ) {}
 
     /**
@@ -131,12 +130,7 @@ class RecommendationService
      */
     private function affinityRows(User $user, array $excludeIds): array
     {
-        $liked = DB::table('user_affinities')
-            ->join('votes', 'votes.user_id', '=', 'user_affinities.affine_user_id')
-            ->where('user_affinities.user_id', $user->id)
-            ->whereIn('user_affinities.affine_user_id', User::query()->notCurrentlyBanned()->select('id'))
-            ->whereNotIn('user_affinities.affine_user_id', $this->blocks->blockedIds($user))
-            ->where('votes.type', Vote::TYPE_VOTE)
+        $liked = $this->affinities->affineVotes($user)
             ->where('votes.score', '>=', config('discovery.recommendations.min_score') / 10)
             ->groupBy('votes.item_id')
             ->havingRaw('COUNT(*) >= ?', [config('discovery.recommendations.min_people')])

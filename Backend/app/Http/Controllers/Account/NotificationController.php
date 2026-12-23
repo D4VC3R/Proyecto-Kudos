@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\ListNotificationsRequest;
-use App\Http\Requests\Account\MarkAllNotificationsReadRequest;
-use App\Http\Requests\Account\MarkNotificationReadRequest;
 use App\Http\Resources\Account\NotificationResource;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * Notificaciones dentro de la app del usuario autenticado: listado, marcar una
@@ -44,7 +43,7 @@ class NotificationController extends Controller
      * Marca como leída una notificación propia. Es idempotente: no cambia el read_at si ya estaba leída.
      * La de otro usuario da 404, igual que un id inexistente (sin route model binding para no exponer las ajenas).
      */
-    public function read(MarkNotificationReadRequest $request, string $id): JsonResponse
+    public function read(Request $request, string $id): JsonResponse
     {
         $notification = $request->user()->notifications()->whereKey($id)->firstOrFail();
         $notification->markAsRead();
@@ -59,7 +58,7 @@ class NotificationController extends Controller
     /**
      * Marca como leídas todas las notificaciones no leídas del usuario.
      */
-    public function readAll(MarkAllNotificationsReadRequest $request): JsonResponse
+    public function readAll(Request $request): JsonResponse
     {
         $updated = $request->user()->unreadNotifications()->update(['read_at' => now()]);
 

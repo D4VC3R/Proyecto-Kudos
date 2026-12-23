@@ -74,6 +74,14 @@ class Profile extends Model
     }
 
     /**
+     * «Almas gemelas» activado y con grupo de edad, sin el que no se sabe a quién enseñarlo.
+     */
+    public function canUseSoulmates(): bool
+    {
+        return $this->soulmates_enabled && $this->ageGroup() !== null;
+    }
+
+    /**
      * Perfiles del grupo de edad: la misma regla que ageGroup().
      */
     public function scopeInAgeGroup($query, string $ageGroup)

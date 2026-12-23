@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\WatchTogetherRequest;
 use App\Http\Resources\Items\ItemListResource;
-use App\Http\Resources\Social\ChatPartnerResource;
 use App\Http\Resources\Social\ConnectionResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Models\User;
 use App\Services\Social\AffinityService;
 use App\Services\Social\ComparisonService;
@@ -92,7 +92,7 @@ class ConnectionController extends Controller
         return $this->respondData([
             'matches' => ItemListResource::collection($titles['matches']),
             'suggestions' => ItemListResource::collection($titles['suggestions']),
-        ], ['partner' => new ChatPartnerResource($other), 'enabled' => $enabled]);
+        ], ['partner' => new PersonResource($other), 'enabled' => $enabled]);
     }
 
     private function connect(User $user, User $target): JsonResponse
@@ -101,7 +101,7 @@ class ConnectionController extends Controller
             throw ValidationException::withMessages(['user' => 'No puedes conectar contigo.']);
         }
 
-        if (! $user->profile->soulmates_enabled || $user->profile->ageGroup() === null) {
+        if (! $user->profile->canUseSoulmates()) {
             return $this->respondError('soulmates_disabled', 'Activa «Almas gemelas» para conectar con otras personas.', status: 403);
         }
 

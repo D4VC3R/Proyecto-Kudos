@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Social;
 
 use App\Actions\Social\FollowUserAction;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Social\ChatPartnerResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Models\User;
 use App\Services\Social\FollowService;
 use Illuminate\Http\JsonResponse;
@@ -46,7 +46,7 @@ class FollowController extends Controller
             ->orderBy('users.id')
             ->paginate(config('kudos.follows.followers_per_page'));
 
-        return $this->respondList(ChatPartnerResource::collection($followers->getCollection()), $this->paginationMeta($followers));
+        return $this->respondList(PersonResource::collection($followers->getCollection()), $this->paginationMeta($followers));
     }
 
     /**

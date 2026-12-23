@@ -20,7 +20,7 @@ class ConversationResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'partner' => new ChatPartnerResource($this->partnerOf($request->user())),
+            'partner' => new PersonResource($this->partnerOf($request->user())),
             'last_message' => [
                 'body' => $this->last_body,
                 'is_mine' => $this->last_sender_id === $request->user()->id,

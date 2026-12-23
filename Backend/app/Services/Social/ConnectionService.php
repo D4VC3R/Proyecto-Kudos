@@ -5,7 +5,6 @@ namespace App\Services\Social;
 use App\Models\User;
 use App\Notifications\ConnectedNotification;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -46,8 +45,7 @@ class ConnectionService
     {
         $pairs = DB::table('connections')
             ->selectRaw('CASE WHEN user_a_id = ? THEN user_b_id ELSE user_a_id END AS user_id, created_at AS connected_at', [$user->id])
-            ->where('user_a_id', $user->id)
-            ->orWhere('user_b_id', $user->id);
+            ->whereAny(['user_a_id', 'user_b_id'], $user->id);
 
         return User::query()
             ->joinSub($pairs, 'pairs', 'pairs.user_id', '=', 'users.id')
@@ -76,7 +74,7 @@ class ConnectionService
     public function connect(User $user, User $target): string
     {
         return DB::transaction(function () use ($user, $target) {
-            [$user, $target] = $this->lockPair($user, $target);
+            [$user, $target] = User::lockPair($user, $target);
 
             // Pudo desactivarlo mientras esperaba.
             if (! $user->profile->soulmates_enabled) {
@@ -116,7 +114,7 @@ class ConnectionService
     public function disconnect(User $user, User $target): void
     {
         DB::transaction(function () use ($user, $target) {
-            $this->lockPair($user, $target);
+            User::lockPair($user, $target);
             $this->interest($user, $target)->delete();
 
             if (DB::table('connections')->where($this->pair($user, $target))->delete() === 0) {
@@ -132,8 +130,8 @@ class ConnectionService
                 ['user_id', 'target_id'],
                 ['created_at'],
             );
-            $this->connectedNotifications($user)->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$target->id])->delete();
-            $this->connectedNotifications($target)->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])->delete();
+            $user->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $target->id)->delete();
+            $target->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $user->id)->delete();
         }, 3);
     }
 
@@ -148,29 +146,13 @@ class ConnectionService
             ->where('target_id', $user->id)
             ->whereIn('user_id', $this->storedOf($user)->select('users.id'))
             ->delete();
-        DB::table('connections')->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)->delete();
-        $this->closeConversations(DB::table('conversations')
-            ->where(fn (QueryBuilder $query) => $query->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)));
-        $this->connectedNotifications($user)->delete();
+        DB::table('connections')->whereAny(['user_a_id', 'user_b_id'], $user->id)->delete();
+        $this->closeConversations(DB::table('conversations')->whereAny(['user_a_id', 'user_b_id'], $user->id));
+        $user->notifications()->where('type', ConnectedNotification::class)->delete();
         DB::table('notifications')
             ->where('type', ConnectedNotification::class)
             ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
             ->delete();
-    }
-
-    /**
-     * Bloquea a las dos personas, siempre en el mismo orden, y las devuelve recién leídas: lo que una de las dos haga a la
-     * vez (conectar, romper, bloquear, desactivarlo o borrar su cuenta) va antes o después, nunca en medio.
-     *
-     * @return array{User, User}
-     *
-     * @throws ModelNotFoundException si una de las dos cuentas se acaba de borrar.
-     */
-    public function lockPair(User $user, User $other): array
-    {
-        $users = User::query()->whereKey([$user->id, $other->id])->orderBy('id')->lockForUpdate()->with('profile')->get()->keyBy('id');
-
-        return [$users->findOrFail($user->id), $users->findOrFail($other->id)];
     }
 
     /**
@@ -195,10 +177,5 @@ class ConnectionService
     private function interest(User $user, User $target): QueryBuilder
     {
         return DB::table('connection_interests')->where('user_id', $user->id)->where('target_id', $target->id);
-    }
-
-    private function connectedNotifications(User $recipient): QueryBuilder
-    {
-        return $recipient->notifications()->where('type', ConnectedNotification::class)->toBase();
     }
 }

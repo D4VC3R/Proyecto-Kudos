@@ -21,7 +21,7 @@ use Tests\TestCase;
 /**
  * «Recomiéndaselo»: un título enviado por el chat. Es un mensaje más, así que las reglas comunes se prueban en ChatTest.
  */
-class RecommendationTest extends TestCase
+class RecommendItemTest extends TestCase
 {
     use CreatesConversations, InteractsWithUsers, RefreshDatabase;
 

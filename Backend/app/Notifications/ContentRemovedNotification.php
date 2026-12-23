@@ -35,17 +35,13 @@ class ContentRemovedNotification extends InAppNotification
         $hidden = $this->action === self::ACTION_HIDDEN;
         $excerpt = Str::limit($this->contentExcerpt, 100);
 
-        $label = match ($this->contentType) {
-            'comment' => 'comentario',
-            'list' => 'lista',
-            default => 'contenido',
-        };
-
         // Borrar un perfil no elimina la cuenta, sino que vacía su contenido público.
         $subject = match ($this->contentType) {
+            'comment' => "Tu comentario «{$excerpt}»",
+            'list' => "Tu lista «{$excerpt}»",
             'profile' => "El contenido de tu perfil «{$excerpt}»",
             'message' => "Tu mensaje privado del {$excerpt}",
-            default => "Tu {$label} «{$excerpt}»",
+            default => "Tu contenido «{$excerpt}»",
         };
 
         $message = sprintf(

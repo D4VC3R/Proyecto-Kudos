@@ -49,7 +49,7 @@ class DeleteAccountAction
                 ->distinct()->pluck('item_id')->all();
             Item::withTrashed()->whereKey($ratedItemIds)->orderBy('id')->lockForUpdate()->pluck('id');
 
-            // Listas con "me gusta" del usuario: se bloquean para recalcular likes_count (como UnlikeListAction).
+            // Listas con "me gusta" del usuario: se bloquean para recalcular likes_count (como LikeListAction).
             $likedListIds = DB::table('list_likes')->where('user_id', $userId)->pluck('list_id')->all();
             UserList::withTrashed()->whereKey($likedListIds)->orderBy('id')->lockForUpdate()->pluck('id');
 

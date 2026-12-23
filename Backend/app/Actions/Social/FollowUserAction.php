@@ -4,7 +4,6 @@ namespace App\Actions\Social;
 
 use App\Models\User;
 use App\Notifications\NewFollowerNotification;
-use App\Services\Social\ConnectionService;
 use App\Services\Social\FollowService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -15,10 +14,7 @@ use Illuminate\Validation\ValidationException;
  */
 class FollowUserAction
 {
-    public function __construct(
-        private readonly ConnectionService $connectionService,
-        private readonly FollowService $followService,
-    ) {}
+    public function __construct(private readonly FollowService $followService) {}
 
     /**
      * @throws ModelNotFoundException Si no se la puede seguir, como si no existiera: no se dice por qué.
@@ -28,7 +24,7 @@ class FollowUserAction
     {
         DB::transaction(function () use ($follower, $followed) {
             // Bloquea la fila de los dos: serializa el máximo y el aviso, y dos que se siguen a la vez no chocan.
-            [$follower, $followed] = $this->connectionService->lockPair($follower, $followed);
+            [$follower, $followed] = User::lockPair($follower, $followed);
 
             if ($follower->following()->whereKey($followed->id)->exists()) {
                 return;
@@ -52,16 +48,11 @@ class FollowUserAction
     }
 
     /**
-     * Un aviso por persona como mucho: dejar de seguir y volver a hacerlo no lo repite. `data` es text, de ahí el ::jsonb.
+     * Un aviso por persona como mucho: dejar de seguir y volver a hacerlo no lo repite.
      */
     private function notify(User $followed, User $follower): void
     {
-        $alreadyNotified = $followed->notifications()
-            ->where('type', NewFollowerNotification::class)
-            ->whereRaw("data::jsonb ->> 'follower_id' = ?", [$follower->id])
-            ->exists();
-
-        if (! $alreadyNotified) {
+        if (! $followed->notificationsAbout(NewFollowerNotification::class, 'follower_id', $follower->id)->exists()) {
             $followed->notify(new NewFollowerNotification($follower));
         }
     }
