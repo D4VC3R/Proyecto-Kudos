@@ -108,16 +108,15 @@ class SoulmateService
     public function reachableFrom(User $viewer): Builder
     {
         $viewer->loadMissing('profile');
-        $ageGroup = $viewer->profile->ageGroup();
 
-        if (! $viewer->profile->soulmates_enabled || $ageGroup === null || $viewer->isCurrentlyBanned()) {
+        if (! $viewer->profile->canUseSoulmates() || $viewer->isCurrentlyBanned()) {
             return User::query()->whereRaw('FALSE');
         }
 
         return User::query()
             ->notCurrentlyBanned()
             ->whereNotIn('users.id', $this->userBlockService->blockedIds($viewer))
-            ->whereHas('profile', fn ($profile) => $profile->where('soulmates_enabled', true)->inAgeGroup($ageGroup));
+            ->whereHas('profile', fn ($profile) => $profile->where('soulmates_enabled', true)->inAgeGroup($viewer->profile->ageGroup()));
     }
 
     /**

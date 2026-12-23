@@ -101,7 +101,7 @@ class ConnectionController extends Controller
             throw ValidationException::withMessages(['user' => 'No puedes conectar contigo.']);
         }
 
-        if (! $user->profile->soulmates_enabled || $user->profile->ageGroup() === null) {
+        if (! $user->profile->canUseSoulmates()) {
             return $this->respondError('soulmates_disabled', 'Activa «Almas gemelas» para conectar con otras personas.', status: 403);
         }
 

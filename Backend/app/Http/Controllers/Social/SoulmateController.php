@@ -30,7 +30,7 @@ class SoulmateController extends Controller
     {
         $user = $request->user();
 
-        if (! $user->profile->soulmates_enabled || $user->profile->ageGroup() === null) {
+        if (! $user->profile->canUseSoulmates()) {
             return $this->respondError('soulmates_disabled', 'Activa «Almas gemelas» para ver a otras personas.', status: 403);
         }
 
