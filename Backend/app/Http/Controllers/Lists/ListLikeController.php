@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Lists;
 
 use App\Actions\Lists\LikeListAction;
-use App\Actions\Lists\UnlikeListAction;
 use App\Http\Controllers\Controller;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
@@ -14,17 +13,14 @@ use Illuminate\Http\Request;
  */
 class ListLikeController extends Controller
 {
-    public function __construct(
-        private readonly LikeListAction $like,
-        private readonly UnlikeListAction $unlike,
-    ) {}
+    public function __construct(private readonly LikeListAction $likeList) {}
 
     /**
      * POST /api/lists/{list}/like: da "me gusta". Privada ajena o con un bloqueo entre los dos: 404; lista propia: 403.
      */
     public function store(Request $request, UserList $list): JsonResponse
     {
-        $result = $this->like->execute($list, $request->user());
+        $result = $this->likeList->execute($list, $request->user());
 
         return $this->respondMutation('Te gusta esta lista.', $result);
     }
@@ -34,7 +30,7 @@ class ListLikeController extends Controller
      */
     public function destroy(Request $request, UserList $list): JsonResponse
     {
-        $result = $this->unlike->execute($list, $request->user());
+        $result = $this->likeList->execute($list, $request->user(), liked: false);
 
         return $this->respondMutation('Ya no te gusta esta lista.', $result);
     }

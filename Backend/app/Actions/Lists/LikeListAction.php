@@ -8,36 +8,33 @@ use App\Notifications\ListLikedNotification;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Da "me gusta" a una lista: idempotente, mantiene `likes_count` y avisa al dueño.
+ * Da o quita el "me gusta" de una lista: idempotente, mantiene `likes_count` y avisa al dueño.
  */
 class LikeListAction
 {
     /**
-     * Bloquea la lista, registra el "me gusta" (si no existía) y recalcula el contador.
-     *
      * @return array{liked: bool, likes_count: int}
      */
-    public function execute(UserList $list, User $liker): array
+    public function execute(UserList $list, User $user, bool $liked = true): array
     {
-        return DB::transaction(function () use ($list, $liker) {
+        return DB::transaction(function () use ($list, $user, $liked) {
             // Bloquea la lista: serializa los "me gusta" simultáneos (recuento y aviso sin duplicados).
             UserList::query()->whereKey($list->getKey())->lockForUpdate()->first();
 
-            $inserted = DB::table('list_likes')->insertOrIgnore([
-                'user_id' => $liker->id,
-                'list_id' => $list->id,
-                'created_at' => now(),
-            ]) > 0;
+            $like = ['user_id' => $user->id, 'list_id' => $list->id];
+            $changed = $liked
+                ? DB::table('list_likes')->insertOrIgnore([...$like, 'created_at' => now()])
+                : DB::table('list_likes')->where($like)->delete();
 
             $count = DB::table('list_likes')->where('list_id', $list->id)->count();
             // Con DB::table para no tocar updated_at: un "me gusta" no es una edición (la portada ordena por updated_at).
             DB::table('lists')->where('id', $list->id)->update(['likes_count' => $count]);
 
-            if ($inserted && ! $list->is_editorial) {
-                $this->notifyOwner($list, $liker);
+            if ($liked && $changed > 0 && ! $list->is_editorial) {
+                $this->notifyOwner($list, $user);
             }
 
-            return ['liked' => true, 'likes_count' => $count];
+            return ['liked' => $liked, 'likes_count' => $count];
         });
     }
 
