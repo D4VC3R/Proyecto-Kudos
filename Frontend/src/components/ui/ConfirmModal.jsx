@@ -10,8 +10,9 @@ import ModalButtons from './ModalButtons.jsx';
  * @param {*} props.variables Lo que recibe la mutación.
  * @param {() => void} [props.onConfirmed] Se llama al terminar bien, antes de cerrar.
  * @param {React.RefObject<HTMLElement>} [props.returnFocusRef] Como en `Modal`.
+ * @param {boolean} [props.describeContent] `false` si el contenido tiene campos.
  */
-const ConfirmModal = ({ isOpen, onClose, title, confirmText, actionStyle, mutation, variables, onConfirmed, returnFocusRef, children }) => {
+const ConfirmModal = ({ isOpen, onClose, title, confirmText, isDanger, mutation, variables, onConfirmed, returnFocusRef, describeContent = true, children }) => {
   const [error, setError] = useState(null);
 
   const close = () => {
@@ -39,18 +40,18 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, actionStyle, mutati
       title={title}
       isBusy={mutation.isPending}
       error={error}
-      describeContent
+      describeContent={describeContent}
       footer={
         <ModalButtons
           onClose={close}
           onConfirm={confirm}
           isPending={mutation.isPending}
           confirmText={confirmText}
-          actionStyle={actionStyle}
+          isDanger={isDanger}
         />
       }
     >
-      <p className="text-ink">{children}</p>
+      <div className="text-ink">{children}</div>
     </Modal>
   );
 };

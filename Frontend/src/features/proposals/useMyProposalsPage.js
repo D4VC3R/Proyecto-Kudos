@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useFilters } from '../../hooks/useFilters.js';
 import { useMyProposals } from './useProposalQueries.js';
 import { useDeleteProposal } from './useProposalMutations.js';
 
@@ -8,20 +7,17 @@ import { useDeleteProposal } from './useProposalMutations.js';
  * Hook para gestionar la lógica de la página "Mis Propuestas".
  *
  * @return {object} Objeto con el estado y acciones para manejar la lista de propuestas del usuario, filtros, eliminación y navegación.
- * - `state`: Contiene la lista de propuestas, filtros, estado de carga y eliminación, y la propuesta seleccionada para eliminación.
- * - `actions`: Funciones para actualizar filtros, manejar el modal de eliminación, confirmar eliminación y navegar a la edición de una propuesta.
+ * - `state`: Contiene la lista de propuestas, filtros, estado de carga, la mutación de eliminar y la propuesta que se va a eliminar.
+ * - `actions`: Funciones para actualizar filtros, abrir y cerrar el modal de eliminar y navegar a la edición de una propuesta.
  * */
 export const useMyProposalsPage = () => {
   const navigate = useNavigate();
 
   const { data: response, isLoading, isFetching } = useMyProposals();
-  const { mutate: deleteProposal, isPending: isDeleting } = useDeleteProposal();
+  const deleteProposal = useDeleteProposal();
 
   const [proposalToDelete, setProposalToDelete] = useState(null);
-  const [deleteError, setDeleteError] = useState(null);
-  const { filters, setFilters } = useFilters({
-    initialFilters: { status: '', search: '' }
-  });
+  const [filters, setFilters] = useState({ status: '', search: '' });
 
   const proposals = response?.data || [];
   const meta = response?.meta || {};
@@ -44,24 +40,6 @@ export const useMyProposalsPage = () => {
 
 
   const updateParams = (updates) => setFilters((prev) => ({ ...prev, ...updates }));
-  const handleOpenDeleteModal = (proposal) => {
-    setDeleteError(null);
-    setProposalToDelete(proposal);
-  };
-  const handleCloseDeleteModal = () => {
-    setDeleteError(null);
-    setProposalToDelete(null);
-  };
-
-  const handleConfirmDelete = () => {
-    if (proposalToDelete) {
-      setDeleteError(null);
-      deleteProposal(proposalToDelete.id, {
-        onSuccess: () => handleCloseDeleteModal(),
-        onError: (error) => setDeleteError(error.message)
-      });
-    }
-  };
 
   const handleEditClick = (proposal) => {
     const categorySlug = proposal.category?.slug || proposal.categorySlug;
@@ -77,14 +55,11 @@ export const useMyProposalsPage = () => {
       showSkeletons,
       isBackgroundUpdating,
       proposalToDelete,
-      isDeleting,
-      deleteError,
+      deleteProposal,
     },
     actions: {
       updateParams,
-      handleOpenDeleteModal,
-      handleCloseDeleteModal,
-      handleConfirmDelete,
+      setProposalToDelete,
       handleEditClick,
     }
   };

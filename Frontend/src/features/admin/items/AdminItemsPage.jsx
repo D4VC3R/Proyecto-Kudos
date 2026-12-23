@@ -83,7 +83,7 @@ const AdminItems = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={state.actionType === 'delete' ? 'Eliminar' : 'Moderar'}
-            actionStyle={state.actionType === 'delete' ? 'danger' : 'info'}
+            isDanger={state.actionType === 'delete'}
           />
         }
       >

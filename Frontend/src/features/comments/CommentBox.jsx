@@ -1,10 +1,7 @@
 import clsx from 'clsx';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes
-import Modal  from '../../components/ui/Modal.jsx';
-import CommentHideBody from "./CommentHideBody.jsx";
-import CommentDeleteBody from "./CommentDeleteBody.jsx";
-import ModalButtons from "../../components/ui/ModalButtons.jsx";
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Comment from './Comment';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -16,7 +13,7 @@ import { useCommentThread } from './useCommentThread.js';
 
 const CommentBox = ({ itemId, userVote, className = "" }) => {
   const { state, actions } = useCommentThread({ itemId, userVote });
-  const { comments, modal } = state;
+  const { comments } = state;
 
   if (state.isLoading) {
     return <div className="flex justify-center p-4"><Loader2 className="animate-spin text-accent" /></div>;
@@ -65,7 +62,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
               itemId={itemId}
               comment={comment}
               onRequestHide={() => actions.requestHide(comment.id)}
-              onRequestDelete={() => actions.requestDelete(comment.id)}
+              onRequestDelete={() => actions.setCommentToDelete(comment.id)}
               onBlocked={actions.setBlockedUser}
               onReply={() => actions.toggleReply(comment.id)}
             />
@@ -98,7 +95,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
                     comment={reply}
                     isReply
                     onRequestHide={() => actions.requestHide(reply.id)}
-                    onRequestDelete={() => actions.requestDelete(reply.id)}
+                    onRequestDelete={() => actions.setCommentToDelete(reply.id)}
                     onBlocked={actions.setBlockedUser}
                   />
                 ))}
@@ -111,29 +108,39 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         <p className="py-4 text-small text-ink-muted">Sé el primero en comentar.</p>
       )}
 
-      <Modal
-        isOpen={modal.isOpen}
-        onClose={actions.closeModal}
-        title={modal.modalType === 'hide' ? 'Ocultar comentario' : 'Eliminar comentario'}
-        isBusy={modal.isBusy}
-        error={modal.modalError}
-        describeContent={modal.modalType === 'delete'}
-        footer={
-          <ModalButtons
-            onClose={actions.closeModal}
-            onConfirm={actions.confirmModal}
-            isPending={modal.isBusy}
-            confirmText={modal.modalType === 'delete' ? 'Eliminar' : 'Ocultar'}
-            actionStyle={modal.modalType === 'delete' ? 'danger' : 'warning'}
-          />
-        }
+      <ConfirmModal
+        isOpen={!!state.commentToHide}
+        onClose={() => actions.setCommentToHide(null)}
+        title="Ocultar comentario"
+        confirmText="Ocultar"
+        mutation={state.hideComment}
+        variables={{ id: state.commentToHide, reason: state.hideReason }}
+        describeContent={false}
       >
-        {modal.modalType === 'delete' ? (
-          <CommentDeleteBody />
-        ) : modal.modalType === 'hide' ? (
-          <CommentHideBody hideReason={state.hideReason} setHideReason={actions.setHideReason} />
-        ) : null}
-      </Modal>
+        <p className="mb-4 text-ink-muted">
+          El comentario se ocultará públicamente pero se mantendrá en el sistema. Los administradores podrán restaurarlo.
+        </p>
+        <Input
+          label="Razón (obligatoria)"
+          placeholder="Motivo para ocultar..."
+          value={state.hideReason}
+          onChange={(e) => actions.setHideReason(e.target.value)}
+          autoFocus
+        />
+      </ConfirmModal>
+
+      <ConfirmModal
+        isOpen={!!state.commentToDelete}
+        onClose={() => actions.setCommentToDelete(null)}
+        title="Eliminar comentario"
+        confirmText="Eliminar"
+        isDanger
+        mutation={state.deleteComment}
+        variables={{ id: state.commentToDelete, itemId }}
+      >
+        <p className="mb-2 text-ink-muted">¿Estás seguro de que deseas eliminar este comentario permanentemente?</p>
+        <p className="text-sm text-ink-muted italic">Esta acción no se puede deshacer.</p>
+      </ConfirmModal>
     </section>
   );
 };

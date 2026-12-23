@@ -5,8 +5,7 @@ import MyVotesEmpty from './MyVotesEmpty.jsx';
 import MyVoteItemCard from './MyVoteItemCard.jsx';
 import RateModal from './RateModal.jsx';
 import MyVoteItemCardSkeleton from './MyVoteItemCardSkeleton.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 // Hooks
 import {useMyVotesPage} from './useMyVotesPage.js';
 
@@ -39,8 +38,8 @@ const MyVotesPage = () => {
                 <li key={vote.id}>
                   <MyVoteItemCard
                     vote={vote}
-                    isDeleting={state.isDeleting && state.voteToDelete?.id === vote.id}
-                    onDeleteClick={actions.handleOpenDeleteModal}
+                    isDeleting={state.deleteVote.isPending && state.voteToDelete?.id === vote.id}
+                    onDeleteClick={actions.setVoteToDelete}
                     onRateClick={actions.handleOpenRate}
                   />
                 </li>
@@ -60,28 +59,18 @@ const MyVotesPage = () => {
         )}
       </div>
 
-      <Modal
+      <ConfirmModal
         isOpen={!!state.voteToDelete}
-        onClose={actions.handleCloseDeleteModal}
+        onClose={() => actions.setVoteToDelete(null)}
         title="Eliminar voto"
-        isBusy={state.isDeleting}
-        error={state.deleteError}
-        describeContent
-        footer={
-          <ModalButtons
-            onClose={actions.handleCloseDeleteModal}
-            onConfirm={actions.handleConfirmDelete}
-            isPending={state.isDeleting}
-            confirmText="Eliminar voto"
-            actionStyle="danger"
-          />
-        }
+        confirmText="Eliminar voto"
+        isDanger
+        mutation={state.deleteVote}
+        variables={state.voteToDelete?.id}
       >
-        <p className="text-ink">
-          ¿Hacer como si nunca hubieras votado <strong>{state.voteToDelete?.item?.name}</strong>?
-          No perderás kudos por esta acción, pero volver a votar este elemento tampoco te dará más puntos.
-        </p>
-      </Modal>
+        ¿Hacer como si nunca hubieras votado <strong>{state.voteToDelete?.item?.name}</strong>?
+        No perderás kudos por esta acción, pero volver a votar este elemento tampoco te dará más puntos.
+      </ConfirmModal>
 
       <RateModal
         isOpen={!!state.voteToRate}

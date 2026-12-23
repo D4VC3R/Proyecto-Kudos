@@ -66,7 +66,7 @@ const AdminLists = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={CONFIRM_TEXTS[state.modalType]}
-            actionStyle={state.modalType === 'delete' ? 'danger' : 'primary'}
+            isDanger={state.modalType === 'delete'}
           />
         }
       >

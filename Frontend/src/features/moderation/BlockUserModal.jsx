@@ -46,7 +46,7 @@ const BlockUserModal = ({ user, isOpen, onClose, onBlocked, returnFocusRef }) =>
           onConfirm={confirm}
           isPending={isPending}
           confirmText="Bloquear"
-          actionStyle="danger"
+          isDanger
         />
       }
     >

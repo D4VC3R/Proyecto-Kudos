@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { useItemComments } from '../items/useItemQueries';
 import { useCreateComment, useDeleteComment } from './useItemMutations';
 import { useAdminHideComment } from '../admin/useAdminMutations';
-import { useModal } from '../../hooks/useModal.js';
 import { useUnblockUser } from '../moderation/useBlockMutations.js';
 import { useSessionStore } from '../../store/useSessionStore';
 
@@ -13,18 +12,18 @@ import { useSessionStore } from '../../store/useSessionStore';
  * @param {object} options
  * @param {number|string} options.itemId Ítem del que se listan los comentarios.
  * @param {object} [options.userVote] Voto del usuario en el ítem; solo con una nota puede publicar una reseña.
- * @returns {object} `state` (comentarios, reseña, respuesta, bloqueo y modal) y `actions`.
+ * @returns {object} `state` (comentarios, reseña, respuesta, bloqueo y lo que piden los modales) y `actions`.
  */
 export const useCommentThread = ({ itemId, userVote }) => {
   const { data: comments, isLoading } = useItemComments(itemId);
   const createCommentMutation = useCreateComment();
-  const { mutate: hideComment, isPending: isHiding } = useAdminHideComment();
-  const { mutate: deleteComment, isPending: isDeleting } = useDeleteComment();
+  const hideComment = useAdminHideComment();
+  const deleteComment = useDeleteComment();
 
   const { register, handleSubmit, reset } = useForm();
 
-  const { isOpen, modalType, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
-  const [activeCommentId, setActiveCommentId] = useState(null);
+  const [commentToHide, setCommentToHide] = useState(null);
+  const [commentToDelete, setCommentToDelete] = useState(null);
   const [hideReason, setHideReason] = useState('');
   const [isReview, setIsReview] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
@@ -63,14 +62,8 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const cancelReply = () => setReplyingTo(null);
 
   const requestHide = (commentId) => {
-    setActiveCommentId(commentId);
     setHideReason('');
-    openModal('hide');
-  };
-
-  const requestDelete = (commentId) => {
-    setActiveCommentId(commentId);
-    openModal('delete');
+    setCommentToHide(commentId);
   };
 
   // El foco pasa a la sección, donde está el aviso, después de que el modal lo devuelva al menú.
@@ -87,17 +80,6 @@ export const useCommentThread = ({ itemId, userVote }) => {
     });
   };
 
-  const executeAction = () => {
-    if (!activeCommentId) return;
-    setModalError(null);
-
-    if (modalType === 'hide') {
-      hideComment({ id: activeCommentId, reason: hideReason }, { onSuccess: closeModal, onError: handleModalError });
-    } else if (modalType === 'delete') {
-      deleteComment({ id: activeCommentId, itemId }, { onSuccess: closeModal, onError: handleModalError });
-    }
-  };
-
   return {
     state: {
       comments,
@@ -107,11 +89,14 @@ export const useCommentThread = ({ itemId, userVote }) => {
       replyingTo,
       replyContent,
       isPosting: createCommentMutation.isPending,
+      commentToHide,
+      hideComment,
       hideReason,
+      commentToDelete,
+      deleteComment,
       blockedUser,
       isUnblocking,
       sectionRef,
-      modal: { isOpen, modalType, modalError, isBusy: isDeleting || isHiding },
     },
     actions: {
       register,
@@ -122,9 +107,8 @@ export const useCommentThread = ({ itemId, userVote }) => {
       setReplyContent,
       submitReply,
       requestHide,
-      requestDelete,
-      closeModal,
-      confirmModal: executeAction,
+      setCommentToHide,
+      setCommentToDelete,
       setHideReason,
       setBlockedUser,
       unblock,

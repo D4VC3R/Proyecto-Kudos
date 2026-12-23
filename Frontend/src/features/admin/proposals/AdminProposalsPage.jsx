@@ -83,7 +83,7 @@ const AdminProposals = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={state.actionType === 'accepted' ? 'Aprobar' : 'Rechazar'}
-            actionStyle={state.actionType === 'accepted' ? 'success' : 'danger'}
+            isDanger={state.actionType !== 'accepted'}
           />
         }
       >

@@ -90,7 +90,7 @@ const AdminUsers = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={state.modalType === 'ban' ? 'Suspender' : 'Revocar sesiones'}
-            actionStyle={state.modalType === 'ban' ? 'danger' : 'warning'}
+            isDanger={state.modalType === 'ban'}
           />
         }
       >

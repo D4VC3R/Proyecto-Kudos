@@ -8,7 +8,7 @@ const DeactivateSoulmatesModal = ({ isOpen, onClose }) => (
     onClose={onClose}
     title="¿Desactivar «Almas gemelas»?"
     confirmText="Desactivar"
-    actionStyle="danger"
+    isDanger
     mutation={useToggleSoulmates()}
     variables={{ soulmates_enabled: false }}
   >
