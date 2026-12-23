@@ -90,6 +90,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                 <Message
                   key={message.id}
                   body={message.body}
+                  item={message.item}
                   author={message.is_mine ? 'Tú' : state.partner.name}
                   isMine={message.is_mine}
                 >
@@ -100,7 +101,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                         variant="ghost"
                         icon={Trash2}
                         className={ICON_ACTION}
-                        aria-label={`Eliminar mensaje: ${messageExcerpt(message.body)}`}
+                        aria-label={`Eliminar mensaje: ${messageExcerpt(message)}`}
                         onClick={() => onDelete(message)}
                       />
                     )}
@@ -109,7 +110,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                         variant="ghost"
                         icon={Flag}
                         className={ICON_ACTION}
-                        aria-label={`Reportar mensaje: ${messageExcerpt(message.body)}`}
+                        aria-label={`Reportar mensaje: ${messageExcerpt(message)}`}
                         onClick={() => onReport(message)}
                       />
                     )}
@@ -124,7 +125,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                       <div className="flex gap-2">
                         <Button
                           variant="ghost"
-                          aria-label={`Descartar mensaje: ${messageExcerpt(entry.body)}`}
+                          aria-label={`Descartar mensaje: ${messageExcerpt(entry)}`}
                           onClick={() => {
                             actions.discard(entry);
                             focusList();
@@ -134,7 +135,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
                         </Button>
                         <Button
                           variant="secondary"
-                          aria-label={`Reintentar el envío: ${messageExcerpt(entry.body)}`}
+                          aria-label={`Reintentar el envío: ${messageExcerpt(entry)}`}
                           onClick={() => {
                             actions.retry(entry);
                             focusList();

@@ -25,6 +25,7 @@ const ReportedConversation = ({ messages, author, reporter }) => {
               <time dateTime={message.sent_at}>{formatMessageTime(message.sent_at)}</time>
               {message.is_reported && <Chip>Reportado</Chip>}
             </div>
+            {message.item_name && <p className="wrap-anywhere">Recomienda «{message.item_name}»</p>}
             <p className="whitespace-pre-wrap wrap-anywhere">{message.body}</p>
           </li>
         ))}

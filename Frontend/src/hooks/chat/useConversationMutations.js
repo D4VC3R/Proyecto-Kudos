@@ -42,6 +42,24 @@ export const useSendMessage = (partnerId) => {
   });
 };
 
+/**
+ * Recomienda un título a una conexión desde su ficha. Como `useSendMessage`, sin toast: el error se ve en el modal, y el
+ * reintento lleva el mismo `clientId`.
+ */
+export const useRecommendItem = (itemId) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ partnerId, clientId, body }) => axiosClient.post(
+      `/conversations/${partnerId}/messages`,
+      { client_id: clientId, body, item_id: itemId },
+      { timeout: CHAT_TIMEOUT_MS },
+    ),
+    networkMode: 'always',
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAT_KEYS.conversations }),
+  });
+};
+
 // Sin avisos: es automática, y si falla se repite al llegar otro mensaje o al volver a la conversación.
 export const useMarkAsRead = (partnerId) => {
   const queryClient = useQueryClient();

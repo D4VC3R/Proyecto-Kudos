@@ -52,16 +52,33 @@ export const removeMessage = (data, messageId) => ({
   pages: data.pages.map((page) => ({ ...page, data: page.data.filter(({ id }) => id !== messageId) })),
 });
 
-/** Principio de un mensaje, para distinguir su botón de los demás. */
-export const messageExcerpt = (body) => (
-  body.length > EXCERPT_LENGTH ? `${body.slice(0, EXCERPT_LENGTH).trimEnd()}…` : body
+/** El voto propio en todos los mensajes que recomiendan un título. */
+export const withItemVote = (data, itemId, vote) => ({
+  ...data,
+  pages: data.pages.map((page) => ({
+    ...page,
+    data: page.data.map((message) => (
+      message.item?.id === itemId ? { ...message, item: { ...message.item, user_vote: vote } } : message
+    )),
+  })),
+});
+
+/** Un mensaje en una línea de texto. Una recomendación puede ir sin frase, y sin título si su ficha ya no está. */
+export const messageSummary = ({ body, item }) => (
+  [item && `Te recomiendo «${item.name}»`, body].filter(Boolean).join('. ') || 'Un título recomendado'
 );
+
+/** Principio de un mensaje, para distinguir su botón de los demás. */
+export const messageExcerpt = (message) => {
+  const text = messageSummary(message);
+  return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()}…` : text;
+};
 
 /** Lo que se lee al llegar mensajes: su texto o, si son muchos de golpe, solo cuántos. */
 export const announcement = (messages, name) => (
   messages.length > MAX_ANNOUNCED
     ? `${messages.length} mensajes nuevos de ${name}`
-    : messages.map(({ body }) => `${name}: ${body}`).join('. ')
+    : messages.map((message) => `${name}: ${messageSummary(message)}`).join('. ')
 );
 
 /** Por qué no se ha enviado un mensaje. Solo un 4xx trae un motivo que sirva a quien escribe. */

@@ -2,16 +2,19 @@ import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateVote, useDeleteVote, useUpdateVote } from './useVoteMutations.js';
+import { CHAT_KEYS } from '../chat/useUnreadMessages.js';
 import { ITEM_KEYS } from '../items/useItemQueries.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
+import { withItemVote } from '../../lib/chat.js';
 import { getVoteType } from '../../lib/votes.js';
 
 /**
- * Lógica del voto del usuario desde la ficha de un ítem: poner, cambiar y quitar la nota, activar o desactivar
- * «La quiero» (`want`) y deshacer un «No me interesa» (`not_interested`), que desde aquí no se puede marcar.
+ * Lógica del voto del usuario desde la ficha de un ítem o desde un mensaje que lo recomienda: poner, cambiar y quitar la
+ * nota, activar o desactivar «La quiero» (`want`) y deshacer un «No me interesa» (`not_interested`), que desde aquí no se
+ * puede marcar.
  *
- * @param {object} item Ficha completa del ítem, con `user_vote` si el usuario ya ha votado.
+ * @param {object} item El ítem, con `user_vote` si el usuario ya ha votado.
  * @returns {object} `state` (sesión, tipo de voto y nota actuales, kudos del último voto y estado del modal de valorar)
  * `actions` y `refs` (la barra de acciones y el botón «Deshacer»).
  */
@@ -34,12 +37,13 @@ export const useItemVote = (item) => {
   const userVote = item.user_vote ?? null;
   const voteType = getVoteType(userVote);
 
-  // El voto de la respuesta se guarda ya en la ficha, sin esperar a que se vuelva a pedir: si no, otro clic seguido
-  // saldría del voto anterior (cambiaría uno ya borrado o crearía uno que ya existe).
+  // El voto de la respuesta se guarda ya en la ficha y en los mensajes, sin esperar a que se vuelvan a pedir: si no, otro
+  // clic seguido saldría del voto anterior (cambiaría uno ya borrado o crearía uno que ya existe).
   const saveUserVote = (vote) => {
     queryClient.setQueryData(ITEM_KEYS.detail(item.id), (old) => (
       old?.data ? { ...old, data: { ...old.data, user_vote: vote } } : old
     ));
+    queryClient.setQueriesData({ queryKey: CHAT_KEYS.allMessages }, (old) => old && withItemVote(old, item.id, vote));
   };
 
   const handleOpenRate = () => {
