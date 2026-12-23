@@ -69,9 +69,7 @@ class AdminListController extends Controller
     {
         $list->update($request->validated());
 
-        HomeFeedService::forgetCache();
-
-        return $this->respondMutation('Lista actualizada correctamente.', new UserListResource($list->fresh()->loadEntries()));
+        return $this->listChanged('Lista actualizada correctamente.', $list);
     }
 
     /**
@@ -95,9 +93,7 @@ class AdminListController extends Controller
 
         $this->addItem->execute($list, $validated['item_id'], $validated['note'] ?? null);
 
-        HomeFeedService::forgetCache();
-
-        return $this->respondMutation('Ítem añadido a la lista.', new UserListResource($list->fresh()->loadEntries()), status: 201);
+        return $this->listChanged('Ítem añadido a la lista.', $list, 201);
     }
 
     /**
@@ -109,9 +105,7 @@ class AdminListController extends Controller
 
         $this->removeItem->execute($list, $entry);
 
-        HomeFeedService::forgetCache();
-
-        return $this->respondMutation('Ítem quitado de la lista.', new UserListResource($list->fresh()->loadEntries()));
+        return $this->listChanged('Ítem quitado de la lista.', $list);
     }
 
     /**
@@ -121,8 +115,13 @@ class AdminListController extends Controller
     {
         $this->reorderItems->execute($list, $request->validated('item_ids'));
 
+        return $this->listChanged('Orden actualizado.', $list);
+    }
+
+    private function listChanged(string $message, UserList $list, int $status = 200): JsonResponse
+    {
         HomeFeedService::forgetCache();
 
-        return $this->respondMutation('Orden actualizado.', new UserListResource($list->fresh()->loadEntries()));
+        return $this->respondMutation($message, new UserListResource($list->fresh()->loadEntries()), status: $status);
     }
 }

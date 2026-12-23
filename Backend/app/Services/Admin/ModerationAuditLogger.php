@@ -10,18 +10,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Servicio para registrar auditorías de moderación.
+ * Deja constancia de cada decisión de moderación en el canal `moderation`.
  */
 class ModerationAuditLogger
 {
-    /**
-     * Registra la revisión de una propuesta por parte de un administrador.
-     *
-     * @param  Proposal  $proposal  Propuesta revisada.
-     * @param  User  $admin  Administrador que realizó la revisión.
-     * @param  string  $status  Nuevo estado de la propuesta (e.g., 'approved', 'rejected').
-     * @param  string|null  $notes  Notas adicionales del administrador sobre la revisión.
-     */
     public function logProposalReview(Proposal $proposal, User $admin, string $status, ?string $notes = null): void
     {
         Log::channel('moderation')->info('admin.proposal.review', [
@@ -33,15 +25,6 @@ class ModerationAuditLogger
         ]);
     }
 
-    /**
-     * Registra una acción de moderación realizada sobre un ítem.
-     *
-     * @param  Item  $item  Ítem moderado.
-     * @param  User  $admin  Administrador que realizó la acción de moderación.
-     * @param  string  $action  Tipo de acción realizada (e.g., 'edited', 'hidden', 'deleted').
-     * @param  array  $changes  Cambios específicos realizados al ítem (opcional).
-     * @param  string|null  $reason  Razón para la acción de moderación (opcional).
-     */
     public function logItemModeration(Item $item, User $admin, string $action, array $changes = [], ?string $reason = null): void
     {
         Log::channel('moderation')->info('admin.item.moderation', [
@@ -54,14 +37,6 @@ class ModerationAuditLogger
         ]);
     }
 
-    /**
-     * Registra un cambio en el estado de ban de un usuario por parte de un administrador.
-     *
-     * @param  User  $targetUser  Usuario objetivo del cambio de ban.
-     * @param  User  $admin  Administrador que realizó el cambio de ban.
-     * @param  string  $action  Tipo de acción realizada (e.g., 'banned', 'unbanned').
-     * @param  array  $context  Información adicional sobre el cambio de ban (opcional).
-     */
     public function logUserBanChange(User $targetUser, User $admin, string $action, array $context = []): void
     {
         Log::channel('moderation')->info('admin.user.ban', [
@@ -73,15 +48,6 @@ class ModerationAuditLogger
         ]);
     }
 
-    /**
-     * Registra la resolución de un reporte de contenido por parte de un administrador.
-     *
-     * @param  Report  $report  Reporte resuelto.
-     * @param  User  $admin  Administrador que lo resolvió.
-     * @param  string  $action  Acción tomada ('hide', 'delete' o 'dismiss').
-     * @param  string|null  $note  Nota del administrador (opcional).
-     * @param  array  $context  Información adicional (acción sobre el contenido, reportes cerrados…).
-     */
     public function logReportResolution(Report $report, User $admin, string $action, ?string $note = null, array $context = []): void
     {
         Log::channel('moderation')->info('admin.report.resolve', [
@@ -97,14 +63,6 @@ class ModerationAuditLogger
         ]);
     }
 
-    /**
-     * Registra una decisión de moderación sobre un comentario tomada desde el panel.
-     *
-     * @param  ItemComment  $comment  Comentario moderado.
-     * @param  User  $admin  Administrador que tomó la decisión.
-     * @param  string  $action  Acción tomada ('hide', 'unhide' o 'delete').
-     * @param  string|null  $reason  Motivo indicado por el administrador (opcional).
-     */
     public function logCommentModeration(ItemComment $comment, User $admin, string $action, ?string $reason = null): void
     {
         Log::channel('moderation')->info('admin.comment.moderation', [
