@@ -1,5 +1,6 @@
 import { UserCircle } from 'lucide-react';
 import { formatDate } from '../../lib/formatters.js';
+import { formatTitles } from '../../lib/text.js';
 import RatedItemsRow from '../items/RatedItemsRow.jsx';
 import PublicListCard from '../profile/PublicListCard.jsx';
 import PublicReviewCard from '../profile/PublicReviewCard.jsx';
@@ -7,7 +8,7 @@ import StorageImage from '../../components/ui/StorageImage.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 
 const ACTIONS = {
-  rating: ({ ratings }) => `ha valorado ${ratings.length === 1 ? '1 título' : `${ratings.length} títulos`}`,
+  rating: ({ ratings }) => `ha valorado ${formatTitles(ratings.length)}`,
   review: () => 'ha escrito una reseña',
   list: () => 'ha publicado una lista',
 };

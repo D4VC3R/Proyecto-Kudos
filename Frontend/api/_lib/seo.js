@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { LANDSCAPE } from '../../src/lib/share/shareImage.js';
 import { buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
+import { formatTitles } from '../../src/lib/text.js';
 
 /** Nombre del sitio en `og:site_name` y en el sufijo del título. */
 export const SITE_NAME = 'Kudos';
@@ -279,7 +280,7 @@ export function getListThumbImage(list, env = {}) {
 /** Metadatos de una lista. */
 export function buildListMeta(list, { origin, image = null }) {
   const count = getListCount(list);
-  const countText = `${count} ${count === 1 ? 'título' : 'títulos'}`;
+  const countText = formatTitles(count);
   const fallback = list.author?.name
     ? `Lista de ${list.author.name} en Kudos con ${countText}.`
     : list.is_editorial ? `Lista de Kudos con ${countText}.` : `Lista en Kudos con ${countText}.`;

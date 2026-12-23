@@ -8,7 +8,7 @@ import ShareImageButtons from '../share/ShareImageButtons.jsx';
 import CulturalDnaCard from './CulturalDnaCard.jsx';
 // Hooks
 import { useProfileDna } from './useUserQueries.js';
-import { formatTitles } from '../../lib/share/culturalDna.js';
+import { formatTitles } from '../../lib/text.js';
 import { buildDnaContent } from '../../lib/share/shareImageContent.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 
