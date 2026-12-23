@@ -39,6 +39,12 @@ class SessionLoginTest extends TestCase
             ->assertJsonPath('data.id', $user->id);
     }
 
+    /** Si cambia el nombre se cierran todas las sesiones, y /privacidad lo cita. */
+    public function test_la_cookie_de_sesion_se_llama_kudos_session(): void
+    {
+        $this->assertSame('kudos-session', config('session.cookie'));
+    }
+
     public function test_el_login_cambia_el_id_de_la_sesion(): void
     {
         User::factory()->create(['email' => 'ana@kudos.test']);
