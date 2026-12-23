@@ -107,6 +107,34 @@ class RecommendationQueryCountTest extends TestCase
         $this->assertSame([$withoutWishlist, $withoutWishlist], [$oneRow, $twoRows]);
     }
 
+    public function test_la_fila_de_las_personas_afines_no_suma_consultas_por_persona_ni_por_item(): void
+    {
+        $user = $this->actingAsUser();
+        $categories = [$this->createCategory('peliculas', 'Películas'), $this->createCategory('series', 'Series')];
+        $add = function (int $people, int $items) use ($user, $categories): void {
+            $loved = array_map(fn (int $i) => $this->createItem($categories[$i % 2], ['name' => "Les encanta {$i}"]), range(1, $items));
+            foreach (User::factory()->count($people)->create() as $person) {
+                DB::table('user_affinities')->insert([
+                    'user_id' => $user->id, 'affine_user_id' => $person->id,
+                    'percentage' => 80, 'common' => 5, 'calculated_at' => now(),
+                ]);
+                foreach ($loved as $item) {
+                    Vote::factory()->byUser($person)->forItem($item)->rated(9)->create();
+                }
+            }
+        };
+        $countItems = fn (int $items) => $this->countWarmQueries(
+            fn () => $this->getJson('/api/recommendations')->assertOk()
+                ->assertJsonPath('data.0.reason', 'affinity')->assertJsonCount($items, 'data.0.items')
+        );
+
+        $add(people: 3, items: 2);
+        $few = $countItems(2);
+        $add(people: 6, items: 8);
+
+        $this->assertSame($few, $countItems(10));
+    }
+
     public function test_los_similares_llevan_su_categoria_y_se_pueden_votar(): void
     {
         $user = $this->actingAsUser();

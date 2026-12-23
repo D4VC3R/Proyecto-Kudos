@@ -17,9 +17,9 @@ class RecommendationController extends Controller
 
     /**
      * GET /api/recommendations: filas "Porque te gustó X" a partir de las últimas valoraciones altas y
-     * "Porque quieres ver X" a partir de la wishlist; sin filas de valoraciones, cierra una de populares de sus
-     * intereses (because = null). reason: rating | wishlist | popular. meta.strategy: content si hay alguna fila de
-     * similares; si no, popular.
+     * "Porque quieres ver X" a partir de la wishlist; después, lo que ha gustado a sus personas afines, sin decir quiénes
+     * ni cuántas, y, sin filas de valoraciones, los populares de sus intereses (en las dos, because = null). reason:
+     * rating | wishlist | affinity | popular. meta.strategy: content si hay alguna fila de similares; si no, popular.
      */
     public function index(Request $request): JsonResponse
     {
