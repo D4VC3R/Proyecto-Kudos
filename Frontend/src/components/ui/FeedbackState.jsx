@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import StaggerGrid from './StaggerGrid.jsx';
-import StaggerItem from "./StaggerItem.jsx";
 import Button from './Button.jsx';
+
+// Entrada en cascada: cada hijo directo de `[data-stagger]` aparece con el retraso que le pone `styles/base.css` por su posición.
+const STAGGER = 'motion-safe:animate-stagger';
 
 const FeedbackState = ({
                          icon: Icon,
@@ -16,11 +17,12 @@ const FeedbackState = ({
                          children
                        }) => {
   return (
-    <StaggerGrid
+    <div
+      data-stagger
       role={isLoading ? 'status' : undefined}
       className={clsx("flex flex-col items-center text-center", customLayoutClass)}
     >
-      <StaggerItem>
+      <div className={STAGGER}>
         {isLoading ? (
           <Icon aria-hidden="true" className="h-16 w-16 animate-spin text-accent mb-6"/>
         ) : (
@@ -29,24 +31,24 @@ const FeedbackState = ({
             <Icon aria-hidden="true" size={40} className="relative z-10"/>
           </div>
         )}
-      </StaggerItem>
+      </div>
 
       {title && (
-        <StaggerItem>
+        <div className={STAGGER}>
           <Title className="mb-2 font-display text-h2 text-ink">{title}</Title>
-        </StaggerItem>
+        </div>
       )}
 
       {description && (
-        <StaggerItem>
+        <div className={STAGGER}>
           <p className="text-ink-muted mb-6 font-medium max-w-sm text-center">{description}</p>
-        </StaggerItem>
+        </div>
       )}
 
-      {children && <StaggerItem className="w-full flex justify-center">{children}</StaggerItem>}
+      {children && <div className={clsx(STAGGER, 'w-full flex justify-center')}>{children}</div>}
 
       {actionText && onAction && (
-        <StaggerItem className="w-full">
+        <div className={clsx(STAGGER, 'w-full')}>
           <Button
             onClick={onAction}
             isFullWidth
@@ -54,9 +56,9 @@ const FeedbackState = ({
           >
             {actionText}
           </Button>
-        </StaggerItem>
+        </div>
       )}
-    </StaggerGrid>
+    </div>
   );
 };
 

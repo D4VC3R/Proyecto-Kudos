@@ -1,21 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { getStorageUrl } from '../../lib/formatters.js';
 
 // `srcSet` y `sizes` van tal cual al `<img>` (con las URL ya completas); `src` sigue siendo la ruta del almacenamiento.
 const StorageImage = ({src, srcSet, sizes, alt = "Imagen", className = "", fallbackIcon: FallbackIcon = ImageOff, fallback, onError, loading = 'lazy', decoding = 'async', fetchPriority, ...props}) => {
-  const initialSrc = getStorageUrl(src);
-  const [hasError, setHasError] = useState(!initialSrc);
-  const [imgSrc, setImgSrc] = useState(initialSrc);
+  const url = getStorageUrl(src);
+  // La URL que ha fallado, y no un sí o no: con otra imagen se vuelve a intentar.
+  const [failedUrl, setFailedUrl] = useState(null);
 
-  useEffect(() => {
-    const newSrc = getStorageUrl(src);
-    setImgSrc(newSrc);
-    setHasError(!newSrc);
-  }, [src]);
-
-
-  if (hasError) {
+  if (!url || failedUrl === url) {
     // Si quien llama aporta su propio fallback (p. ej. el placeholder de un ítem), lo usamos en lugar del icono.
     if (fallback) return fallback;
     return (
@@ -30,7 +23,7 @@ const StorageImage = ({src, srcSet, sizes, alt = "Imagen", className = "", fallb
 
   return (
     <img
-      src={imgSrc}
+      src={url}
       srcSet={srcSet}
       sizes={sizes}
       alt={alt}
@@ -40,7 +33,7 @@ const StorageImage = ({src, srcSet, sizes, alt = "Imagen", className = "", fallb
       // Mejora progresiva: el navegador que no admite `fetchpriority` lo ignora y aplica su prioridad de siempre.
       fetchPriority={fetchPriority}
       onError={(event) => {
-        setHasError(true);
+        setFailedUrl(url);
         onError?.(event);
       }}
       {...props}

@@ -1,8 +1,13 @@
 import { m } from 'motion/react';
 import { Gift, Sparkles } from 'lucide-react';
-import { gamifiedEntryVariants, floatingLoopVariants, pulseLoopVariants } from './animations';
 import { useReducedMotion } from '../../hooks/useReducedMotion.js';
 import { FOCUS_RING } from '../../components/ui/styles.js';
+
+const ENTRY = {
+  hidden: { opacity: 0, scale: 0.8 },
+  visible: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 20 } },
+  exit: { opacity: 0, scale: 0, rotate: -15, transition: { duration: 0.2, ease: 'easeIn' } },
+};
 
 const MysteryBox = ({ onReveal }) => {
   // El destello late sin fin y es decorativo: `MotionConfig` solo le quitaría la escala, así que con movimiento
@@ -12,7 +17,7 @@ const MysteryBox = ({ onReveal }) => {
   return (
     <m.button
       type="button"
-      variants={gamifiedEntryVariants}
+      variants={ENTRY}
       initial="hidden"
       animate="visible"
       exit="exit"
@@ -20,14 +25,14 @@ const MysteryBox = ({ onReveal }) => {
       onClick={onReveal}
     >
       <m.div
-        variants={floatingLoopVariants}
-        animate="animate"
+        animate={{ y: [0, -10, 0] }}
+        transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
         className="relative mb-4 rounded-full bg-kudos p-6 text-on-kudos shadow-raised transition-transform motion-safe:group-hover:scale-105 sm:p-8"
       >
         <Gift size={56} aria-hidden="true" />
         <m.div
-          variants={pulseLoopVariants}
-          animate={reduceMotion ? undefined : 'animate'}
+          animate={reduceMotion ? undefined : { scale: [1, 1.2, 1], opacity: [0.5, 1, 0.5] }}
+          transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
           className="absolute -top-1 -right-1 text-ink"
         >
           <Sparkles size={24} aria-hidden="true" />
