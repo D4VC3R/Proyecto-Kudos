@@ -13,8 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Resource para representar el detalle de un ítem.
- * Incluye información completa del ítem, su categoría, creador, estado de votación del usuario, y permisos de edición/eliminación.
- * Se utiliza para mostrar la vista detallada de un ítem, proporcionando toda la información relevante y acciones disponibles según el rol del usuario.
+ * Incluye información completa del ítem, su categoría, creador y el voto del usuario.
+ * Se utiliza para mostrar la vista detallada de un ítem.
  * Incluye los campos del catálogo (original_title, released_at, attributes, slug) y la atribución de las fuentes.
  * Cada imagen incluye license, license_url, author y source_url (pie de foto de Commons).
  * Incluye el reparto de los votos con nota: rating_distribution (tramos de 0 a 100) y vote_distribution (niveles de la escala anterior).
@@ -89,14 +89,11 @@ class ItemDetailResource extends JsonResource
                 ]
             ),
 
-            'can_vote' => $this->resolveCanVote($user, $item),
             // «Recomiéndaselo» solo sale si hay a quién. Va con la ficha para que el botón no aparezca después y la mueva.
             'can_recommend' => $this->when(
                 $user instanceof User,
                 fn () => $item->status === Item::STATUS_ACTIVE && app(ConnectionService::class)->connectedTo($user)->exists(),
             ),
-            'can_edit' => $this->when($user instanceof User, fn () => $user->can('update', $item)),
-            'can_delete' => $this->when($user instanceof User, fn () => $user->can('delete', $item)),
 
             'category' => new CategoryResource($this->whenLoaded('category')),
             'creator' => $this->whenLoaded('creator', fn () => [
@@ -106,20 +103,6 @@ class ItemDetailResource extends JsonResource
                 'username' => app(UserBlockService::class)->isBlocked($user, $item->creator) ? null : $item->creator->publicUsername(),
             ]),
         ];
-    }
-
-    protected function resolveCanVote(?User $user, Item $item): bool
-    {
-        if (! $user || $item->status !== Item::STATUS_ACTIVE) {
-            return false;
-        }
-
-        if ($item->relationLoaded('userVote')) {
-            return $item->userVote === null;
-        }
-        $hasVoted = $item->votes()->where('user_id', $user->id)->exists();
-
-        return ! $hasVoted;
     }
 
     /**

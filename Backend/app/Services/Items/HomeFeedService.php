@@ -172,7 +172,7 @@ class HomeFeedService
 
     /**
      * Carga los ítems por ID respetando el orden de la caché y descartando los desactivados o borrados.
-     * Con $viewer, carga su voto para que ItemListResource dé user_vote y can_vote.
+     * Con $viewer, carga su voto para que ItemListResource dé user_vote.
      *
      * @param  array<int, string>  $ids
      * @return Collection<int, Item>

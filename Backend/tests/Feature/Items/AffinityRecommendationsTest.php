@@ -68,7 +68,7 @@ class AffinityRecommendationsTest extends TestCase
 
         $this->assertSame(['affinity', 'popular'], $response->json('data.*.reason'));
         $this->assertSame([$loved->id], $response->json('data.0.items.*.id'));
-        $response->assertJsonPath('data.0.because', null)->assertJsonPath('data.0.items.0.can_vote', true);
+        $response->assertJsonPath('data.0.because', null);
         // Ni la fila ni sus ítems llevan nada que no lleve la de populares
         $this->assertSame(array_keys($response->json('data.1')), array_keys($response->json('data.0')));
         $this->assertSame(array_keys($response->json('data.1.items.0')), array_keys($response->json('data.0.items.0')));

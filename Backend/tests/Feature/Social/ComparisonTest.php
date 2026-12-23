@@ -129,8 +129,7 @@ class ComparisonTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.comparison.percentage', null)
             ->assertJsonPath('data.comparison.missing', 4)
-            ->assertJsonPath('data.comparison.suggestions.*.id', [$popular->id, $lessPopular->id])
-            ->assertJsonPath('data.comparison.suggestions.0.can_vote', true);
+            ->assertJsonPath('data.comparison.suggestions.*.id', [$popular->id, $lessPopular->id]);
 
         foreach ($response->json('data.comparison.suggestions') as $suggestion) {
             $this->assertArrayNotHasKey('user_vote', $suggestion);

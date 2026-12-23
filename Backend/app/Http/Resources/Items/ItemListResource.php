@@ -3,14 +3,13 @@
 namespace App\Http\Resources\Items;
 
 use App\Models\Item;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Resource para representar un ítem en listados.
- * Incluye información básica del ítem, su categoría, estado de votación del usuario, y permisos de edición/eliminación.
- * Se utiliza para mostrar ítems en vistas de listado, proporcionando la información esencial y acciones disponibles según el rol del usuario.
+ * Incluye información básica del ítem, su categoría y el voto del usuario.
+ * Se utiliza para mostrar ítems en vistas de listado.
  * Incluye original_title, released_at, los atributos de tarjeta (show_in_card) y las variantes thumb y banner de la primera imagen.
  */
 class ItemListResource extends JsonResource
@@ -56,29 +55,12 @@ class ItemListResource extends JsonResource
                 ]
             ),
 
-            'can_vote' => $this->resolveCanVote($user, $item),
-            'can_edit' => $this->when($user instanceof User, fn () => $user->can('update', $item)),
-            'can_delete' => $this->when($user instanceof User, fn () => $user->can('delete', $item)),
-
             'category' => new CategoryResource($this->whenLoaded('category')),
             'creator' => $this->whenLoaded('creator', fn () => [
                 'id' => $item->creator->id,
                 'name' => $item->creator->username,
             ]),
         ];
-    }
-
-    protected function resolveCanVote(?User $user, Item $item): bool
-    {
-        if (! $user || $item->status !== Item::STATUS_ACTIVE) {
-            return false;
-        }
-
-        if ($item->relationLoaded('userVote')) {
-            return $item->userVote === null;
-        }
-
-        return false;
     }
 
     /**

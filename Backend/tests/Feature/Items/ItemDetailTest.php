@@ -20,20 +20,16 @@ class ItemDetailTest extends TestCase
             ->assertOk()
             ->assertJsonStructure([
                 'data' => [
-                    'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count', 'can_vote',
+                    'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
                     'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count'],
                     'creator' => ['id', 'name'],
                 ],
             ])
-            ->assertJsonPath('data.can_vote', false)
-            ->assertJsonMissingPath('data.user_vote')
-            ->assertJsonMissingPath('data.can_edit')
-            ->assertJsonMissingPath('data.can_delete');
+            ->assertJsonMissingPath('data.user_vote');
     }
 
     public function test_el_detalle_incluye_el_voto_del_usuario_autenticado(): void
     {
-        // El ítem se crea antes de autenticar: así su creador es otro usuario (can_edit es true para el creador).
         $item = $this->createItem($this->createCategory());
         $this->actingAsUser();
 
@@ -45,10 +41,7 @@ class ItemDetailTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.user_vote.id', $voteId)
-            ->assertJsonPath('data.user_vote.type', 'vote')
-            ->assertJsonPath('data.can_vote', false)
-            ->assertJsonPath('data.can_edit', false)
-            ->assertJsonPath('data.can_delete', false);
+            ->assertJsonPath('data.user_vote.type', 'vote');
         $this->assertEquals(8, $response->json('data.user_vote.score'));
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
     }

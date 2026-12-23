@@ -135,7 +135,7 @@ class RecommendationQueryCountTest extends TestCase
         $this->assertSame($few, $countItems(10));
     }
 
-    public function test_los_similares_llevan_su_categoria_y_se_pueden_votar(): void
+    public function test_los_similares_llevan_su_categoria_y_no_llevan_user_vote(): void
     {
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
@@ -148,7 +148,6 @@ class RecommendationQueryCountTest extends TestCase
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
 
         $this->assertSame(['peliculas', 'series', 'peliculas'], $response->json('data.*.items.0.category.slug'));
-        $this->assertSame([true, true, true], $response->json('data.*.items.0.can_vote'));
         $response->assertJsonMissingPath('data.0.items.0.user_vote')
             ->assertJsonPath('data.0.because.user_vote.score', 9);
     }

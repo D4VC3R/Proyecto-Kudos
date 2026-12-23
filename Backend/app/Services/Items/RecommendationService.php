@@ -158,7 +158,6 @@ class RecommendationService
             ->limit((int) config('discovery.recommendations.items_per_group', 12))
             ->with('category')
             ->get()
-            ->each(fn (Item $item) => $item->setRelation('userVote', null))
             ->toBase();
 
         return $items->isEmpty() ? [] : [['reason' => self::REASON_AFFINITY, 'because' => null, 'items' => $items]];

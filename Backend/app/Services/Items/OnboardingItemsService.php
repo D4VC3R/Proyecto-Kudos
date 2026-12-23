@@ -45,7 +45,7 @@ class OnboardingItemsService
             return collect();
         }
 
-        // Una consulta por categoría (son pocas). userVote cargado para que ItemListResource dé can_vote = true.
+        // Una consulta por categoría (son pocas).
         $perCategory = $categories->map(fn (Category $category) => Item::query()
             ->where('category_id', $category->id)
             ->where('status', Item::STATUS_ACTIVE)
@@ -57,7 +57,6 @@ class OnboardingItemsService
             ->orderBy('id')
             ->limit($limit)
             ->with(['category'])
-            ->when($user, fn ($query) => $query->with(['userVote' => fn ($vote) => $vote->where('user_id', $user->id)]))
             ->get()
             ->values());
 

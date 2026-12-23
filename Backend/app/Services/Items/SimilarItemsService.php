@@ -83,8 +83,7 @@ class SimilarItemsService
      * Similares sin voto de ninguno de los usuarios (de ningún tipo) de varios ítems de origen, con las mismas comprobaciones que
      * eligibleItems() pero en una sola consulta para todos, en lugar de tres por origen. Ningún ítem se repite
      * entre listas: un similar compartido va al primer origen de $items que lo tenga. Las listas vacías se omiten.
-     * La categoría se toma del origen (los similares son de su misma categoría) y userVote queda a null sin
-     * consultarlo, porque la propia consulta descarta los ítems votados.
+     * La categoría se toma del origen (los similares son de su misma categoría).
      *
      * @param  Collection<int, Item>  $items  Ítems de origen, con la categoría cargada.
      * @param  int  $limit  Máximo de ítems por origen.
@@ -131,7 +130,6 @@ class SimilarItemsService
             foreach ($similar as $candidate) {
                 $shown[$candidate->id] = true;
                 $candidate->setRelation('category', $item->category);
-                $candidate->setRelation('userVote', null);
             }
 
             $result[$item->id] = $similar;
