@@ -173,8 +173,8 @@ class UsageMetricsService
     public function listCounts(CarbonInterface $from, CarbonInterface $until): array
     {
         return [
-            'user_created' => UserList::withTrashed()->where('is_editorial', false)->whereBetween('created_at', [$from, $until])->count(),
-            'editorial_created' => UserList::withTrashed()->where('is_editorial', true)->whereBetween('created_at', [$from, $until])->count(),
+            'user_created' => UserList::withTrashed()->personal()->whereBetween('created_at', [$from, $until])->count(),
+            'editorial_created' => UserList::withTrashed()->editorial()->whereBetween('created_at', [$from, $until])->count(),
             'liked' => UserList::query()->where('likes_count', '>', 0)->count(),
         ];
     }

@@ -8,6 +8,7 @@ use App\Http\Controllers\Items\CategoryController;
 use App\Http\Controllers\Items\ItemCommentController;
 use App\Http\Controllers\Items\ItemController;
 use App\Http\Controllers\Items\ProposalController;
+use App\Models\UserList;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('categories')->group(function () {
@@ -51,15 +52,17 @@ Route::prefix('admin')->group(function () {
         Route::post('/{report}/resolve', [AdminReportController::class, 'resolve'])->whereUuid('report');
     });
 
-    // Listas editoriales.
+    // Listas editoriales: `update` impide editar por aquí las de los usuarios.
     Route::prefix('lists')->group(function () {
-        Route::get('/', [AdminListController::class, 'index']);
-        Route::post('/', [AdminListController::class, 'store']);
-        Route::get('/{list}', [AdminListController::class, 'show']);
-        Route::put('/{list}', [AdminListController::class, 'update']);
-        Route::delete('/{list}', [AdminListController::class, 'destroy']);
-        Route::post('/{list}/items', [AdminListController::class, 'addItem']);
-        Route::put('/{list}/items/order', [AdminListController::class, 'reorder']);
-        Route::delete('/{list}/items/{itemId}', [AdminListController::class, 'removeItem'])->whereUuid('itemId');
+        Route::get('/', [AdminListController::class, 'index'])->can('viewAny', UserList::class);
+        Route::post('/', [AdminListController::class, 'store'])->can('create', UserList::class);
+        Route::middleware('can:update,list')->group(function () {
+            Route::get('/{list}', [AdminListController::class, 'show']);
+            Route::put('/{list}', [AdminListController::class, 'update']);
+            Route::delete('/{list}', [AdminListController::class, 'destroy']);
+            Route::post('/{list}/items', [AdminListController::class, 'addItem']);
+            Route::put('/{list}/items/order', [AdminListController::class, 'reorder']);
+            Route::delete('/{list}/items/{itemId}', [AdminListController::class, 'removeItem'])->whereUuid('itemId');
+        });
     });
 });

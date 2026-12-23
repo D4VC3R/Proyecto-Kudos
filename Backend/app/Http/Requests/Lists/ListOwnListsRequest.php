@@ -9,25 +9,10 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ListOwnListsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     public function rules(): array
     {
         return [
             'item_id' => ['sometimes', 'uuid'],
-        ];
-    }
-
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
-    public function messages(): array
-    {
-        return [
-            'item_id.uuid' => 'El ítem debe ser un identificador válido.',
         ];
     }
 }

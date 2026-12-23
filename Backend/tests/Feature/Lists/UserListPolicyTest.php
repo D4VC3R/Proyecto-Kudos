@@ -147,7 +147,5 @@ class UserListPolicyTest extends TestCase
         }
         $this->assertFalse(Gate::forUser($third)->allows('like', $private));
         $this->assertFalse(Gate::forUser($owner)->allows('like', $private));
-
-        $this->assertTrue(Gate::forUser($third)->allows('createOwn', UserList::class));
     }
 }

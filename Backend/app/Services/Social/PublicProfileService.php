@@ -69,7 +69,7 @@ class PublicProfileService
     {
         return UserList::query()
             ->where('user_id', $user->id)
-            ->where('is_editorial', false)
+            ->personal()
             ->publiclyVisible()
             ->withPreviewItems()
             ->orderByDesc('updated_at')

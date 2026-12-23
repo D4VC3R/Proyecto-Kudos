@@ -27,7 +27,7 @@ class CreateUserListAction
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             $max = config('kudos.lists.max_per_user');
-            $current = UserList::query()->where('user_id', $user->id)->where('is_editorial', false)->count();
+            $current = UserList::query()->where('user_id', $user->id)->personal()->count();
 
             if ($current >= $max) {
                 throw ValidationException::withMessages([
@@ -38,8 +38,6 @@ class CreateUserListAction
             $list = UserList::create([
                 ...$data,
                 'user_id' => $user->id,
-                'is_editorial' => false,
-                'visibility' => $data['visibility'] ?? UserList::VISIBILITY_PRIVATE,
             ]);
 
             return $list->fresh();

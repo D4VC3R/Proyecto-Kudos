@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Lists;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Lists\UserListResource;
 use App\Models\UserList;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,12 +21,9 @@ class ListController extends Controller
      */
     public function show(Request $request, UserList $list): JsonResponse
     {
-        $viewer = $request->user();
+        Gate::authorize('view', $list);
 
-        // Privada ajena o con un bloqueo entre los dos: 404, como si no existiera.
-        if (! Gate::forUser($viewer)->allows('view', $list)) {
-            throw (new ModelNotFoundException)->setModel(UserList::class, [$list->getKey()]);
-        }
+        $viewer = $request->user();
 
         $list->setRelation('listItems', $list->visibleListItems()->with([
             'item' => fn ($query) => $query->with('category')

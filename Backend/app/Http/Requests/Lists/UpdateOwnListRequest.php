@@ -12,26 +12,14 @@ use Illuminate\Validation\Validator;
  */
 class UpdateOwnListRequest extends UpdateEditorialListRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('manage', $this->route('list')) ?? false;
-    }
-
     public function rules(): array
     {
         return [
             ...parent::rules(),
-            'visibility' => ['sometimes', Rule::in([
-                UserList::VISIBILITY_PUBLIC,
-                UserList::VISIBILITY_UNLISTED,
-                UserList::VISIBILITY_PRIVATE,
-            ])],
+            'visibility' => ['sometimes', Rule::in(UserList::VISIBILITIES)],
         ];
     }
 
-    /**
-     * Impide volver a publicar una lista que la moderación ocultó.
-     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
@@ -45,9 +33,6 @@ class UpdateOwnListRequest extends UpdateEditorialListRequest
         });
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [

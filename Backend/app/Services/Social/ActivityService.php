@@ -52,7 +52,7 @@ class ActivityService
         $lists = UserList::query()
             ->selectRaw("id, user_id, COALESCE(published_at, created_at) AS happened_at, '".self::TYPE_LIST."' AS type")
             ->whereIn('user_id', $followedIds)
-            ->where('is_editorial', false)
+            ->personal()
             ->publiclyVisible();
 
         $page = DB::query()

@@ -27,6 +27,8 @@ class UserList extends Model
 
     public const VISIBILITY_PRIVATE = 'private';
 
+    public const VISIBILITIES = [self::VISIBILITY_PUBLIC, self::VISIBILITY_UNLISTED, self::VISIBILITY_PRIVATE];
+
     protected $table = 'lists';
 
     protected $attributes = [
@@ -113,17 +115,29 @@ class UserList extends Model
         return $this->hasMany(ListItem::class, 'list_id')->orderBy('position');
     }
 
-    /**
-     * Entradas cuyo ítem se puede mostrar: activo, sin borrar y de una categoría activa.
-     */
     public function visibleListItems(): HasMany
     {
-        return $this->listItems()->whereHas('item', fn ($item) => $item->visible());
+        return $this->listItems()->visible();
+    }
+
+    /**
+     * Carga todas las entradas, también las de ítems inactivos o borrados: quien edita la lista tiene que poder
+     * quitarlas, y el reordenado las espera todas.
+     */
+    public function loadEntries(): static
+    {
+        return $this->load(['listItems.item' => fn ($item) => $item->withTrashed()->with('category')]);
     }
 
     public function scopeEditorial(Builder $query): Builder
     {
         return $query->where('is_editorial', true);
+    }
+
+    /** Las que crea cada persona, frente a las editoriales. */
+    public function scopePersonal(Builder $query): Builder
+    {
+        return $query->where('is_editorial', false);
     }
 
     public function scopePubliclyVisible(Builder $query): Builder
@@ -138,7 +152,7 @@ class UserList extends Model
     public function scopeWithPreviewItems(Builder $query): Builder
     {
         return $query->with(['listItems' => fn ($entries) => $entries
-            ->whereHas('item', fn ($item) => $item->visible())
+            ->visible()
             ->with('item.category')
             ->limit(config('kudos.lists.preview_items'))]);
     }
