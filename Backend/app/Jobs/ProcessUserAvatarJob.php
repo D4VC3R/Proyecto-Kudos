@@ -6,8 +6,8 @@ use App\Contracts\Media\MediaStorageInterface;
 use App\Models\User;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 

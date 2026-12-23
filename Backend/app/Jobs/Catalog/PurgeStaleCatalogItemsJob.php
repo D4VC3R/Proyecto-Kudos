@@ -5,8 +5,8 @@ namespace App\Jobs\Catalog;
 use App\Catalog\Providers\AbstractTmdbProvider;
 use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 
 /**

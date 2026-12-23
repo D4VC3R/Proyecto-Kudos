@@ -11,9 +11,9 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use App\Services\Social\UserAffinityService;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 

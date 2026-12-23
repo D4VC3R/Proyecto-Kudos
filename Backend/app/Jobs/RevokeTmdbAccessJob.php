@@ -3,9 +3,9 @@
 namespace App\Jobs;
 
 use App\Catalog\Clients\TmdbClient;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use SensitiveParameter;
 
 /**

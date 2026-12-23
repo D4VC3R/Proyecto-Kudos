@@ -7,8 +7,8 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use App\Services\Votes\VoteImportMatcher;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Throwable;
 
 /**

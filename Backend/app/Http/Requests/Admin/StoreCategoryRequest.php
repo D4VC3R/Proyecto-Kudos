@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin;
 
 use App\Rules\NotReserved;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 

@@ -3,8 +3,8 @@
 namespace App\Jobs;
 
 use App\Services\Social\UserAffinityService;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Recalcula las personas afines de un bloque de usuarios. Va en la cola 'catalog'.

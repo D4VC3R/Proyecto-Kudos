@@ -6,8 +6,8 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\WishlistReleasedNotification;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**

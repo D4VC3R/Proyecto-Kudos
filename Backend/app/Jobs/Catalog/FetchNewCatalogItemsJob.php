@@ -6,8 +6,8 @@ use App\Catalog\CatalogProviderRegistry;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;
-use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Pide al proveedor de una categoría sus novedades y populares (fetchNew) y encola un ImportCatalogItemJob
