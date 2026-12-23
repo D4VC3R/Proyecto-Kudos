@@ -40,7 +40,7 @@ const PublicProfilePage = () => {
       >
         <div className="flex flex-wrap justify-center gap-3">
           <Button isLoading={state.isUnblocking} onClick={actions.handleUnblock}>Desbloquear</Button>
-          <Button variant="secondary" onClick={actions.handleGoHome}>Volver al inicio</Button>
+          <Button as={Link} to="/" variant="secondary">Volver al inicio</Button>
         </div>
       </FeedbackState>
     );
@@ -52,10 +52,10 @@ const PublicProfilePage = () => {
         icon={UserX}
         title="No encontramos este perfil"
         description="Puede que sea privado o que no exista."
-        actionText="Volver al inicio"
-        onAction={actions.handleGoHome}
         customLayoutClass="min-h-loading"
-      />
+      >
+        <Button as={Link} to="/" variant="secondary" isFullWidth>Volver al inicio</Button>
+      </FeedbackState>
     );
   }
 
