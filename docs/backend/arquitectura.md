@@ -140,6 +140,15 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Solo cambia lo que ve quien tiene la sesión iniciada: ni los recuentos, ni las medias, ni las páginas públicas en caché, que se piden sin sesión, dependen de los bloqueos.
   - La administración no bloquea ni se puede bloquear, y lo ve todo: tiene que poder moderar.
   - Bloquear borra las notificaciones entre los dos y rompe su conexión. Desbloquear solo quita el bloqueo propio: si el otro también bloqueó, siguen sin verse.
+- **Seguir a alguien** exige que tenga el perfil público. `FollowService::visibleTo()` decide a quién se puede seguir y de quién se ve la actividad:
+  - Si el perfil pasa a privado, se suspende o hay un bloqueo, la fila de `follows` no se borra: se filtra al leer. Así la actividad desaparece al momento y los seguidores vuelven con el perfil, y quien sigue a la persona que le bloquea no lo deduce de su exportación. Bloquear no hace dejar de seguir.
+  - El máximo de seguidos cuenta también a quienes ya no se ven.
+  - Del número de seguidores se quitan los que tienen un bloqueo con el dueño. Quiénes son solo lo ve él. A quien quita no se le avisa, y puede volver a seguirle.
+  - Las sugerencias salen de las personas afines con perfil público, sin las descartadas y sin el porcentaje, que cuenta también valoraciones que no son públicas.
+- **La actividad** (`ActivityService`) se calcula al leerla, sin tablas de copias, con las reglas de `PublicProfileService`: **lo que se quite del perfil público se quita también aquí**. La diferencia está en las valoraciones: el perfil enseña las mejores y la actividad, todas las nuevas. El texto de «Hacer público mi perfil» lo dice.
+  - La fecha de una valoración es la de su último cambio (`updated_at`), porque un título que pasa de la wishlist a valorado conserva su `created_at`. Una nota corregida vuelve arriba.
+  - Un voto importado no sale nunca, tampoco si después se cambia la nota a mano.
+  - La de una lista es la primera vez que se hizo pública (`lists.published_at`): se crean privadas, y ocultarla y volver a publicarla no la hace nueva.
 - El ADN cultural solo sale en el perfil público si su dueño lo activa (`profiles.show_dna`).
 - El perfil público nunca incluye el correo, la ciudad, la fecha de nacimiento, los enlaces ni los intereses.
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
