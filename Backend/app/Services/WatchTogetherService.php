@@ -45,8 +45,8 @@ class WatchTogetherService
         $liked = $shared(
             fn (Builder $vote) => $vote->where('type', Vote::TYPE_VOTE)->where('score', '>=', config('affinity.matches.min_rating') / 10)
         )->limit(config('affinity.watch_together.seeds'))->get();
-        $seeds = $liked->concat($matches)->take(config('affinity.watch_together.seeds'));
-        $similar = $this->similarItems->distinctUnvotedItems($seeds, $missing, $user, $partner);
+        // Todas las coincidencias, que aquí son pocas: si se recortaran, la nota media decidiría si hay sugerencias o no.
+        $similar = $this->similarItems->distinctUnvotedItems($liked->concat($matches), $missing, $user, $partner);
 
         return [
             'matches' => $matches,

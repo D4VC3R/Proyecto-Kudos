@@ -105,6 +105,20 @@ class WatchTogetherTest extends TestCase
         $this->getJson($this->url($this->berto))->assertJsonCount(1, 'data.matches')->assertJsonCount(0, 'data.suggestions');
     }
 
+    public function test_lo_que_gusta_a_las_dos_no_deja_sin_similares_a_las_coincidencias(): void
+    {
+        config(['affinity.watch_together.seeds' => 1]);
+        // Gusta a las dos, pero no tiene similares.
+        $liked = $this->drama($this->movies, 'Terror');
+        foreach ([$this->ana, $this->berto] as $user) {
+            Vote::factory()->byUser($user)->forItem($liked)->rated(9)->create();
+        }
+        $this->wantedBy($this->movies, $this->ana, $this->berto);
+        $new = $this->drama($this->movies);
+
+        $this->watchTogether($this->ana, $this->berto)->assertJsonPath('data.suggestions.*.id', [$new->id]);
+    }
+
     /**
      * @return array<string, array{bool, bool}>
      */
