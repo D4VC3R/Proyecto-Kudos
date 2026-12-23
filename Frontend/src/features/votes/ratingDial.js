@@ -1,4 +1,18 @@
-import { RATING_WORDS, RATING_ZONES } from '../../lib/constants.js';
+// Palabra de cada nota de 0 a 100: vale la última cuyo `from` no la supera.
+const RATING_WORDS = [
+  { from: 0, label: 'No me gustó' },
+  { from: 30, label: 'Flojo' },
+  { from: 50, label: 'Bien' },
+  { from: 70, label: 'Muy bien' },
+  { from: 90, label: 'Me encantó' },
+];
+
+// Zonas de color de las notas: el dial y el reparto de la ficha.
+export const RATING_ZONES = [
+  { from: 0, to: 50, color: 'text-rating-low' },
+  { from: 50, to: 80, color: 'text-rating-mid' },
+  { from: 80, to: 100, color: 'text-rating-high' },
+];
 
 // Los ángulos van en grados desde arriba y en el sentido de las agujas del reloj. El 0 y el 100 se juntan arriba,
 // separados por este hueco.

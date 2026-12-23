@@ -4,8 +4,10 @@ import { useNextCategoryItem } from '../categories/useCategoryQueries.js';
 import { useRatingInput } from '../votes/useRatingInput.js';
 import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { VOTE_STEPS } from '../../lib/constants.js';
 import { isTextField } from '../../lib/shortcuts.js';
+
+// Pasos de la votación: «¿Lo conoces?» y, después, valorar o interés.
+export const VOTE_STEPS = { KNOW: 'know', RATE: 'rate', INTEREST: 'interest' };
 
 // Las teclas de atajo no se aplican mientras se escribe (p. ej., en los comentarios).
 const isTypingTarget = (target) => isTextField(target) || target.tagName === 'SELECT';

@@ -1,16 +1,11 @@
-import { PROPOSAL_STATUS_CONFIG } from '../../lib/constants.js';
 import { Filter, Search } from 'lucide-react';
 // Componentes
 import SectionHead from "../../components/ui/SectionHead.jsx";
 import Input from "../../components/ui/Input.jsx";
 import SelectFilter from "../../components/ui/SelectFilter.jsx";
+import { PROPOSAL_STATUS } from './proposalStatus.js';
 
-const PROPOSAL_STATUS_OPTIONS = Object.entries(PROPOSAL_STATUS_CONFIG).map(
-  ([value, config]) => ({
-    label: config.label,
-    value: value,
-  })
-);
+const STATUS_OPTIONS = Object.entries(PROPOSAL_STATUS).map(([value, { label }]) => ({ value, label }));
 
 const MyProposalsHeader = ({ meta, filters, updateParams }) => {
   return (
@@ -24,7 +19,7 @@ const MyProposalsHeader = ({ meta, filters, updateParams }) => {
           icon={Filter}
           value={filters.status || ''}
           onChange={(e) => updateParams({ status: e.target.value })}
-          options={PROPOSAL_STATUS_OPTIONS}
+          options={STATUS_OPTIONS}
           defaultOption="Todos los estados"
         />
 

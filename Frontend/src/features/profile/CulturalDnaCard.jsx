@@ -1,4 +1,5 @@
-import { formatScore, resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
+import { formatScore } from '../../lib/formatters.js';
 import { formatDecade, formatTitles, getVerdictText } from '../../lib/share/culturalDna.js';
 import ComparisonItemRow from '../comparison/ComparisonItemRow.jsx';
 import ComparisonRating from '../comparison/ComparisonRating.jsx';

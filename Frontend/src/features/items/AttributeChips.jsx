@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Chip from '../../components/ui/Chip.jsx';
 import { buildExplorePath, getAttributeEntries, getFilterableAttributes, joinRegionWithCountry } from './attributes.js';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 
 // Atributos del catálogo a partir de attribute_schema.
 // variant="detail": los valores de los atributos de show_in_card (menos el año, que va en el kicker) como chips; el resto

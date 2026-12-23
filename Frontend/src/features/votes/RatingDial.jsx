@@ -1,5 +1,4 @@
-import { RATING_ZONES } from '../../lib/constants.js';
-import { angleToRating, dragToRating, getRatingWord, getRatingZone, pointToAngle, ratingToAngle } from './ratingDial.js';
+import { angleToRating, dragToRating, getRatingWord, getRatingZone, pointToAngle, RATING_ZONES, ratingToAngle } from './ratingDial.js';
 
 const SIZE = 240;
 const CENTER = SIZE / 2;

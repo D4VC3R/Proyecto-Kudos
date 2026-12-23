@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useProfile } from './useUserQueries';
-import { profileTabs } from '../../lib/constants';
-import { getProfileTabPath, resolveProfileTab } from './profileTabs';
+import { getProfileTabPath, profileTabs, resolveProfileTab } from './profileTabs.js';
 
 const PROFILE_TAB_IDS = profileTabs.map((t) => t.id);
 

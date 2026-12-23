@@ -1,8 +1,15 @@
 import { useLocation } from 'react-router-dom';
-import { adminTabs } from '../../lib/constants.js';
+import { FileText, Flag, LayoutGrid, ListOrdered, Target, Users } from 'lucide-react';
 import Tabs from '../../components/ui/Tabs.jsx';
 
-const items = adminTabs.map((tab) => ({ id: tab.to, label: tab.name, icon: tab.icon, to: tab.to }));
+const items = [
+  { label: 'Usuarios', to: '/admin/users', icon: Users },
+  { label: 'Propuestas', to: '/admin/proposals', icon: FileText },
+  { label: 'Categorías', to: '/admin/categories', icon: LayoutGrid },
+  { label: 'Ítems', to: '/admin/items', icon: Target },
+  { label: 'Listas', to: '/admin/lists', icon: ListOrdered },
+  { label: 'Reportes', to: '/admin/reports', icon: Flag },
+].map((item) => ({ ...item, id: item.to }));
 
 const AdminNav = () => {
   const { pathname } = useLocation();

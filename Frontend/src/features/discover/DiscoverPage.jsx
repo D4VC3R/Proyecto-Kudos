@@ -3,7 +3,7 @@ import { Compass, Loader2, ShieldAlert } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ActionButton from '../categories/ActionButton.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 // Hooks
 import { useDiscoverPage } from './useDiscoverPage.js';
 

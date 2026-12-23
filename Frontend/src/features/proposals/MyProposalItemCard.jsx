@@ -1,15 +1,14 @@
 import clsx from 'clsx';
-import { FileText, Trash2, Edit3, Clock } from 'lucide-react';
-import { PROPOSAL_STATUS_CONFIG } from '../../lib/constants';
+import { FileText, Trash2, Edit3 } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import StorageImage from '../../components/ui/StorageImage.jsx';
+import { PROPOSAL_STATUS } from './proposalStatus.js';
 
 // Tarjeta de una propuesta propia: solo pinta; editar y borrar llegan por props.
 const MyProposalItemCard = ({ proposal, isDeleting, onDeleteClick, onEditClick }) => {
-  const StateIcon = PROPOSAL_STATUS_CONFIG[proposal.status]?.icon || Clock;
-  const stateLabel = PROPOSAL_STATUS_CONFIG[proposal.status]?.label || 'Desconocido';
+  const { icon: StateIcon, label: stateLabel } = PROPOSAL_STATUS[proposal.status];
   const hasNotes = proposal.admin_notes && (proposal.status === 'rejected' || proposal.status === 'changes_requested');
   const isRejected = proposal.status === 'rejected';
 

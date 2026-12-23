@@ -16,7 +16,7 @@ import ReportMenu from '../moderation/ReportMenu.jsx';
 import { useListPage } from './useListPage.js';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from './lists.js';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { FOCUS_RING } from '../../components/layout/headerStyles.js';
 
 const ListPage = () => {
