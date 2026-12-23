@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from '../../../hooks/useReducedMotion.js';
 
 // El círculo dura 0,5 s con la curva de salida de la transición del póster: responde nada más pulsar y frena al final.
 // Con 0,6 s y una curva de entrada lenta, la parte visible acababa antes de tiempo y el arranque se notaba pesado.
@@ -23,9 +24,7 @@ export const centerOf = (el) => {
  */
 export const runThemeTransition = (kind, update, origin) => {
   const root = document.documentElement;
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  if (!document.startViewTransition || reduceMotion) {
+  if (!document.startViewTransition || prefersReducedMotion()) {
     update();
     return;
   }
