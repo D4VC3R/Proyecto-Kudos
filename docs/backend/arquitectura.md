@@ -158,7 +158,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - Parte social, por semana: tramos de 7 días que terminan hoy, y el primero es más corto si los días no son múltiplo de 7.
   - Conexiones nuevas: las que se hicieron esa semana y siguen existiendo.
   - Conversaciones con respuesta: aquellas en las que la segunda persona escribió por primera vez esa semana. Al purgar una cerrada deja de contar.
-  - Enlaces de comparación usados: comparaciones vistas con sesión, una por persona, enlace y día. Se suman en `comparison_uses`, que no guarda de quién son; la clave que evita repetirlas está en la caché hasta que acaba el día.
+  - Enlaces de comparación usados: comparaciones vistas con sesión, una por persona, enlace y día. Se suman en `comparison_uses`, que no guarda de quién son; la clave que evita repetirlas está en la caché hasta que acaba el día. Se cuenta después de responder (`defer`), para que un fallo no deje sin comparación.
   - Importaciones terminadas (`completed`, por `finished_at`) y títulos que se guardaron en ellas.
 - «Almas gemelas»: cuántas personas lo tienen activado ahora, y qué porcentaje de los usuarios activos tiene alguna fila en `user_affinities`, aunque no lo tenga activado.
 - Solo salen recuentos. Lo de una cuenta borrada deja de contar, menos las comparaciones, que son anónimas, y la conversación que conserva la otra persona.

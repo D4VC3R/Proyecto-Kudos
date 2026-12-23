@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -195,6 +196,14 @@ class ComparisonTest extends TestCase
             ['2026-03-10' => 2, '2026-03-11' => 1],
             DB::table('comparison_uses')->orderBy('day')->pluck('uses', 'day')->all()
         );
+    }
+
+    public function test_si_falla_el_recuento_la_comparacion_se_ve_igual(): void
+    {
+        Schema::drop('comparison_uses');
+        Sanctum::actingAs($this->luis);
+
+        $this->getJson($this->url)->assertOk();
     }
 
     private function rateBoth(int $ratingOfAna, int $ratingOfLuis, ?Category $category = null): Item
