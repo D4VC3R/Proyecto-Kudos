@@ -114,6 +114,7 @@ export const routes = [
               path: '/admin',
               ...lazyPage(() => import('../features/admin/AdminLayout.jsx')),
               children: [
+                {index: true, element: <Navigate to="/admin/users" replace/>},
                 {path: 'users', ...lazyPage(() => import('../features/admin/users/AdminUsersPage.jsx'))},
                 {path: 'users/:userId', ...lazyPage(() => import('../features/admin/users/AdminUserDetailPage.jsx'))},
                 {path: 'categories', ...lazyPage(() => import('../features/admin/categories/AdminCategoriesPage.jsx'))},

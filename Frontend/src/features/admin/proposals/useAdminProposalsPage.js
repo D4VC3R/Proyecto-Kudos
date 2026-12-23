@@ -1,52 +1,22 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useFilters } from '../../../hooks/useFilters';
-import { useCategories } from '../../categories/useCategoryQueries';
 import { useAdminProposals } from '../useAdminQueries';
-import { useAdminProposalActions } from '../useAdminActions';
+import { useReviewProposal } from '../useAdminMutations';
 
-/**
- * Maneja la lógica de filtros, búsqueda, paginación y acciones sobre propuestas.
- *
- * @returns Un objeto con el estado y acciones necesarias para la página de administración de propuestas.
- * - `state`: Contiene el estado actual de la página, incluyendo filtros, resultados y opciones de categoría.
- * - `actions`: Contiene funciones para actualizar el estado, manejar cambios en los filtros y ejecutar acciones sobre las propuestas.
- * */
 export const useAdminProposalsPage = () => {
   const { page, setPage, searchInput, debouncedSearch, handleSearchChange, filters, handleFilterChange } =
     useFilters({ initialFilters: { status: 'pending', category_id: '' } });
+  const query = useAdminProposals({ page, search: debouncedSearch, per_page: 9, ...filters });
 
-  const { data: categoriesData } = useCategories();
-
-  const { data: proposalsResponse, isLoading, isError } = useAdminProposals({
-    page,
-    search: debouncedSearch,
-    status: filters.status,
-    category_id: filters.category_id,
-    per_page: 9
-  });
-
-  const modalActions = useAdminProposalActions();
-
-  const categoryOptions = useMemo(() => {
-    return categoriesData?.map(cat => ({ value: cat.id, label: cat.name })) || [];
-  }, [categoriesData]);
+  const [review, setReview] = useState(null);
+  const reviewProposal = useReviewProposal();
 
   return {
-    state: {
-      page,
-      searchInput,
-      filters,
-      proposalsResponse,
-      isLoading,
-      isError,
-      categoryOptions,
-      ...modalActions,
-    },
+    state: { searchInput, filters, query, review, reviewProposal },
     actions: {
-      setPage,
-      handleSearchChange,
-      handleFilterChange,
-      ...modalActions,
-    }
+      setPage, handleSearchChange, handleFilterChange,
+      setReview,
+      openReview: ({ id, name }, status) => setReview({ id, name, status, admin_notes: '' }),
+    },
   };
 };

@@ -2,7 +2,7 @@ import Button from '../../../components/ui/Button.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
 import AdminStatusChip from '../AdminStatusChip.jsx';
 
-const AdminProposalsTable = ({ proposals, onAccept, onReject }) => {
+const AdminProposalsTable = ({ proposals, onReview }) => {
   const columns = [
     {
       id: 'proposal',
@@ -35,8 +35,8 @@ const AdminProposalsTable = ({ proposals, onAccept, onReject }) => {
       align: 'end',
       cell: (proposal) => proposal.status === 'pending' && (
         <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => onAccept(proposal)}>Aceptar</Button>
-          <Button variant="ghost" className="text-danger" onClick={() => onReject(proposal)}>Rechazar</Button>
+          <Button variant="secondary" onClick={() => onReview(proposal, 'accepted')}>Aceptar</Button>
+          <Button variant="ghost" className="text-danger" onClick={() => onReview(proposal, 'rejected')}>Rechazar</Button>
         </div>
       ),
     },

@@ -1,76 +1,44 @@
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, UserSquare, ShieldAlert } from 'lucide-react';
 // Componentes
 import SectionHead from '../../../components/ui/SectionHead.jsx';
 import FeedbackState from '../../../components/ui/FeedbackState.jsx';
-import Modal from '../../../components/ui/Modal.jsx';
-import ModalButtons from '../../../components/ui/ModalButtons.jsx';
 import Button from '../../../components/ui/Button.jsx';
-import AdminUserBanBody from './AdminUserBanBody.jsx';
-import AdminUserRevokeBody from './AdminUserRevokeBody.jsx';
+import AdminUserModals from './AdminUserModals.jsx';
 import AdminUserIdCard from './AdminUserIdCard';
 import AdminUserStatsPanel from './AdminUserStatsPanel';
 import AdminUserAdvancedDetails from './AdminUserAdvancedDetails';
 // Hooks
-import { useAdminUserDetailPage } from './useAdminUserDetailPage.js';
+import { useAdminUserDetail } from '../useAdminQueries.js';
+import { useAdminUserActions } from './useAdminUserActions.js';
 
-const AdminUserDetail = () => {
-  const { state, actions } = useAdminUserDetailPage();
+const AdminUserDetailPage = () => {
+  const { userId } = useParams();
+  const { data: user, isLoading, isError } = useAdminUserDetail(userId);
+  const userActions = useAdminUserActions();
 
-  if (state.isLoading) return <FeedbackState icon={UserSquare} isLoading titleAs="h2" title="Cargando perfil de usuario..."/>;
-  if (state.isError || !state.user) return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se pudo cargar la información del usuario." iconColorClass="bg-danger/10 text-danger"/>;
+  if (isLoading) return <FeedbackState icon={UserSquare} isLoading titleAs="h2" title="Cargando perfil de usuario..."/>;
+  if (isError || !user) return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se pudo cargar la información del usuario." iconColorClass="bg-danger/10 text-danger"/>;
 
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">
       <SectionHead title="Detalles del usuario">
-        <Button onClick={actions.handleGoBack} variant="ghost" icon={ArrowLeft}>
+        <Button as={Link} to="/admin/users" variant="ghost" icon={ArrowLeft}>
           Volver a usuarios
         </Button>
       </SectionHead>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <AdminUserIdCard
-          user={state.user}
-          isBanning={state.isBanning}
-          isUnbanning={state.isUnbanning}
-          isRevoking={state.isRevoking}
-          onToggleBan={() => actions.handleToggleBan(state.user)}
-          onRevokeSessions={() => actions.handleOpenAction(state.user, 'revoke')}
-        />
+        <AdminUserIdCard user={user} userActions={userActions}/>
         <div className="lg:col-span-2 flex flex-col gap-6">
-          <AdminUserStatsPanel user={state.user}/>
-          <AdminUserAdvancedDetails user={state.user}/>
+          <AdminUserStatsPanel user={user}/>
+          <AdminUserAdvancedDetails user={user}/>
         </div>
       </div>
 
-      <Modal
-        isOpen={state.isOpen}
-        onClose={actions.closeModal}
-        title={state.modalType === 'ban' ? 'Suspender usuario' : 'Revocar sesiones'}
-        isBusy={state.isPending}
-        error={state.modalError}
-        describeContent={state.modalType === 'revoke'}
-        footer={
-          <ModalButtons
-            onClose={actions.closeModal}
-            onConfirm={actions.executeAction}
-            isPending={state.isPending}
-            confirmText={state.modalType === 'ban' ? 'Suspender' : 'Revocar sesiones'}
-            isDanger={state.modalType === 'ban'}
-          />
-        }
-      >
-        {state.modalType === 'ban' ? (
-          <AdminUserBanBody
-            userName={state.selectedUser?.name}
-            banParams={state.banParams}
-            setBanParams={actions.setBanParams}
-          />
-        ) : state.modalType === 'revoke' ? (
-          <AdminUserRevokeBody userName={state.selectedUser?.name}/>
-        ) : null}
-      </Modal>
+      <AdminUserModals userActions={userActions}/>
     </div>
   );
 };
 
-export default AdminUserDetail;
+export default AdminUserDetailPage;

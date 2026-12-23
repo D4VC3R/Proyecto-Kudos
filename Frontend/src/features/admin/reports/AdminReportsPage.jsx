@@ -1,30 +1,27 @@
-import { Flag, ShieldAlert } from 'lucide-react';
+import { Flag } from 'lucide-react';
 // Componentes
 import SectionHead from '../../../components/ui/SectionHead.jsx';
-import FeedbackState from '../../../components/ui/FeedbackState.jsx';
 import FilterBar from '../../../components/ui/FilterBar.jsx';
 import Select from '../../../components/ui/Select.jsx';
-import Modal from '../../../components/ui/Modal.jsx';
-import ModalButtons from "../../../components/ui/ModalButtons.jsx";
-import Pagination from '../../../components/ui/Pagination.jsx';
-import AdminReportsTable from "./AdminReportsTable.jsx";
-import AdminReportResolveBody from "./AdminReportResolveBody.jsx";
+import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
+import AdminResults from '../AdminResults.jsx';
+import AdminReportsTable from './AdminReportsTable.jsx';
+import AdminReportResolveBody from './AdminReportResolveBody.jsx';
 // Hooks y utilidades
 import { useAdminReportsPage } from './useAdminReportsPage.js';
 import { REPORT_STATUS_OPTIONS, REPORTABLE_TYPE_OPTIONS } from '../../moderation/reports.js';
 
-const MODAL_TITLES = {
-  hide: 'Ocultar contenido',
-  delete: 'Eliminar contenido',
-  dismiss: 'Descartar reporte',
+const ACTIONS = {
+  hide: { verb: 'Ocultar', title: 'Ocultar contenido' },
+  delete: { verb: 'Eliminar', title: 'Eliminar contenido' },
+  dismiss: { verb: 'Descartar', title: 'Descartar reporte' },
 };
-const CONFIRM_TEXTS = { hide: 'Ocultar', delete: 'Eliminar', dismiss: 'Descartar' };
-const AdminReports = () => {
-  const { state, actions } = useAdminReportsPage();
 
-  const confirmText = state.actionType === 'delete' && state.selectedReport?.reportable_type === 'user'
-    ? 'Vaciar perfil'
-    : CONFIRM_TEXTS[state.actionType];
+const AdminReportsPage = () => {
+  const { state, actions } = useAdminReportsPage();
+  const { filters, resolution } = state;
+  const { verb, title } = ACTIONS[resolution?.action] ?? {};
+  const isDelete = resolution?.action === 'delete';
 
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">
@@ -33,7 +30,7 @@ const AdminReports = () => {
       <FilterBar label="Filtrar reportes">
         <Select
           label="Estado"
-          value={state.filters.status}
+          value={filters.status}
           onChange={(e) => actions.handleFilterChange('status', e.target.value)}
           placeholder="Todos"
           selectClassName="w-auto"
@@ -42,7 +39,7 @@ const AdminReports = () => {
         <Select
           label="Tipo de contenido"
           icon={Flag}
-          value={state.filters.reportable_type}
+          value={filters.reportable_type}
           onChange={(e) => actions.handleFilterChange('reportable_type', e.target.value)}
           placeholder="Todo el contenido"
           selectClassName="w-auto"
@@ -50,51 +47,31 @@ const AdminReports = () => {
         />
       </FilterBar>
 
-      {state.isLoading ? (
-        <FeedbackState icon={Flag} isLoading titleAs="h3" title="Cargando reportes..."/>
-      ) : state.isError ? (
-        <FeedbackState icon={ShieldAlert} titleAs="h3" title="Error" description="No se pudieron cargar." iconColorClass="bg-danger/10 text-danger"/>
-      ) : !state.reportsResponse?.data?.length ? (
-        <FeedbackState icon={Flag} titleAs="h3" title="Sin resultados" description="No hay reportes con estos filtros."/>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <AdminReportsTable
-            reports={state.reportsResponse.data}
-            onHide={(r) => actions.handleOpenAction(r, 'hide')}
-            onDelete={(r) => actions.handleOpenAction(r, 'delete')}
-            onDismiss={(r) => actions.handleOpenAction(r, 'dismiss')}
-          />
-          <Pagination meta={state.reportsResponse.meta} onPageChange={actions.setPage}/>
-        </div>
-      )}
-
-      <Modal
-        isOpen={state.isOpen}
-        onClose={actions.closeModal}
-        title={MODAL_TITLES[state.actionType] ?? 'Resolver reporte'}
-        isBusy={state.isPending}
-        error={state.modalError}
-        footer={
-          <ModalButtons
-            onClose={actions.closeModal}
-            onConfirm={actions.executeAction}
-            isPending={state.isPending}
-            confirmText={confirmText}
-            isDanger={state.actionType === 'delete'}
-          />
-        }
+      <AdminResults
+        query={state.query}
+        icon={Flag}
+        loadingText="Cargando reportes..."
+        errorText="No se pudieron cargar."
+        emptyText="No hay reportes con estos filtros."
+        onPageChange={actions.setPage}
       >
-        <div className="flex flex-col gap-4">
-          <AdminReportResolveBody
-            actionType={state.actionType}
-            report={state.selectedReport}
-            note={state.note}
-            setNote={actions.setNote}
-          />
-        </div>
-      </Modal>
+        {(reports) => <AdminReportsTable reports={reports} onResolve={actions.openResolution}/>}
+      </AdminResults>
+
+      <ConfirmModal
+        isOpen={!!resolution}
+        onClose={() => actions.setResolution(null)}
+        title={title}
+        confirmText={isDelete && resolution.report.reportable_type === 'user' ? 'Vaciar perfil' : verb}
+        isDanger={isDelete}
+        mutation={state.resolveReport}
+        variables={resolution}
+        describeContent={false}
+      >
+        <AdminReportResolveBody verb={verb} resolution={resolution} setResolution={actions.setResolution}/>
+      </ConfirmModal>
     </div>
   );
 };
 
-export default AdminReports;
+export default AdminReportsPage;

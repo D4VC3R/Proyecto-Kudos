@@ -1,84 +1,72 @@
-import { LayoutGrid, Plus, Search, ShieldAlert } from 'lucide-react';
+import { LayoutGrid, Plus } from 'lucide-react';
 // Componentes
 import SectionHead from '../../../components/ui/SectionHead.jsx';
-import FeedbackState from '../../../components/ui/FeedbackState.jsx';
 import FilterBar from '../../../components/ui/FilterBar.jsx';
-import Input from '../../../components/ui/Input.jsx';
 import Button from '../../../components/ui/Button.jsx';
-import Modal from '../../../components/ui/Modal.jsx';
-import ModalButtons from "../../../components/ui/ModalButtons.jsx";
-import AdminCategoriesTable from "./AdminCategoriesTable.jsx";
-import AdminCategoryFormBody from "./AdminCategoryFormBody.jsx";
-import AdminCategoryDeleteBody from "./AdminCategoryDeleteBody.jsx";
+import ConfirmModal from '../../../components/ui/ConfirmModal.jsx';
+import AdminResults from '../AdminResults.jsx';
+import AdminSearch from '../AdminSearch.jsx';
+import AdminCategoriesTable from './AdminCategoriesTable.jsx';
+import AdminCategoryFormBody from './AdminCategoryFormBody.jsx';
 // Hooks
 import { useAdminCategoriesPage } from './useAdminCategoriesPage.js';
 
-const CONFIRM_TEXTS = { create: 'Crear categoría', edit: 'Guardar cambios', delete: 'Eliminar' };
-
-const AdminCategories = () => {
+const AdminCategoriesPage = () => {
   const { state, actions } = useAdminCategoriesPage();
+  const { form, categoryToDelete } = state;
 
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">
       <SectionHead title="Gestión de categorías">
-        <Button onClick={() => actions.handleOpenAction(null, 'create')} icon={Plus}>
-          Nueva
-        </Button>
+        <Button onClick={actions.openCreate} icon={Plus}>Nueva</Button>
       </SectionHead>
 
       <FilterBar label="Filtrar categorías">
-        <Input
-          type="search"
-          label="Buscar"
-          icon={Search}
-          className="w-full sm:w-64"
-          value={state.searchInput}
-          onChange={actions.handleSearchChange}
-          placeholder="Buscar categoría..."
-        />
+        <AdminSearch value={state.searchInput} onChange={actions.handleSearchChange} placeholder="Buscar categoría..."/>
       </FilterBar>
 
-      {state.isLoading ? (
-        <FeedbackState icon={LayoutGrid} isLoading titleAs="h3" title="Cargando categorías..."/>
-      ) : state.isError ? (
-        <FeedbackState icon={ShieldAlert} titleAs="h3" title="Error" description="No se pudieron cargar las categorías." iconColorClass="bg-danger/10 text-danger"/>
-      ) : !state.filteredCategories?.length ? (
-        <FeedbackState icon={LayoutGrid} titleAs="h3" title="Sin resultados" description="No se encontraron categorías."/>
-      ) : (
-        <AdminCategoriesTable
-          categories={state.filteredCategories}
-          onEdit={(cat) => actions.handleOpenAction(cat, 'edit')}
-          onDelete={(cat) => actions.handleOpenAction(cat, 'delete')}
-        />
-      )}
-
-      <Modal
-        isOpen={state.isOpen}
-        onClose={actions.handleCloseModal}
-        title={state.modalType === 'create' ? 'Nueva categoría' : state.modalType === 'edit' ? 'Editar categoría' : 'Eliminar categoría'}
-        isBusy={state.isPending}
-        error={state.modalError}
-        describeContent={state.modalType === 'delete'}
-        footer={
-          <ModalButtons
-            onClose={actions.handleCloseModal}
-            onConfirm={actions.executeAction}
-            isPending={state.isPending}
-            confirmText={CONFIRM_TEXTS[state.modalType]}
-            isDanger={state.modalType === 'delete'}
-          />
-        }
+      <AdminResults
+        query={state.query}
+        rows={state.categories}
+        icon={LayoutGrid}
+        loadingText="Cargando categorías..."
+        errorText="No se pudieron cargar las categorías."
+        emptyText="No se encontraron categorías."
       >
-        <div className="flex flex-col gap-4">
-          {state.modalType === 'delete' ? (
-            <AdminCategoryDeleteBody categoryName={state.selectedCat?.name}/>
-          ) : (
-            <AdminCategoryFormBody formData={state.formData} setFormData={actions.setFormData}/>
-          )}
-        </div>
-      </Modal>
+        {(categories) => (
+          <AdminCategoriesTable categories={categories} onEdit={actions.openEdit} onDelete={actions.setCategoryToDelete}/>
+        )}
+      </AdminResults>
+
+      <ConfirmModal
+        isOpen={!!form}
+        onClose={() => actions.setForm(null)}
+        title={form?.slug ? 'Editar categoría' : 'Nueva categoría'}
+        confirmText={form?.slug ? 'Guardar cambios' : 'Crear categoría'}
+        mutation={state.saveCategory}
+        variables={form}
+        describeContent={false}
+      >
+        <AdminCategoryFormBody form={form} setForm={actions.setForm}/>
+      </ConfirmModal>
+
+      <ConfirmModal
+        isOpen={!!categoryToDelete}
+        onClose={() => actions.setCategoryToDelete(null)}
+        title="Eliminar categoría"
+        confirmText="Eliminar"
+        isDanger
+        mutation={state.deleteCategory}
+        variables={categoryToDelete?.slug}
+      >
+        <p className="text-ink-muted">
+          ¿Estás seguro de que deseas eliminar la categoría <span className="font-bold text-ink">{categoryToDelete?.name}</span>?
+          <br/><br/>
+          <span className="text-danger font-medium">Atención: Esta acción también eliminará todos los ítems y propuestas asociadas de forma permanente.</span>
+        </p>
+      </ConfirmModal>
     </div>
   );
 };
 
-export default AdminCategories;
+export default AdminCategoriesPage;
