@@ -3,25 +3,16 @@
 namespace App\Http\Requests\Account;
 
 use App\Rules\FileOrUrl;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
- * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
- * Acepta `username` y `email` (se guardan en `users`), `is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled` y `ratings_visible_to_connections`.
- * Cambiar cualquiera de los dos primeros exige la contraseña actual, porque sirven para iniciar sesión.
- * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
+ * Valida la edición del perfil. `username` y `email` se guardan en `users`, y cambiarlos exige la contraseña actual,
+ * porque sirven para iniciar sesión.
  */
 class UpdateProfileRequest extends FormRequest
 {
     use ValidatesUsername;
-
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
 
     protected function prepareForValidation(): void
     {
@@ -32,11 +23,6 @@ class UpdateProfileRequest extends FormRequest
         }
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array|string>
-     */
     public function rules(): array
     {
         return [
@@ -76,8 +62,8 @@ class UpdateProfileRequest extends FormRequest
             }
 
             $user = $this->user();
-            $username = $this->input('username') ?? $user?->username;
-            $isPublic = $this->exists('is_public') ? $this->boolean('is_public') : (bool) ($user?->profile?->is_public ?? false);
+            $username = $this->input('username') ?? $user->username;
+            $isPublic = $this->exists('is_public') ? $this->boolean('is_public') : (bool) $user->profile?->is_public;
 
             if ($isPublic && $username === null) {
                 $validator->errors()->add('is_public', 'Elige un nombre de usuario para hacer público tu perfil.');
@@ -92,14 +78,7 @@ class UpdateProfileRequest extends FormRequest
             'email.email' => 'El correo electrónico no es válido.',
             'email.unique' => 'Ese correo ya está en uso.',
             'password.required' => 'Escribe tu contraseña para cambiar el nombre de usuario o el correo.',
-            'password.current_password' => 'La contraseña no es correcta.',
-            'social_links.max' => 'No puedes añadir más de 5 enlaces sociales.',
-            'social_links.*.url' => 'Cada enlace social debe ser una URL válida.',
             'birthdate.before' => 'Debes tener al menos 14 años para registrarte.',
-            'birthdate.after' => 'La fecha de nacimiento introducida no es válida.',
-            'interests.array' => 'Los intereses deben ser una lista de categorías.',
-            'interests.max' => 'No puedes elegir más de 20 categorías.',
-            'interests.*.distinct' => 'Has repetido una categoría.',
             'interests.*.exists' => 'Alguna de las categorías elegidas no existe o no está disponible.',
             'is_public.boolean' => 'La visibilidad del perfil no es válida.',
             'show_dna.boolean' => 'La visibilidad de tu ADN no es válida.',

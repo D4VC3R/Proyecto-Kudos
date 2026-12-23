@@ -10,11 +10,6 @@ use Illuminate\Validation\Rule;
  */
 class ListSoulmatesRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     public function rules(): array
     {
         return [
@@ -27,8 +22,6 @@ class ListSoulmatesRequest extends FormRequest
     {
         return [
             'category.exists' => 'La categoría elegida no existe o no está disponible.',
-            'page.integer' => 'La página debe ser un número entero.',
-            'page.min' => 'La página debe ser 1 o más.',
         ];
     }
 }

@@ -79,11 +79,13 @@ class E2eSeeder extends Seeder
             $this->createItem($id, 'peliculas', 'Drama E2E '.($index + 1), '1994-03-0'.($index + 1), ['genres' => ['Drama']]);
         }
 
-        $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
-        $user->update(['email' => self::EMAIL_USER['email']]);
+        [$user] = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
+        // Una cuenta anterior a los nombres de usuario: con correo y sin código de recuperación.
+        $user->forceFill(['email' => self::EMAIL_USER['email'], 'recovery_code_hash' => null])->save();
         $user->notify(new UsernameAssignedNotification);
 
-        app(RegisterUserAction::class)->execute(self::ADMIN_USER)->syncRoles('admin');
+        [$admin] = app(RegisterUserAction::class)->execute(self::ADMIN_USER);
+        $admin->syncRoles('admin');
     }
 
     /**

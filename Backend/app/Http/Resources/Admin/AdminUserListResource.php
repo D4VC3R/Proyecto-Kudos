@@ -4,31 +4,36 @@ namespace App\Http\Resources\Admin;
 
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Recurso para devolver la información básica del usuario al listarlos en el panel admin o tras realizar un baneo.
- * Extiende el recurso base AdminUserBaseResource para incluir información adicional específica del detalle del usuario.
+ * Usuario en la lista del panel de administración, y tras suspenderlo o quitarle la suspensión.
+ *
+ * @mixin User
  */
-class AdminUserListResource extends AdminUserBaseResource
+class AdminUserListResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
     {
-        /** @var User $user */
-        $user = $this->resource;
-        $banState = $this->resolveBanState($user);
+        $banState = $this->banState();
 
         return [
-            'id' => $user->id,
-            'name' => $user->username,
-            'email' => $user->email,
-            'role' => $this->resolveUserRole($user),
-            'is_banned' => (bool) $user->is_banned,
+            'id' => $this->id,
+            'name' => $this->username,
+            'email' => $this->email,
+            'role' => $this->hasRole('admin') ? 'admin' : 'user',
+            'is_banned' => $this->is_banned,
             'ban_state' => $banState,
-            'ban_state_label' => $this->resolveBanStateLabel($banState),
-            'banned_until' => $user->banned_until?->toIso8601String(),
+            'ban_state_label' => match ($banState) {
+                'active' => 'Activo',
+                'temporary' => 'Baneado temporal',
+                'permanent' => 'Baneado permanente',
+                'expired' => 'Baneo expirado',
+            },
+            'banned_until' => $this->banned_until?->toIso8601String(),
         ];
     }
 }

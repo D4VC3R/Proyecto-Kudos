@@ -14,20 +14,14 @@ class ModerateItemRequest extends FormRequest
     {
         return [
             'status' => ['required', 'string', 'in:'.Item::STATUS_ACTIVE.','.Item::STATUS_INACTIVE],
-            'reason' => ['nullable', 'string', 'max:1000'],
+            'reason' => ['nullable', 'required_if:status,'.Item::STATUS_INACTIVE, 'string', 'max:1000'],
         ];
     }
 
-    /** Agrega una validación personalizada para asegurar que se proporcione un motivo al desactivar un ítem. */
-    public function withValidator($validator): void
+    public function messages(): array
     {
-        $validator->after(function ($validator) {
-            if (
-                $this->input('status') === Item::STATUS_INACTIVE
-                && blank($this->input('reason'))
-            ) {
-                $validator->errors()->add('reason', 'El motivo es obligatorio al desactivar un item.');
-            }
-        });
+        return [
+            'reason.required_if' => 'El motivo es obligatorio al desactivar un item.',
+        ];
     }
 }

@@ -32,7 +32,7 @@ class UsageMetricsService
     /**
      * Todas las métricas del periodo.
      *
-     * @return array{from: CarbonImmutable, until: CarbonImmutable, days: int, active_users: int,
+     * @return array{from: CarbonImmutable, until: CarbonImmutable, active_users: int,
      *     votes_per_day: list<array{date: string, vote: int, want: int, not_interested: int, total: int}>,
      *     rating_coverage: array{items: int, rated_items: int, min_ratings: int, percentage: float},
      *     lists: array{user_created: int, editorial_created: int, liked: int},
@@ -48,7 +48,6 @@ class UsageMetricsService
         return [
             'from' => $from,
             'until' => $until,
-            'days' => $days,
             'active_users' => $this->activeUsers($from, $until),
             'votes_per_day' => $this->votesPerDay($from, $until),
             'rating_coverage' => $this->ratingCoverage(),

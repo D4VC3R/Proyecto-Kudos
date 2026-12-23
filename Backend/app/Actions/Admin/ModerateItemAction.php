@@ -16,14 +16,6 @@ class ModerateItemAction
 
     /**
      * Cambia el estado del ítem bloqueando su fila, para que el estado previo auditado sea el real.
-     *
-     * @param  Item  $item  El ítem a moderar.
-     * @param  User  $admin  El administrador que modera.
-     * @param  string  $status  El nuevo estado.
-     * @param  string|null  $reason  El motivo (opcional).
-     * @return Item El ítem actualizado.
-     *
-     * @throws \Throwable
      */
     public function execute(Item $item, User $admin, string $status, ?string $reason): Item
     {

@@ -17,16 +17,9 @@ class BanUserAction
     /**
      * Banea al usuario y cierra todas sus sesiones en la misma transacción; la auditoría se registra después.
      *
-     * @param  User  $user  El usuario a banear.
-     * @param  User  $admin  El administrador que banea.
-     * @param  bool  $isPermanent  Si el baneo es permanente.
-     * @param  int|null  $days  Duración del baneo temporal (se ignora si es permanente).
-     * @param  string  $reason  El motivo del baneo.
-     * @return User El usuario actualizado.
-     *
-     * @throws \Throwable
+     * @param  int  $days  Duración de la suspensión temporal: no cuenta si es permanente.
      */
-    public function execute(User $user, User $admin, bool $isPermanent, ?int $days, string $reason): User
+    public function execute(User $user, User $admin, bool $isPermanent, int $days, string $reason): User
     {
         DB::transaction(function () use ($user, $admin, $isPermanent, $days, $reason) {
             $user->ban($isPermanent, $days, $reason, $admin->id);

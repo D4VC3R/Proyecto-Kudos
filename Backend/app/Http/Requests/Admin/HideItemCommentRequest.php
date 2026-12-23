@@ -5,7 +5,7 @@ namespace App\Http\Requests\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Gestiona y valida las peticiones de ocultar comentarios de ítems por parte de usuarios.
+ * Valida la ocultación de un comentario desde el panel.
  */
 class HideItemCommentRequest extends FormRequest
 {

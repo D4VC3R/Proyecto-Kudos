@@ -71,15 +71,23 @@ class User extends Authenticatable
     }
 
     /**
-     * Verifica si el usuario está actualmente suspendido.
+     * Estado de la suspensión. Una vencida sigue marcada en `is_banned` hasta que un administrador la quita.
+     *
+     * @return 'active'|'permanent'|'temporary'|'expired'
      */
+    public function banState(): string
+    {
+        return match (true) {
+            ! $this->is_banned => 'active',
+            $this->banned_until === null => 'permanent',
+            $this->banned_until->isFuture() => 'temporary',
+            default => 'expired',
+        };
+    }
+
     public function isCurrentlyBanned(): bool
     {
-        if (! $this->is_banned) {
-            return false;
-        }
-
-        return $this->banned_until === null || $this->banned_until->isFuture();
+        return in_array($this->banState(), ['permanent', 'temporary'], true);
     }
 
     /**
@@ -87,7 +95,7 @@ class User extends Authenticatable
      */
     public function hasPublicProfile(): bool
     {
-        return $this->username !== null && (bool) ($this->profile?->is_public ?? false);
+        return $this->username !== null && (bool) $this->profile?->is_public;
     }
 
     /**
@@ -213,85 +221,62 @@ class User extends Authenticatable
     }
 
     /**
-     * Aplica los filtros de búsqueda y estado para la vista de administración.
-     * Soporta filtros combinados y manejo de estados de baneo (temporal, permanente, expirado).
+     * Filtros de la lista de usuarios del panel de administración, ya validados.
      */
     public function scopeAdminApplyFilters($query, array $filters)
     {
-        $now = now();
-
         return $query
-            ->when(! empty($filters['search']), function ($q) use ($filters) {
-                $pattern = Like::contains($filters['search']);
-                $q->where(fn ($sub) => $sub->where('username', 'ilike', $pattern)
-                    ->orWhere('email', 'ilike', $pattern));
+            ->when($filters['search'] ?? null, function ($query, string $search) {
+                $pattern = Like::contains($search);
+                $query->where(fn ($q) => $q->where('username', 'ilike', $pattern)->orWhere('email', 'ilike', $pattern));
             })
-            ->when(isset($filters['is_banned']), fn ($q) => $q->where('is_banned', filter_var($filters['is_banned'], FILTER_VALIDATE_BOOLEAN)))
-            ->when(! empty($filters['ban_state']), function ($q) use ($filters, $now) {
-                match ($filters['ban_state']) {
-                    'temporary' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now),
-                    'permanent' => $q->where('is_banned', true)->whereNull('banned_until'),
-                    'expired' => $q->where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now),
-                    'active' => $q->notCurrentlyBanned(),
-                    default => null,
-                };
+            ->when(isset($filters['is_banned']), fn ($query) => $query->where('is_banned', (bool) $filters['is_banned']))
+            ->when($filters['ban_state'] ?? null, fn ($query, string $state) => match ($state) {
+                'temporary' => $query->where('is_banned', true)->where('banned_until', '>', now()),
+                'permanent' => $query->where('is_banned', true)->whereNull('banned_until'),
+                'expired' => $query->where('is_banned', true)->where('banned_until', '<=', now()),
+                'active' => $query->notCurrentlyBanned(),
             })
-            ->when(! empty($filters['role']), fn ($q) => $q->role($filters['role']));
+            ->when($filters['role'] ?? null, fn ($query, string $role) => $query->role($role));
     }
 
     /**
-     * Aplica la ordenación para la vista de administración.
-     * Soporta ordenación por nombre de usuario (`name`), email, rol, estado de baneo y fecha de creación.
-     * La ordenación por estado de baneo clasifica primero los usuarios activos, luego los baneados permanentes y finalmente los baneados temporales.
+     * Orden de la lista de usuarios del panel de administración.
+     *
+     * @param  'asc'|'desc'  $direction  Ya validado: se escribe tal cual en el SQL.
      */
-    public function scopeAdminApplySorting($query, array $filters)
+    public function scopeAdminApplySorting($query, string $sortBy, string $direction)
     {
-        $sortBy = in_array($filters['sort_by'] ?? null, ['name', 'email', 'role', 'status', 'created_at'], true) ? $filters['sort_by'] : 'name';
-        $sortDirection = ($filters['sort_direction'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
-
         match ($sortBy) {
-            'email' => $query->orderByRaw("lower(users.email) {$sortDirection} NULLS LAST"),
+            'email' => $query->orderByRaw("lower(users.email) {$direction} NULLS LAST"),
             'status' => $query->orderByRaw(
                 "CASE
                     WHEN is_banned = false THEN 'activo'
                     WHEN banned_until IS NULL THEN 'baneado_permanente'
                     ELSE 'baneado_temporal'
-                END {$sortDirection}"
+                END {$direction}"
             ),
-            'role' => $query->orderByRaw(
-                "(SELECT MIN(r.name) FROM model_has_roles AS mhr INNER JOIN roles AS r ON r.uuid = mhr.role_id WHERE mhr.model_id = users.id AND mhr.model_type = ?) {$sortDirection}",
-                [self::class]
-            ),
-            'created_at' => $query->orderBy('created_at', $sortDirection),
-            default => $query->orderBy('username', $sortDirection),
+            'created_at' => $query->orderBy('created_at', $direction),
+            'name' => $query->orderBy('username', $direction),
         };
 
-        if ($sortBy !== 'created_at') {
-            $query->orderByDesc('created_at');
-        }
-
-        return $query->orderBy('id');
+        return $query->orderByDesc('created_at')->orderBy('id');
     }
 
     /**
-     * Devuelve un resumen estadístico para la vista de administración, incluyendo el total de usuarios y la distribución de estados de baneo.
+     * Usuarios en total y por estado de suspensión, para el panel de administración.
+     *
+     * @return array{total_users: int, banned_temporary: int, banned_permanent: int, banned_expired: int}
      */
     public static function getAdminSummary(): array
     {
-        $now = now();
-
-        return [
-            'total_users' => self::count(),
-            'banned_temporary' => self::where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '>', $now)->count(),
-            'banned_permanent' => self::where('is_banned', true)->whereNull('banned_until')->count(),
-            'banned_expired' => self::where('is_banned', true)->whereNotNull('banned_until')->where('banned_until', '<=', $now)->count(),
-        ];
-    }
-
-    public function loadAdminDetails(): self
-    {
-        return $this->load(['roles:uuid,name', 'profile'])
-            ->loadCount(['proposals', 'votes', 'comments', 'items', 'reviewedProposals']);
+        return (array) self::query()->toBase()->selectRaw(
+            'COUNT(*) AS total_users,
+            COUNT(*) FILTER (WHERE is_banned AND banned_until > ?) AS banned_temporary,
+            COUNT(*) FILTER (WHERE is_banned AND banned_until IS NULL) AS banned_permanent,
+            COUNT(*) FILTER (WHERE is_banned AND banned_until <= ?) AS banned_expired',
+            [now(), now()],
+        )->first();
     }
 
     /**

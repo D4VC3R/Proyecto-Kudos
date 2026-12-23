@@ -40,7 +40,7 @@ class PublicProfileResource extends JsonResource
             'name' => $this->username,
             'avatar' => $this->profile?->avatar,
             'biography' => $this->profile?->biography,
-            'is_public' => (bool) ($this->profile?->is_public ?? false),
+            'is_public' => (bool) $this->profile?->is_public,
             'is_owner' => $this->isOwner,
             'followers_count' => $this->followersCount,
             'is_following' => $this->isFollowing,

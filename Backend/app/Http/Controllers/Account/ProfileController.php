@@ -29,7 +29,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        return $this->respondData(new ProfileResource($user->profile));
+        return $this->respondData(new ProfileResource($user->profile->setRelation('user', $user)));
     }
 
     public function minimal(Request $request, UserRankingService $ranking): JsonResponse
@@ -64,28 +64,7 @@ class ProfileController extends Controller
      */
     public function export(Request $request, ConnectionService $connections, ChatService $chatService): JsonResponse
     {
-        $withTrashed = fn ($query) => $query->withTrashed();
-
-        $user = $request->user()->load([
-            'profile',
-            'votes' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
-            'votes.item' => $withTrashed,
-            'votes.item.category:id,slug',
-            'comments' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
-            'comments.item' => $withTrashed,
-            'lists' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
-            'lists.listItems.item' => $withTrashed,
-            'likedLists' => fn ($query) => $query->withTrashed()->orderBy('list_likes.created_at'),
-            'blockedUsers' => fn ($query) => $query->orderBy('user_blocks.created_at'),
-            'following' => fn ($query) => $query->orderBy('follows.created_at'),
-            'dismissedSoulmates' => fn ($query) => $query->orderBy('soulmate_dismissals.created_at'),
-            'connectionInterests' => fn ($query) => $query->orderBy('connection_interests.created_at'),
-            'brokenConnections' => fn ($query) => $query->orderBy('connection_breaks.created_at'),
-            'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
-            'proposals.category:id,slug',
-            'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
-            'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
-        ]);
+        $user = $request->user()->load(AccountExportResource::relations());
         $user->setRelation('connections', $connections->storedOf($user)->orderBy('connected_at')->get());
         $user->setRelation('sentMessages', $chatService->sentBy($user));
 

@@ -17,11 +17,6 @@ use Illuminate\Validation\ValidationException;
  */
 class LoginRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         // La web anterior, que puede seguir abierta en una pestaña, manda el correo en `email`.
@@ -116,19 +111,11 @@ class LoginRequest extends FormRequest
         return Str::transliterate(Str::lower($this->input('username')).'|'.$this->ip());
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [
-            'username.required' => 'El nombre de usuario es obligatorio.',
-            'username.string' => 'El nombre de usuario debe ser texto.',
             'username.email' => 'El correo electrónico no es válido.',
             'username.regex' => 'El nombre de usuario solo tiene letras sin tildes, números y guiones bajos.',
-            'password.required' => 'El campo contraseña es obligatorio.',
-            'password.string' => 'El campo contraseña debe ser texto.',
-            'remember.boolean' => 'El campo recordarme debe ser verdadero o falso.',
         ];
     }
 }

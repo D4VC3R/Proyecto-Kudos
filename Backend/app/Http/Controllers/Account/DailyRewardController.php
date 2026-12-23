@@ -5,58 +5,33 @@ namespace App\Http\Controllers\Account;
 use App\Http\Controllers\Controller;
 use App\Services\Account\KudosService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
-/**
- * Controlador para manejar la lógica de reclamo de recompensas diarias por inicio de sesión.
- * Se encarga de verificar si el usuario ya ha reclamado su recompensa del día, calcular la racha de inicio de sesión,
- * otorgar los Kudos correspondientes y devolver la información relevante al cliente.
- */
 class DailyRewardController extends Controller
 {
-    private KudosService $kudosService;
-
-    public function __construct(KudosService $kudosService)
+    public function claim(Request $request, KudosService $kudosService): JsonResponse
     {
-        $this->kudosService = $kudosService;
-    }
-
-    public function claim(): JsonResponse
-    {
-        $user = Auth::user();
-        $rewardResult = $this->kudosService->processDailyLogin($user);
-
-        if (! $rewardResult['awarded']) {
-            return $this->respondData(
-                data: [
-                    'status' => 'already_claimed',
-                    'kudos' => $user->fresh()->total_kudos,
-                    'streak' => $rewardResult['streak'],
-                ],
-                meta: [
-                    'message' => 'Ya has reclamado la recompensa de hoy.',
-                    'server_date' => $rewardResult['server_date'],
-                    'is_new_record' => $rewardResult['is_new_record'],
-                    'is_critical' => $rewardResult['is_critical'],
-                ]
-            );
-        }
+        $user = $request->user();
+        $reward = $kudosService->processDailyLogin($user);
+        $awarded = $reward['awarded'];
 
         return $this->respondData(
             data: [
-                'status' => 'claimed',
+                'status' => $awarded ? 'claimed' : 'already_claimed',
                 'kudos' => $user->fresh()->total_kudos,
-                'streak' => $rewardResult['streak'],
+                'streak' => $reward['streak'],
             ],
             meta: [
-                'message' => '¡Recompensa diaria conseguida!',
-                'server_date' => $rewardResult['server_date'],
-                'is_new_record' => $rewardResult['is_new_record'],
-                'kudos_awarded' => $rewardResult['kudos_awarded'],
-                'base_kudos' => $rewardResult['base_kudos'],
-                'multiplier' => $rewardResult['multiplier'],
-                'is_critical' => $rewardResult['is_critical'],
-            ]
+                'message' => $awarded ? '¡Recompensa diaria conseguida!' : 'Ya has reclamado la recompensa de hoy.',
+                'server_date' => $reward['server_date'],
+                'is_new_record' => $reward['is_new_record'],
+                'is_critical' => $reward['is_critical'],
+                ...($awarded ? [
+                    'kudos_awarded' => $reward['kudos_awarded'],
+                    'base_kudos' => $reward['base_kudos'],
+                    'multiplier' => $reward['multiplier'],
+                ] : []),
+            ],
         );
     }
 }

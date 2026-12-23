@@ -33,7 +33,7 @@ class AdminReportController extends Controller
             ->when(isset($filters['reportable_type']), fn ($query) => $query->where('reportable_type', Report::REPORTABLE_TYPES[$filters['reportable_type']]))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate((int) ($filters['per_page'] ?? 20));
+            ->paginate($request->integer('per_page', 20));
 
         return $this->respondList(
             data: AdminReportResource::collection($reports),

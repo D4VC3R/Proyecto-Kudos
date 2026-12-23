@@ -24,6 +24,7 @@ use App\Http\Controllers\Social\UserBlockController;
 use App\Http\Controllers\Votes\TmdbImportController;
 use App\Http\Controllers\Votes\VoteController;
 use App\Http\Controllers\Votes\VoteImportController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/categories/{category}/next-item', [CategoryController::class, 'nextItem']);
@@ -51,7 +52,7 @@ Route::prefix('profile')->whereUuid('user')->group(function () {
     Route::post('/comparison-link', [ComparisonController::class, 'createLink']);
     Route::delete('/comparison-link', [ComparisonController::class, 'revokeLink']);
     Route::get('/blocks', [UserBlockController::class, 'index']);
-    Route::post('/blocks/{user}', [UserBlockController::class, 'store']);
+    Route::post('/blocks/{user}', [UserBlockController::class, 'store'])->can('block', User::class);
     Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy']);
     Route::get('/followers', [FollowController::class, 'followers']);
     Route::delete('/followers/{user}', [FollowController::class, 'removeFollower']);
