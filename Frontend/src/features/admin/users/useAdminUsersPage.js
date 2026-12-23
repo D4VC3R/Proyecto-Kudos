@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { useFilters } from '../../../hooks/useFilters';
 import { useAdminUsers } from '../useAdminQueries';
 import { useAdminUserActions } from '../useAdminActions';
@@ -12,20 +11,9 @@ import { useAdminUserActions } from '../useAdminActions';
  * */
 export const useAdminUsersPage = () => {
   const { page, setPage, searchInput, debouncedSearch, handleSearchChange, filters, handleFilterChange } =
-    useFilters({ initialFilters: { isBanned: '', role: '' } });
+    useFilters({ initialFilters: { is_banned: '', role: '' } });
 
-  const queryFilters = useMemo(() => {
-    const params = { page, search: debouncedSearch, per_page: 24 };
-    if (filters.isBanned !== '') {
-      params.is_banned = filters.isBanned === '1' ? 1 : 0;
-    }
-    if (filters.role !== '') {
-      params.role = filters.role;
-    }
-    return params;
-  }, [page, debouncedSearch, filters.isBanned, filters.role]);
-
-  const { data: usersResponse, isLoading, isError } = useAdminUsers(queryFilters);
+  const { data: usersResponse, isLoading, isError } = useAdminUsers({ page, search: debouncedSearch, per_page: 24, ...filters });
   const modalActions = useAdminUserActions();
 
   return {

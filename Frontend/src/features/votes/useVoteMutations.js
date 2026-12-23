@@ -3,6 +3,7 @@ import axiosClient from '../../core/axiosClient.js';
 import toast from 'react-hot-toast';
 import { VOTE_KEYS } from './useVoteQueries';
 import { ITEM_KEYS } from '../items/useItemQueries';
+import { CATEGORIES_KEYS } from '../categories/useCategoryQueries';
 import { USER_KEYS } from '../profile/useUserQueries';
 import { HOME_KEYS } from '../home/useHomeQueries';
 import { LIST_KEYS } from '../lists/useListQueries';
@@ -13,7 +14,7 @@ import { useBaseMutation } from '../../hooks/useBaseMutation';
 // Cachés que cambian al votar: la cola y las categorías, "Mis votos" y la wishlist (my-votes?type=want),
 // las fichas, el ranking de usuarios, el perfil (incluye las estadísticas y el perfil mínimo), la portada, las listas
 // y las comparaciones de gustos.
-export const VOTE_INVALIDATE_KEYS = [VOTE_KEYS.myVotesList(), ['categories'], ITEM_KEYS.all, USER_KEYS.ranking, USER_KEYS.profile, HOME_KEYS.all, LIST_KEYS.all, COMPARISON_KEYS.all];
+export const VOTE_INVALIDATE_KEYS = [VOTE_KEYS.myVotesList(), CATEGORIES_KEYS.all, ITEM_KEYS.all, USER_KEYS.ranking, USER_KEYS.profile, HOME_KEYS.all, LIST_KEYS.all, COMPARISON_KEYS.all];
 
 // Lleva el total de kudos de la respuesta a la sesión y al perfil mínimo, para que la píldora de la cabecera suba al momento.
 const syncTotalKudos = (queryClient, response) => {

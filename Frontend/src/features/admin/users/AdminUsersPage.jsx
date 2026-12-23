@@ -25,8 +25,8 @@ const AdminUsersPage = () => {
         <Select
           label="Estado de la cuenta"
           icon={Filter}
-          value={state.filters.isBanned}
-          onChange={(e) => actions.handleFilterChange('isBanned', e.target.value)}
+          value={state.filters.is_banned}
+          onChange={(e) => actions.handleFilterChange('is_banned', e.target.value)}
           placeholder="Todos"
           selectClassName="w-auto"
           options={[

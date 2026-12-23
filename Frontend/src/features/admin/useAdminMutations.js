@@ -1,30 +1,30 @@
-import { useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
+import { CATEGORIES_KEYS } from '../categories/useCategoryQueries';
 import { ITEM_KEYS } from '../items/useItemQueries';
 import { HOME_KEYS } from '../home/useHomeQueries';
 import { LIST_KEYS } from '../lists/useListQueries';
-import { ADMIN_ITEM_KEYS, ADMIN_LIST_KEYS, ADMIN_PROPOSAL_KEYS, ADMIN_REPORT_KEYS, ADMIN_USER_KEYS } from './useAdminQueries';
+import { ADMIN_KEYS } from './useAdminQueries';
 
 // --- CATEGORIAS ---
 export const useCreateCategory = () => {
   return useBaseMutation({
     mutationFn: (newCategory) => axiosClient.post('/categories', newCategory),
-    invalidateKeys: [['categories']],
+    invalidateKeys: [CATEGORIES_KEYS.all],
     successMessage: 'Categoría creada correctamente',
   });
 };
 export const useUpdateCategory = () => {
   return useBaseMutation({
     mutationFn: ({ slug, data }) => axiosClient.put(`/categories/${slug}`, data),
-    invalidateKeys: [['categories']],
+    invalidateKeys: [CATEGORIES_KEYS.all],
     successMessage: 'Categoría actualizada correctamente',
   });
 };
 export const useDeleteCategory = () => {
   return useBaseMutation({
     mutationFn: (slug) => axiosClient.delete(`/categories/${slug}`),
-    invalidateKeys: [['categories']],
+    invalidateKeys: [CATEGORIES_KEYS.all],
     successMessage: 'Categoría eliminada correctamente',
   });
 };
@@ -46,22 +46,18 @@ export const useAdminUnhideComment = () => {
 };
 
 // --- ITEMS ---
-export const useAdminModerateItem =  () => {
-  const queryClient = useQueryClient();
+export const useAdminModerateItem = () => {
   return useBaseMutation({
     mutationFn: ({ id, status, reason }) =>
       axiosClient.patch(`/admin/items/${id}/moderate`, { status, reason }),
-    invalidateKeys: [ITEM_KEYS.lists(), ADMIN_ITEM_KEYS.lists()],
+    invalidateKeys: [ITEM_KEYS.all, ADMIN_KEYS.items],
     successMessage: 'Ítem moderado con éxito',
-    onSuccessExtra: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ITEM_KEYS.detail(variables.id) });
-    }
   });
 };
 export const useAdminDeleteItem = () => {
   return useBaseMutation({
     mutationFn: (id) => axiosClient.delete(`/items/${id}`),
-    invalidateKeys: [ITEM_KEYS.all, ADMIN_ITEM_KEYS.all],
+    invalidateKeys: [ITEM_KEYS.all, ADMIN_KEYS.items],
     successMessage: 'Ítem eliminado con éxito',
   });
 };
@@ -71,61 +67,47 @@ export const useAdminDeleteItem = () => {
 export const useResolveReport = () => {
   return useBaseMutation({
     mutationFn: ({ id, action, note }) => axiosClient.post(`/admin/reports/${id}/resolve`, { action, note }),
-    invalidateKeys: [ADMIN_REPORT_KEYS.all, ITEM_KEYS.all, LIST_KEYS.all, HOME_KEYS.all],
+    invalidateKeys: [ADMIN_KEYS.reports, ITEM_KEYS.all, LIST_KEYS.all, HOME_KEYS.all],
     successMessage: (res) => res?.message ?? 'Reporte resuelto',
   });
 };
 
 // --- PROPUESTAS ---
 export const useReviewProposal = () => {
-  const queryClient = useQueryClient();
   return useBaseMutation({
     mutationFn: ({ id, status, admin_notes }) =>
       axiosClient.patch(`/admin/proposals/${id}/review`, { status, admin_notes }),
-    invalidateKeys: [ADMIN_PROPOSAL_KEYS.all],
+    invalidateKeys: [ADMIN_KEYS.proposals, ITEM_KEYS.all],
     successMessage: 'Propuesta revisada correctamente',
-    onSuccessExtra: (_, variables) => {
-      if (variables.status === 'accepted') {
-        queryClient.invalidateQueries({ queryKey: ITEM_KEYS.all });
-      }
-    }
   });
 };
 
 // --- USUARIOS ---
 export const useBanUser = () => {
-  const queryClient = useQueryClient();
   return useBaseMutation({
     mutationFn: ({ userId, reason, days, is_permanent }) =>
       axiosClient.patch(`/admin/users/${userId}/ban`, { reason, days, is_permanent }),
-    invalidateKeys: [ADMIN_USER_KEYS.lists()],
+    invalidateKeys: [ADMIN_KEYS.users],
     successMessage: 'Usuario suspendido con éxito',
-    onSuccessExtra: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ADMIN_USER_KEYS.detail(variables.userId) });
-    }
   });
 };
 export const useUnbanUser = () => {
-  const queryClient = useQueryClient();
   return useBaseMutation({
     mutationFn: (userId) => axiosClient.patch(`/admin/users/${userId}/unban`),
-    invalidateKeys: [ADMIN_USER_KEYS.lists()],
+    invalidateKeys: [ADMIN_KEYS.users],
     successMessage: 'Usuario restaurado con éxito',
-    onSuccessExtra: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ADMIN_USER_KEYS.detail(variables) });
-    }
   });
 };
 export const useRevokeUserSessions = () => {
   return useBaseMutation({
     mutationFn: (userId) => axiosClient.post(`/admin/users/${userId}/sessions/revoke`),
-    invalidateKeys: [ADMIN_USER_KEYS.all],
+    invalidateKeys: [ADMIN_KEYS.users],
     successMessage: 'Sesiones revocadas correctamente',
   });
 };
 
 // --- LISTAS EDITORIALES ---
-const LIST_INVALIDATE_KEYS = [ADMIN_LIST_KEYS.all, HOME_KEYS.all, LIST_KEYS.all];
+const LIST_INVALIDATE_KEYS = [ADMIN_KEYS.lists, HOME_KEYS.all, LIST_KEYS.all];
 export const useAdminCreateList = () => {
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/admin/lists', data),
@@ -149,7 +131,7 @@ export const useAdminDeleteList = () => {
 };
 export const useAdminAddListItem = () => {
   return useBaseMutation({
-    mutationFn: ({ listId, itemId, note }) => axiosClient.post(`/admin/lists/${listId}/items`, { item_id: itemId, note }),
+    mutationFn: ({ listId, itemId }) => axiosClient.post(`/admin/lists/${listId}/items`, { item_id: itemId }),
     invalidateKeys: LIST_INVALIDATE_KEYS,
     successMessage: 'Añadido a la lista',
   });

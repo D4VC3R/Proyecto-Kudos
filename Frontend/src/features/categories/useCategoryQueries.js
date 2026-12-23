@@ -7,7 +7,7 @@ import axiosClient from '../../core/axiosClient.js';
 
 // Claves de caché, react-query guarda los datos en caché bajo la clave correspondiente, evitando recargas innecesarias y permitiendo compartir datos entre componentes que usen la misma clave.
 // Por eso no se necesitan Proveedores específicos para cada hook, basta con usar las mismas claves.
-const CATEGORIES_KEYS = {
+export const CATEGORIES_KEYS = {
   all: ['categories'],
   detail: (slug) => ['categories', slug],
   ranking: (slug, page, limit) => ['categories', slug, 'ranking', page, limit],
