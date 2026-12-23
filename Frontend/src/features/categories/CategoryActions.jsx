@@ -1,8 +1,8 @@
 import ActionButton from "./ActionButton.jsx";
 import { PlayCircle, PlusCircle, Telescope } from 'lucide-react';
 
-const ActionMenu = ({ categorySlug, name, className = "" }) => (
-  <nav aria-label={`Acciones de ${name}`} className={className}>
+const CategoryActions = ({ categorySlug, name }) => (
+  <nav aria-label={`Acciones de ${name}`}>
     <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
       <li>
         <ActionButton
@@ -32,4 +32,4 @@ const ActionMenu = ({ categorySlug, name, className = "" }) => (
   </nav>
 );
 
-export default ActionMenu;
+export default CategoryActions;

@@ -1,6 +1,6 @@
 import Skeleton from "./Skeleton.jsx";
 
-// Esqueleto de una sección con una fila de tarjetas (HomeRowSection): filete y título arriba y pósters con su
+// Esqueleto de una sección con una fila de tarjetas (ItemRowSection): filete y título arriba y pósters con su
 // título, su meta y su sello debajo. Usa la misma rejilla y las mismas alturas que la fila real (el título a dos
 // líneas, como la tarjeta más alta de una fila, y en `md` el alto de las flechas) para que nada salte al cargar.
 const SliderSkeleton = () => (

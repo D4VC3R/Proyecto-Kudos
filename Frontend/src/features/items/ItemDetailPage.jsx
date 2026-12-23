@@ -6,7 +6,7 @@ import ItemDetailColumn from './ItemDetailColumn.jsx';
 import ItemDetailPoster from './ItemDetailPoster.jsx';
 import ItemDetailColumnSkeleton from './ItemDetailColumnSkeleton.jsx';
 import ItemAttribution from './ItemAttribution.jsx';
-import SimilarItemsRow from './SimilarItemsRow.jsx';
+import ItemRowSection from './ItemRowSection.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 import {hasAttribution} from './attribution.js';
 // Hooks
@@ -29,69 +29,67 @@ const ItemDetailPage = () => {
   const arrivedWithTransition = useViewTransitionState(pathname);
   const [fadeIn] = useState(!arrivedWithTransition);
 
+  // Toda la ventana en cualquier estado (carga, error o ficha): el pie no entra en la primera pantalla al cambiar.
   return (
-    <>
-      {/* Toda la ventana en cualquier estado (carga, error o ficha): el pie no entra en la primera pantalla al cambiar. */}
-      <div className={fadeIn ? 'animate-fade-in min-h-loading pb-6' : 'min-h-loading pb-6'}>
-        {item && (
-          <nav aria-label="Migas de pan" className="mb-5 text-small text-ink-muted">
-            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <li>
-                <Link to="/" className={`${CRUMB_LINK} ${FOCUS_RING}`}>Inicio</Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              {item.category?.slug && (
-                <>
-                  <li>
-                    <Link to={`/${item.category.slug}`} className={`${CRUMB_LINK} ${FOCUS_RING}`}>{item.category.name}</Link>
-                  </li>
-                  <li aria-hidden="true">/</li>
-                </>
-              )}
-              <li aria-current="page" className="text-ink">{item.name}</li>
-            </ol>
-          </nav>
-        )}
-        {isLoading ? (<div className="flex min-h-state items-center justify-center">
+    <div className={fadeIn ? 'animate-fade-in min-h-loading pb-6' : 'min-h-loading pb-6'}>
+      {item && (
+        <nav aria-label="Migas de pan" className="mb-5 text-small text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <li>
+              <Link to="/" className={`${CRUMB_LINK} ${FOCUS_RING}`}>Inicio</Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            {item.category?.slug && (
+              <>
+                <li>
+                  <Link to={`/${item.category.slug}`} className={`${CRUMB_LINK} ${FOCUS_RING}`}>{item.category.name}</Link>
+                </li>
+                <li aria-hidden="true">/</li>
+              </>
+            )}
+            <li aria-current="page" className="text-ink">{item.name}</li>
+          </ol>
+        </nav>
+      )}
+      {isLoading ? (<div className="flex min-h-state items-center justify-center">
+        <FeedbackState
+          title="Cargando detalles"
+          description="Estamos preparando la información del ítem."
+          isLoading
+        />
+      </div>) : (isError || !item) ? (
+        <div className="flex min-h-state items-center justify-center">
           <FeedbackState
-            title="Cargando detalles"
-            description="Estamos preparando la información del ítem."
-            isLoading
+            icon={AlertTriangle}
+            title={isNotFound ? 'Ítem no encontrado' : 'No se ha podido cargar el ítem'}
+            description={isNotFound ? 'Este ítem no existe o ya no está disponible.' : 'Intenta nuevamente en unos segundos.'}
+            actionText="Volver"
+            onAction={() => navigate(-1)}
           />
-        </div>) : (isError || !item) ? (
-          <div className="flex min-h-state items-center justify-center">
-            <FeedbackState
-              icon={AlertTriangle}
-              title={isNotFound ? 'Ítem no encontrado' : 'No se ha podido cargar el ítem'}
-              description={isNotFound ? 'Este ítem no existe o ya no está disponible.' : 'Intenta nuevamente en unos segundos.'}
-              actionText="Volver"
-              onAction={() => navigate(-1)}
-            />
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-6 lg:grid-cols-detail lg:items-start lg:gap-14">
+            <ItemDetailPoster key={`poster-${item.id}`} item={item} preview={isPlaceholderData}/>
+            {isPlaceholderData ? (
+              <ItemDetailColumnSkeleton key={`detail-${item.id}`} item={item}/>
+            ) : (
+              <ItemDetailColumn key={`detail-${item.id}`} item={item}/>
+            )}
           </div>
-        ) : (
-          <>
-            <div className="grid gap-6 lg:grid-cols-detail lg:items-start lg:gap-14">
-              <ItemDetailPoster key={`poster-${item.id}`} item={item} preview={isPlaceholderData}/>
-              {isPlaceholderData ? (
-                <ItemDetailColumnSkeleton key={`detail-${item.id}`} item={item}/>
-              ) : (
-                <ItemDetailColumn key={`detail-${item.id}`} item={item}/>
-              )}
+          {similarItems.length > 0 && (
+            <div className="mt-12">
+              <ItemRowSection id="similar-items" title="Similares" items={similarItems}/>
             </div>
-            {similarItems.length > 0 && (
-              <div className="mt-12">
-                <SimilarItemsRow items={similarItems}/>
-              </div>
-            )}
-            {hasAttribution(item.attribution) && (
-              <div className="mt-8 border-t border-line pt-3">
-                <ItemAttribution attribution={item.attribution}/>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </>
+          )}
+          {hasAttribution(item.attribution) && (
+            <div className="mt-8 border-t border-line pt-3">
+              <ItemAttribution attribution={item.attribution}/>
+            </div>
+          )}
+        </>
+      )}
+    </div>
   );
 };
 

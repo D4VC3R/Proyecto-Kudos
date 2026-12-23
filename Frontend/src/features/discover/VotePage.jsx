@@ -1,7 +1,8 @@
 import clsx from 'clsx';
 // Componentes
-import CommentBox from '../comments/CommentBox';
+import CommentBox from '../comments/CommentBox.jsx';
 import ItemDetailPoster from '../items/ItemDetailPoster.jsx';
+import ItemHeading from '../items/ItemHeading.jsx';
 import VoteActionButtons from './VoteActionButtons.jsx';
 import SwipeVoteCard from './SwipeVoteCard.jsx';
 import VoteKnowStep from './VoteKnowStep.jsx';
@@ -18,7 +19,7 @@ import { useVotePage, VOTE_STEPS } from './useVotePage.js';
 import { hasText } from '../../lib/text.js';
 import { formatCount } from '../../lib/formatters.js';
 
-export const VotePage = () => {
+const VotePage = () => {
   const { state, actions } = useVotePage();
   const { item } = state;
 
@@ -38,8 +39,6 @@ export const VotePage = () => {
   if (state.isNotFound) return <div className="min-h-loading"><ErrorPage /></div>;
 
   if (!item) return <div className="min-h-loading"><EmptyVoteState /></div>;
-
-  const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
 
   return (
     <div className="min-h-loading">
@@ -77,10 +76,7 @@ export const VotePage = () => {
           </SwipeVoteCard>
 
           <div className="min-w-0">
-            <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
-              {item.category?.name}{year ? ` · ${year}` : ''}
-            </p>
-            <h1 className="mb-3 mt-2 font-display text-h1 text-ink">{item.name}</h1>
+            <ItemHeading item={item} className="mb-3" />
             {hasText(item.description) && (
               <p className="max-w-prose line-clamp-4 text-ink-muted">{item.description}</p>
             )}

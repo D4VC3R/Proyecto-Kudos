@@ -5,11 +5,11 @@ import CategoryHeaderSkeleton from "./CategoryHeaderSkeleton.jsx";
 import RankingSkeleton from "../ranking/RankingSkeleton.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import Card from "../../components/ui/Card.jsx";
-import ActionMenu from "./CategoryActions.jsx";
-import HomeRowSection from "../items/ItemRowSection.jsx";
+import CategoryActions from "./CategoryActions.jsx";
+import ItemRowSection from "../items/ItemRowSection.jsx";
 import ErrorPage from "../../components/ui/ErrorPage.jsx";
 // Hooks
-import { useCategoryPage } from './useCategoryPage.js';
+import { RANKING_PER_PAGE, useCategoryPage } from './useCategoryPage.js';
 
 const CategoryPage = () => {
   const { state, actions } = useCategoryPage();
@@ -19,7 +19,7 @@ const CategoryPage = () => {
       <div className="flex min-h-loading w-full flex-col gap-12" aria-busy="true">
         <CategoryHeaderSkeleton title="Cargando la categoría" />
         <SliderSkeleton />
-        <RankingSkeleton rows={state.itemsPerPage} />
+        <RankingSkeleton rows={RANKING_PER_PAGE} />
       </div>
     );
   }
@@ -31,7 +31,7 @@ const CategoryPage = () => {
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
       <div className="flex flex-col gap-7 pt-2">
         <PageHeader kicker="Categoría" title={state.category?.name} subtitle={state.category?.description} />
-        <ActionMenu categorySlug={state.categorySlug} name={state.category?.name} />
+        <CategoryActions categorySlug={state.categorySlug} name={state.category?.name} />
       </div>
 
       {state.isLoadingDetailed ? (
@@ -39,13 +39,13 @@ const CategoryPage = () => {
       ) : state.isErrorDetailed ? (
         <Card><p className="text-small text-ink-muted">No se pudieron cargar los ítems destacados.</p></Card>
       ) : state.sliderItems.length > 0 && (
-        <HomeRowSection id="category-featured" title="Destacados" items={state.sliderItems} priority />
+        <ItemRowSection id="category-featured" title="Destacados" items={state.sliderItems} priority />
       )}
 
-      {state.isLoadingRanking || (state.isFetchingRanking && !state.hasRankingData) ? (
-        <RankingSkeleton rows={state.itemsPerPage} />
-      ) : state.isErrorRanking && !state.hasRankingData ? (
-        <Card><p className="text-small text-ink-muted">Error al cargar el ranking: {state.rankingError?.message}</p></Card>
+      {state.isLoadingRanking ? (
+        <RankingSkeleton rows={RANKING_PER_PAGE} />
+      ) : state.rankingError && state.rankingItems.length === 0 ? (
+        <Card><p className="text-small text-ink-muted">Error al cargar el ranking: {state.rankingError.message}</p></Card>
       ) : (
         <Ranking
           title={state.category?.name}

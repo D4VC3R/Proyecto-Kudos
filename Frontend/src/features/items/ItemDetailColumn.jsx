@@ -3,6 +3,7 @@ import AttributeChips from './AttributeChips.jsx';
 import CircleRatings from './CircleRatings.jsx';
 import ItemActionBar from './ItemActionBar.jsx';
 import ItemFacts from './ItemFacts.jsx';
+import ItemHeading from './ItemHeading.jsx';
 import ItemPlaceMap from './ItemPlaceMap.jsx';
 import ScoreStamp from './ScoreStamp.jsx';
 import VoteDistribution from './VoteDistribution.jsx';
@@ -23,7 +24,6 @@ const ItemDetailColumn = ({ item }) => {
   const coordinates = getPlaceCoordinates(item.attributes);
   const score = formatScore(item.rating_avg);
 
-  const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
   const schema = item.category?.attribute_schema;
   // Lo que ya sale como chips (los atributos de la tarjeta) no se repite en la cuadrícula de datos.
   const chipKeys = new Set(getAttributeEntries(schema, item.attributes, { cardOnly: true }).map((entry) => entry.key));
@@ -32,10 +32,7 @@ const ItemDetailColumn = ({ item }) => {
 
   return (
     <article aria-labelledby="item-title" className="min-w-0">
-      <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
-        {item.category?.name}{year ? ` · ${year}` : ''}
-      </p>
-      <h1 id="item-title" className="mb-1.5 mt-2 font-display text-h1 text-ink">{item.name}</h1>
+      <ItemHeading item={item} />
       {hasOriginalTitle && (
         <p className="text-small text-ink-muted">
           Título original: <i className="font-display not-italic">{item.original_title.trim()}</i>

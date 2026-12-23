@@ -1,5 +1,4 @@
 import { hasText } from '../../lib/text.js';
-import { hasAttribution } from './attribution.js';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const linkClassName = `rounded-sm font-semibold text-ink underline decoration-line-strong underline-offset-2 transition-colors hover:text-accent ${FOCUS_RING}`;
@@ -16,13 +15,11 @@ export const SourceLink = ({ href, children }) => (
 );
 
 // Línea de atribución de la ficha: "Datos: TMDB · Descripción: Wikipedia, licencia CC BY-SA 4.0" (legal/cumplimiento §1).
-const ItemAttribution = ({ attribution, className = '' }) => {
-  if (!hasAttribution(attribution)) return null;
-
+const ItemAttribution = ({ attribution }) => {
   const { data_source: dataSource, description_source: descriptionSource } = attribution;
 
   return (
-    <p className={`text-xs font-medium leading-relaxed text-ink-muted ${className}`}>
+    <p className="text-xs font-medium leading-relaxed text-ink-muted">
       {dataSource && (
         <span>
           Datos: <SourceLink href={dataSource.url}>{dataSource.name}</SourceLink>

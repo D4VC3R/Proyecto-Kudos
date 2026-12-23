@@ -14,7 +14,7 @@ const PickPoster = ({ item }) => {
   return (
     <div className="aspect-poster w-48 max-w-full overflow-hidden rounded-md border border-line bg-surface">
       <StorageImage
-        src={variants?.thumb || variants?.banner}
+        src={variants?.thumb}
         alt=""
         width={400}
         height={600}

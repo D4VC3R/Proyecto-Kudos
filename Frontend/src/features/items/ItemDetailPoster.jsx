@@ -54,6 +54,7 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
     main && { src: main, srcSet, sizes: POSTER_IMAGE_SIZES },
   ].filter((layer, index, all) => layer && !failed.has(layer.src) && all.findIndex((other) => other?.src === layer.src) === index);
   const showPlaceholder = layers.length === 0;
+  const credit = showCredit && !showPlaceholder ? getCommonsImageCredit(image) : null;
 
   // La proporción de la imagen (2/3 si no se conoce) hace que se vea entera; el ancho natural evita ampliarla.
   const aspectRatio = image?.meta?.aspect_ratio || '2 / 3';
@@ -103,9 +104,9 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
           })
         )}
       </div>
-      {showCredit && !showPlaceholder && getCommonsImageCredit(image) && (
+      {credit && (
         <figcaption className="mt-2">
-          <ItemImageCredit image={image} />
+          <ItemImageCredit credit={credit} />
         </figcaption>
       )}
     </figure>
