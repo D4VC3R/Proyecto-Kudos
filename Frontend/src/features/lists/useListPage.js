@@ -1,7 +1,8 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore.js';
 import { useList } from './useListQueries';
 import { useLikeList, useUnlikeList } from './useListMutations';
+import { buildAuthLinkState } from '../../lib/authRedirect.js';
 
 /**
  * Hook para la página pública de una lista (/listas/:slug), con "me gusta" y dueño.
@@ -12,6 +13,7 @@ import { useLikeList, useUnlikeList } from './useListMutations';
 export const useListPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: list, isLoading, isError } = useList(slug);
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isAdmin = useSessionStore(selectIsAdmin);
@@ -26,7 +28,7 @@ export const useListPage = () => {
   // Sin sesión lleva a /login; siendo el dueño, el botón va deshabilitado.
   const handleToggleLike = () => {
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', { state: buildAuthLinkState(location) });
       return;
     }
     if (isOwner || !list) return;
