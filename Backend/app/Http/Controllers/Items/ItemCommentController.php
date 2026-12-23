@@ -2,14 +2,10 @@
 
 namespace App\Http\Controllers\Items;
 
-use App\Actions\Admin\ModerateCommentAction;
 use App\Actions\Items\CreateItemCommentAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Items\DeleteItemCommentRequest;
-use App\Http\Requests\Items\HideItemCommentRequest;
 use App\Http\Requests\Items\ListItemCommentsRequest;
 use App\Http\Requests\Items\StoreItemCommentRequest;
-use App\Http\Requests\Items\UnhideItemCommentRequest;
 use App\Http\Requests\Items\UpdateItemCommentRequest;
 use App\Http\Resources\Items\ItemCommentResource;
 use App\Models\Item;
@@ -19,14 +15,8 @@ use Illuminate\Http\JsonResponse;
 
 class ItemCommentController extends Controller
 {
-    /** Lo que ItemCommentResource necesita del autor: nombre, avatar y si se puede enlazar su perfil (User::hasPublicProfile()). */
-    private const AUTHOR_RELATIONS = ['user:id,username', 'user.profile:id,user_id,avatar,is_public'];
-
     public function index(ListItemCommentsRequest $request, Item $item, UserBlockService $userBlockService): JsonResponse
     {
-        $validated = $request->validated();
-        $perPage = min(max((int) ($validated['per_page'] ?? 15), 1), 100);
-
         $user = $request->user();
         $includeHidden = $user?->hasRole('admin') ?? false;
 
@@ -54,10 +44,10 @@ class ItemCommentController extends Controller
             ->where('item_id', $item->id)
             ->whereNull('parent_id')
             ->with([
-                ...self::AUTHOR_RELATIONS,
+                ...ItemComment::AUTHOR_RELATIONS,
                 'vote:id,type,score',
                 'replies' => fn ($query) => $query->tap($visibleReplies)
-                    ->with(self::AUTHOR_RELATIONS)->oldest()->orderBy('id'),
+                    ->with(ItemComment::AUTHOR_RELATIONS)->oldest()->orderBy('id'),
             ])
             ->tap($visible)
             // Con un bloqueo, el comentario solo sigue ahí si tiene respuestas de otros, como hueco del hilo.
@@ -69,15 +59,13 @@ class ItemCommentController extends Controller
             ->orderByRaw('vote_id IS NULL OR user_id = ANY(?::uuid[])', ['{'.implode(',', $blockedIds).'}'])
             ->latest()
             ->orderByDesc('id')
-            ->paginate($perPage);
+            ->paginate($request->integer('per_page', 15));
 
         $comments->getCollection()->whereIn('user_id', $blockedIds)->each->hideAuthor();
 
         return $this->respondList(
             data: ItemCommentResource::collection($comments),
-            meta: [
-                ...$this->paginationMeta($comments),
-            ],
+            meta: $this->paginationMeta($comments),
             links: [
                 'first' => $comments->url(1),
                 'last' => $comments->url($comments->lastPage()),
@@ -97,7 +85,7 @@ class ItemCommentController extends Controller
             content: $payload['content'],
             parent: $request->parentComment(),
             reviewVote: $request->reviewVote(),
-        )->load([...self::AUTHOR_RELATIONS, 'vote:id,type,score']);
+        )->load([...ItemComment::AUTHOR_RELATIONS, 'vote:id,type,score']);
 
         return $this->respondMutation(
             message: 'Comentario registrado correctamente.',
@@ -112,46 +100,7 @@ class ItemCommentController extends Controller
 
         return $this->respondMutation(
             message: 'Comentario actualizado correctamente.',
-            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
-        );
-    }
-
-    public function destroy(DeleteItemCommentRequest $request, ItemComment $comment, ModerateCommentAction $moderateComment): JsonResponse
-    {
-        $user = $request->user();
-
-        // Solo el borrado de moderación avisa al autor y queda registrado; el del propio autor no.
-        if ($user->hasRole('admin')) {
-            $moderateComment->execute($comment, $user, ModerateCommentAction::ACTION_DELETE);
-        } else {
-            $comment->delete();
-        }
-
-        return $this->respondMutation('Comentario eliminado correctamente.');
-    }
-
-    public function hide(HideItemCommentRequest $request, ItemComment $comment, ModerateCommentAction $moderateComment): JsonResponse
-    {
-        $moderateComment->execute(
-            $comment,
-            $request->user(),
-            ModerateCommentAction::ACTION_HIDE,
-            $request->validated()['reason'] ?? null,
-        );
-
-        return $this->respondMutation(
-            message: 'Comentario ocultado correctamente.',
-            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
-        );
-    }
-
-    public function unhide(UnhideItemCommentRequest $request, ItemComment $comment, ModerateCommentAction $moderateComment): JsonResponse
-    {
-        $moderateComment->execute($comment, $request->user(), ModerateCommentAction::ACTION_UNHIDE);
-
-        return $this->respondMutation(
-            message: 'Comentario restaurado correctamente.',
-            data: new ItemCommentResource($comment->fresh(self::AUTHOR_RELATIONS)),
+            data: new ItemCommentResource($comment->fresh(ItemComment::AUTHOR_RELATIONS)),
         );
     }
 }

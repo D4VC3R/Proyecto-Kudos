@@ -6,88 +6,36 @@ use App\Models\Proposal;
 use App\Models\User;
 
 /**
- * Política de permisos para las propuestas.
+ * Política de permisos para las propuestas. Crearlas y listar las propias solo pide sesión.
  */
 class ProposalPolicy
 {
-    /**
-     * Indica si se pueden listar las propuestas.
-     *
-     * @param  User  $user  Usuario autenticado.
-     */
-    public function viewAny(User $user): bool
-    {
-        return true;
-    }
+    /** Estados en los que el autor aún puede cambiarla o borrarla. */
+    private const OPEN = [Proposal::STATUS_PENDING, Proposal::STATUS_CHANGES_REQUESTED];
 
-    /**
-     * Indica si se puede ver una propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     * @param  Proposal  $proposal  Propuesta a consultar.
-     */
     public function view(User $user, Proposal $proposal): bool
     {
         return $user->hasRole('admin') || $proposal->creator_id === $user->id;
     }
 
-    /**
-     * Indica si se puede crear una propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     */
-    public function create(User $user): bool
-    {
-        return true;
-    }
-
-    /**
-     * Indica si se puede revisar cualquier propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     */
+    /** El listado de administración. */
     public function reviewAny(User $user): bool
     {
         return $user->hasRole('admin');
     }
 
-    /**
-     * Indica si se puede actualizar una propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     * @param  Proposal  $proposal  Propuesta a modificar.
-     */
     public function update(User $user, Proposal $proposal): bool
     {
-        if ($user->hasRole('admin')) {
-            return true;
-        }
-
-        return $proposal->creator_id === $user->id
-            && in_array($proposal->status, [Proposal::STATUS_CHANGES_REQUESTED, Proposal::STATUS_PENDING], true);
+        return $user->hasRole('admin')
+            || ($proposal->creator_id === $user->id && in_array($proposal->status, self::OPEN, true));
     }
 
-    /**
-     * Indica si se puede eliminar una propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     * @param  Proposal  $proposal  Propuesta a eliminar.
-     */
     public function delete(User $user, Proposal $proposal): bool
     {
-        if (! in_array($proposal->status, [Proposal::STATUS_PENDING, Proposal::STATUS_CHANGES_REQUESTED], true)) {
-            return false;
-        }
-
-        return $user->hasRole('admin') || $proposal->creator_id === $user->id;
+        return in_array($proposal->status, self::OPEN, true) && $this->view($user, $proposal);
     }
 
-    /**
-     * Indica si se puede revisar una propuesta.
-     *
-     * @param  User  $user  Usuario autenticado.
-     * @param  Proposal  $proposal  Propuesta a revisar.
-     */
+    /** Un admin no revisa sus propias propuestas. */
     public function review(User $user, Proposal $proposal): bool
     {
         return $user->hasRole('admin') && $proposal->creator_id !== $user->id;

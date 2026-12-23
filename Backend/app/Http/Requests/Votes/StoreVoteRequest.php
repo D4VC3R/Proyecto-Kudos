@@ -26,15 +26,11 @@ class StoreVoteRequest extends FormRequest
     }
 
     /**
-     * Autoriza la petición de creación de voto asegurando que el usuario esté autenticado y tenga permiso para votar en el ítem especificado.
+     * El permiso depende del ítem, que llega en el cuerpo: por eso no está en la ruta.
      * Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
      */
     public function authorize(): Response|bool
     {
-        if (! $this->user()) {
-            return false;
-        }
-
         $itemId = $this->input('item_id');
         if (! Str::isUuid($itemId)) {
             return true; // Dejamos que rules() atrape la falta de ID o uno que no es un UUID (PostgreSQL no lo admite)
@@ -45,7 +41,7 @@ class StoreVoteRequest extends FormRequest
             return true; // Dejamos que rules() atrape el exists
         }
 
-        return Gate::inspect('create', [Vote::class, $item]);
+        return Gate::inspect('interact', $item);
     }
 
     /**

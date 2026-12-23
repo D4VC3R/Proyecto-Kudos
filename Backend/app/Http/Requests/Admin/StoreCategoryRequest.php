@@ -1,8 +1,7 @@
 <?php
 
-namespace App\Http\Requests\Items;
+namespace App\Http\Requests\Admin;
 
-use App\Models\Category;
 use App\Rules\NotReserved;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -13,19 +12,6 @@ use Illuminate\Support\Str;
  */
 class StoreCategoryRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return $this->user()?->can('create', Category::class) ?? false;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
@@ -39,14 +25,8 @@ class StoreCategoryRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'El nombre de la categoría es obligatorio.',
             'name.unique' => 'Ya existe una categoría con ese nombre.',
-            'name.max' => 'El nombre no puede exceder 255 caracteres.',
-            'description.required' => 'La descripción es obligatoria.',
-            'description.max' => 'La descripción no puede exceder 1000 caracteres.',
             'slug.unique' => 'Ya existe una categoría con ese slug.',
-            'slug.alpha_dash' => 'El slug solo puede contener letras, números, guiones y guiones bajos.',
-            'image.url' => 'La imagen debe ser una URL válida.',
         ];
     }
 

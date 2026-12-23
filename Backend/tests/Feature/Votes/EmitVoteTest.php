@@ -94,7 +94,7 @@ class EmitVoteTest extends TestCase
 
         $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
 
-        // Es 403 y no 422: StoreVoteRequest::authorize() llama a VotePolicy::create(), que lo niega
+        // Es 403 y no 422: StoreVoteRequest::authorize() llama a ItemPolicy::interact(), que lo niega
         // antes de que se ejecute la validación.
         $response->assertForbidden()
             ->assertJsonPath('error.code', 'forbidden');

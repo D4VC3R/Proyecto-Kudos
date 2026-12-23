@@ -6,7 +6,6 @@ use App\Actions\Votes\ChangeVoteAction;
 use App\Actions\Votes\DeleteVoteAction;
 use App\Actions\Votes\EmitVoteAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Votes\DeleteVoteRequest;
 use App\Http\Requests\Votes\ListMyVotesRequest;
 use App\Http\Requests\Votes\StoreVoteRequest;
 use App\Http\Requests\Votes\UpdateVoteRequest;
@@ -24,13 +23,10 @@ class VoteController extends Controller
 
     public function myVotes(ListMyVotesRequest $request): JsonResponse
     {
-        $validated = $request->validated();
-        $perPage = min(max((int) ($validated['per_page'] ?? 15), 1), 100);
-
         $votes = Vote::query()
             ->where('user_id', $request->user()->id)
             ->with(['item:id,name,images,category_id,status,released_at', 'item.category:id,name,slug'])
-            ->applyFilters($validated)
+            ->applyFilters($request->validated())
             ->when(
                 $request->boolean('random'),
                 // Cada petición baraja de nuevo: sirve para sacar una muestra de la primera página, no para paginar
@@ -38,14 +34,9 @@ class VoteController extends Controller
                 // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
                 fn ($query) => $query->latest()->orderByDesc('id'),
             )
-            ->paginate($perPage);
+            ->paginate($request->integer('per_page', 15));
 
-        return $this->respondList(
-            data: VoteResource::collection($votes),
-            meta: [
-                ...$this->paginationMeta($votes),
-            ],
-        );
+        return $this->respondList(VoteResource::collection($votes), $this->paginationMeta($votes));
     }
 
     public function store(StoreVoteRequest $request): JsonResponse
@@ -109,7 +100,7 @@ class VoteController extends Controller
         );
     }
 
-    public function destroy(DeleteVoteRequest $request, Vote $vote): JsonResponse
+    public function destroy(Vote $vote): JsonResponse
     {
         $this->deleteVoteAction->execute($vote);
 

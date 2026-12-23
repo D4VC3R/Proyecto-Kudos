@@ -94,7 +94,6 @@ class CommentModerationTest extends TestCase
 
     public function test_el_autor_no_puede_borrar_su_comentario(): void
     {
-        // Fija ItemCommentPolicy::delete (solo admin, app/Policies/ItemCommentPolicy.php:197-200).
         $author = $this->actingAsUser();
         $comment = $this->commentBy($author);
 

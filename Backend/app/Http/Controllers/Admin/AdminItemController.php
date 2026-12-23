@@ -7,58 +7,52 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminUpdateItemRequest;
 use App\Http\Requests\Admin\ListAdminItemsRequest;
 use App\Http\Requests\Admin\ModerateItemRequest;
+use App\Http\Requests\Admin\StoreItemRequest;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Http\Resources\Items\ItemListResource;
 use App\Models\Item;
 use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-/*
- * Controlador para la gestión de items desde el panel de administración.
- * Aquí se manejan las operaciones CRUD y de moderación específicas para los items.
- * Se ha simplificado el código eliminando el repositorio y utilizando Eloquent directamente,
- * aprovechando los scopes para mantener la lógica de filtrado y ordenación limpia.
- */
 class AdminItemController extends Controller
 {
-    public function __construct(
-        protected ModerationAuditLogger $moderationAuditLogger,
-    ) {}
+    private const AUDITED = ['name', 'description', 'images', 'status', 'category_id'];
+
+    public function __construct(private readonly ModerationAuditLogger $moderationAuditLogger) {}
 
     public function index(ListAdminItemsRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $perPage = (int) ($validated['per_page'] ?? 20);
 
         $items = Item::query()
             ->with(['category:id,name,slug', 'creator:id,username,email'])
             ->adminApplyFilters($validated)
             ->adminApplySorting($validated['sort_by'] ?? 'created_at', $validated['sort_direction'] ?? 'desc')
-            ->paginate(min(max($perPage, 1), 100));
+            ->paginate($request->integer('per_page', 20));
 
-        return $this->respondList(
-            data: ItemListResource::collection($items),
-            meta: [
-                ...$this->paginationMeta($items),
-            ],
-        );
+        return $this->respondList(ItemListResource::collection($items), $this->paginationMeta($items));
+    }
+
+    public function store(StoreItemRequest $request): JsonResponse
+    {
+        $item = Item::create([...$request->validated(), 'creator_id' => $request->user()->id])
+            ->load(['category', 'creator.profile:id,user_id,is_public']);
+
+        return $this->respondMutation('Item creado correctamente.', new ItemDetailResource($item), status: 201);
     }
 
     public function update(AdminUpdateItemRequest $request, Item $item): JsonResponse
     {
-        $admin = $request->user();
-        $payload = $request->validated();
-        $reason = $payload['moderation_reason'] ?? null;
-        unset($payload['moderation_reason']);
+        $before = $item->only(self::AUDITED);
+        $item->update($request->safe()->except('moderation_reason'));
 
-        // Guardar estado previo para la auditoría
-        $before = $item->only(['name', 'description', 'images', 'status', 'category_id']);
-
-        $item->update($payload);
-
-        $after = $item->only(['name', 'description', 'images', 'status', 'category_id']);
         $this->moderationAuditLogger->logItemModeration(
-            $item, $admin, 'admin_update_item', ['before' => $before, 'after' => $after], $reason
+            $item,
+            $request->user(),
+            'admin_update_item',
+            ['before' => $before, 'after' => $item->only(self::AUDITED)],
+            $request->validated('moderation_reason'),
         );
 
         return $this->respondMutation('Item actualizado por administración.', new ItemDetailResource($item->fresh()));
@@ -66,10 +60,17 @@ class AdminItemController extends Controller
 
     public function moderate(ModerateItemRequest $request, Item $item, ModerateItemAction $action): JsonResponse
     {
-        $validated = $request->validated();
-
-        $moderated = $action->execute($item, $request->user(), $validated['status'], $validated['reason'] ?? null);
+        $moderated = $action->execute($item, $request->user(), $request->validated('status'), $request->validated('reason'));
 
         return $this->respondMutation('Estado del item actualizado por administración.', new ItemDetailResource($moderated));
+    }
+
+    public function destroy(Request $request, Item $item): JsonResponse
+    {
+        $item->delete();
+
+        $this->moderationAuditLogger->logItemModeration($item, $request->user(), 'admin_delete_item');
+
+        return $this->respondMutation('Item eliminado correctamente.');
     }
 }

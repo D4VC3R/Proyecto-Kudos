@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Votes;
 
 use App\Models\VoteImport;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -10,7 +11,7 @@ use Illuminate\Validation\Validator;
  * Valida los cambios antes de confirmar: la escala de un archivo genérico y la candidata elegida en las filas dudosas
  * (`candidate` es su posición en `candidates`; null, ninguna de ellas).
  */
-class UpdateVoteImportRequest extends ManageVoteImportRequest
+class UpdateVoteImportRequest extends FormRequest
 {
     public function rules(): array
     {

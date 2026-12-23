@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Items;
 
-use App\Actions\Items\ReviewProposalAction;
+use App\Actions\Admin\ReviewProposalAction;
 use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Category;
 use App\Models\Item;

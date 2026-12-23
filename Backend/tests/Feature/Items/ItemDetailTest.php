@@ -58,7 +58,7 @@ class ItemDetailTest extends TestCase
     public function test_un_admin_con_token_ve_el_detalle_de_un_item_inactivo(): void
     {
         // Token Bearer real (sin Sanctum::actingAs): la ruta es pública y el guard por defecto es 'web',
-        // como en producción. Comprueba que authorize() resuelve el usuario con el guard 'sanctum'.
+        // como en producción. Comprueba que la policy recibe al usuario del guard 'sanctum'.
         $this->seedRoles();
         $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');

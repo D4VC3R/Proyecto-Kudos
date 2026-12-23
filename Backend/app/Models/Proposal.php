@@ -45,9 +45,6 @@ class Proposal extends Model
     protected $casts = [
         'images' => 'array',
         'reviewed_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime',
     ];
 
     /*
@@ -81,15 +78,5 @@ class Proposal extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
-    }
-
-    public function scopePending($query)
-    {
-        return $query->where('status', self::STATUS_PENDING);
-    }
-
-    public function scopeAccepted($query)
-    {
-        return $query->where('status', self::STATUS_ACCEPTED);
     }
 }

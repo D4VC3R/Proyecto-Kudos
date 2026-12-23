@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Items;
+namespace App\Actions\Admin;
 
 use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;

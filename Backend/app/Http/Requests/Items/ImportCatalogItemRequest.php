@@ -14,16 +14,6 @@ class ImportCatalogItemRequest extends FormRequest
 {
     use ValidatesCatalogCategory;
 
-    /** Los middlewares de la ruta ya exigen sesión y usuario no baneado. */
-    public function authorize(): bool
-    {
-        return true;
-    }
-
-    /** Define las reglas de validación de la importación.
-     * - El campo 'category' es obligatorio: el slug de una categoría activa que tenga proveedor de catálogo.
-     * - El campo 'external_id' es obligatorio (máximo 100 caracteres) y debe tener el formato que reconoce el proveedor de la categoría (p. ej. 'movie:603').
-     */
     public function rules(): array
     {
         return [
@@ -50,9 +40,7 @@ class ImportCatalogItemRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'category.required' => 'Elige una categoría.',
-            'category.in' => 'Esta categoría no admite añadir títulos desde el catálogo externo.',
-            'category.exists' => 'Esta categoría no admite añadir títulos desde el catálogo externo.',
+            ...$this->catalogCategoryMessages(),
             'external_id.required' => 'Falta el identificador del título.',
             'external_id.max' => 'El identificador no puede superar los 100 caracteres.',
         ];

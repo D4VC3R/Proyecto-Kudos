@@ -26,6 +26,9 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
 
+    /** Lo que pinta la tarjeta de un usuario (avatar y si se enlaza su perfil), para with() y load(). */
+    public const PUBLIC_CARD = 'profile:id,user_id,avatar,is_public';
+
     protected $fillable = [
         'name',
         'email',

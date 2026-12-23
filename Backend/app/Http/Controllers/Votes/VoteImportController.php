@@ -8,7 +8,6 @@ use App\Actions\Votes\CreateVoteImportAction;
 use App\Actions\Votes\UpdateVoteImportAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Votes\ListVoteImportRowsRequest;
-use App\Http\Requests\Votes\ManageVoteImportRequest;
 use App\Http\Requests\Votes\StoreVoteImportRequest;
 use App\Http\Requests\Votes\UpdateVoteImportRequest;
 use App\Http\Resources\Votes\VoteImportResource;
@@ -69,7 +68,7 @@ class VoteImportController extends Controller
     /**
      * GET /api/imports/{voteImport}: progreso y resumen de una importación propia.
      */
-    public function show(ManageVoteImportRequest $request, VoteImport $voteImport): JsonResponse
+    public function show(VoteImport $voteImport): JsonResponse
     {
         return $this->respondData(new VoteImportResource($voteImport));
     }
@@ -102,7 +101,7 @@ class VoteImportController extends Controller
      * POST /api/imports/{voteImport}/confirm: guarda los votos de las filas encontradas. Las dudosas sin elegir se
      * quedan fuera y nunca cambia un voto que ya existe.
      */
-    public function confirm(ManageVoteImportRequest $request, VoteImport $voteImport): JsonResponse
+    public function confirm(VoteImport $voteImport): JsonResponse
     {
         $import = $this->confirmImport->execute($voteImport);
 
@@ -112,7 +111,7 @@ class VoteImportController extends Controller
     /**
      * DELETE /api/imports/{voteImport}: cancela una importación sin confirmar y borra sus filas.
      */
-    public function destroy(ManageVoteImportRequest $request, VoteImport $voteImport): JsonResponse
+    public function destroy(VoteImport $voteImport): JsonResponse
     {
         $import = $this->cancelImport->execute($voteImport);
 

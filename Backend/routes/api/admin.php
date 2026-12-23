@@ -1,31 +1,32 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminCategoryController;
+use App\Http\Controllers\Admin\AdminCommentController;
 use App\Http\Controllers\Admin\AdminItemController;
 use App\Http\Controllers\Admin\AdminListController;
+use App\Http\Controllers\Admin\AdminProposalController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
-use App\Http\Controllers\Items\CategoryController;
-use App\Http\Controllers\Items\ItemCommentController;
-use App\Http\Controllers\Items\ItemController;
-use App\Http\Controllers\Items\ProposalController;
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\Proposal;
 use App\Models\UserList;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('categories')->group(function () {
-    Route::post('/', [CategoryController::class, 'store']);
-    Route::put('/{category}', [CategoryController::class, 'update']);
-    Route::delete('/{category}', [CategoryController::class, 'destroy']);
+    Route::post('/', [AdminCategoryController::class, 'store'])->can('create', Category::class);
+    Route::put('/{category}', [AdminCategoryController::class, 'update'])->can('update', 'category');
+    Route::delete('/{category}', [AdminCategoryController::class, 'destroy'])->can('delete', 'category');
 });
 
-// Crear items directos solo admin
-Route::post('/items', [ItemController::class, 'store']);
-Route::delete('/items/{item}', [ItemController::class, 'destroy']);
+Route::post('/items', [AdminItemController::class, 'store'])->can('create', Item::class);
+Route::delete('/items/{item}', [AdminItemController::class, 'destroy'])->can('delete', 'item');
 
 Route::prefix('admin')->group(function () {
     Route::prefix('items')->group(function () {
-        Route::get('/', [AdminItemController::class, 'index']);
-        Route::put('/{item}', [AdminItemController::class, 'update']);
-        Route::patch('/{item}/moderate', [AdminItemController::class, 'moderate']);
+        Route::get('/', [AdminItemController::class, 'index'])->can('viewAny', Item::class);
+        Route::put('/{item}', [AdminItemController::class, 'update'])->can('update', 'item');
+        Route::patch('/{item}/moderate', [AdminItemController::class, 'moderate'])->can('update', 'item');
     });
 
     Route::prefix('users')->group(function () {
@@ -37,13 +38,13 @@ Route::prefix('admin')->group(function () {
     });
 
     Route::prefix('proposals')->group(function () {
-        Route::get('/', [ProposalController::class, 'adminIndex']);
-        Route::patch('/{proposal}/review', [ProposalController::class, 'review']);
+        Route::get('/', [AdminProposalController::class, 'index'])->can('reviewAny', Proposal::class);
+        Route::patch('/{proposal}/review', [AdminProposalController::class, 'review'])->can('review', 'proposal');
     });
 
     Route::prefix('comments')->group(function () {
-        Route::patch('/{comment}/hide', [ItemCommentController::class, 'hide']);
-        Route::patch('/{comment}/unhide', [ItemCommentController::class, 'unhide']);
+        Route::patch('/{comment}/hide', [AdminCommentController::class, 'hide'])->can('hide', 'comment');
+        Route::patch('/{comment}/unhide', [AdminCommentController::class, 'unhide'])->can('unhide', 'comment');
     });
 
     // Cola de reportes.

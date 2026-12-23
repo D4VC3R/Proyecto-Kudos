@@ -74,9 +74,9 @@ class ItemCategoryFilterTest extends TestCase
     public static function ids_no_validos(): array
     {
         return [
-            'no es un UUID' => ['category_id=abc', 'El campo categoría debe ser un identificador válido.'],
-            'una lista' => ['category_id[]=abc', 'El campo categoría debe ser un identificador válido.'],
-            'un UUID sin categoría' => ['category_id=00000000-0000-4000-8000-000000000000', 'El categoría seleccionado no es válido o no existe.'],
+            'no es un UUID' => ['category_id=abc', 'El campo categoría debe ser un UUID válido.'],
+            'una lista' => ['category_id[]=abc', 'El campo categoría debe ser un UUID válido.'],
+            'un UUID sin categoría' => ['category_id=00000000-0000-4000-8000-000000000000', 'El valor seleccionado en categoría no es válido.'],
         ];
     }
 }

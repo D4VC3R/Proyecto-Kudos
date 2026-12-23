@@ -7,7 +7,8 @@ use App\Models\Vote;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/* * Gestiona y valida las peticiones de actualización de votos por parte de usuarios.
+/**
+ * Gestiona y valida las peticiones de actualización de votos por parte de usuarios.
  */
 class UpdateVoteRequest extends FormRequest
 {
@@ -38,11 +39,6 @@ class UpdateVoteRequest extends FormRequest
         $type = $this->route('vote')?->type;
 
         return $type === Vote::TYPE_SKIP ? Vote::TYPE_NOT_INTERESTED : $type;
-    }
-
-    public function authorize(): bool
-    {
-        return $this->user()?->can('update', $this->route('vote')) ?? false;
     }
 
     /*
@@ -110,7 +106,6 @@ class UpdateVoteRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'type.in' => 'El valor seleccionado para tipo no es válido.',
             'score.required' => 'Para valorar el ítem hace falta una puntuación.',
             'score.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',
             'rating.prohibited' => 'Solo se puntúa al valorar: "me interesa" y "no me interesa" no llevan puntuación.',

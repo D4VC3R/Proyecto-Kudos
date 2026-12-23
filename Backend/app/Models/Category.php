@@ -21,8 +21,6 @@ class Category extends Model
     /** Tipos del attribute_schema por los que se puede filtrar el catálogo con un valor exacto. */
     private const FILTER_TYPES = ['tags', 'string'];
 
-    protected $table = 'categories';
-
     protected $fillable = [
         'name',
         'description',
@@ -47,14 +45,6 @@ class Category extends Model
     public function items(): HasMany
     {
         return $this->hasMany(Item::class);
-    }
-
-    /*
-     * Relación uno a muchos con propuestas.
-     */
-    public function proposals(): HasMany
-    {
-        return $this->hasMany(Proposal::class);
     }
 
     /**

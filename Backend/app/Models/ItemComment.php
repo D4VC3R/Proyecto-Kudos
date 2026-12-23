@@ -29,6 +29,9 @@ class ItemComment extends Model
         'vote_id' => null,
     ];
 
+    /** Lo que ItemCommentResource necesita del autor. */
+    public const AUTHOR_RELATIONS = ['user:id,username', 'user.'.User::PUBLIC_CARD];
+
     protected $attributes = [
         'is_hidden' => false,
     ];
@@ -46,9 +49,6 @@ class ItemComment extends Model
 
     protected $casts = [
         'is_hidden' => 'boolean',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime',
     ];
 
     /**
@@ -78,14 +78,6 @@ class ItemComment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * Comentario al que responde este. Es null si es un comentario principal.
-     */
-    public function parent(): BelongsTo
-    {
-        return $this->belongsTo(self::class, 'parent_id');
     }
 
     /**

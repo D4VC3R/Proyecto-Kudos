@@ -3,12 +3,7 @@
 namespace App\Http\Controllers\Items;
 
 use App\Actions\Items\CreateProposalAction;
-use App\Actions\Items\ReviewProposalAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Items\DeleteProposalRequest;
-use App\Http\Requests\Items\ListAdminProposalsRequest;
-use App\Http\Requests\Items\ReviewProposalRequest;
-use App\Http\Requests\Items\ShowProposalRequest;
 use App\Http\Requests\Items\StoreProposalRequest;
 use App\Http\Requests\Items\UpdateProposalRequest;
 use App\Http\Resources\Items\ProposalDetailResource;
@@ -50,7 +45,7 @@ class ProposalController extends Controller
         );
     }
 
-    public function show(ShowProposalRequest $request, Proposal $proposal): JsonResponse
+    public function show(Proposal $proposal): JsonResponse
     {
         return $this->respondData(
             new ProposalDetailResource($proposal->load(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']))
@@ -59,58 +54,15 @@ class ProposalController extends Controller
 
     public function update(UpdateProposalRequest $request, Proposal $proposal): JsonResponse
     {
-        $proposal->update(array_merge($request->validated(), [
-            'status' => Proposal::STATUS_PENDING,
-        ]));
+        $proposal->update([...$request->validated(), 'status' => Proposal::STATUS_PENDING]);
 
         return $this->respondMutation('Propuesta actualizada y reenviada a revisión.', new ProposalDetailResource($proposal->fresh()));
     }
 
-    public function destroy(DeleteProposalRequest $request, Proposal $proposal): JsonResponse
+    public function destroy(Proposal $proposal): JsonResponse
     {
         $proposal->delete();
 
         return $this->respondMutation('Propuesta eliminada correctamente.');
-    }
-
-    public function adminIndex(ListAdminProposalsRequest $request): JsonResponse
-    {
-        $validated = $request->validated();
-
-        $filters = [
-            'status' => $validated['status'] ?? null,
-            'creator_id' => $validated['creator_id'] ?? null,
-            'reviewed_by' => $validated['reviewed_by'] ?? null,
-            'category_id' => $validated['category_id'] ?? null,
-            'search' => $validated['search'] ?? null,
-        ];
-
-        $perPage = (int) ($validated['per_page'] ?? 15);
-        $proposals = Proposal::with(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'])
-            ->adminApplyFilters($filters)
-            ->latest()
-            ->paginate(min(max($perPage, 1), 100));
-
-        return $this->respondList(
-            data: ProposalListResource::collection($proposals),
-            meta: [
-                ...$this->paginationMeta($proposals),
-            ],
-        );
-    }
-
-    public function review(ReviewProposalRequest $request, Proposal $proposal, ReviewProposalAction $action): JsonResponse
-    {
-        $admin = $request->user();
-        $validated = $request->validated();
-
-        $updated = $action->execute(
-            $proposal,
-            $admin,
-            $validated['status'],
-            $validated['admin_notes'] ?? null
-        );
-
-        return $this->respondMutation('Propuesta revisada correctamente.', new ProposalDetailResource($updated));
     }
 }
