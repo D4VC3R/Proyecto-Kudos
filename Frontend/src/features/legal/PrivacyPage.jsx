@@ -1,24 +1,20 @@
-import {useLegalPage} from './useLegalPage';
 import LegalPageLayout from './LegalPageLayout.jsx';
-import {LEGAL_H2, LEGAL_LINK} from './legalStyles.js';
+import LegalSection from './LegalSection.jsx';
+import LegalLink from './LegalLink.jsx';
 import LegalContactEmail from './LegalContactEmail.jsx';
 
-
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23).
 const PrivacyPage = () => {
-  const {state} = useLegalPage();
-  const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
+  const email = <LegalContactEmail/>;
 
   return (
     <LegalPageLayout title="Política de privacidad">
-      <section>
-        <h2 className={LEGAL_H2}>1. Responsable del tratamiento</h2>
+      <LegalSection title="1. Responsable del tratamiento">
         <p>David Cerdán Valero.</p>
         <p className="mt-2">Contacto: {email}</p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>2. Qué datos tratamos</h2>
+      <LegalSection title="2. Qué datos tratamos">
         <ul className="list-disc pl-5">
           <li>
             Datos de la cuenta: nombre de usuario, contraseña y código de recuperación (los dos guardados
@@ -44,10 +40,9 @@ const PrivacyPage = () => {
             el número de peticiones.
           </li>
         </ul>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>3. Para qué los usamos</h2>
+      <LegalSection title="3. Para qué los usamos">
         <p>
           Para prestar el servicio (cuenta, votaciones, rankings, recomendaciones a partir de tus votos y notificaciones
           dentro de la aplicación), moderar el contenido (reportes) y mantener la seguridad. No hay publicidad, no
@@ -70,10 +65,9 @@ const PrivacyPage = () => {
           La administración solo lee los mensajes privados que alguien reporta, con los inmediatamente anteriores y
           posteriores para entender el contexto.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>4. Base legal</h2>
+      <LegalSection title="4. Base legal">
         <p>
           Para tu cuenta y tu actividad, la ejecución del servicio que solicitas al registrarte (art. 6.1.b RGPD). Para
           los registros (<i>logs</i>) del servidor y los límites de peticiones, el interés legítimo (art. 6.1.f RGPD) en
@@ -83,10 +77,9 @@ const PrivacyPage = () => {
           Para «Almas gemelas», «Qué vemos juntos», enseñar tus notas a tus conexiones y los enlaces de comparación, tu
           consentimiento (art. 6.1.a RGPD), que puedes retirar en cualquier momento.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>5. Cuánto tiempo los conservamos</h2>
+      <LegalSection title="5. Cuánto tiempo los conservamos">
         <p>
           Mientras tu cuenta exista. Puedes pedir que se suprima escribiendo al correo de contacto ({email}).
         </p>
@@ -109,68 +102,49 @@ const PrivacyPage = () => {
           <li>Registro de auditoría de moderación (acciones sobre reportes): 30 días.</li>
           <li>Copias de seguridad (base de datos e imágenes): 7 días.</li>
         </ul>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>6. Encargados del tratamiento</h2>
+      <LegalSection title="6. Encargados del tratamiento">
         <p>
           Vercel (alojamiento de la web) y OVH (servidor de la API y de la base de datos). No cedemos tus datos a
           terceros. Vercel, que aloja el frontend, tiene sede en EE. UU., por lo que su tratamiento puede implicar una
           transferencia internacional de datos; se ampara en las garantías del Marco de Privacidad de Datos UE-EE. UU.
           y, en su caso, en las cláusulas contractuales tipo de la Comisión Europea.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>7. Servicios de terceros que carga tu navegador</h2>
+      <LegalSection title="7. Servicios de terceros que carga tu navegador">
         <p>
           Al abrir la ficha de un destino, tu navegador descarga el mapa (las teselas) directamente de los servidores de
           la Fundación OpenStreetMap (<code>tile.openstreetmap.org</code>), que reciben tu dirección IP y los datos
           técnicos de cualquier petición web (navegador y página de origen). Solo ocurre en las fichas con mapa. La
           Fundación OpenStreetMap, con sede en el Reino Unido (país con decisión de adecuación de la Comisión Europea),
           trata esos datos según su{' '}
-          <a
-            href="https://osmfoundation.org/wiki/Privacy_Policy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LEGAL_LINK}
-          >
-            política de privacidad
-          </a>.
+          <LegalLink href="https://osmfoundation.org/wiki/Privacy_Policy">política de privacidad</LegalLink>.
         </p>
         <p className="mt-2">
           La tipografía de la web se sirve desde nuestro propio servidor: no se contacta con Google ni con otros
           proveedores de fuentes.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>8. Tus derechos</h2>
+      <LegalSection title="8. Tus derechos">
         <p>
           Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación y portabilidad
           escribiendo al correo de contacto ({email}). También puedes reclamar ante la{' '}
-          <a
-            href="https://www.aepd.es"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LEGAL_LINK}
-          >
-            Agencia Española de Protección de Datos
-          </a>.
+          <LegalLink href="https://www.aepd.es">Agencia Española de Protección de Datos</LegalLink>.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>9. Edad mínima</h2>
+      <LegalSection title="9. Edad mínima">
         <p>Para registrarte debes tener 14 años o más (edad de consentimiento digital en España).</p>
         <p className="mt-2">
           Para usar «Almas gemelas» pedimos la fecha de nacimiento. Las personas de 14 a 17 años y las adultas no aparecen
           entre sí ni pueden conectar.
         </p>
-      </section>
+      </LegalSection>
 
-      <section>
-        <h2 className={LEGAL_H2}>10. Cookies y almacenamiento local</h2>
+      <LegalSection title="10. Cookies y almacenamiento local">
         <p>
           No usamos cookies de terceros ni analítica. Usamos solo cookies propias y técnicas, necesarias para que la web
           funcione, por lo que no requieren tu consentimiento:
@@ -197,7 +171,7 @@ const PrivacyPage = () => {
           En el almacenamiento local del navegador (<code>localStorage</code>) guardamos tus datos básicos de usuario,
           para mostrar la interfaz, y el tema que elijas.
         </p>
-      </section>
+      </LegalSection>
 
       <p className="text-small text-ink-muted">
         Última actualización: 23 de diciembre de 2026.
