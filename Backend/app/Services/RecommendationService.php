@@ -8,9 +8,11 @@ use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Recomendaciones por contenido "Porque te gustó X" (valoraciones altas) y "Porque quieres ver X" (wishlist).
+ * Recomendaciones por contenido, "Porque te gustó X" (valoraciones altas) y "Porque quieres ver X" (wishlist), y por
+ * personas afines, "A tus almas gemelas les encanta…".
  */
 class RecommendationService
 {
@@ -23,19 +25,22 @@ class RecommendationService
 
     public const REASON_WISHLIST = 'wishlist';
 
+    public const REASON_AFFINITY = 'affinity';
+
     public const REASON_POPULAR = 'popular';
 
     public function __construct(
         private readonly SimilarItemsService $similarItems,
-        private readonly OnboardingItemsService $onboardingItems
+        private readonly OnboardingItemsService $onboardingItems,
+        private readonly UserBlockService $blocks
     ) {}
 
     /**
-     * Filas de recomendaciones de un usuario, hasta discovery.recommendations.seeds. Cada origen visible genera una
-     * fila con sus similares sin voto del usuario (de ningún tipo), sin repetir ítems entre filas y omitiendo las
-     * filas vacías. Los orígenes son sus últimas valoraciones (votes.updated_at) con nota >= 'min_score', si tiene al
-     * menos 'min_liked', y detrás sus últimos votos want (hasta 'wishlist_seeds'). Sin filas de valoraciones, cierra
-     * una fila de populares de sus intereses con because = null.
+     * Filas de recomendaciones de un usuario, sin ítems que haya votado (de ningún tipo), sin repetir ítems entre filas
+     * y omitiendo las vacías. Primero las de similares, una por origen visible y hasta discovery.recommendations.seeds:
+     * los orígenes son sus últimas valoraciones (votes.updated_at) con nota >= 'min_score', si tiene al menos
+     * 'min_liked', y detrás sus últimos votos want (hasta 'wishlist_seeds'). Después, la de sus personas afines y, sin
+     * filas de valoraciones, una de populares de sus intereses; las dos con because = null.
      *
      * @return array{strategy: string, groups: array<int, array{reason: string, because: Item|null, items: Collection<int, Item>}>}
      */
@@ -77,17 +82,26 @@ class RecommendationService
 
         $wishlistRows = $rows->where('reason', self::REASON_WISHLIST);
         $ratingRows = $rows->where('reason', self::REASON_RATING)->take($maxRows - $wishlistRows->count());
-        $groups = $ratingRows->concat($wishlistRows)->values()->all();
+        $groups = $ratingRows->concat($wishlistRows)->values();
+        $groups = $groups->concat($this->affinityRows($user, $this->shownIds($groups)));
 
         if ($ratingRows->isEmpty()) {
-            $shownIds = $wishlistRows->flatMap(fn (array $row) => $row['items']->pluck('id'))->all();
-            $groups = [...$groups, ...$this->popularRows($user, $shownIds)];
+            $groups = $groups->concat($this->popularRows($user, $this->shownIds($groups)));
         }
 
         return [
             'strategy' => $rows->isEmpty() ? self::STRATEGY_POPULAR : self::STRATEGY_CONTENT,
-            'groups' => $groups,
+            'groups' => $groups->all(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, array{items: Collection<int, Item>}>  $groups
+     * @return array<int, string>
+     */
+    private function shownIds(Collection $groups): array
+    {
+        return $groups->flatMap(fn (array $group) => $group['items']->pluck('id'))->all();
     }
 
     /**
@@ -104,6 +118,49 @@ class RecommendationService
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->limit(max(0, $limit));
+    }
+
+    /**
+     * Fila de lo que ha gustado a sus personas afines (ninguna si no hay ítems), por turnos entre las categorías. Los
+     * votos pueden ser privados: cada ítem necesita 'min_people' personas, contadas sin las bloqueadas ni las baneadas,
+     * y ni cuántas son ni el peso salen de la consulta. Sin caché, para que un bloqueo se note al momento.
+     *
+     * @param  array<int, string>  $excludeIds  Ítems que ya salen en otra fila.
+     * @return array<int, array{reason: string, because: null, items: Collection<int, Item>}>
+     */
+    private function affinityRows(User $user, array $excludeIds): array
+    {
+        $liked = DB::table('user_affinities')
+            ->join('votes', 'votes.user_id', '=', 'user_affinities.affine_user_id')
+            ->where('user_affinities.user_id', $user->id)
+            ->whereIn('user_affinities.affine_user_id', User::query()->notCurrentlyBanned()->select('id'))
+            ->whereNotIn('user_affinities.affine_user_id', $this->blocks->blockedIds($user))
+            ->where('votes.type', Vote::TYPE_VOTE)
+            ->where('votes.score', '>=', config('discovery.recommendations.min_score', 80) / 10)
+            ->groupBy('votes.item_id')
+            ->havingRaw('COUNT(*) >= ?', [(int) config('discovery.recommendations.min_people', 3)])
+            ->select('votes.item_id')
+            // Solo pesa lo que pasa del 50 %, la afinidad neutra: si no, contaría más cuántas son que lo afines que son
+            ->selectRaw('SUM(user_affinities.percentage - 50) AS weight');
+
+        $items = Item::query()
+            ->select('items.*')
+            ->joinSub($liked, 'liked', 'liked.item_id', '=', 'items.id')
+            ->join('categories', 'categories.id', '=', 'items.category_id')
+            ->visible()
+            ->discoverable()
+            ->whereNotIn('items.id', $excludeIds)
+            ->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $user->id))
+            ->orderByRaw('ROW_NUMBER() OVER (PARTITION BY items.category_id ORDER BY liked.weight DESC, items.id)')
+            ->orderBy('categories.sort_order')
+            ->orderBy('categories.name')
+            ->limit((int) config('discovery.recommendations.items_per_group', 12))
+            ->with('category')
+            ->get()
+            ->each(fn (Item $item) => $item->setRelation('userVote', null))
+            ->toBase();
+
+        return $items->isEmpty() ? [] : [['reason' => self::REASON_AFFINITY, 'because' => null, 'items' => $items]];
     }
 
     /**

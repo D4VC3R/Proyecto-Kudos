@@ -15,6 +15,8 @@ import { useHomePage } from '../hooks/pages/useHomePage.js';
 
 const HomePage = () => {
   const { state } = useHomePage();
+  // Solos no llevan título propio: basta el de la sección.
+  const hasOnlyPopular = state.forYouRows.length === 1 && state.forYouRows[0].key === 'popular';
 
   return (
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
@@ -50,10 +52,10 @@ const HomePage = () => {
         />
       ) : (
         <>
-          {state.forYouRows.length === 1 && !state.forYouRows[0].because && (
+          {hasOnlyPopular && (
             <HomeRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} priority />
           )}
-          {(state.forYouRows.length > 1 || (state.forYouRows.length === 1 && state.forYouRows[0].because)) && (
+          {state.forYouRows.length > 0 && !hasOnlyPopular && (
             <HomeSection id="home-for-you" title={state.forYouTitle}>
               <div className="flex flex-col gap-7">
                 {state.forYouRows.map((row, index) => (
