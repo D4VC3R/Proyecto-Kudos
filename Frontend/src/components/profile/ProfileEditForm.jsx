@@ -188,7 +188,7 @@ const ProfileEditForm = ({profile}) => {
 
         <Checkbox
           label="Mis conexiones pueden ver mis notas"
-          description="En la ficha de cada título que hayas valorado, tus conexiones verán tu nombre de usuario y tu nota."
+          description="En la ficha de cada título que hayas valorado, tus conexiones verán tu nombre y tu nota."
           registration={register('ratings_visible_to_connections')}
           error={errors.ratings_visible_to_connections}
           disabled={isPending}
