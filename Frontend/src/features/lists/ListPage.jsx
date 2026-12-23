@@ -12,11 +12,11 @@ import { ITEM_GRID_CLASSES } from '../items/ItemGrid.jsx';
 import { getCardImagePriority } from '../items/imagePriority.js';
 import Button from '../../components/ui/Button.jsx';
 import ReportMenu from '../moderation/ReportMenu.jsx';
+import { ListCategories, ListItemCount } from './ListMeta.jsx';
 // Hooks
 import { useListPage } from './useListPage.js';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from './lists.js';
-import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const ListPage = () => {
@@ -44,11 +44,6 @@ const ListPage = () => {
   }
 
   const { list, entries } = state;
-  const categories = [
-    ...new Map(
-      entries.map((entry) => entry.item?.category).filter(Boolean).map((category) => [category.slug, category]),
-    ).values(),
-  ];
 
   return (
     <div className="flex w-full flex-col gap-8">
@@ -93,15 +88,9 @@ const ListPage = () => {
             list.is_editorial && 'Lista editorial'
           )}
           {(list.author || list.is_editorial) && ' · '}
-          <span className="tabular-nums">{entries.length}</span> {entries.length === 1 ? 'elemento' : 'elementos'}
+          <ListItemCount count={entries.length} />
         </span>
-        {categories.map((category) => {
-          const Icon = resolveCategoryIcon(category);
-          return <Icon key={category.slug} size={16} className="text-cat-icon" aria-hidden="true" />;
-        })}
-        {categories.length > 0 && (
-          <span className="sr-only">Incluye: {categories.map((category) => category.name).join(', ')}</span>
-        )}
+        <ListCategories entries={entries} />
         {state.isOwner && <Chip>{LIST_VISIBILITY_LABELS[list.visibility]}</Chip>}
       </p>
 

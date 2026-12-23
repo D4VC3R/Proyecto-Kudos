@@ -7,11 +7,9 @@ import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // Tarjeta de una lista pública en el perfil de su autor o en la actividad de quienes sigues.
 const PublicListCard = ({ list, as = 'li' }) => {
-  const items = (list.items ?? []).map((entry) => entry.item).filter(Boolean);
-
   return (
     <Card as={as} className="flex flex-col gap-2">
-      <ListCollage items={items} />
+      <ListCollage entries={list.items} />
       <h3 className="wrap-break-word font-display text-h3 text-ink">
         <Link to={`/listas/${list.slug}`} className={clsx('rounded-sm underline-offset-3 hover:underline', FOCUS_RING)}>
           {list.title}
