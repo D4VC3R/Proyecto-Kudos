@@ -1,6 +1,6 @@
 // Lo que tiene que durar la intención (el ratón posado, el foco o el dedo apoyado) antes de precargar. Menos, y se
 // pedirían fichas de todo lo que cruza el ratón; más, y el clic llegaría antes que la precarga.
-export const PREFETCH_INTENT_MS = 100;
+const PREFETCH_INTENT_MS = 100;
 
 /**
  * Manejadores de eventos que llaman a `prefetch` cuando hay intención de abrir un enlace:

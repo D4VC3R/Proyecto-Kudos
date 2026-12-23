@@ -64,14 +64,14 @@ const ProfilePrivacyPage = () => {
               onConfirm={actions.confirmDelete}
               isPending={state.isDeleting}
               confirmText="Borrar definitivamente"
-              actionStyle="danger"
+              isDanger
             />
           ) : (
             <ModalButtons
               onClose={actions.closeDelete}
               onConfirm={actions.goToPassword}
               confirmText="Sí, continuar"
-              actionStyle="danger"
+              isDanger
             />
           )
         }

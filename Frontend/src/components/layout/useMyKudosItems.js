@@ -1,11 +1,10 @@
 import { Bookmark, FileUp, Handshake, ListPlus, MessageCircle, Rss, ShieldPlus, User, UsersRound } from 'lucide-react';
-import { profileTabs } from '../../lib/constants.js';
-import { getProfileTabPath } from '../../features/profile/profileTabs.js';
+import { getProfileTabPath, profileTabs } from '../../features/profile/profileTabs.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 
 const profileTabItem = (id) => {
-  const { name, icon } = profileTabs.find((tab) => tab.id === id);
-  return { name, icon, path: getProfileTabPath(id) };
+  const { label, icon } = profileTabs.find((tab) => tab.id === id);
+  return { name: label, icon, path: getProfileTabPath(id) };
 };
 
 const myKudosItems = [

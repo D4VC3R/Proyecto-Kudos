@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { LogOut, UserCircle } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
-import StorageImage from '../ui/StorageImage.jsx';
-import { FOCUS_RING, MENU_ITEM } from './headerStyles.js';
+import Avatar from '../ui/Avatar.jsx';
+import { FOCUS_RING, MENU_ITEM } from '../ui/styles.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { useMyKudosItems } from './useMyKudosItems.js';
 import { usePopover } from '../ui/popover/usePopover.js';
@@ -16,9 +16,7 @@ const PILL = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border b
 
 const PillContent = ({ name, kudos, rank, avatar }) => (
   <>
-    <span className="hidden h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full md:grid">
-      <StorageImage src={avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-    </span>
+    <Avatar src={avatar} className="hidden h-7 w-7 md:block" />
     <span className="hidden max-w-40 truncate text-small font-semibold text-ink xl:inline">{name}</span>
     <KudosBadge value={kudos} showGain />
     <span className="text-caption font-semibold tabular-nums text-ink-muted">#{rank ?? '-'}</span>

@@ -3,16 +3,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 const STORAGE_KEY = 'kudos_session';
 
-// Comprobación segura del rol de usuario
-export const selectHasRoleAdmin = (state) => {
-  const role = state.user?.role;
-  return role === 'admin' || Boolean(state.user?.is_admin);
-};
 // Selectores de estado del usuario para aplicar los filtros de rutas en routes > guards.
 // La credencial es la cookie de sesión de la API (httpOnly): aquí solo se sabe que hay usuario. Si la sesión caduca,
 // la API responde 401 y axiosClient limpia el usuario.
 export const selectIsAuthenticated = (state) => Boolean(state.user);
-export const selectIsAdmin = (state) => selectHasRoleAdmin(state);
+export const selectIsAdmin = (state) => state.user?.role === 'admin' || Boolean(state.user?.is_admin);
+export const selectUserId = (state) => state.user?.id ?? null;
 
 // Hook personalizado para almacenar y gestionar la sesión del usuario: sus datos, no la credencial.
 // Utiliza persistencia con localStorage para mantener la sesión incluso después de recargar la página.

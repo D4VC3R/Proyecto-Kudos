@@ -5,8 +5,7 @@ import MyProposalsEmpty from './MyProposalsEmpty.jsx';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import MyProposalItemCard from './MyProposalItemCard.jsx';
 import MyProposalItemCardSkeleton from './MyProposalItemCardSkeleton.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from "../../components/ui/ModalButtons.jsx";
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 // Hooks
 import {useMyProposalsPage} from './useMyProposalsPage.js';
 
@@ -44,8 +43,8 @@ const MyProposalsPage = () => {
               <li key={proposal.id}>
                 <MyProposalItemCard
                   proposal={proposal}
-                  isDeleting={state.isDeleting && state.proposalToDelete?.id === proposal.id}
-                  onDeleteClick={actions.handleOpenDeleteModal}
+                  isDeleting={state.deleteProposal.isPending && state.proposalToDelete?.id === proposal.id}
+                  onDeleteClick={actions.setProposalToDelete}
                   onEditClick={actions.handleEditClick}
                 />
               </li>
@@ -54,27 +53,17 @@ const MyProposalsPage = () => {
         )}
       </div>
 
-      <Modal
+      <ConfirmModal
         isOpen={!!state.proposalToDelete}
-        onClose={actions.handleCloseDeleteModal}
+        onClose={() => actions.setProposalToDelete(null)}
         title="Eliminar propuesta"
-        isBusy={state.isDeleting}
-        error={state.deleteError}
-        describeContent
-        footer={
-          <ModalButtons
-            onClose={actions.handleCloseDeleteModal}
-            onConfirm={actions.handleConfirmDelete}
-            isPending={state.isDeleting}
-            confirmText="Eliminar propuesta"
-            actionStyle="danger"
-          />
-        }
+        confirmText="Eliminar propuesta"
+        isDanger
+        mutation={state.deleteProposal}
+        variables={state.proposalToDelete?.id}
       >
-        <p className="text-ink">
-          ¿Estás seguro de que deseas eliminar la propuesta <strong>{state.proposalToDelete?.name}</strong>?
-        </p>
-      </Modal>
+        ¿Estás seguro de que deseas eliminar la propuesta <strong>{state.proposalToDelete?.name}</strong>?
+      </ConfirmModal>
     </div>
   );
 };

@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
@@ -16,7 +15,7 @@ const CandidateButton = ({ candidate, categoryName, isChosen, onClick }) => (
         width={200}
         height={300}
         className="h-full w-full"
-        fallback={<ItemPlaceholder name={candidate.name} categorySlug={candidate.category} variant="thumb" decorative className="h-full w-full" />}
+        fallback={<ItemPlaceholder name={candidate.name} category={{ slug: candidate.category }} variant="thumb" decorative className="h-full w-full" />}
       />
     </span>
     <span className="flex min-w-0 flex-col gap-1">
@@ -36,7 +35,7 @@ const ImportDoubtfulList = ({ rows, scale, onChoose, isLoading, isError, hasMore
       <SectionHead id="import-doubtful" title="Revisa las dudosas" />
       <p className="text-body text-ink-muted">Es opcional: elige cuál es cada una y se sumará a las encontradas.</p>
 
-      {isLoading && <FeedbackState icon={Loader2} isLoading description="Cargando las dudosas..." />}
+      {isLoading && <FeedbackState isLoading description="Cargando las dudosas..." />}
       {isError && <p role="alert" className="text-body text-danger">No hemos podido cargar las dudosas. Inténtalo más tarde.</p>}
 
       <ul className="flex flex-col gap-4">

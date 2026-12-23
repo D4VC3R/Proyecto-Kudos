@@ -5,7 +5,7 @@ import ItemPlaceholder from './ItemPlaceholder.jsx';
 import ScoreStamp from './ScoreStamp.jsx';
 import AttributeChips from './AttributeChips.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import { useReducedMotion } from '../../hooks/useReducedMotion.js';
 import { useRememberItemPreview } from './useItemQueries.js';
 import { useItemPrefetchIntent } from './useItemPrefetchIntent.js';
@@ -40,8 +40,7 @@ const ItemCardBody = ({ item, imagePriority, posterName }) => {
           fallback={
             <ItemPlaceholder
               name={item.name}
-              categorySlug={item.category?.slug}
-              categoryIcon={item.category?.icon}
+              category={item.category}
               variant="card"
               decorative
               className="h-full w-full"

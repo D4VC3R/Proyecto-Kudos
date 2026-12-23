@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 // Componentes
 import CommentBox from '../comments/CommentBox';
@@ -15,8 +14,7 @@ import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import ErrorPage from '../../components/ui/ErrorPage.jsx';
 // Hooks
-import { useVotePage } from './useVotePage.js';
-import { VOTE_STEPS } from '../../lib/constants.js';
+import { useVotePage, VOTE_STEPS } from './useVotePage.js';
 import { hasText } from '../../lib/text.js';
 import { formatCount } from '../../lib/formatters.js';
 
@@ -29,7 +27,6 @@ export const VotePage = () => {
       <div className="min-h-loading">
         <div className="flex min-h-state items-center justify-center">
           <FeedbackState
-            icon={Loader2}
             isLoading
             description="Buscando el siguiente candidato..."
           />

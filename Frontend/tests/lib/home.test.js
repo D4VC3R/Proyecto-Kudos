@@ -24,8 +24,3 @@ test('getForYouRows omite las filas sin ítems y acepta una portada sin grupos',
   assert.deepEqual(getForYouRows([{ reason: 'wishlist', because: { id: 'b', name: 'Kioto' }, items: [] }]), []);
   assert.deepEqual(getForYouRows(undefined), []);
 });
-
-test('getForYouRows titula también los grupos de una API anterior, sin motivo', () => {
-  const rows = getForYouRows([{ because: { id: 'a', name: 'Alien' }, items }, { because: null, items }]);
-  assert.deepEqual(rows.map((row) => row.title), ['Porque te gustó', 'Populares']);
-});

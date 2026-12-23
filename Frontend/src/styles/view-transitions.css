@@ -1,0 +1,19 @@
+/* Cambio de tema: el modo nuevo se abre en círculo desde el botón pulsado (lo anima `themeTransition.js`). Durante el
+   cambio de tema o de paleta, la cabecera y la barra inferior van dentro de la captura de la página y no hay transiciones CSS. */
+html:not([data-vt="theme"]):not([data-vt="palette"]) [data-site-header] { view-transition-name: site-header; }
+html:not([data-vt="theme"]):not([data-vt="palette"]) [data-bottom-nav] { view-transition-name: bottom-nav; }
+html[data-vt="theme"]::view-transition-old(root), html[data-vt="theme"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-vt="palette"]::view-transition-old(root), html[data-vt="palette"]::view-transition-new(root) { animation-duration: .35s; }
+html[data-theme-switch] *, html[data-theme-switch] *::before, html[data-theme-switch] *::after { transition: none !important; }
+
+/* Del póster de una tarjeta al de la ficha: se mueve y se agranda como un solo elemento, y el resto de la pantalla se desvanece. */
+[data-detail-poster] { view-transition-name: poster; }
+::view-transition-group(poster) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
+/* Las dos capturas llenan el grupo aunque la imagen de la ficha no sea 2:3: si no, cada una conserva su proporción y
+   en un póster apaisado la nueva ocupa solo la parte de arriba. */
+::view-transition-old(poster), ::view-transition-new(poster) { height: 100%; object-fit: cover; }
+/* La abre el router (`<Link viewTransition>`); el tema y la paleta llevan su `data-vt`. */
+html:not([data-vt])::view-transition-old(root) { animation: vt-out .2s ease-in both; }
+html:not([data-vt])::view-transition-new(root) { animation: vt-in .38s cubic-bezier(.2, .7, .2, 1) .05s both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(12px); } }

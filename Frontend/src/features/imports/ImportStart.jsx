@@ -3,7 +3,8 @@ import { Download, ExternalLink } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import ImportFileField from './ImportFileField.jsx';
 import ImportHeading from './ImportHeading.jsx';
-import { formatCount, formatDate } from '../../lib/formatters.js';
+import { formatDate } from '../../lib/formatters.js';
+import { formatTitles } from '../../lib/text.js';
 import { getProfileTabPath } from '../profile/profileTabs.js';
 import { IMPORT_SERVICES, IMPORT_TEMPLATE_PATH } from './imports.js';
 
@@ -20,7 +21,7 @@ const ImportStart = ({
       {lastFinished && (
         <p className="text-small text-ink-muted">
           Tu última importación, del {formatDate(lastFinished.finished_at)}, {lastFinished.status === 'failed' && 'se interrumpió y '}
-          guardó {lastFinished.counts.imported === 1 ? '1 título' : `${formatCount(lastFinished.counts.imported)} títulos`}.{' '}
+          guardó {formatTitles(lastFinished.counts.imported)}.{' '}
           <Button as={Link} to={getProfileTabPath('votes')} variant="link">Ver mis votos</Button>
         </p>
       )}

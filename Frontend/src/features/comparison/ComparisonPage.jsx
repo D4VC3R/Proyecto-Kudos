@@ -12,7 +12,7 @@ import ComparisonResult from './ComparisonResult.jsx';
 import RateModal from '../votes/RateModal.jsx';
 // Hooks
 import { useComparisonPage } from './useComparisonPage.js';
-import { formatCount } from '../../lib/formatters.js';
+import { formatTitles } from '../../lib/text.js';
 import { getProfileTabPath } from '../profile/profileTabs.js';
 
 const ComparisonPage = () => {
@@ -48,7 +48,7 @@ const ComparisonPage = () => {
     <div className="flex min-h-loading w-full flex-col gap-8">
       <ProfileIdentityCard headingAs="h1" username={inviter.name} avatar={inviter.avatar}>
         <p className="w-full text-ink">
-          Ha valorado {inviter.rated_count === 1 ? '1 título' : `${formatCount(inviter.rated_count)} títulos`}.
+          Ha valorado {formatTitles(inviter.rated_count)}.
           {!isOwner && ' Te invita a comparar vuestros gustos.'}
         </p>
         {!isOwner && !comparison && (

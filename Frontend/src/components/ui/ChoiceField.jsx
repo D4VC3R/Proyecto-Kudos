@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 import { Check } from 'lucide-react';
-import { FIELD_ERROR } from './fieldStyles.js';
+import { FIELD_ERROR, FOCUS_RING } from './styles.js';
 
 // Base común de Checkbox y Radio: control nativo (accesible con teclado y lectores) sin su aspecto, con la
 // marca dibujada encima. `type` es `checkbox` o `radio`.
@@ -19,7 +19,7 @@ const ChoiceField = ({ type, label, description, registration, error, className,
             {...props}
             className={clsx(
               'peer h-4 w-4 appearance-none border border-line-strong bg-surface checked:border-accent checked:bg-accent',
-              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
+              FOCUS_RING,
               'disabled:cursor-not-allowed disabled:opacity-50',
               isRadio ? 'rounded-full' : 'rounded',
             )}

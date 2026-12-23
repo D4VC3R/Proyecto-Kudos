@@ -1,10 +1,10 @@
-import { AlertTriangle, Filter, Loader2 } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
-import SelectFilter from '../../components/ui/SelectFilter.jsx';
+import CategoryFilter from '../categories/CategoryFilter.jsx';
 import DeactivateSoulmatesModal from './DeactivateSoulmatesModal.jsx';
 import DismissSoulmateModal from './DismissSoulmateModal.jsx';
 import SoulmateCard from './SoulmateCard.jsx';
@@ -17,24 +17,15 @@ const SoulmatesPage = () => {
   const { state, actions, refs } = useSoulmatesPage();
 
   const renderContent = () => {
-    if (state.isError) {
-      return (
-        <FeedbackState
-          icon={AlertTriangle}
-          title="No hemos podido cargar «Almas gemelas»"
-          titleAs="h2"
-          description="Inténtalo más tarde."
-        />
-      );
-    }
-    if (state.isLoading) return <FeedbackState icon={Loader2} isLoading description="Cargando..." />;
+    if (state.isError) return <LoadError title="No hemos podido cargar «Almas gemelas»" />;
+    if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (!state.isEnabled) return <SoulmatesIntro birthdate={state.profile.birthdate} />;
     if (state.people.length === 0) {
       return (
         <SoulmatesEmptyState
           missingVotes={state.meta.missing_votes}
-          category={state.category}
-          onClearCategory={actions.handleClearCategory}
+          category={state.categoryFilter.category}
+          onClearCategory={state.categoryFilter.clear}
         />
       );
     }
@@ -65,16 +56,7 @@ const SoulmatesPage = () => {
       </PageHeader>
 
       {state.isEnabled && (
-        <div ref={refs.filterRef}>
-          <SelectFilter
-            label="Categoría"
-            icon={Filter}
-            value={state.category?.slug ?? ''}
-            onChange={(event) => actions.handleCategoryChange(event.target.value)}
-            options={state.categoryOptions}
-            defaultOption="Todas las categorías"
-          />
-        </div>
+        <CategoryFilter filter={state.categoryFilter} />
       )}
 
       <div ref={refs.contentRef} tabIndex={-1} className="focus:outline-hidden">

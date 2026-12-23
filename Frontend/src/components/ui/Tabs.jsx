@@ -2,9 +2,10 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
+import { FOCUS_RING } from './styles.js';
 
 const CONTAINER = 'flex gap-4 overflow-x-auto border-b border-line md:gap-8';
-const TAB = 'inline-flex items-center gap-2 whitespace-nowrap rounded-t-sm border-b-2 px-1 py-3 text-small font-semibold transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2';
+const TAB = `inline-flex items-center gap-2 whitespace-nowrap rounded-t-sm border-b-2 px-1 py-3 text-small font-semibold transition-colors ${FOCUS_RING}`;
 const TAB_ACTIVE = 'border-accent text-ink';
 const TAB_INACTIVE = 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink';
 

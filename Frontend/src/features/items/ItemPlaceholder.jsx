@@ -1,4 +1,4 @@
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { getInitials, getPlaceholderColors } from './placeholder.js';
 
 // Variantes: `card` (tarjetas), `banner` (imagen grande de la ficha/votación) y `thumb` (miniaturas pequeñas).
@@ -11,11 +11,11 @@ const VARIANT_STYLES = {
 // Placeholder generativo para los ítems sin imagen: degradado estable a partir del nombre,
 // icono de la categoría (category.icon si existe, si no por slug) y hasta dos iniciales.
 // `decorative` lo oculta a los lectores de pantalla: en una tarjeta el nombre ya está en el enlace.
-const ItemPlaceholder = ({ name = '', categorySlug, categoryIcon, className = '', variant = 'card', decorative = false }) => {
+const ItemPlaceholder = ({ name = '', category, className = '', variant = 'card', decorative = false }) => {
   const styles = VARIANT_STYLES[variant] || VARIANT_STYLES.card;
   const { from, to } = getPlaceholderColors(name);
   const initials = getInitials(name);
-  const Icon = resolveCategoryIcon({ icon: categoryIcon, slug: categorySlug });
+  const Icon = resolveCategoryIcon(category);
 
   const a11yProps = decorative
     ? { 'aria-hidden': 'true' }

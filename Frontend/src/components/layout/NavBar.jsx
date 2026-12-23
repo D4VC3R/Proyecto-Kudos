@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom';
 import { twMerge } from '../../lib/twMerge.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
-import { FOCUS_RING, NAV_ACTIVE } from './headerStyles.js';
+import { FOCUS_RING } from '../ui/styles.js';
+import { NAV_ACTIVE } from './headerStyles.js';
 
 const ITEMS = [
   { name: 'Categorías', path: '/' },

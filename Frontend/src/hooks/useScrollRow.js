@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from './useReducedMotion.js';
 
 // Margen de tolerancia, en píxeles, para dar por hecho que la fila está en un extremo (los decimales del zoom).
 const EDGE_TOLERANCE = 2;
@@ -43,8 +44,7 @@ export const useScrollRow = (itemCount) => {
     const el = ref.current;
     if (!el) return;
     // Un `smooth` pedido por código no lo cambia ningún CSS: con movimiento reducido se salta sin desplazarse.
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: reduce ? 'auto' : 'smooth' });
+    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, []);
 
   return { ref, atStart: edges.atStart, atEnd: edges.atEnd, scrollByPage };

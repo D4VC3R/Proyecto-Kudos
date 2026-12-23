@@ -3,7 +3,7 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import { useTheme } from './useTheme.js';
 import { centerOf, runThemeTransition } from './themeTransition.js';
-import { FOCUS_RING } from '../headerStyles.js';
+import { FOCUS_RING } from '../../ui/styles.js';
 
 // Acento y lienzo claros de cada paleta, para su muestra. Van aquí y no en el CSS porque son colores de otra
 // paleta distinta de la que está activa.

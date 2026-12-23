@@ -1,47 +1,33 @@
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Star, Trash2 } from 'lucide-react';
-import { formatDate, resolveCategoryIcon } from '../../lib/formatters';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
+import { formatDate } from '../../lib/formatters.js';
 import { buildItemUrl } from '../../lib/search.js';
 import Button from '../../components/ui/Button.jsx';
 import Chip from '../../components/ui/Chip.jsx';
-import StorageImage from "../../components/ui/StorageImage.jsx";
-import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
-import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
+import ItemThumb from '../items/ItemThumb.jsx';
+import { FOCUS_RING } from '../../components/ui/styles.js';
+import { getVoteType } from './votes.js';
+
+const VOTE_TYPE_LABELS = {
+  vote: 'Votado',
+  want: 'En tu wishlist',
+  not_interested: 'No te interesa',
+};
 
 // Tarjeta de un voto del historial: solo pinta; cambiar la nota y borrar llegan por props.
 const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick, onRateClick }) => {
-  const badge = VOTE_TYPE_BADGES[vote.type] ?? VOTE_TYPE_BADGES.vote;
   const isRated = vote.type === 'vote';
   const item = vote.item;
   const name = item?.name || 'Ítem desconocido';
-  const imageUrl = item?.images?.[0]?.variants?.thumb || item?.images?.[0]?.variants?.banner;
   const itemUrl = item ? buildItemUrl(item) : null;
   const CategoryIcon = resolveCategoryIcon(item?.category);
 
   return (
     <article data-my-vote-card className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span className="block w-12 shrink-0 overflow-hidden rounded-sm border border-line bg-surface aspect-poster">
-          <StorageImage
-            src={imageUrl}
-            alt=""
-            width={200}
-            height={300}
-            className="h-full w-full object-cover"
-            fallback={
-              <ItemPlaceholder
-                name={item?.name}
-                categorySlug={item?.category?.slug}
-                categoryIcon={item?.category?.icon}
-                variant="thumb"
-                decorative
-                className="h-full w-full"
-              />
-            }
-          />
-        </span>
+        <ItemThumb item={item} />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -52,7 +38,7 @@ const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick, onRateClick }) => {
                 name
               )}
             </h3>
-            <Chip>{badge.label}</Chip>
+            <Chip>{VOTE_TYPE_LABELS[getVoteType(vote)]}</Chip>
           </div>
 
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-ink-muted">

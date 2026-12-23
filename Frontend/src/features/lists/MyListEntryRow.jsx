@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
-import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import ItemThumb from '../items/ItemThumb.jsx';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import { LIST_NOTE_MAX_LENGTH } from './lists.js';
 
 // Fila de una entrada en la edición de una lista propia. El asa arrastra (`Reorder` de motion);
@@ -14,7 +13,6 @@ const MyListEntryRow = ({ entry, index, total, isRanked, isBusy, onMove, onRemov
   const controls = useDragControls();
   const savedNote = entry.note ?? '';
   const [note, setNote] = useState(savedNote);
-  const thumb = entry.item.images?.[0]?.variants?.thumb;
   const isChanged = note !== savedNote;
 
   // Si el servidor devuelve otra nota (guardada o recargada), el campo la sigue.
@@ -44,25 +42,7 @@ const MyListEntryRow = ({ entry, index, total, isRanked, isBusy, onMove, onRemov
         {isRanked && (
           <span className="w-6 shrink-0 text-center font-display tabular-nums text-accent">{index + 1}</span>
         )}
-        <span className="block h-12 w-8 shrink-0 overflow-hidden rounded-sm border border-line bg-surface">
-          <StorageImage
-            src={thumb}
-            alt=""
-            width={200}
-            height={300}
-            className="h-full w-full object-cover"
-            fallback={
-              <ItemPlaceholder
-                name={entry.item.name}
-                categorySlug={entry.item.category?.slug}
-                categoryIcon={entry.item.category?.icon}
-                variant="thumb"
-                decorative
-                className="h-full w-full"
-              />
-            }
-          />
-        </span>
+        <ItemThumb item={entry.item} className="h-12 w-8 rounded-sm" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-ink">{entry.item.name}</p>
           {entry.item.status !== 'active' && <p className="text-caption text-danger">No disponible</p>}

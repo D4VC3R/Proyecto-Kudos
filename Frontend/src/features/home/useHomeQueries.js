@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore.js';
 
 // Portada. La clave lleva el usuario: "Para ti" y user_vote dependen de la sesión.
 export const HOME_KEYS = {
@@ -9,7 +9,7 @@ export const HOME_KEYS = {
 };
 
 export const useHome = () => {
-  const viewerId = useSessionStore((state) => state.user?.id ?? null);
+  const viewerId = useSessionStore(selectUserId);
   return useQuery({
     queryKey: HOME_KEYS.feed(viewerId),
     queryFn: () => axiosClient.get('/home'),

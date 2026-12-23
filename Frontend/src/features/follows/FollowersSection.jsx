@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { UserCircle } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 // Hooks
 import { useRemovableList } from '../../hooks/useRemovableList.js';
@@ -30,9 +29,7 @@ const FollowersSection = () => {
           <ul className="flex flex-col divide-y divide-line">
             {followers.map((follower) => (
               <li key={follower.id} className="flex items-center gap-3 py-3">
-                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-line text-ink-muted">
-                  <StorageImage src={follower.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-                </div>
+                <Avatar src={follower.avatar} className="h-10 w-10 bg-line" />
                 <span className="min-w-0 flex-1 wrap-break-word text-small font-semibold text-ink">
                   <UserLink username={follower.username}>{follower.name}</UserLink>
                 </span>

@@ -19,12 +19,6 @@ const MODAL_TITLES = {
   dismiss: 'Descartar reporte',
 };
 const CONFIRM_TEXTS = { hide: 'Ocultar', delete: 'Eliminar', dismiss: 'Descartar' };
-const MODAL_STYLES = {
-  hide: 'warning',
-  delete: 'danger',
-  dismiss: 'primary',
-};
-
 const AdminReports = () => {
   const { state, actions } = useAdminReportsPage();
 
@@ -86,7 +80,7 @@ const AdminReports = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={confirmText}
-            actionStyle={MODAL_STYLES[state.actionType] ?? 'primary'}
+            isDanger={state.actionType === 'delete'}
           />
         }
       >

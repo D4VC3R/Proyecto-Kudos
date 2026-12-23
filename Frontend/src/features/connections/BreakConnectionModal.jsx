@@ -15,7 +15,7 @@ const BreakConnectionModal = ({ person, onClose, onBroken, returnFocusRef }) => 
     returnFocusRef={returnFocusRef}
     title={`¿Romper la conexión con ${person?.name}?`}
     confirmText="Romper conexión"
-    actionStyle="danger"
+    isDanger
     mutation={useDisconnect()}
     variables={`/connections/${person?.id}`}
     onConfirmed={() => onBroken(person)}

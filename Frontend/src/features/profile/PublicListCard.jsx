@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import { hasText } from '../../lib/text.js';
 import Card from '../../components/ui/Card.jsx';
 import ListCollage from '../lists/ListCollage.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // Tarjeta de una lista pública en el perfil de su autor o en la actividad de quienes sigues.
 const PublicListCard = ({ list, as = 'li' }) => {

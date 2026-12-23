@@ -5,7 +5,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import Button from '../../components/ui/Button.jsx';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { buildItemUrl } from '../../lib/search.js';
 
 const PickPoster = ({ item }) => {
@@ -23,8 +23,7 @@ const PickPoster = ({ item }) => {
         fallback={
           <ItemPlaceholder
             name={item.name}
-            categorySlug={item.category?.slug}
-            categoryIcon={item.category?.icon}
+            category={item.category}
             decorative
             className="h-full w-full"
           />

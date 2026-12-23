@@ -3,7 +3,7 @@ import { useSessionStore } from '../store/useSessionStore.js';
 
 /** Configuración global del cliente de React Query, con opciones predeterminadas para todas las consultas.
  * - `refetchOnWindowFocus: false` evita que las consultas se vuelvan a ejecutar automáticamente al enfocar la ventana.
- * - `retry: 1` permite un reintento automático en caso de error, pero solo una vez.
+ * - `retry` reintenta una sola vez, y nunca un 403 ni un 404: lo ajeno o lo que no existe no cambia al repetir.
  * - `staleTime: 1000 * 60` marca los datos como "frescos" durante 1 minuto, evitando refetch innecesarios (Se puede sobreescribir).
  */
 
@@ -11,7 +11,7 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
-      retry: 1,
+      retry: (failureCount, error) => ![403, 404].includes(error?.status) && failureCount < 1,
       staleTime: 1000 * 60,
     },
   },

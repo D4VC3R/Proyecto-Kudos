@@ -70,8 +70,7 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
         {showPlaceholder ? (
           <ItemPlaceholder
             name={item.name}
-            categorySlug={item.category?.slug}
-            categoryIcon={item.category?.icon}
+            category={item.category}
             variant="banner"
             decorative
             className="h-full w-full"

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
-import { ICON_BUTTON } from './headerStyles.js';
+import { ICON_BUTTON } from '../ui/styles.js';
 import UnreadBadge from './UnreadBadge.jsx';
 import { useUnreadMessages } from '../../features/chat/useUnreadMessages.js';
 

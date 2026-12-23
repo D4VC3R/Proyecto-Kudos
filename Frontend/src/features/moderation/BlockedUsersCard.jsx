@@ -1,9 +1,8 @@
 import { useRef } from 'react';
-import { UserCircle } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 // Hooks
 import { useUnblockUser } from './useBlockMutations.js';
 import { useBlockedUsers } from '../profile/useUserQueries.js';
@@ -31,9 +30,7 @@ const BlockedUsersCard = () => {
         <ul className="flex flex-col divide-y divide-line">
           {blockedUsers.map((user) => (
             <li key={user.id} className="flex items-center gap-3 py-3">
-              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-line text-ink-muted">
-                <StorageImage src={user.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-              </div>
+              <Avatar src={user.avatar} className="h-10 w-10 bg-line" />
               <span className="min-w-0 flex-1 wrap-break-word text-small font-semibold text-ink">{user.name}</span>
               <Button
                 variant="secondary"

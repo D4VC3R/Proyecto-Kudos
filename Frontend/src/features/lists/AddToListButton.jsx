@@ -1,6 +1,6 @@
 import { ListPlus } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
-import { FOCUS_RING } from '../../components/layout/headerStyles.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import { useAddToListStore } from '../../store/useAddToListStore.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 

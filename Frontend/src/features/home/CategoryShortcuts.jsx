@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import Card from '../../components/ui/Card.jsx';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 
 // Accesos rápidos a las categorías en la portada: 2 por fila en móvil y 4 desde tableta. Sin categorías no pinta nada.
 const CategoryShortcuts = ({ categories = [] }) => {

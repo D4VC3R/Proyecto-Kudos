@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
-import { Link2Off, Loader2 } from 'lucide-react';
+import { Link2Off } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import { useTmdbReturnPage } from './useTmdbReturnPage.js';
@@ -12,7 +12,7 @@ const TmdbReturnPage = () => {
 
   if (!state.errorMessage) {
     return (
-      <FeedbackState icon={Loader2} isLoading title="Conectando con TMDB" customLayoutClass="min-h-loading justify-center" />
+      <FeedbackState isLoading title="Conectando con TMDB" customLayoutClass="min-h-loading justify-center" />
     );
   }
 

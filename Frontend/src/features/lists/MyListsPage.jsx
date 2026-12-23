@@ -67,7 +67,7 @@ const MyListsPage = () => {
             onConfirm={actions.executeAction}
             isPending={state.isPending}
             confirmText={isDelete ? 'Eliminar' : 'Crear lista'}
-            actionStyle={isDelete ? 'danger' : 'primary'}
+            isDanger={isDelete}
           />
         }
       >

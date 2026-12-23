@@ -1,6 +1,7 @@
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 // Componentes
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import LoadError from '../../components/ui/LoadError.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ActivityEmptyState from './ActivityEmptyState.jsx';
 import ActivityEntry from './ActivityEntry.jsx';
@@ -11,17 +12,8 @@ const ActivityPage = () => {
   const { state, refs } = useActivityPage();
 
   const renderContent = () => {
-    if (state.isError) {
-      return (
-        <FeedbackState
-          icon={AlertTriangle}
-          title="No hemos podido cargar la actividad"
-          titleAs="h2"
-          description="Inténtalo más tarde."
-        />
-      );
-    }
-    if (state.isLoading) return <FeedbackState icon={Loader2} isLoading description="Cargando..." />;
+    if (state.isError) return <LoadError title="No hemos podido cargar la actividad" />;
+    if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (state.entries.length === 0) return <ActivityEmptyState />;
 
     return (

@@ -33,6 +33,7 @@ Cada función de la aplicación tiene una carpeta en `features/` con todo lo suy
 | `app/`, `main.jsx` | Arranque, proveedores globales, `App` (la ruta raíz: cabecera, `<Outlet>`, pie y elementos globales) y el límite de errores |
 | `core/` | El cliente de la API: `axiosClient`, `ApiError`, `queryClient` y el CSRF |
 | `store/` | Zustand: la sesión, el chat y el ítem del modal «Añadir a una lista» |
+| `styles/`, `index.css` | El tema (`theme.css`, `palettes.css`) y el CSS que no cabe en clases, un archivo por tema |
 | `routes/` | El árbol de rutas y los guardas (rutas de *layout* sin `path`) |
 
 **Dónde va un archivo nuevo:**
@@ -67,7 +68,7 @@ La lista está en `routes/routes.jsx`. Reglas:
 
 ## 3. Estilos
 
-- **Tokens.** Los colores son semánticos y están en el `@theme static` de `index.css` (`canvas`, `surface`, `ink`, `line`, `accent`, `kudos`…): 4 paletas (`azulejo`, la predeterminada, `original`, `taquilla` y `videoclub`) × claro y oscuro. No se usan colores fijos (`slate-*`, `bg-white`): no responden al tema. Los que quedan se migran al tocar su componente.
+- **Tokens.** Los colores son semánticos y están en el `@theme static` de `styles/theme.css` (`canvas`, `surface`, `ink`, `line`, `accent`, `kudos`…): 4 paletas (`azulejo`, la predeterminada, `original`, `taquilla` y `videoclub`) × claro y oscuro. No se usan colores fijos (`slate-*`, `bg-white`): no responden al tema. Los que quedan se migran al tocar su componente.
 - **`accent` no es el color de los kudos:** `accent` es el acento de la paleta y `kudos`, el amarillo de la moneda, que se usa de fondo (con `on-kudos`), de borde o en un icono, nunca como color de un texto.
 - **`line` es para separadores y tarjetas.** El borde de un campo es `line-strong` (≥ 3:1), siempre con `border`.
 - **Opacidad:** `bg-surface/60` en clases y `color-mix(in srgb, var(--color-x) 35%, transparent)` en CSS.
@@ -76,7 +77,7 @@ La lista está en `routes/routes.jsx`. Reglas:
 - **Tipografía:** `font-display` (Fraunces) en titulares y `font-sans` (Inter) en el texto, autoalojadas. Escala propia de `text-display` a `text-caption` (12 px, el mínimo legible).
 - **`twMerge` se importa de `lib/twMerge.js`**, no de `tailwind-merge`: el de serie toma `text-small` por un color y borra el color de texto que va antes. No hay `cn()`.
 - **Foco común** en todo control: `focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2`. El color sale de los tokens.
-- **Primitivas.** `Button` tiene una sola API (`primary|secondary|ghost|danger|link` × `md|lg`); un enlace con aspecto de botón es `<Button as={Link} to=…>`, sin clases escritas a mano. Los campos son `Input`, `Textarea`, `Select`, `Checkbox` y `Radio`, también en filtros y en la administración. `PageHeader` (el único `h1` de la página) y `SectionHead` son las únicas cabeceras; dentro de una página con su `h1`, `FeedbackState` lleva `titleAs="h2"`.
+- **Primitivas.** `Button` tiene una sola API (`primary|secondary|ghost|danger|link` × `md|lg`); un enlace con aspecto de botón es `<Button as={Link} to=…>`, sin clases escritas a mano. Los campos son `Input`, `Textarea`, `Select`, `Checkbox` y `Radio`, también en filtros y en la administración. `PageHeader` (el único `h1` de la página) y `SectionHead` son las únicas cabeceras; dentro de una página con su `h1`, `FeedbackState` lleva `titleAs="h2"`. Unos datos que no han llegado se avisan con `LoadError`, y la foto de una persona es `Avatar`.
 - **Banda del ranking** (`.home-ranking`): reasigna los tokens para que las piezas de siempre se lean sobre ella. Los tokens derivados se resuelven en `<html>`, así que hay que reasignarlos a mano.
 - **Trampas de Tailwind 4:** `-rotate-3` y `scale-*` son las propiedades `rotate` y `scale`, no `transform` (una animación que use `transform` se suma a ellas), y el reset de márgenes alcanza a todos los elementos, también al `<dialog>`. Lo que Tailwind 3 hacía por defecto y se quiso conservar está en `@layer base`.
 
@@ -148,7 +149,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Navegación principal | Barra inferior en el móvil, sin menú hamburguesa; desde `md`, en la cabecera. «Mi Kudos» tiene los mismos enlaces en las dos (`useMyKudosItems`) y ahí van las páginas personales; solo «Almas gemelas» se repite en la cabecera, con sesión y desde `lg`, porque con menos ancho dejaría sin sitio al buscador. Lo que se fije abajo respeta `--mobile-nav-space` |
 | Cambio de página | El scroll lo lleva `<ScrollRestoration>` y el foco pasa a `main` (`useRouteFocus`), salvo que la página ya lo tenga |
 | Retorno tras el login | Se vuelve a la URL de origen completa, nunca a una de autenticación (`lib/authRedirect.js`) |
-| Desplegables | `popover="auto"` con `usePopover`, colocados desde script porque *anchor positioning* no es Baseline (§6). Se cierran al salir el foco con Tab, sin atraparlo |
+| Desplegables | `popover="auto"` con `usePopover`, colocados desde script porque *anchor positioning* no es Baseline (§6). El «⋯» de un elemento es siempre `OptionsMenu`. Se cierran al salir el foco con Tab, sin atraparlo |
 | Menú o navegación | `role="menu"` y flechas solo en los menús de acciones (la píldora de usuario y el «⋯»). La hoja de «Mi Kudos» es navegación y la campana, un panel: sin `role` de menú |
 | Diálogos | `Modal` es un `<dialog>` con `showModal()`. Quien lo usa lo deja montado y cambia `isOpen`: desmontarlo quita la animación de salida. Con `isBusy` no se cierra. Los *toasts* quedan detrás de él, así que el error del servidor va dentro, en `error`. El botón de confirmar dice el verbo concreto, nunca «Confirmar» a secas; el del dial lleva la nota («Confirmar 84») |
 | Buscador | Patrón *combobox* de ARIA. Enter no abre resultados antiguos |
@@ -175,7 +176,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 
 - La lógica va en hooks; los componentes solo pintan. Las llamadas a la API, solo en los hooks de consultas y mutaciones, con `axiosClient`.
 - **Claves de React Query:** arrays con el dominio primero (`['items', 'search', q]`), en una constante `X_KEYS`. Lo que cambia con la sesión lleva `userId | 'guest'` en la clave. Cada mutación invalida con precisión lo que cambia; votar, `VOTE_INVALIDATE_KEYS`. Al quedarse sin usuario, sea cual sea la causa, `queryClient` se vacía entero; un *store* con datos personales tiene que vaciarse también y no guardarse en el navegador.
-- **Errores de la API:** `axiosClient` rechaza con un `ApiError` (`status`, `code`, `details`; `status` 0 sin respuesta). Las mutaciones usan `useBaseMutation`, que con `setError` marca en el formulario los campos de un 422. Un 404 se distingue con `error.status`, y la consulta que puede darlo no lo reintenta (`retry`).
+- **Errores de la API:** `axiosClient` rechaza con un `ApiError` (`status`, `code`, `details`; `status` 0 sin respuesta). Las mutaciones usan `useBaseMutation`, que con `setError` marca en el formulario los campos de un 422. Un 404 se distingue con `error.status`. `queryClient` reintenta una vez las consultas, salvo un 403 o un 404, que no van a cambiar.
 - **Textos** en español, tuteando y cortos; mayúscula solo en la inicial («Guardar cambios»); «kudos» es la moneda y «Kudos», la marca.
 - **Accesibilidad:** `aria-label` en los botones que solo tienen icono, y con el nombre del elemento si se repiten («Eliminar «X»»); los campos, con etiqueta; todo se usa con el teclado; si desaparece lo que tenía el foco, el foco pasa a un sitio con sentido; contraste AA. ESLint (`jsx-a11y`) y `scripts/visual-check.sh` cubren una parte.
 - ***Mobile-first*:** prueba a 360 px.

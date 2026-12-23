@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, Loader2, UserCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import clsx from 'clsx';
 import { useConversation } from './useConversation.js';
 import { useDeleteMessage } from './useConversationMutations.js';
@@ -11,7 +11,7 @@ import ReportModal from '../moderation/ReportModal.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 import ClosedConversation from './ClosedConversation.jsx';
 import ConversationMenu from './ConversationMenu.jsx';
@@ -46,7 +46,7 @@ const Conversation = ({ partnerId }) => {
   const renderContent = () => {
     if (state.isClosed) return <ClosedConversation unsentText={state.unsentText} />;
     if (state.isLoading) {
-      return <FeedbackState icon={Loader2} isLoading description="Cargando..." customLayoutClass="flex-1 justify-center" />;
+      return <FeedbackState isLoading description="Cargando..." customLayoutClass="flex-1 justify-center" />;
     }
     if (state.isError) {
       return (
@@ -120,9 +120,7 @@ const Conversation = ({ partnerId }) => {
         />
         {partner && !state.isClosed && (
           <>
-            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">
-              <StorageImage src={partner.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-            </div>
+            <Avatar src={partner.avatar} className="h-10 w-10 border border-line bg-canvas" />
             <h2 className="min-w-0 flex-1 truncate font-display text-h3 text-ink">
               <UserLink username={partner.username}>{partner.name}</UserLink>
             </h2>
@@ -143,7 +141,7 @@ const Conversation = ({ partnerId }) => {
         onClose={() => setMessageToDelete(null)}
         title="¿Eliminar este mensaje?"
         confirmText="Eliminar"
-        actionStyle="danger"
+        isDanger
         mutation={deleteMessage}
         variables={messageToDelete?.id}
         onConfirmed={() => { isDeletedRef.current = true; }}

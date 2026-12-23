@@ -1,8 +1,8 @@
-import { UserCircle, EyeOff, Eye, Trash2, Edit2, Check, X, Star, Reply } from 'lucide-react';
+import { EyeOff, Eye, Trash2, Edit2, Check, X, Star, Reply } from 'lucide-react';
 import { formatDate } from '../../lib/formatters';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
@@ -20,9 +20,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onB
   return (
     <div className={`flex gap-3 ${comment.is_hidden ? 'opacity-60' : ''}`}>
 
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-line text-ink-muted">
-        <StorageImage src={author?.avatar || author?.profile?.avatar} alt={isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')} className="w-full h-full object-cover" fallbackIcon={UserCircle} />
-      </div>
+      <Avatar src={author?.avatar || author?.profile?.avatar} alt={isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')} className="h-8 w-8 bg-line" />
 
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap justify-between items-start gap-2">

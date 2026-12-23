@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { buildItemUrl } from '../../lib/search.js';
 import { hasText } from '../../lib/text.js';
 import ConnectButton from '../connections/ConnectButton.jsx';

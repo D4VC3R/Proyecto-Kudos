@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from '../../../hooks/useReducedMotion.js';
 
 // El círculo dura 0,5 s con la curva de salida de la transición del póster: responde nada más pulsar y frena al final.
 // Con 0,6 s y una curva de entrada lenta, la parte visible acababa antes de tiempo y el arranque se notaba pesado.
@@ -16,16 +17,14 @@ export const centerOf = (el) => {
 
 /**
  * Envuelve un cambio de tema o de paleta en una transición de vista (`kind`: `'theme'` o `'palette'`; el CSS de
- * `index.css` anima cada una). Si el navegador no la admite o se pide menos movimiento, el cambio es instantáneo.
+ * `styles/view-transitions.css` anima cada una). Si el navegador no la admite o se pide menos movimiento, el cambio es instantáneo.
  * `origin` (`{ x, y }`) es el punto desde el que se abre el círculo del cambio de modo: se anima con la API de
  * animaciones web hasta la esquina más lejana de la ventana, sin pasar por variables CSS (una propiedad heredable
  * en la raíz recalcularía el estilo de todo el documento antes de la captura).
  */
 export const runThemeTransition = (kind, update, origin) => {
   const root = document.documentElement;
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  if (!document.startViewTransition || reduceMotion) {
+  if (!document.startViewTransition || prefersReducedMotion()) {
     update();
     return;
   }

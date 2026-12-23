@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Flag, ShieldAlert, Trash2 } from 'lucide-react';
+import { recoverFocus } from '../../lib/focus.js';
 import { useMessageScroll } from './useMessageScroll.js';
 import { formatMessageTime, messageExcerpt } from './chat.js';
 import Button from '../../components/ui/Button.jsx';
@@ -29,9 +30,7 @@ const MessageList = ({ state, actions, canReport, listRef, onReport, onDelete, o
   // Al llegar al principio de la conversación desaparece el botón que pide los anteriores.
   const hadOlderRef = useRef(false);
   useEffect(() => {
-    if (hadOlderRef.current && !state.hasOlder && document.activeElement === document.body) {
-      listRef.current.focus({ preventScroll: true });
-    }
+    if (hadOlderRef.current && !state.hasOlder) recoverFocus(listRef.current);
     hadOlderRef.current = state.hasOlder;
   }, [state.hasOlder, listRef]);
 

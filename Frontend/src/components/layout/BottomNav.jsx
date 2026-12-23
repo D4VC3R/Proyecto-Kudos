@@ -7,7 +7,7 @@ import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { getActiveSection } from './navigation.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
-// Barra de navegación fija del móvil: lo habitual, a un toque. Su alto es `--mobile-nav-space` (index.css), el hueco que
+// Barra de navegación fija del móvil: lo habitual, a un toque. Su alto es `--mobile-nav-space` (styles/base.css), el hueco que
 // dejan para ella la página, los avisos y el botón «Volver arriba».
 const BottomNav = () => {
   const location = useLocation();

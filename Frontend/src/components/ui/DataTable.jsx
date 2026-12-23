@@ -1,11 +1,11 @@
 import { useId } from 'react';
 import clsx from 'clsx';
-import { twMerge } from '../../lib/twMerge.js';
+import { FOCUS_RING } from './styles.js';
 
 // Tabla de datos con región desplazable (con el teclado también). `columns: [{ id, header, cell: (row, index) => node,
 // align?: 'end', className? }]`. Cabecera fija y filas con filete. Cada acción lleva texto o `aria-label`: el color
 // nunca es lo único que la distingue.
-const DataTable = ({ caption, columns, rows, getRowKey = (row) => row.id, className }) => {
+const DataTable = ({ caption, columns, rows }) => {
   const captionId = useId();
 
   return (
@@ -14,10 +14,7 @@ const DataTable = ({ caption, columns, rows, getRowKey = (row) => row.id, classN
       role="region"
       aria-labelledby={captionId}
       tabIndex={0}
-      className={twMerge(clsx(
-        'relative max-h-table overflow-auto rounded-md border border-line bg-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2',
-        className,
-      ))}
+      className={clsx('relative max-h-table overflow-auto rounded-md border border-line bg-surface', FOCUS_RING)}
     >
       <table className="w-full border-separate border-spacing-0 text-left text-small text-ink">
         <caption id={captionId} className="sr-only">{caption}</caption>
@@ -39,7 +36,7 @@ const DataTable = ({ caption, columns, rows, getRowKey = (row) => row.id, classN
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={getRowKey(row)}>
+            <tr key={row.id}>
               {columns.map((col) => (
                 <td
                   key={col.id}

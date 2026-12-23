@@ -10,14 +10,13 @@ const SIZES = {
 };
 
 // Píldora de Kudos. Si `value` cambia, el número da un salto (`animate-bump`, decorativo: con movimiento reducido no
-// se da). `children` sustituye al número cuando hace falta otro formato. Con `showGain`, cada subida
-// del valor también hace flotar un «+N» bajo la píldora.
-const KudosBadge = ({ value, size = 'md', children, className, showGain = false }) => {
+// se da). Con `showGain`, cada subida del valor también hace flotar un «+N» bajo la píldora.
+const KudosBadge = ({ value, size = 'md', className, showGain = false }) => {
   const previous = useRef(value);
   const [bumping, setBumping] = useState(false);
   const [gain, setGain] = useState(null);
   const reduceMotion = useReducedMotion();
-  const { box, icon } = SIZES[size] || SIZES.md;
+  const { box, icon } = SIZES[size];
 
   useEffect(() => {
     if (previous.current !== value) {
@@ -42,7 +41,7 @@ const KudosBadge = ({ value, size = 'md', children, className, showGain = false 
       ))}
     >
       <Star aria-hidden="true" size={icon} fill="currentColor" />
-      {children ?? value}
+      {value}
       <span className="sr-only"> kudos</span>
       {gain && (
         <span

@@ -1,11 +1,11 @@
 // Parámetros del placeholder generativo: con S=60 % y L entre 20 y 28 % el texto blanco
 // tiene un contraste >= 4,5:1 (WCAG AA) en cualquier tono.
-export const PLACEHOLDER_SATURATION = 60;
-export const PLACEHOLDER_LIGHTNESS = { from: 28, to: 20 };
-export const PLACEHOLDER_HUE_SHIFT = 40;
+const PLACEHOLDER_SATURATION = 60;
+const PLACEHOLDER_LIGHTNESS = { from: 28, to: 20 };
+const PLACEHOLDER_HUE_SHIFT = 40;
 
 // Hash FNV-1a de 32 bits: estable entre sesiones y navegadores.
-export const hashString = (value) => {
+const hashString = (value) => {
   let hash = 0x811c9dc5;
   for (const char of String(value ?? '')) {
     hash ^= char.codePointAt(0);

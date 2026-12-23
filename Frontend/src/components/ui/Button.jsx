@@ -2,15 +2,13 @@ import React from 'react';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 import { Loader2 } from 'lucide-react';
+import { FOCUS_RING } from './styles.js';
 
 const BASE = 'inline-flex items-center justify-center gap-2 rounded-sm border border-transparent font-semibold leading-tight transition-colors';
 
-// Foco común de todos los controles: anillo del color de acento con separación.
-const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2';
-
 const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
-const NEW_VARIANTS = {
+const VARIANTS = {
   primary: 'bg-accent text-on-accent hover:bg-accent/90',
   secondary: 'border-line-strong bg-surface text-ink hover:border-ink aria-pressed:border-ink aria-pressed:bg-line/50',
   ghost: 'text-ink hover:bg-line/60 aria-pressed:bg-line/50',
@@ -19,7 +17,7 @@ const NEW_VARIANTS = {
   link: 'text-accent underline decoration-1 underline-offset-4 hover:decoration-2',
 };
 
-const NEW_SIZES = {
+const SIZES = {
   md: 'min-h-11 px-4 text-small',
   lg: 'min-h-14 px-5 text-body',
 };
@@ -40,7 +38,7 @@ const Button = React.forwardRef(({
   const isDisabled = disabled || isLoading;
   const isButton = Component === 'button';
 
-  const styles = clsx(NEW_VARIANTS[variant] || NEW_VARIANTS.primary, variant === 'link' ? '' : (NEW_SIZES[size] || NEW_SIZES.md));
+  const styles = clsx(VARIANTS[variant], variant === 'link' ? '' : SIZES[size]);
 
   const elementProps = isButton
     ? {type, disabled: isDisabled}
@@ -53,7 +51,7 @@ const Button = React.forwardRef(({
       ref={ref}
       className={twMerge(clsx(
         BASE,
-        FOCUS,
+        FOCUS_RING,
         DISABLED,
         styles,
         isFullWidth && 'w-full',

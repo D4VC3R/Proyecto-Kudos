@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Card from '../../components/ui/Card.jsx';
 import ListCollage from './ListCollage.jsx';
 import { hasText } from '../../lib/text.js';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 
 // Tarjeta de una lista en la portada: un solo enlace con el collage de sus primeros ítems, título, descripción y meta.
 // Todo son `span` porque dentro de un `<a>` no puede haber bloques de verdad.

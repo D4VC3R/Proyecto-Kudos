@@ -1,0 +1,58 @@
+/* Banda del ranking: reasigna los tokens para que las piezas de siempre (títulos, botones, píldoras) se lean sobre
+   el fondo de la banda. `canvas` es el hueco del anillo de foco. Los derivados (`stamp`, `rule`, `kicker`) se
+   resuelven en `<html>`, así que cambiar `accent` aquí no los cambia y hay que reasignarlos. `surface` (campos y
+   botones secundarios, que llevan texto `ink`) y `danger` (avisos de error) también, o saldrían blanco sobre blanco
+   y rojo oscuro sobre azul. */
+.home-ranking {
+  --color-canvas: var(--color-band);
+  --color-surface: var(--color-band);
+  --color-danger: #FFB4AB;
+  --color-ink: var(--color-band-ink);
+  --color-ink-muted: var(--color-band-muted);
+  --color-line: var(--color-band-line);
+  --color-accent: var(--color-band-accent);
+  --color-kicker: var(--color-band-muted);
+  --color-stamp: var(--color-band-ink);
+  --color-rule: var(--color-band-line);
+}
+
+/* Firma de cada paleta en la banda, puramente decorativa (Original no lleva). */
+html[data-palette="azulejo"] .home-ranking::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  background:
+    radial-gradient(circle, var(--color-kudos) 0 1.6px, transparent 2.2px) 0 0 / 16px 14px,
+    conic-gradient(from 45deg, var(--color-band-line) 25%, transparent 0 50%, var(--color-band-line) 0 75%, transparent 0) 0 0 / 16px 14px;
+}
+html[data-palette="taquilla"] .home-ranking {
+  -webkit-mask: radial-gradient(circle 14px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 14px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+}
+html[data-palette="taquilla"] .home-ranking > div:first-child {
+  padding-bottom: 22px;
+  border-bottom: 2px dashed var(--color-band-line);
+}
+@media (min-width: 768px) {
+  html[data-palette="taquilla"] .home-ranking > div:first-child {
+    padding: 0 40px 0 0;
+    border-bottom: 0;
+    border-right: 2px dashed var(--color-band-line);
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  /* Con una lista larga (la de la categoría), el título va arriba; el talón conserva el filete y el troquel. */
+  html[data-palette="taquilla"] .home-ranking[data-title-top] > div:first-child {
+    justify-content: flex-start;
+  }
+}
+html[data-palette="videoclub"] .home-ranking::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background: linear-gradient(var(--color-band-accent) 0 33.3%, var(--color-kudos) 0 66.6%, #7DD3FC 0);
+}

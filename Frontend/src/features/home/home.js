@@ -12,8 +12,8 @@ const REASON_TITLES = {
 export const getForYouRows = (groups = []) => groups
   .filter((group) => group.items?.length)
   .map((group) => ({
-    key: group.because?.id ?? group.reason ?? 'popular',
-    title: REASON_TITLES[group.reason] ?? REASON_TITLES[group.because ? 'rating' : 'popular'],
+    key: group.because?.id ?? group.reason,
+    title: REASON_TITLES[group.reason],
     because: group.because?.name ?? null,
     items: group.items,
   }));

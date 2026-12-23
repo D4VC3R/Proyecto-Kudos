@@ -13,6 +13,7 @@ import { useLogin } from './useAuthMutations';
 import { getReturnPath } from '../../lib/authRedirect.js';
 import { ONBOARDING_PATH } from '../onboarding/onboarding.js';
 import { useSessionStore } from '../../store/useSessionStore';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const LoginForm = () => {
   const navigate = useNavigate();
@@ -69,7 +70,7 @@ const LoginForm = () => {
         labelEnd={
           <Link
             to="/forgot-password"
-            className="rounded-sm text-caption font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+            className={`rounded-sm text-caption font-semibold text-accent underline-offset-4 hover:underline ${FOCUS_RING}`}
           >
             ¿Olvidaste tu contraseña?
           </Link>

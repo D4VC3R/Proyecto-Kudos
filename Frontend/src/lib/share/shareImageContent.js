@@ -1,4 +1,5 @@
-import { formatDecade, formatTitles, getVerdictText } from './culturalDna.js';
+import { formatTitles } from '../text.js';
+import { formatDecade, getVerdictText } from './culturalDna.js';
 
 /*
  * Qué dicen las imágenes para compartir. Las usan el navegador (`src/`) y las funciones de Vercel (`api/`), que además

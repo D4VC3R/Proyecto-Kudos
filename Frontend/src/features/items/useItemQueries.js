@@ -38,8 +38,6 @@ export const useRememberItemPreview = () => {
 const itemDetailQuery = (id) => ({
   queryKey: ITEM_KEYS.detail(id),
   queryFn: () => axiosClient.get(`/items/${id}`),
-  // Un ítem inexistente no aparece al reintentar; el resto conserva el reintento global.
-  retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
 });
 
 /**

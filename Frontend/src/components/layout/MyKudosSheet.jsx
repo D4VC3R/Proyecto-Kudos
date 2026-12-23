@@ -1,7 +1,8 @@
 import { NavLink } from 'react-router-dom';
 import { CircleUser, LogOut } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';
-import { BOTTOM_NAV_ITEM, FOCUS_RING, NAV_ACTIVE } from './headerStyles.js';
+import { FOCUS_RING } from '../ui/styles.js';
+import { BOTTOM_NAV_ITEM, NAV_ACTIVE } from './headerStyles.js';
 import { usePopover } from '../ui/popover/usePopover.js';
 import { useMyKudosItems } from './useMyKudosItems.js';
 import { useLogout } from '../../features/auth/useAuthMutations.js';

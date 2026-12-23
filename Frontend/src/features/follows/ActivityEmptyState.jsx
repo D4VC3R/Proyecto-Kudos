@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Rss, UserCircle } from 'lucide-react';
+import { Rss } from 'lucide-react';
 import EditorialListCard from '../lists/EditorialListCard.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 import { useFollowSuggestions } from './useFollowQueries.js';
 import { useHome } from '../home/useHomeQueries.js';
 
@@ -17,9 +17,7 @@ const SuggestedProfiles = ({ people }) => (
       {people.map((person) => (
         <li key={person.id}>
           <Card as={Link} to={`/u/${person.username}`} variant="interactive" className="flex items-center gap-3">
-            <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-line text-ink-muted">
-              <StorageImage src={person.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-            </span>
+            <Avatar src={person.avatar} className="h-10 w-10 bg-line" />
             <span className="min-w-0 wrap-break-word font-semibold text-ink">{person.name}</span>
           </Card>
         </li>
@@ -55,7 +53,7 @@ const ActivityEmptyState = () => {
         title="Aún no hay nada que ver"
         titleAs="h2"
         description="Sigue a alguien desde su perfil público y aquí verás sus valoraciones, reseñas y listas nuevas."
-        customLayoutClass="rounded-md border border-line bg-surface p-8 sm:p-12"
+        isBoxed
       />
       {people?.length > 0 && <SuggestedProfiles people={people} />}
       {!isPending && !people?.length && <EditorialLists />}

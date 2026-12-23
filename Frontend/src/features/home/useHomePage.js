@@ -2,8 +2,12 @@ import { useHome } from './useHomeQueries';
 import { useUserRanking } from '../profile/useUserQueries';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../../lib/constants.js';
 import { getForYouRows } from './home.js';
+
+// Título y descripción de la portada. Deben coincidir con `HOME_TITLE` y `DEFAULT_DESCRIPTION` de `api/_lib/seo.js`
+// y con el `<title>` y la `description` de `index.html`: `api/` corre en Node y de `src/` solo importa `lib/`.
+const SITE_TITLE = 'Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos';
+const SITE_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
 
 /**
  * Hook para la portada: "Para ti" (o populares sin sesión), banda del ranking, novedades, listas

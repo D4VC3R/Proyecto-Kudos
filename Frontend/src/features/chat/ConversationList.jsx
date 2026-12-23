@@ -1,10 +1,9 @@
 import { Link } from 'react-router-dom';
-import { UserCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { formatMessageTime, messageSummary } from './chat.js';
 import { formatUnreadCount } from '../notifications/notifications.js';
 import Button from '../../components/ui/Button.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
+import Avatar from '../../components/ui/Avatar.jsx';
 
 /**
  * @param {object} props
@@ -22,9 +21,7 @@ const ConversationList = ({ conversations, activeId, hasMore, isLoadingMore, onL
             aria-current={(partner.id ?? id) === activeId ? 'page' : undefined}
             className="flex items-center gap-3 px-4 py-3 hover:bg-line/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset aria-[current]:bg-line/50"
           >
-            <span className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-line bg-canvas text-ink-muted">
-              <StorageImage src={partner.avatar} alt="" className="h-full w-full" fallbackIcon={UserCircle} />
-            </span>
+            <Avatar src={partner.avatar} className="h-11 w-11 border border-line bg-canvas" />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-small font-semibold text-ink">{partner.name}</span>

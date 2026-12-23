@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react';
-import { resolveCategoryIcon } from '../../lib/formatters.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { buildComparisonContent } from '../../lib/share/shareImageContent.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';

@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
+import RankCircle from './RankCircle.jsx';
 import ScoreStamp from '../items/ScoreStamp.jsx';
 import { formatScore } from '../../lib/formatters.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
 // Fila del ranking de una categoría: el primero, en dorado y más grande. Toda la fila es el enlace a la ficha.
 const PodiumItem = ({ item, rank, to }) => {
@@ -11,17 +13,9 @@ const PodiumItem = ({ item, rank, to }) => {
     <li className="border-t border-line first:border-t-0">
       <Link
         to={to}
-        className="group flex items-center gap-3.5 rounded-md py-3.5 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+        className={`group flex items-center gap-3.5 rounded-md py-3.5 ${FOCUS_RING}`}
       >
-        <span
-          aria-hidden="true"
-          className={clsx(
-            'grid shrink-0 place-items-center rounded-full border font-display font-semibold tabular-nums',
-            first ? 'h-16 w-16 border-on-kudos bg-kudos text-3xl text-on-kudos' : 'h-11 w-11 border-ink text-xl',
-          )}
-        >
-          {rank}
-        </span>
+        <RankCircle rank={rank} />
         <span
           className={clsx(
             'min-w-0 flex-1 line-clamp-2 font-display font-semibold leading-tight underline-offset-3 group-hover:underline',

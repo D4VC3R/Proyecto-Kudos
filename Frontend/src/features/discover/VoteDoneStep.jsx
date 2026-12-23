@@ -13,7 +13,7 @@ const VoteDoneStep = ({ kudosAwarded, autoFocus = false }) => {
         <VoteStepTitle autoFocus={autoFocus} className="mb-1">¡Hecho!</VoteStepTitle>
         <p className="text-small text-ink-muted">
           {kudosAwarded > 0 ? (
-            <>Tu voto suma <KudosBadge value={kudosAwarded}>+{kudosAwarded}</KudosBadge></>
+            <>Tu voto suma <KudosBadge value={`+${kudosAwarded}`} /></>
           ) : (
             'Tu respuesta se ha guardado.'
           )}

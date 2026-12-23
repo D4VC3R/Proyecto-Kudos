@@ -1,6 +1,29 @@
 import { m, AnimatePresence } from 'motion/react';
 import { Trophy, Sparkles, Zap, Star } from 'lucide-react';
-import {rewardRevealVariants, popInVariants, fadeUpVariants, springPopVariants} from './animations';
+
+// La raíz encadena a sus hijos, que heredan `hidden` y `visible`.
+const REVEAL = {
+  hidden: { opacity: 0, scale: 0.5, y: 20 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 400, damping: 15, delayChildren: 0.1, staggerChildren: 0.15 },
+  },
+};
+const POP_IN = {
+  hidden: { opacity: 0, scale: 0.8 },
+  visible: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 20 } },
+};
+const FADE_UP = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
+};
+const MULTIPLIER_POP = {
+  hidden: { scale: 0, opacity: 0, y: 20 },
+  visible: { scale: 1, opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 15 } },
+  exit: { scale: 0, opacity: 0, y: 20, transition: { duration: 0.2, ease: 'easeIn' } },
+};
 
 // El dorado de los kudos solo se usa como fondo (con `on-kudos`) o como borde, nunca como color de texto.
 const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
@@ -10,7 +33,7 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
 
   return (
     <m.div
-      variants={rewardRevealVariants}
+      variants={REVEAL}
       initial="hidden"
       animate="visible"
       className="flex flex-col items-center w-full"
@@ -22,11 +45,11 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
         <Trophy size={48} strokeWidth={2} aria-hidden="true" />
       </m.div>
 
-      <m.h2 variants={popInVariants} className="font-display text-h1 text-ink">
+      <m.h2 variants={POP_IN} className="font-display text-h1 text-ink">
         ¡Día <span className="text-accent">{data.streak}</span>!
       </m.h2>
 
-      <m.div variants={fadeUpVariants} className="mt-3 flex flex-col items-center">
+      <m.div variants={FADE_UP} className="mt-3 flex flex-col items-center">
         <p className="text-body text-ink-muted">Has ganado</p>
         <span className={`mt-2 inline-flex items-center gap-2 rounded-full px-5 py-2 font-display text-h1 tabular-nums transition-colors duration-700 ${amountStyles}`}>
           <Star size={28} fill="currentColor" aria-hidden="true" />
@@ -38,7 +61,7 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
       <AnimatePresence>
         {isUpgraded && (
           <m.div
-            variants={springPopVariants}
+            variants={MULTIPLIER_POP}
             initial="hidden"
             animate="visible"
             exit="exit"
@@ -51,7 +74,7 @@ const RewardReveal = ({ data, displayedKudos, isMultiplierActive }) => {
       </AnimatePresence>
 
       {data.isNewRecord && (
-        <m.div variants={fadeUpVariants} className="mt-5 flex items-center gap-2 rounded-full border border-kudos bg-surface px-4 py-2 font-semibold text-ink">
+        <m.div variants={FADE_UP} className="mt-5 flex items-center gap-2 rounded-full border border-kudos bg-surface px-4 py-2 font-semibold text-ink">
           <Sparkles size={18} className="motion-safe:animate-pulse" aria-hidden="true" />
           <span className="text-small">¡Nuevo récord histórico!</span>
         </m.div>

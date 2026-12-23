@@ -24,7 +24,6 @@ export const useWatchTogether = (partnerId, category, { enabled }) => useQuery({
   enabled,
   // Al cambiar de categoría se sigue viendo la anterior, pero nunca los títulos de otra persona.
   placeholderData: (previousData, previousQuery) => (previousQuery?.queryKey[2] === partnerId ? previousData : undefined),
-  retry: (failureCount, error) => error?.status !== 404 && failureCount < 1,
   // La otra persona puede cerrarlo en cualquier momento: se comprueba en cada visita y al volver a la pestaña.
   staleTime: 0,
   refetchOnWindowFocus: true,

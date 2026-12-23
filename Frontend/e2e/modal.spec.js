@@ -100,6 +100,26 @@ test('el clic fuera cierra el modal y, mientras se envía, ni Escape ni el fondo
   await expect(page.getByRole('heading', { name: 'Lista del modal E2E' })).toBeVisible();
 });
 
+test('un modal abierto justo después de cerrar otro conserva su contenido', async ({ page }) => {
+  await page.getByRole('button', { name: 'Nueva lista' }).click();
+  await page.getByRole('dialog').getByLabel('Título').fill('Lista reabierta E2E');
+  await page.getByRole('dialog').getByRole('button', { name: 'Crear lista' }).click();
+  await page.getByRole('button', { name: 'Eliminar «Lista reabierta E2E»' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Eliminar lista' });
+  await expect(dialog).toBeVisible();
+
+  // Se cierra y se reabre en fotogramas seguidos, mientras aún dura la animación de salida.
+  await page.evaluate(async () => {
+    document.querySelector('dialog[open] [aria-label="Cerrar modal"]').click();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    document.querySelector('[aria-label="Eliminar «Lista reabierta E2E»"]').click();
+  });
+
+  // Lo que se comprueba es que no se vacíe después: por eso se espera un tiempo y no a que aparezca algo.
+  await page.waitForTimeout(500);
+  await expect(dialog).toContainText('"Lista reabierta E2E"');
+});
+
 // Una lista no listada de otra cuenta, abierta en su página: tiene el menú «⋯ → Reportar».
 const openForeignList = async (page, request) => {
   const other = await registerUser(request);
