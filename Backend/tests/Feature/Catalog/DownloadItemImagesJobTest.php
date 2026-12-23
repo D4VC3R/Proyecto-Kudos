@@ -132,7 +132,7 @@ class DownloadItemImagesJobTest extends TestCase
         DownloadItemImagesJob::dispatchSync($item->id, $this->both());
         DownloadItemImagesJob::dispatchSync($item->id, $this->both());
 
-        $this->assertSame(4, $this->imageRequests()); // HEAD + GET de las dos imágenes, solo la primera vez
+        $this->assertSame(2, $this->imageRequests()); // las dos imágenes, solo la primera vez
         $this->assertCount(2, $item->fresh()->images);
     }
 

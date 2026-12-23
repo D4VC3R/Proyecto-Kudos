@@ -4,6 +4,7 @@ namespace App\Services\Media;
 
 use App\Catalog\Clients\UsesWikimediaQuota;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,20 +51,8 @@ class RemoteImageDownloader
             $this->throttleWikimedia();
         }
 
-        $head = $this->client(10)->head($url);
-        if ($head->successful()) {
-            $this->assertImageHeaders($head->headers(), $maxBytes);
-        }
-
-        Storage::disk($tempDisk)->makeDirectory($tempDir);
-        $tempPath = $tempDir.'/'.Str::uuid()->toString().'.tmp';
-        $absolutePath = Storage::disk($tempDisk)->path($tempPath);
-
-        if ($this->isWikimedia($url)) {
-            $this->throttleWikimedia();
-        }
-
-        $response = $this->client(30)->withOptions(['stream' => true])->get($url);
+        // En streaming: el tipo y el peso declarado se comprueban antes de descargar el cuerpo.
+        $response = $this->client()->get($url);
 
         if ($response->status() === 429) {
             throw new RemoteImageRateLimitedException($this->retryAfter($response->header('Retry-After')));
@@ -73,7 +62,11 @@ class RemoteImageDownloader
             throw new RuntimeException('No se pudo descargar la imagen.');
         }
 
-        $this->assertMimeTypeOrExtension($response->header('Content-Type'), $url);
+        $this->assertImageHeaders($response, $maxBytes);
+
+        Storage::disk($tempDisk)->makeDirectory($tempDir);
+        $tempPath = $tempDir.'/'.Str::uuid()->toString().'.tmp';
+        $absolutePath = Storage::disk($tempDisk)->path($tempPath);
 
         $body = $response->getBody();
         $handle = fopen($absolutePath, 'wb');
@@ -101,12 +94,12 @@ class RemoteImageDownloader
         return $tempPath;
     }
 
-    /** Cliente del HEAD y del GET: cada redirección se valida igual que la URL inicial, antes de pedirse. */
-    private function client(int $timeout): PendingRequest
+    /** Cada redirección se valida igual que la URL inicial, antes de pedirse. */
+    private function client(): PendingRequest
     {
-        return Http::timeout($timeout)
+        return Http::timeout(30)
             ->withUserAgent((string) config('catalog.user_agent'))
-            ->withOptions(['allow_redirects' => [
+            ->withOptions(['stream' => true, 'allow_redirects' => [
                 'max' => self::MAX_REDIRECTS,
                 'on_redirect' => fn (RequestInterface $request, ResponseInterface $response, UriInterface $uri) => $this->assertSafeUrl((string) $uri),
             ]]);
@@ -136,74 +129,17 @@ class RemoteImageDownloader
         return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }
 
-    /**
-     * Valida los encabezados de una respuesta HTTP para asegurarse de que corresponden a una imagen permitida y no exceden el tamaño máximo.
-     *
-     * @param  array  $headers  Los encabezados de la respuesta HTTP a validar.
-     * @param  int  $maxBytes  El tamaño máximo permitido en bytes para la imagen.
-     *
-     * @throws RuntimeException Si el recurso no es una imagen permitida o si supera el tamaño máximo permitido.
-     */
-    private function assertImageHeaders(array $headers, int $maxBytes): void
+    /** @throws RuntimeException Si el recurso no es una imagen permitida o declara más peso del máximo. */
+    private function assertImageHeaders(Response $response, int $maxBytes): void
     {
-        // Por HTTP/2 las cabeceras llegan en minúsculas (upload.wikimedia.org): se busca sin distinguir mayúsculas.
-        $headers = array_change_key_case($headers, CASE_LOWER);
-        $this->assertMimeType($headers['content-type'][0] ?? '');
-
-        $contentLength = (int) ($headers['content-length'][0] ?? 0);
-        if ($contentLength > 0 && $contentLength > $maxBytes) {
-            throw new RuntimeException('El recurso remoto supera el máximo permitido.');
-        }
-    }
-
-    /**
-     * Valida que el tipo MIME de un recurso corresponda a uno de los formatos de imagen permitidos.
-     *
-     * @param  string  $contentType  El valor del encabezado Content-Type a validar.
-     *
-     * @throws RuntimeException Si el tipo MIME no es uno de los formatos de imagen permitidos.
-     */
-    private function assertMimeType(string $contentType): void
-    {
-        $cleanType = strtolower(explode(';', $contentType)[0]);
-        if (! in_array($cleanType, config('media.allowed_mimes'), true)) {
+        $contentType = strtolower(explode(';', $response->header('Content-Type'))[0]);
+        if (! in_array($contentType, config('media.allowed_mimes'), true)) {
             throw new RuntimeException('El recurso remoto no es un formato de imagen permitido (jpeg, png, webp).');
         }
-    }
 
-    /**
-     * Valida que el tipo MIME sea válido, con fallback a extensión de archivo si el Content-Type es incorrecto.
-     *
-     * @param  string  $contentType  El valor del encabezado Content-Type a validar.
-     * @param  string  $url  La URL del recurso para extraer la extensión como fallback.
-     *
-     * @throws RuntimeException Si ni el MIME type ni la extensión son válidos.
-     */
-    private function assertMimeTypeOrExtension(string $contentType, string $url): void
-    {
-        $cleanType = strtolower(explode(';', $contentType)[0]);
-
-        // Si el Content-Type es válido, aceptar
-        if (in_array($cleanType, config('media.allowed_mimes'), true)) {
-            return;
+        if ((int) $response->header('Content-Length') > $maxBytes) {
+            throw new RuntimeException('El recurso remoto supera el máximo permitido.');
         }
-
-        // Fallback: validar por extensión del archivo
-        $path = parse_url($url, PHP_URL_PATH);
-        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
-
-        $mimeMap = [
-            'jpg' => 'image/jpeg',
-            'jpeg' => 'image/jpeg',
-            'png' => 'image/png',
-            'webp' => 'image/webp',
-        ];
-
-        if (isset($mimeMap[$extension]) && in_array($mimeMap[$extension], config('media.allowed_mimes'), true)) {
-            return;
-        }
-
-        throw new RuntimeException('El recurso remoto no es un formato de imagen permitido (jpeg, png, webp).');
     }
 
     /**
