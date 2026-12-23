@@ -225,6 +225,8 @@ Respuesta `200`:
 - Se han quitado `POST /api/forgot-password`, `POST /api/reset-password`, `GET /api/verify-email/{id}/{hash}` y `POST /api/email/verification-notification`.
 - La administración de usuarios ya no devuelve `is_verified` ni `email_verified_at`, ni filtra por `is_verified`.
 - Se ha quitado `GET /api/items/my-items`.
+- Se ha quitado `GET /api/admin/proposals/pending`: usa `GET /api/admin/proposals?status=pending`.
+- Los ítems ya no devuelven `can_vote`, `can_edit` ni `can_delete`, y los comentarios, `can_edit` ni `can_delete`.
 - `images` ya no se acepta en las peticiones de escritura de ítems (creación, edición de administración) ni en la edición de propuestas.
 - `POST /api/proposals` puede traer `meta.images_failed: true` si no se pudieron procesar las imágenes.
 - La ficha de un ítem añade `vote_distribution` y `rating_distribution` (ver §8).
