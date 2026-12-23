@@ -53,6 +53,7 @@ const ComparisonLinkCard = ({ code }) => {
   useEffect(() => {
     if (lastCodeRef.current === code) return;
     lastCodeRef.current = code;
+    setIsRevoking(false);
     headingRef.current.focus();
   }, [code]);
 
