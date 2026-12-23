@@ -18,7 +18,7 @@ final class CatalogProviderRegistry
     /** @return list<string> slugs de las categorías con proveedor configurado */
     public function categorySlugs(): array
     {
-        return array_keys((array) config('catalog.categories', []));
+        return array_keys(config('catalog.categories'));
     }
 
     public function has(string $categorySlug): bool

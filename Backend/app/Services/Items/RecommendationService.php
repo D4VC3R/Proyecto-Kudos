@@ -47,16 +47,16 @@ class RecommendationService
      */
     public function forUser(User $user): array
     {
-        $maxRows = (int) config('discovery.recommendations.seeds', 5);
-        $minLiked = (int) config('discovery.recommendations.min_liked', 3);
+        $maxRows = config('discovery.recommendations.seeds');
+        $minLiked = config('discovery.recommendations.min_liked');
 
         $liked = $this->latestVotes($user, Vote::TYPE_VOTE, max($maxRows, $minLiked))
             // Por score y no por rating, que la imagen anterior no actualiza
-            ->where('score', '>=', config('discovery.recommendations.min_score', 80) / 10)
+            ->where('score', '>=', config('discovery.recommendations.min_score') / 10)
             ->get();
         $liked = $liked->count() < $minLiked ? $liked->take(0) : $liked->take($maxRows);
 
-        $wanted = $this->latestVotes($user, Vote::TYPE_WANT, min($maxRows, (int) config('discovery.recommendations.wishlist_seeds', 2)))->get();
+        $wanted = $this->latestVotes($user, Vote::TYPE_WANT, min($maxRows, config('discovery.recommendations.wishlist_seeds')))->get();
 
         // Las valoraciones que ceden su sitio a la wishlist van al final: solo salen si alguna fila anterior queda
         // vacía, y así no le quitan ítems a la wishlist.
@@ -69,7 +69,7 @@ class RecommendationService
         // Similares no votados (ningún tipo) y sin repetir entre filas, de todas las filas a la vez
         $similar = $this->similarItems->distinctUnvotedItems(
             $seeds,
-            (int) config('discovery.recommendations.items_per_group', 12),
+            config('discovery.recommendations.items_per_group'),
             $user
         );
 
@@ -137,9 +137,9 @@ class RecommendationService
             ->whereIn('user_affinities.affine_user_id', User::query()->notCurrentlyBanned()->select('id'))
             ->whereNotIn('user_affinities.affine_user_id', $this->blocks->blockedIds($user))
             ->where('votes.type', Vote::TYPE_VOTE)
-            ->where('votes.score', '>=', config('discovery.recommendations.min_score', 80) / 10)
+            ->where('votes.score', '>=', config('discovery.recommendations.min_score') / 10)
             ->groupBy('votes.item_id')
-            ->havingRaw('COUNT(*) >= ?', [(int) config('discovery.recommendations.min_people', 3)])
+            ->havingRaw('COUNT(*) >= ?', [config('discovery.recommendations.min_people')])
             ->select('votes.item_id')
             // Solo pesa lo que pasa del 50 %, la afinidad neutra: si no, contaría más cuántas son que lo afines que son
             ->selectRaw('SUM(user_affinities.percentage - 50) AS weight');
@@ -155,7 +155,7 @@ class RecommendationService
             ->orderByRaw('ROW_NUMBER() OVER (PARTITION BY items.category_id ORDER BY liked.weight DESC, items.id)')
             ->orderBy('categories.sort_order')
             ->orderBy('categories.name')
-            ->limit((int) config('discovery.recommendations.items_per_group', 12))
+            ->limit(config('discovery.recommendations.items_per_group'))
             ->with('category')
             ->get()
             ->toBase();
@@ -183,7 +183,7 @@ class RecommendationService
         $items = $this->onboardingItems->popularItems(
             $user,
             $slugs,
-            (int) config('discovery.recommendations.popular_limit', 12),
+            config('discovery.recommendations.popular_limit'),
             $excludeIds
         );
 

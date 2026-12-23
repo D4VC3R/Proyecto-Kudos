@@ -92,7 +92,7 @@ class ReadTmdbAccountJob implements ShouldBeEncrypted, ShouldQueue
             'status' => ($result['adult'] ?? false) ? VoteImportRow::STATUS_NOT_FOUND : VoteImportRow::STATUS_PENDING,
         ]]);
 
-        $maxRows = (int) config('kudos.imports.max_rows', 10000);
+        $maxRows = config('kudos.imports.max_rows');
 
         if (! $this->store($rows->all(), $maxRows)) {
             return false;

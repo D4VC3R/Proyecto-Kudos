@@ -53,7 +53,7 @@ class ItemQualityScorer
         // destacados, tenga lo que tenga. El tope sigue al umbral configurado; si el umbral cambia,
         // items:recalculate-quality (semanal) lo vuelve a aplicar a los ítems guardados.
         if ($this->isBlankDescription($item->description)) {
-            $score = min($score, max(0, (int) config('catalog.min_quality_for_discovery', 40) - 1));
+            $score = min($score, max(0, config('catalog.min_quality_for_discovery') - 1));
         }
 
         return $score;
@@ -96,7 +96,7 @@ class ItemQualityScorer
             return false;
         }
 
-        foreach ((array) config('catalog.template_description_patterns', []) as $pattern) {
+        foreach (config('catalog.template_description_patterns') as $pattern) {
             if ($pattern !== '' && $pattern !== null && mb_stripos($d, (string) $pattern) !== false) {
                 return false;
             }

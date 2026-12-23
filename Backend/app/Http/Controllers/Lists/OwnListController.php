@@ -53,8 +53,8 @@ class OwnListController extends Controller
 
         return $this->respondData(UserListResource::collection($lists), [
             'total' => $lists->count(),
-            'max_lists' => (int) config('kudos.lists.max_per_user', 50),
-            'max_items' => (int) config('kudos.lists.max_items', 100),
+            'max_lists' => (int) config('kudos.lists.max_per_user'),
+            'max_items' => (int) config('kudos.lists.max_items'),
         ]);
     }
 

@@ -51,7 +51,7 @@ class PruneNotificationsCommand extends Command
      */
     private function retentionDays(string $key, int $default): int
     {
-        $lookback = max(0, (int) config('kudos.wishlist.release_lookback_days', 7));
+        $lookback = max(0, config('kudos.wishlist.release_lookback_days'));
 
         return max($lookback, (int) config("kudos.notifications.{$key}", $default));
     }

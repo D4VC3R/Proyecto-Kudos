@@ -396,7 +396,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
      */
     public static function duplicates(array $candidates): array
     {
-        $radius = (float) config('catalog.places.duplicate_radius_km', 25);
+        $radius = (float) config('catalog.places.duplicate_radius_km');
         $groups = [];
 
         foreach ($candidates as $candidate) {
@@ -603,7 +603,7 @@ SPARQL;
      */
     private function citiesQuery(string $countryQid): string
     {
-        $min = (int) config('catalog.places.min_city_population', 300000);
+        $min = config('catalog.places.min_city_population');
         $scope = $this->scopeCondition();
 
         return <<<SPARQL
@@ -852,7 +852,7 @@ SPARQL;
         }
 
         return [$this->image(
-            CommonsClient::filePathUrl($fileName, (int) config('catalog.places.image_width', 1280)),
+            CommonsClient::filePathUrl($fileName, config('catalog.places.image_width')),
             self::IMAGE_ROLE,
             $info['license'],
             $author,

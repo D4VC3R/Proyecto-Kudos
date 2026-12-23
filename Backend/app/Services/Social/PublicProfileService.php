@@ -27,7 +27,7 @@ class PublicProfileService
      */
     public function topByCategory(User $user, ?User $viewer): Collection
     {
-        $limit = (int) config('kudos.profiles.top_per_category', 5);
+        $limit = config('kudos.profiles.top_per_category');
 
         $ranked = Vote::query()
             ->select('votes.*')
@@ -74,7 +74,7 @@ class PublicProfileService
             ->withPreviewItems()
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
-            ->limit((int) config('kudos.profiles.lists_limit', 20))
+            ->limit(config('kudos.profiles.lists_limit'))
             ->get();
     }
 
@@ -96,7 +96,7 @@ class PublicProfileService
             ->with(['vote:id,type,score', 'item' => fn ($q) => $q->with('category')])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit((int) config('kudos.profiles.reviews_limit', 10))
+            ->limit(config('kudos.profiles.reviews_limit'))
             ->get();
     }
 }

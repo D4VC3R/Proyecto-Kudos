@@ -31,7 +31,7 @@ class SimilarItemsService
      */
     public function similarTo(Item $item, ?User $viewer = null, ?int $limit = null): Collection
     {
-        $limit ??= (int) config('discovery.similar.limit', 12);
+        $limit ??= config('discovery.similar.limit');
 
         if ($limit <= 0) {
             return collect();
@@ -148,8 +148,8 @@ class SimilarItemsService
     {
         return Cache::remember(
             self::cacheKey($item->id),
-            now()->addHours((int) config('discovery.similar.cache_hours', 24)),
-            fn () => $this->computeSimilarIds($item, (int) config('discovery.similar.cache_size', 60))
+            now()->addHours(config('discovery.similar.cache_hours')),
+            fn () => $this->computeSimilarIds($item, config('discovery.similar.cache_size'))
         );
     }
 

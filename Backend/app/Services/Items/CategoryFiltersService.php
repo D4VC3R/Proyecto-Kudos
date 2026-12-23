@@ -28,7 +28,7 @@ class CategoryFiltersService
                 'label' => $attribute['label'],
                 'values' => Cache::remember(
                     "categories:{$category->id}:filters:{$key}:{$attribute['type']}",
-                    now()->addMinutes((int) config('discovery.filters.cache_minutes', 60)),
+                    now()->addMinutes(config('discovery.filters.cache_minutes')),
                     fn () => $this->values($category, $key, $attribute['type'])
                 ),
             ];
@@ -62,7 +62,7 @@ class CategoryFiltersService
             ->groupBy('entry')
             ->orderByDesc('items_count')
             ->orderBy('value')
-            ->limit((int) config('discovery.filters.max_values', 50))
+            ->limit(config('discovery.filters.max_values'))
             ->get()
             ->map(fn (object $row) => ['value' => $row->value, 'items_count' => (int) $row->items_count])
             ->all();

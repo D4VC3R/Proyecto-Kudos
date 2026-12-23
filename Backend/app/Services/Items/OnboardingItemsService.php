@@ -28,7 +28,7 @@ class OnboardingItemsService
      */
     public function popularItems(?User $user, array $categorySlugs, ?int $limit = null, array $excludeIds = [], ?User $ratedBy = null): Collection
     {
-        $limit ??= (int) config('discovery.onboarding_items', 10);
+        $limit ??= config('discovery.onboarding_items');
 
         if ($limit <= 0) {
             return collect();
@@ -99,7 +99,7 @@ class OnboardingItemsService
         return $rated->concat($this->popularItems(
             $user,
             $categorySlugs,
-            (int) config('discovery.onboarding_items', 10) - $rated->count(),
+            config('discovery.onboarding_items') - $rated->count(),
             $rated->pluck('id')->all(),
         ));
     }

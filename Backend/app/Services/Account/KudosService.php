@@ -190,7 +190,7 @@ class KudosService
      */
     private function getDailyLoginReward(int $streak): array
     {
-        $cap = config('kudos.rules.daily_login_streak_cap', 5);
+        $cap = config('kudos.rules.daily_login_streak_cap');
         $effectiveStreak = min($streak, $cap);
         $config = config("kudos.rewards.daily_login_streak.{$effectiveStreak}");
         $base = $config['base'];

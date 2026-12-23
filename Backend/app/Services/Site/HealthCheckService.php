@@ -64,7 +64,7 @@ class HealthCheckService
         $connection = Queue::connection();
         $now = now()->getTimestamp();
 
-        foreach (config('kudos.health.queue_max_age_minutes', []) as $queue => $maxMinutes) {
+        foreach (config('kudos.health.queue_max_age_minutes') as $queue => $maxMinutes) {
             $oldest = $connection->creationTimeOfOldestPendingJob($queue);
 
             if ($oldest !== null && $now - (int) $oldest > (int) $maxMinutes * 60) {

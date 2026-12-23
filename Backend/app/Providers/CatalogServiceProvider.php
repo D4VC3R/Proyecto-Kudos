@@ -22,9 +22,9 @@ class CatalogServiceProvider extends ServiceProvider
             /** @var Factory $this */
             return $this->withUserAgent((string) config('catalog.user_agent'))
                 ->acceptJson()
-                ->timeout((int) config('catalog.http.timeout_seconds', 10))
+                ->timeout(config('catalog.http.timeout_seconds'))
                 ->retry(
-                    (int) config('catalog.http.retry_times', 3),
+                    config('catalog.http.retry_times'),
                     RetryPolicy::backoffMilliseconds(...),
                     RetryPolicy::shouldRetry(...),
                     throw: false,

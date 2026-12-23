@@ -89,14 +89,14 @@ class HomeFeedService
     {
         return Cache::remember(
             self::CACHE_KEY,
-            now()->addMinutes((int) config('discovery.home.cache_minutes', 10)),
+            now()->addMinutes(config('discovery.home.cache_minutes')),
             function () {
-                $limit = (int) config('discovery.home.section_limit', 12);
-                $past = (int) config('discovery.home.new_releases_past_days', 60);
-                $future = (int) config('discovery.home.new_releases_future_days', 30);
-                $minVotes = (int) config('discovery.home.top_rated_min_votes', 3);
-                $maxLists = (int) config('discovery.home.editorial_lists', 4);
-                $perList = (int) config('discovery.home.items_per_list', 6);
+                $limit = config('discovery.home.section_limit');
+                $past = config('discovery.home.new_releases_past_days');
+                $future = config('discovery.home.new_releases_future_days');
+                $minVotes = config('discovery.home.top_rated_min_votes');
+                $maxLists = config('discovery.home.editorial_lists');
+                $perList = config('discovery.home.items_per_list');
 
                 $lists = UserList::query()
                     ->editorial()
@@ -111,7 +111,7 @@ class HomeFeedService
                     'popular' => $this->onboardingItems->popularItems(
                         null,
                         Category::query()->active()->pluck('slug')->all(),
-                        (int) config('discovery.recommendations.popular_limit', 12),
+                        config('discovery.recommendations.popular_limit'),
                     )->pluck('id')->all(),
                     'new_releases' => $this->newReleaseIds($limit, $past, $future),
                     'top_rated' => $this->discoverableItems()

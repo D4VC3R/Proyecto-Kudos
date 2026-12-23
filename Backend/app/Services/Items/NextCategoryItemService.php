@@ -155,11 +155,11 @@ class NextCategoryItemService
         $popular = (clone $eligible)
             ->orderByDesc('popularity')
             ->orderBy('id')
-            ->limit((int) config('discovery.queue_candidates.popular', 300))
+            ->limit(config('discovery.queue_candidates.popular'))
             ->toBase();
         $random = (clone $eligible)
             ->inRandomOrder()
-            ->limit((int) config('discovery.queue_candidates.random', 100))
+            ->limit(config('discovery.queue_candidates.random'))
             ->toBase();
 
         // Orden estable antes de sortear: con mt_srand() el lote es reproducible (tests)
@@ -216,8 +216,8 @@ class NextCategoryItemService
             return 0.0;
         }
 
-        $fullFrom = $today->copy()->subDays((int) config('discovery.queue_recency.full_days', 90));
-        $zeroAt = $today->copy()->subYears((int) config('discovery.queue_recency.zero_years', 5));
+        $fullFrom = $today->copy()->subDays(config('discovery.queue_recency.full_days'));
+        $zeroAt = $today->copy()->subYears(config('discovery.queue_recency.zero_years'));
 
         if ($releasedAt->greaterThanOrEqualTo($fullFrom)) {
             return 1.0;

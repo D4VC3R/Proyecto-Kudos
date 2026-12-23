@@ -42,8 +42,8 @@ final class SteamStoreClient
         $response = Http::catalog()
             ->beforeSending(fn () => $this->throttle(
                 'catalog:steam',
-                (int) config('catalog.providers.steam.max_requests', 1),
-                (int) config('catalog.providers.steam.per_seconds', 2),
+                config('catalog.providers.steam.max_requests'),
+                config('catalog.providers.steam.per_seconds'),
             ))
             ->get(self::APPDETAILS_URL, ['appids' => $appId, 'l' => 'spanish', 'cc' => 'es']);
 

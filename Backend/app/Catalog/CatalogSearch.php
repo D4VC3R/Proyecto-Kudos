@@ -32,7 +32,7 @@ final class CatalogSearch
 
         $candidates = Cache::remember(
             $key,
-            now()->addMinutes((int) config('catalog.on_demand.search_cache_minutes', 10)),
+            now()->addMinutes(config('catalog.on_demand.search_cache_minutes')),
             fn () => array_map(
                 fn (CatalogItemData $d) => [
                     'external_id' => $d->externalId,

@@ -46,7 +46,7 @@ class ImportCatalogItemOnDemandAction
 
         try {
             $result = $lock->block(
-                (int) config('catalog.on_demand.lock_wait_seconds', 10),
+                config('catalog.on_demand.lock_wait_seconds'),
                 fn () => $this->importLocked($provider, $externalId),
             );
         } catch (LockTimeoutException $e) {

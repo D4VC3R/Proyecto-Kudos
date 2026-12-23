@@ -18,8 +18,8 @@ class NotReservedUsername implements ValidationRule
         }
 
         $reserved = array_map('mb_strtolower', array_merge(
-            config('kudos.profiles.reserved_usernames', []),
-            config('catalog.reserved_slugs', []),
+            config('kudos.profiles.reserved_usernames'),
+            config('catalog.reserved_slugs'),
         ));
 
         if (in_array(mb_strtolower($value), $reserved, true)) {

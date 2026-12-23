@@ -54,7 +54,7 @@ final class IgdbClient
             ->withBody($body, 'text/plain')
             ->beforeSending(fn () => $this->throttle(
                 'catalog:igdb',
-                (int) config('catalog.providers.igdb.rate_per_second', 3),
+                config('catalog.providers.igdb.rate_per_second'),
                 1,
             ))
             ->post(ltrim($endpoint, '/'));

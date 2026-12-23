@@ -17,7 +17,7 @@ class NotReservedSlug implements ValidationRule
             return;
         }
 
-        $reserved = array_map('mb_strtolower', config('catalog.reserved_slugs', []));
+        $reserved = array_map('mb_strtolower', config('catalog.reserved_slugs'));
 
         if (in_array(mb_strtolower($value), $reserved, true)) {
             $fail('Ese slug está reservado para una página de la web; elige otro.');

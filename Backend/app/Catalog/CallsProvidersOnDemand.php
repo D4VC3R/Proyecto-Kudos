@@ -25,9 +25,9 @@ trait CallsProvidersOnDemand
         $maxWait = config('catalog.http.max_throttle_wait_seconds');
 
         config([
-            'catalog.http.timeout_seconds' => (int) config('catalog.on_demand.timeout_seconds', 5),
-            'catalog.http.retry_times' => (int) config('catalog.on_demand.retry_times', 1),
-            'catalog.http.max_throttle_wait_seconds' => (int) config('catalog.on_demand.max_throttle_wait_seconds', 5),
+            'catalog.http.timeout_seconds' => config('catalog.on_demand.timeout_seconds'),
+            'catalog.http.retry_times' => config('catalog.on_demand.retry_times'),
+            'catalog.http.max_throttle_wait_seconds' => config('catalog.on_demand.max_throttle_wait_seconds'),
         ]);
 
         try {

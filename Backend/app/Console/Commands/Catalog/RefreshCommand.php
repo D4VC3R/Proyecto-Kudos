@@ -30,12 +30,12 @@ class RefreshCommand extends Command
     {
         $olderThanOption = $this->option('older-than');
         $olderThan = filter_var(
-            $olderThanOption ?? config('catalog.refresh_older_than_days', 150),
+            $olderThanOption ?? config('catalog.refresh_older_than_days'),
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 0]]
         );
         $batch = filter_var(
-            $this->option('batch') ?? config('catalog.refresh_batch', 2000),
+            $this->option('batch') ?? config('catalog.refresh_batch'),
             FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 1]]
         );
