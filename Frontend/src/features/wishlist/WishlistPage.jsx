@@ -31,7 +31,7 @@ const WishlistPage = () => {
               onRateClick={actions.handleOpenRate}
               onRemoveClick={actions.handleRemove}
               isRemoving={state.removingId === vote.id}
-              isBusy={state.isBusy}
+              isBusy={state.isDeleting}
             />
           </li>
         ))}
@@ -110,14 +110,7 @@ const WishlistPage = () => {
         </div>
       </FadeUp>
 
-      <RateModal
-        isOpen={!!state.voteToRate}
-        onClose={actions.handleCloseRate}
-        itemName={state.voteToRate?.item?.name}
-        onRate={actions.handleRate}
-        isBusy={state.isUpdating}
-        error={state.rateError}
-      />
+      <RateModal {...state.rateModal} />
 
       <WishlistPickModal
         title="Elige por mí"

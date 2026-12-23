@@ -3,8 +3,7 @@ import { ListPlus, Plus, ShieldAlert } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import MyListCard from './MyListCard.jsx';
 import MyListFormFields from './MyListFormFields.jsx';
 // Hooks
@@ -12,7 +11,6 @@ import { useMyListsPage } from './useMyListsPage.js';
 
 const MyListsPage = () => {
   const { state, actions } = useMyListsPage();
-  const isDelete = state.modalType === 'delete';
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -48,44 +46,43 @@ const MyListsPage = () => {
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {state.lists.map((list) => (
             <li key={list.id} className="min-w-0">
-              <MyListCard list={list} onDelete={actions.handleOpenDelete} />
+              <MyListCard list={list} onDelete={actions.setListToDelete} />
             </li>
           ))}
         </ul>
       )}
 
-      <Modal
-        isOpen={state.isOpen}
-        onClose={actions.handleCloseModal}
-        title={isDelete ? 'Eliminar lista' : 'Nueva lista'}
-        isBusy={state.isPending}
-        error={state.modalError}
-        describeContent={isDelete}
-        footer={
-          <ModalButtons
-            onClose={actions.handleCloseModal}
-            onConfirm={actions.executeAction}
-            isPending={state.isPending}
-            confirmText={isDelete ? 'Eliminar' : 'Crear lista'}
-            isDanger={isDelete}
-          />
-        }
+      <ConfirmModal
+        isOpen={Boolean(state.newList)}
+        onClose={() => actions.setNewList(null)}
+        title="Nueva lista"
+        confirmText="Crear lista"
+        mutation={state.createList}
+        variables={state.newList}
+        describeContent={false}
       >
-        {isDelete ? (
-          <p className="text-ink">
-            ¿Seguro que quieres eliminar la lista{' '}
-            <span className="font-semibold">"{state.selectedList?.title}"</span>?
-            Dejará de verse y no se podrá recuperar.
-          </p>
-        ) : (
+        {state.newList && (
           <MyListFormFields
             idPrefix="create-list"
-            formData={state.formData}
-            setFormData={actions.setFormData}
-            disabled={state.isPending}
+            formData={state.newList}
+            setFormData={actions.setNewList}
+            disabled={state.createList.isPending}
           />
         )}
-      </Modal>
+      </ConfirmModal>
+
+      <ConfirmModal
+        isOpen={Boolean(state.listToDelete)}
+        onClose={() => actions.setListToDelete(null)}
+        title="Eliminar lista"
+        confirmText="Eliminar"
+        isDanger
+        mutation={state.deleteList}
+        variables={state.listToDelete?.id}
+      >
+        ¿Seguro que quieres eliminar la lista <span className="font-semibold">"{state.listToDelete?.title}"</span>?
+        Dejará de verse y no se podrá recuperar.
+      </ConfirmModal>
     </div>
   );
 };

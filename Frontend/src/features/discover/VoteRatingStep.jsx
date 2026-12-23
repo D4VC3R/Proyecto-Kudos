@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';
+import Kbd from '../../components/ui/Kbd.jsx';
 import RatingInput from '../votes/RatingInput.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';
-import { KBD } from '../votes/voteStyles.js';
 
 // Paso 2a de la votación: la nota de 0 a 100. `onRemove` solo llega si el ítem ya tenía nota.
 const VoteRatingStep = ({ input, onConfirm, onBack, onRemove, isPending, autoFocus = false }) => {
@@ -28,7 +27,7 @@ const VoteRatingStep = ({ input, onConfirm, onBack, onRemove, isPending, autoFoc
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <Button onClick={onBack} variant="ghost" icon={ArrowLeft}>
           Volver
-          <kbd className={clsx(KBD, 'hidden sm:inline-block')}>Esc</kbd>
+          <Kbd>Esc</Kbd>
         </Button>
         {onRemove && (
           <Button onClick={onRemove} disabled={isPending} variant="ghost" icon={Trash2} className="text-danger">

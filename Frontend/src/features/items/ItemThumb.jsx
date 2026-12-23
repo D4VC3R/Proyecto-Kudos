@@ -9,7 +9,7 @@ const ItemThumb = ({ item, className = 'aspect-poster w-12 rounded-sm' }) => {
   return (
     <span className={clsx('block shrink-0 overflow-hidden border border-line bg-surface', className)}>
       <StorageImage
-        src={variants?.thumb || variants?.banner}
+        src={variants?.thumb}
         alt=""
         width={200}
         height={300}

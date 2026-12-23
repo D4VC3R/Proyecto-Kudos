@@ -1,11 +1,12 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
+
 export const PROPOSAL_KEYS = {
   all: ['proposals'],
   myProposals: () => [...PROPOSAL_KEYS.all, 'my-proposals'],
-  details: () => [...PROPOSAL_KEYS.all, 'detail'],
-  detail: (id) => [...PROPOSAL_KEYS.details(), id],
+  detail: (id) => [...PROPOSAL_KEYS.all, 'detail', id],
 };
+
 export const useMyProposals = () => {
   return useQuery({
     queryKey: PROPOSAL_KEYS.myProposals(),
@@ -14,6 +15,7 @@ export const useMyProposals = () => {
     staleTime: 1000 * 60 * 5,
   });
 };
+
 export const useProposal = (id) => {
   return useQuery({
     queryKey: PROPOSAL_KEYS.detail(id),

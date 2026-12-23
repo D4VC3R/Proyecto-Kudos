@@ -1,7 +1,7 @@
 import Skeleton from "../../components/ui/Skeleton.jsx";
 
 // Cabecera de la categoría mientras carga: copia la de CategoryPage (PageHeader con antetítulo, título y descripción,
-// y las tres tarjetas de ActionMenu) para que lo de debajo no baje al llegar. `title` mantiene un h1 para los
+// y las tres tarjetas de CategoryActions) para que lo de debajo no baje al llegar. `title` mantiene un h1 para los
 // lectores de pantalla.
 const CategoryHeaderSkeleton = ({ title }) => (
   <div className="flex flex-col gap-7 pt-2">

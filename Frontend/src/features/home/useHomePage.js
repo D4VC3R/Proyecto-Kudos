@@ -9,12 +9,8 @@ import { getForYouRows } from './home.js';
 const SITE_TITLE = 'Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos';
 const SITE_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
 
-/**
- * Hook para la portada: "Para ti" (o populares sin sesión), banda del ranking, novedades, listas
- * destacadas, mejor valorados y accesos a las categorías.
- *
- * @returns {object} `state` con las secciones ya preparadas y `actions` vacío (las tarjetas son enlaces).
- */
+// Portada: «Para ti» (o populares sin sesión), banda del ranking, novedades, listas destacadas, mejor valorados y
+// accesos a las categorías.
 export const useHomePage = () => {
   useDocumentMeta({ title: SITE_TITLE, description: SITE_DESCRIPTION });
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
@@ -66,6 +62,5 @@ export const useHomePage = () => {
       isBackgroundUpdating: isFetching && !isLoading,
       isEmpty,
     },
-    actions: {},
   };
 };

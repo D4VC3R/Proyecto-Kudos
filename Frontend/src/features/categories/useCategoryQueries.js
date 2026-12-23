@@ -1,29 +1,28 @@
 import {useQuery, keepPreviousData} from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-/*
-* Hook personalizado para consumir los datos relativos a las categorías.
-* Utiliza una instancia del cliente axios ya configurada para las peticiones y react-query para el manejo de datos y caché.
-* */
 
-// Claves de caché, react-query guarda los datos en caché bajo la clave correspondiente, evitando recargas innecesarias y permitiendo compartir datos entre componentes que usen la misma clave.
-// Por eso no se necesitan Proveedores específicos para cada hook, basta con usar las mismas claves.
 export const CATEGORIES_KEYS = {
   all: ['categories'],
-  detail: (slug) => ['categories', slug],
   ranking: (slug, page, limit) => ['categories', slug, 'ranking', page, limit],
   nextItem: (slug) => ['categories', slug, 'next-item'],
   filters: (slug) => ['categories', slug, 'filters'],
 };
 
-// Hook para obtener la lista de categorías. Devuelve un array de categorías con su información básica (id, name, description, slug).
+// Las categorías activas.
 export const useCategories = () => {
   return useQuery({
     queryKey: CATEGORIES_KEYS.all,
     queryFn: () => axiosClient.get('/categories'),
-    select: (response) => response.data, // De la respuesta nos quedamos con data, que es el array de categorías.
+    select: (response) => response.data,
     placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 60 * 24
   });
+};
+
+// Una categoría por su slug. Sale de la lista, que está en caché, para no pedir nada de un slug que no existe.
+export const useCategory = (slug) => {
+  const { data: categories, isLoading, isError } = useCategories();
+  return { category: categories?.find((category) => category.slug === slug), isLoading, isError };
 };
 
 // Ranking de una categoría por páginas. Mientras llega la página nueva se ve la anterior, pero solo si
@@ -57,16 +56,5 @@ export const useCategoryFilters = (categorySlug, options = {}) => {
     select: (response) => response.data,
     staleTime: 1000 * 60 * 60,
     ...options,
-  });
-};
-
-// Información detallada de la categoría. Mismo funcionamiento que el resto de hooks.
-export const useCategoryDetail = (categorySlug) => {
-  return useQuery({
-    queryKey: CATEGORIES_KEYS.detail(categorySlug),
-    queryFn: () => axiosClient.get(`/categories/${categorySlug}`),
-    select: (response) => response.data,
-    enabled: !!categorySlug,
-    placeholderData: keepPreviousData,
   });
 };

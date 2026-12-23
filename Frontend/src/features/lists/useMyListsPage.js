@@ -1,48 +1,21 @@
 import { useState } from 'react';
-import { useModal } from '../../hooks/useModal';
 import { useMyLists } from './useListQueries';
 import { useCreateMyList, useDeleteMyList } from './useListMutations';
+import { DEFAULT_MAX_LISTS } from './lists.js';
 
 const EMPTY_FORM = { title: '', description: '', visibility: 'private', is_ranked: false };
 
-/**
- * Hook para la página "Mis listas" (/mis-listas): listado, creación y borrado con confirmación.
- *
- * @returns {object} `state` (listas, contadores y modal) y `actions`.
- */
+// Página "Mis listas" (/mis-listas). Cada modal se abre al dar valor a lo que recibe su mutación: `newList` (el
+// formulario) o `listToDelete`.
 export const useMyListsPage = () => {
   const { data: response, isLoading, isError } = useMyLists();
   const lists = response?.data ?? [];
-  const total = response?.meta?.total ?? lists.length;
-  const maxLists = response?.meta?.max_lists ?? 50;
+  const { total = 0, max_lists: maxLists = DEFAULT_MAX_LISTS } = response?.meta ?? {};
 
-  const { isOpen, modalType, modalData: selectedList, openModal, closeModal, modalError, setModalError, handleModalError } = useModal();
-  const [formData, setFormData] = useState(EMPTY_FORM);
-
-  const { mutate: createList, isPending: isCreating } = useCreateMyList();
-  const { mutate: deleteList, isPending: isDeleting } = useDeleteMyList();
-
-  const handleOpenCreate = () => {
-    setFormData(EMPTY_FORM);
-    openModal('create');
-  };
-
-  const handleOpenDelete = (list) => openModal('delete', list);
-
-  const handleCloseModal = () => {
-    closeModal();
-    setFormData(EMPTY_FORM);
-  };
-
-  const executeAction = () => {
-    setModalError(null);
-    if (modalType === 'create') {
-      if (!formData.title.trim()) return;
-      createList({ ...formData, title: formData.title.trim() }, { onSuccess: handleCloseModal, onError: handleModalError });
-    } else if (modalType === 'delete' && selectedList) {
-      deleteList(selectedList.id, { onSuccess: handleCloseModal, onError: handleModalError });
-    }
-  };
+  const [newList, setNewList] = useState(null);
+  const [listToDelete, setListToDelete] = useState(null);
+  const createList = useCreateMyList();
+  const deleteList = useDeleteMyList();
 
   return {
     state: {
@@ -52,13 +25,11 @@ export const useMyListsPage = () => {
       canCreate: total < maxLists,
       isLoading,
       isError,
-      isOpen,
-      modalType,
-      selectedList,
-      formData,
-      isPending: isCreating || isDeleting,
-      modalError,
+      newList,
+      createList,
+      listToDelete,
+      deleteList,
     },
-    actions: { setFormData, handleOpenCreate, handleOpenDelete, handleCloseModal, executeAction },
+    actions: { setNewList, handleOpenCreate: () => setNewList(EMPTY_FORM), setListToDelete },
   };
 };

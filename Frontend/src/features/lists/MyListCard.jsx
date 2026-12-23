@@ -4,23 +4,22 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import ListCollage from './ListCollage.jsx';
+import { ListItemCount } from './ListMeta.jsx';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from './lists.js';
 
 // Tarjeta de una lista propia en "Mis listas".
 // Con el collage de sus primeros ítems (el índice trae una vista previa).
 const MyListCard = ({ list, onDelete }) => {
-  const items = (list.items ?? []).map((entry) => entry.item).filter(Boolean);
-
   return (
     <Card data-my-list-card className="flex h-full flex-col gap-3">
-      <ListCollage items={items} />
+      <ListCollage entries={list.items} />
       <h2 className="line-clamp-1 font-display text-xl font-semibold leading-tight tracking-tight text-ink">{list.title}</h2>
 
       <p className="flex flex-wrap items-center gap-2 text-small text-ink-muted">
         <Chip>{LIST_VISIBILITY_LABELS[list.visibility]}</Chip>
         <span>
-          <span className="tabular-nums">{list.items_count}</span> {list.items_count === 1 ? 'elemento' : 'elementos'}
+          <ListItemCount count={list.items_count} />
         </span>
         <span className="inline-flex items-center gap-1">
           <Heart size={14} className="shrink-0" aria-hidden="true" />

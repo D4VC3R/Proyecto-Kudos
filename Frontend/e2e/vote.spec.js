@@ -296,6 +296,17 @@ test('cambiar una nota en «Mis votos», también a 0', async ({ page, request }
   expect(voteWrites).toEqual(['PUT']);
 });
 
+test('en el historial, volver a «Todos» lo deja marcado', async ({ page, request }) => {
+  await login(page, await registerUser(request));
+  await page.goto('/profile/votes');
+  const views = page.getByRole('group', { name: 'Tipo de voto' });
+
+  await views.getByRole('button', { name: 'Votados' }).click();
+  await expect(views.getByRole('button', { name: 'Votados' })).toHaveAttribute('aria-pressed', 'true');
+  await views.getByRole('button', { name: 'Todos' }).click();
+  await expect(views.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('reabrir el dial mientras se cierra empieza en la nota guardada de ese voto', async ({ page, request }) => {
   const user = await registerUser(request);
   const api = await apiSession(request, user);

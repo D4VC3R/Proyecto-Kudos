@@ -10,17 +10,17 @@ import ReportMenu from '../moderation/ReportMenu.jsx';
 // Hooks
 import { useComment } from './useComment.js';
 
-const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onBlocked, isReply = false }) => {
+const ICON_BUTTON = 'min-h-9 w-9 px-0';
+
+const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onBlocked }) => {
   const { state, actions } = useComment({ comment, itemId });
   const { isAdmin, isOwner, isAuthenticated, isEdited, isDeletedUser } = state;
   const author = comment.user;
-
-  const ICON_BUTTON = 'min-h-9 w-9 px-0';
+  const authorName = isDeletedUser ? 'Usuario eliminado' : author.name;
 
   return (
     <div className={`flex gap-3 ${comment.is_hidden ? 'opacity-60' : ''}`}>
-
-      <Avatar src={author?.avatar || author?.profile?.avatar} alt={isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')} className="h-8 w-8 bg-line" />
+      <Avatar src={author?.avatar} alt={authorName} className="h-8 w-8 bg-line" />
 
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap justify-between items-start gap-2">
@@ -28,7 +28,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onB
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <UserLink username={author?.username} className="truncate text-small font-semibold text-ink">
-                {isDeletedUser ? 'Usuario eliminado' : (author?.name || 'Usuario')}
+                {authorName}
               </UserLink>
               {comment.is_review && (
                 <Chip className="shrink-0 gap-1">
@@ -63,11 +63,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onB
           </div>
         </div>
 
-        {comment.is_hidden && (!isAdmin && !isOwner) ? (
-          <div className="mt-1 text-small italic text-warning">
-            [Comentario oculto por moderación: {comment.hidden_reason || 'Sin motivo especificado'}]
-          </div>
-        ) : state.isEditing ? (
+        {state.isEditing ? (
           <div className="mt-2 flex flex-col gap-2">
             <Textarea
               hideLabel

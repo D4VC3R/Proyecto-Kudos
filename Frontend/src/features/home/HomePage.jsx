@@ -5,7 +5,7 @@ import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SliderSkeleton from '../../components/ui/SliderSkeleton.jsx';
 import CategoryShortcuts from './CategoryShortcuts.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
-import HomeRowSection from '../items/ItemRowSection.jsx';
+import ItemRowSection from '../items/ItemRowSection.jsx';
 import HomeRowGroup from './HomeRowGroup.jsx';
 import HomeRankingBand from './HomeRankingBand.jsx';
 import EditorialListCard from '../lists/EditorialListCard.jsx';
@@ -52,7 +52,7 @@ const HomePage = () => {
       ) : (
         <>
           {hasOnlyPopular && (
-            <HomeRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} priority />
+            <ItemRowSection id="home-for-you" title={state.forYouTitle} items={state.forYouRows[0].items} priority />
           )}
           {state.forYouRows.length > 0 && !hasOnlyPopular && (
             <PageSection id="home-for-you" title={state.forYouTitle}>
@@ -74,11 +74,11 @@ const HomePage = () => {
           <HomeRankingBand ranking={state.ranking} isAuthenticated={state.isAuthenticated} />
 
           {state.newReleases.length > 0 && (
-            <HomeRowSection id="home-new-releases" title="Novedades" items={state.newReleases} priority={state.forYouRows.length === 0} />
+            <ItemRowSection id="home-new-releases" title="Novedades" items={state.newReleases} priority={state.forYouRows.length === 0} />
           )}
 
           {state.topRated.length > 0 && (
-            <HomeRowSection id="home-top-rated" title="Mejor valorados" items={state.topRated} />
+            <ItemRowSection id="home-top-rated" title="Mejor valorados" items={state.topRated} />
           )}
 
           {state.editorialLists.length > 0 && (

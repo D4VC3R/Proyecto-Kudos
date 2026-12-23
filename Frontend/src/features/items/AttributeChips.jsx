@@ -8,7 +8,7 @@ import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 // de atributos los pinta ItemFacts. Los filtrables enlazan a Explorar con ese filtro puesto. variant="card": el icono de la categoría, el primer valor de los atributos de
 // show_in_card y un chip con el segundo (año y género en películas, tipo y "región, país" en destinos: la región se une
 // al país en un solo chip), sin enlaces: la tarjeta ya es uno.
-const AttributeChips = ({ schema, attributes, variant = 'detail', category, className = '' }) => {
+const AttributeChips = ({ schema, attributes, variant = 'detail', category }) => {
   const isCard = variant === 'card';
   const entries = getAttributeEntries(schema, attributes, { cardOnly: true });
 
@@ -18,7 +18,7 @@ const AttributeChips = ({ schema, attributes, variant = 'detail', category, clas
     const Icon = category ? resolveCategoryIcon(category) : null;
 
     return (
-      <div className={`flex flex-wrap items-center gap-1.5 text-caption text-ink-muted ${className}`}>
+      <div className="flex flex-wrap items-center gap-1.5 text-caption text-ink-muted">
         {category && (
           <>
             <span title={category.name}>
@@ -43,7 +43,7 @@ const AttributeChips = ({ schema, attributes, variant = 'detail', category, clas
   const filterableKeys = new Set(category?.slug ? getFilterableAttributes(schema).map((field) => field.key) : []);
 
   return (
-    <div className={`mt-3 flex flex-wrap gap-1.5 ${className}`}>
+    <div className="mt-3 flex flex-wrap gap-1.5">
       {chips.map((chip, index) => (filterableKeys.has(chip.key) ? (
         <Chip
           key={`${chip.key}-${index}`}

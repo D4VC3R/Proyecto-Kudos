@@ -1,8 +1,9 @@
 import clsx from 'clsx';
+import { Link } from 'react-router-dom';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
-import Comment from './Comment';
+import Comment from './Comment.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
@@ -33,27 +34,36 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         </div>
       )}
 
-      <form onSubmit={actions.submitComment} className="mb-2 mt-4 grid gap-2">
-        <Textarea
-          label="Escribe un comentario"
-          registration={actions.register('content')}
-          placeholder="Escribe un comentario..."
-          rows={3}
-          autoComplete="off"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {state.canReview ? (
-            <Checkbox
-              label={`Publicar como reseña (tu nota: ${userVote.rating} de 100)`}
-              checked={state.isReview}
-              onChange={(e) => actions.setIsReview(e.target.checked)}
-            />
-          ) : (
-            <span />
-          )}
-          <Button type="submit" isLoading={state.isPosting} icon={Send}>Publicar</Button>
+      {state.isAuthenticated ? (
+        <form onSubmit={actions.submitComment} className="mb-2 mt-4 grid gap-2">
+          <Textarea
+            label="Escribe un comentario"
+            registration={actions.register('content')}
+            placeholder="Escribe un comentario..."
+            rows={3}
+            autoComplete="off"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {state.canReview ? (
+              <Checkbox
+                label={`Publicar como reseña (tu nota: ${userVote.rating} de 100)`}
+                checked={state.isReview}
+                onChange={(e) => actions.setIsReview(e.target.checked)}
+              />
+            ) : (
+              <span />
+            )}
+            <Button type="submit" isLoading={state.isPosting} icon={Send}>Publicar</Button>
+          </div>
+        </form>
+      ) : (
+        <div className="mb-2 mt-4 flex flex-col items-start gap-3">
+          <p className="text-small text-ink-muted">Con una cuenta puedes comentar y responder a los demás.</p>
+          <Button as={Link} to="/login" state={state.loginLinkState} variant="primary" className="whitespace-nowrap">
+            Entra para comentar
+          </Button>
         </div>
-      </form>
+      )}
 
       <ul>
         {comments?.map((comment) => (
@@ -93,7 +103,6 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
                     key={reply.id}
                     itemId={itemId}
                     comment={reply}
-                    isReply
                     onRequestHide={() => actions.requestHide(reply.id)}
                     onRequestDelete={() => actions.setCommentToDelete(reply.id)}
                     onBlocked={actions.setBlockedUser}
@@ -136,7 +145,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         confirmText="Eliminar"
         isDanger
         mutation={state.deleteComment}
-        variables={{ id: state.commentToDelete, itemId }}
+        variables={state.commentToDelete}
       >
         <p className="mb-2 text-ink-muted">¿Estás seguro de que deseas eliminar este comentario permanentemente?</p>
         <p className="text-sm text-ink-muted italic">Esta acción no se puede deshacer.</p>

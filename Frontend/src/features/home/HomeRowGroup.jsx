@@ -1,4 +1,4 @@
-import HomeItemRow from '../items/ItemRow.jsx';
+import ItemRow from '../items/ItemRow.jsx';
 import RowArrows from '../items/RowArrows.jsx';
 import { useScrollRow } from '../../hooks/useScrollRow.js';
 
@@ -6,8 +6,7 @@ import { useScrollRow } from '../../hooks/useScrollRow.js';
 // `because` es el nombre del ítem de origen, si lo tiene.
 const HomeRowGroup = ({ id, title, because, items, priority = false }) => {
   // `ref` no puede ir en el spread de las flechas: React lo trataría como el ref del componente.
-  const { ref, ...arrows } = useScrollRow(items?.length ?? 0);
-  if (!items?.length) return null;
+  const { ref, ...arrows } = useScrollRow(items.length);
 
   return (
     <div className="flex flex-col gap-3">
@@ -18,7 +17,7 @@ const HomeRowGroup = ({ id, title, because, items, priority = false }) => {
         </h3>
         <RowArrows controls={`${id}-row`} {...arrows} />
       </div>
-      <HomeItemRow id={`${id}-row`} labelledBy={`${id}-title`} rowRef={ref} items={items} priority={priority} />
+      <ItemRow id={`${id}-row`} labelledBy={`${id}-title`} rowRef={ref} items={items} priority={priority} />
     </div>
   );
 };

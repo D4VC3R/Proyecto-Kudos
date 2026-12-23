@@ -1,4 +1,4 @@
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, useEffect, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import UndoToast from './UndoToast.jsx';
@@ -6,20 +6,15 @@ import { useInfiniteScroll } from '../../hooks/useInfiniteScroll.js';
 import { useCategoryFilter } from '../categories/useCategoryFilter.js';
 import { useInfiniteMyVotes, VOTE_KEYS } from '../votes/useVoteQueries.js';
 import { useWishlistPick } from './useWishlistPick.js';
-import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMutations.js';
+import { useCreateVote, useDeleteVote } from '../votes/useVoteMutations.js';
+import { useRateVote } from '../votes/useRateVote.js';
 import { getNeighborVoteId, removeVoteFromPages, splitWishlistByRelease } from './wishlist.js';
 
 const WISHLIST_PAGE_SIZE = 50;
 const UNDO_DURATION = 10000;
 
-/**
- * Hook personalizado para manejar la lógica de la página "Wishlist".
- *
- * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
- * - `state`: ítems agrupados en `available` ("Ya disponible") y `upcoming` ("Próximamente"), total, filtro de categoría (`useCategoryFilter`), estados de carga y de actualización, el voto que se está valorando y `picker`, la propuesta de «Elige por mí» (`useWishlistPick`, con sus acciones).
- * - `actions`: abrir y cerrar el modal de valorar, valorar ("Ya lo conozco") y quitar (borra el voto y ofrece deshacerlo).
- * - `refs`: referencia para el scroll infinito y el contenedor de la lista.
- * */
+// La wishlist, agrupada en «Ya disponible» y «Próximamente»: filtrar por categoría, valorar, quitar (con «Deshacer») y
+// «Elige por mí» (`picker`).
 export const useWishlistPage = () => {
   const queryClient = useQueryClient();
   const listRef = useRef(null);
@@ -47,19 +42,15 @@ export const useWishlistPage = () => {
 
   const picker = useWishlistPick(filters, { enabled: categoryFilter.isReady });
 
-  const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
+  const rate = useRateVote();
   const { mutate: deleteVote, isPending: isDeleting, variables: deletingId } = useDeleteVote({ showSuccessToast: false });
   const { mutate: createVote } = useCreateVote();
-  const isBusy = isUpdating || isDeleting;
 
   const lastElementRef = useInfiniteScroll({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage
   });
-
-  const [voteToRate, setVoteToRate] = useState(null);
-  const [rateError, setRateError] = useState(null);
 
   // Los ítems en la papelera llegan con `item.id === null`: no se pintan.
   const wishlist = useMemo(() => {
@@ -94,25 +85,7 @@ export const useWishlistPage = () => {
   }, [wishlist]);
 
   const handleOpenRate = (vote) => {
-    if (isBusy) return;
-    setRateError(null);
-    setVoteToRate(vote);
-  };
-  const handleCloseRate = () => {
-    setRateError(null);
-    setVoteToRate(null);
-  };
-
-  const handleRate = (rating) => {
-    if (!voteToRate) return;
-    setRateError(null);
-    updateVote(
-      { id: voteToRate.id, data: { type: 'vote', rating } },
-      {
-        onSuccess: () => setVoteToRate(null),
-        onError: (error) => setRateError(error.message),
-      }
-    );
+    if (!isDeleting) rate.open(vote);
   };
 
   const showUndoToast = (item, duration) => {
@@ -144,7 +117,7 @@ export const useWishlistPage = () => {
   // Sin modal: se puede deshacer desde el aviso. Con el teclado o un lector de pantalla (`detail` es 0) el aviso no
   // caduca, porque está al final de la página y llegar a él lleva su tiempo.
   const handleRemove = (vote, event) => {
-    if (isBusy) return;
+    if (isDeleting) return;
     const duration = event.detail === 0 ? Infinity : UNDO_DURATION;
     deleteVote(vote.id, {
       onSuccess: () => {
@@ -164,18 +137,13 @@ export const useWishlistPage = () => {
       isEmpty: !showSkeletons && wishlist.length === 0,
       showSkeletons,
       isFetchingNextPage,
-      hasNextPage,
-      voteToRate,
-      isUpdating,
-      isBusy,
-      rateError,
+      rateModal: rate.modalProps,
+      isDeleting,
       picker,
       removingId: isDeleting ? deletingId : null,
     },
     actions: {
       handleOpenRate,
-      handleCloseRate,
-      handleRate,
       handleRemove,
     },
     refs: {

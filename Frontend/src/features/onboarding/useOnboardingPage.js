@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCategories } from '../categories/useCategoryQueries.js';
 import { useImports } from '../imports/useImportQueries.js';
@@ -22,8 +22,6 @@ const NO_ITEMS = [];
  *   origen del login. En ambos casos el aviso se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
  * - Con bastantes valoraciones importadas de otro servicio, el paso 1 es el último.
  * - "No lo conozco" no envía nada: solo pasa al siguiente.
- *
- * @returns {{state: object, actions: object}}
  */
 export const useOnboardingPage = () => {
   const navigate = useNavigate();
@@ -65,6 +63,8 @@ export const useOnboardingPage = () => {
     navigate(path, { replace: true });
   };
 
+  const finish = () => leave(finishPath);
+
   const toggleCategory = (slug) => {
     setSelected((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
   };
@@ -74,7 +74,7 @@ export const useOnboardingPage = () => {
     saveInterests(selectedSlugs, {
       onSuccess: () => {
         if (canSkipRating) {
-          leave(finishPath);
+          finish();
           return;
         }
         setIndex(0);
@@ -85,10 +85,12 @@ export const useOnboardingPage = () => {
 
   const item = items[index] ?? null;
 
-  // "No lo conozco": no envía nada.
+  // "No lo conozco": no envía nada. Tras el último se termina; el índice avanza también entonces para que, mientras carga
+  // la otra página, un segundo clic no lo valore otra vez.
   const skipItem = () => {
     ratingInput.change(null);
-    setIndex((prev) => prev + 1);
+    setIndex(index + 1);
+    if (index + 1 === items.length) finish();
   };
 
   // Valora y pasa al siguiente sin esperar la respuesta.
@@ -100,15 +102,6 @@ export const useOnboardingPage = () => {
   };
 
   const skipOnboarding = () => leave(getReturnPath(location.state?.from));
-  const finish = () => leave(finishPath);
-
-  // Tras el último ítem, valorado o no, se termina.
-  useEffect(() => {
-    if (step === ONBOARDING_STEPS.RATING && isItemsSuccess && items.length > 0 && index >= items.length) {
-      setOnboardingPending(false);
-      navigate(finishPath, { replace: true });
-    }
-  }, [step, isItemsSuccess, items.length, index, navigate, finishPath, setOnboardingPending]);
 
   return {
     state: {

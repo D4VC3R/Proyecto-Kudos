@@ -1,19 +1,11 @@
 import { useState } from 'react';
-import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore';
+import { useSessionStore, selectIsAdmin, selectIsAuthenticated, selectUserId } from '../../store/useSessionStore';
 import { useAdminUnhideComment } from '../admin/useAdminMutations';
-import { useUpdateComment } from './useItemMutations';
+import { useUpdateComment } from './useItemComments.js';
 
-/**
- * Lógica de un comentario: permisos del usuario según su sesión, edición en línea y restauración
- * de un comentario oculto.
- *
- * @param {object} options
- * @param {object} options.comment Comentario que se pinta.
- * @param {number|string} options.itemId Ítem al que pertenece, para refrescar su hilo al editar.
- * @returns {object} `state` (permisos y estado de edición) y `actions`.
- */
+// Lógica de un comentario: permisos del usuario según su sesión, edición en línea y restauración de uno oculto.
 export const useComment = ({ comment, itemId }) => {
-  const userId = useSessionStore((state) => state.user?.id);
+  const userId = useSessionStore(selectUserId);
   const isAdmin = useSessionStore(selectIsAdmin);
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isOwner = userId === comment.user?.id;
@@ -22,7 +14,7 @@ export const useComment = ({ comment, itemId }) => {
   const isDeletedUser = !comment.user?.id;
 
   const { mutate: unhideComment, isPending: isUnhiding } = useAdminUnhideComment();
-  const { mutate: updateComment, isPending: isUpdating } = useUpdateComment();
+  const { mutate: updateComment, isPending: isUpdating } = useUpdateComment(itemId);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(comment.content);
@@ -37,7 +29,7 @@ export const useComment = ({ comment, itemId }) => {
   const saveEdit = () => {
     if (editContent.trim() && editContent !== comment.content) {
       updateComment(
-        { id: comment.id, itemId, content: editContent },
+        { id: comment.id, content: editContent },
         { onSuccess: () => setIsEditing(false) }
       );
     } else {

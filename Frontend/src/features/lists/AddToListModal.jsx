@@ -3,6 +3,7 @@ import { Check, Plus } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
+import { ListItemCount } from './ListMeta.jsx';
 import ListVisibilityField from './ListVisibilityField.jsx';
 import { useAddToListModal } from './useAddToListModal.js';
 import { LIST_TITLE_MAX_LENGTH, LIST_VISIBILITY_LABELS } from './lists.js';
@@ -45,7 +46,7 @@ const AddToListModal = () => {
                   <div className="min-w-0">
                     <p id={`add-to-list-${list.id}`} className="truncate font-semibold text-ink">{list.title}</p>
                     <p className="text-caption text-ink-muted">
-                      {LIST_VISIBILITY_LABELS[list.visibility]} · {list.items_count} {list.items_count === 1 ? 'elemento' : 'elementos'}
+                      {LIST_VISIBILITY_LABELS[list.visibility]} · <ListItemCount count={list.items_count} />
                     </p>
                   </div>
                   <Button
@@ -92,7 +93,7 @@ const AddToListModal = () => {
               </>
             ) : (
               <p role="alert" className="text-small font-semibold text-danger">
-                Has llegado al máximo de {state.meta.max_lists} listas.
+                Has llegado al máximo de {state.maxLists} listas.
               </p>
             )}
           </div>

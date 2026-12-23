@@ -9,7 +9,7 @@ const EmptyVoteState = () => {
         <Star size={40} aria-hidden="true" />
       </div>
       <h1 className="mb-2 font-display text-h1 text-ink">¡Todo al día!</h1>
-      <p className="mb-8 text-ink-muted">No tenemos nada más que ofrecerte aquí, ¿Por qué no exploras otra categoría?.</p>
+      <p className="mb-8 text-ink-muted">No tenemos nada más que ofrecerte aquí, ¿Por qué no exploras otra categoría?</p>
       <Button as={Link} to="/descubrir" variant="primary">
         Elegir otra categoría
       </Button>

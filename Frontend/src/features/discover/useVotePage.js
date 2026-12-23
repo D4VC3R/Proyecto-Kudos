@@ -12,19 +12,9 @@ export const VOTE_STEPS = { KNOW: 'know', RATE: 'rate', INTEREST: 'interest' };
 // Las teclas de atajo no se aplican mientras se escribe (p. ej., en los comentarios).
 const isTypingTarget = (target) => isTextField(target) || target.tagName === 'SELECT';
 
-/**
- * Hook personalizado para manejar la lógica de la página de votación.
- * Encapsula la obtención del siguiente ítem a votar, la votación en dos pasos ("¿Lo conoces?" y después valorar
- * o indicar interés), los atajos de teclado y la lógica de mostrar/ocultar comentarios.
- *
- * Teclado: S/N en el paso 1; las cifras de la nota e Intro para confirmarla al valorar; 1/2 en el paso de interés; Esc
- * vuelve al paso 1. La nota elegida no se envía hasta confirmarla.
- * Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
- *
- * @returns {object} Objeto con el estado y funciones necesarias para la página de votación.
- * - state: Contiene el slug de la categoría, el ítem actual a votar, el paso de la votación, la nota elegida sin confirmar (`ratingInput`, de `useRatingInput`), si se están mostrando los comentarios, estados de carga, `isNotFound` (la categoría no existe) y `remainingCount` (cuántos quedan por votar, o null si el backend no lo envía).
- * - actions: Funciones para avanzar/volver entre pasos, confirmar la nota o quitarla, votar (wishlist o "no me interesa") y el toggle de comentarios.
- * */
+// Teclado: S/N en el paso 1; las cifras de la nota e Intro para confirmarla al valorar; 1/2 en el paso de interés; Esc
+// vuelve al paso 1. La nota elegida no se envía hasta confirmarla.
+// Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
 export const useVotePage = () => {
   const { categorySlug } = useParams();
   const [showComments, setShowComments] = useState(false);
@@ -39,13 +29,12 @@ export const useVotePage = () => {
   const { mutate: createVote, isPending: isCreating } = useCreateVote();
   const { mutate: updateVote, isPending: isUpdating } = useUpdateVote();
   const { mutate: deleteVote, isPending: isRemoving } = useDeleteVote();
-  const isPending = isCreating || isUpdating || isRemoving;
 
   const item = data?.data;
   const savedRating = item?.user_vote?.rating ?? null;
   const isBackgroundUpdating = isFetching && !isLoading;
   // Bloquea botones y teclado mientras se envía el voto o llega el siguiente ítem.
-  const isBusy = isPending || isFetching;
+  const isBusy = isCreating || isUpdating || isRemoving || isFetching;
   // El panel «¡Hecho!» se va solo al llegar el ítem siguiente, porque el `itemId` guardado ya no coincide.
   const isDone = done !== null && done.itemId === item?.id;
   // Total real por votar, incluido el ítem en pantalla. Con el «¡Hecho!» ese ítem ya cuenta como votado,
@@ -61,20 +50,13 @@ export const useVotePage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, savedRating]);
 
-  const handleKnown = () => {
+  const goTo = (nextStep) => {
     setHasInteracted(true);
-    setStep(VOTE_STEPS.RATE);
+    setStep(nextStep);
   };
-
-  const handleUnknown = () => {
-    setHasInteracted(true);
-    setStep(VOTE_STEPS.INTEREST);
-  };
-
-  const handleBack = () => {
-    setHasInteracted(true);
-    setStep(VOTE_STEPS.KNOW);
-  };
+  const handleKnown = () => goTo(VOTE_STEPS.RATE);
+  const handleUnknown = () => goTo(VOTE_STEPS.INTEREST);
+  const handleBack = () => goTo(VOTE_STEPS.KNOW);
 
   const submit = (payload) => {
     const itemId = item.id;
@@ -84,28 +66,14 @@ export const useVotePage = () => {
     };
     // Con un voto anterior, crear otro devolvería el que ya existe sin cambiarlo.
     if (item.user_vote) updateVote({ id: item.user_vote.id, data: payload }, callbacks);
-    else createVote({ item_id: itemId, categorySlug, ...payload }, callbacks);
+    else createVote({ item_id: itemId, ...payload }, callbacks);
   };
 
-  const handleConfirm = () => {
-    submit({ type: 'vote', rating: ratingInput.rating });
-  };
-
-  const handleRemove = () => {
-    deleteVote(item.user_vote.id);
-  };
-
-  const handleWant = () => {
-    submit({ type: 'want' });
-  };
-
-  const handleNotInterested = () => {
-    submit({ type: 'not_interested' });
-  };
-
-  const toggleComments = () => {
-    setShowComments((prev) => !prev);
-  };
+  const handleConfirm = () => submit({ type: 'vote', rating: ratingInput.rating });
+  const handleRemove = () => deleteVote(item.user_vote.id);
+  const handleWant = () => submit({ type: 'want' });
+  const handleNotInterested = () => submit({ type: 'not_interested' });
+  const toggleComments = () => setShowComments((prev) => !prev);
 
   useEffect(() => {
     if (!item) return undefined;
@@ -149,7 +117,7 @@ export const useVotePage = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [item, step, ratingInput.rating, isBusy, isDone, categorySlug, createVote, updateVote]);
+  }, [item, step, ratingInput.rating, isBusy, isDone, createVote, updateVote]);
 
   return {
     state: {
@@ -161,7 +129,6 @@ export const useVotePage = () => {
       showComments,
       isLoading,
       isNotFound: error?.status === 404,
-      isPending,
       isBusy,
       isBackgroundUpdating,
       isDone,

@@ -3,8 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteItems } from '../items/useItemQueries.js';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll.js';
 import { useCategories } from '../categories/useCategoryQueries.js';
-import { useCatalogSearch } from './useCatalogQueries.js';
-import { useImportCatalogItem } from './useCatalogMutations.js';
+import { useCatalogSearch, useImportCatalogItem } from './useCatalog.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import {
@@ -14,26 +13,14 @@ import {
   normalizeSearchTerm
 } from '../../lib/search.js';
 
-/**
- * Hook personalizado para manejar la lógica de la página de resultados de búsqueda (`/buscar?q=…`).
- *
- * @return {object} Objeto con el estado, acciones y refs necesarios para la página.
- * - `state`: término buscado (`term`, `undefined` si no llega al mínimo), si había texto en la URL, carga, error,
- *   resultados agrupados por categoría (`groups`) y si se están cargando más.
- * - `state.catalog`: importación bajo demanda. `isVisible` es true con pocos resultados locales;
- *   incluye el permiso (`isAuthenticated`), las categorías con proveedor
- *   y la elegida, los candidatos de la fuente externa (`results`), y el estado de la búsqueda y de la importación.
- * - `actions`: las del bloque de catálogo: cambiar de categoría,
- *   buscar en la fuente externa, importar un candidato y abrir uno que ya está en Kudos.
- * - `refs`: referencia necesaria para implementar el scroll infinito.
- * */
+// Resultados de `/buscar?q=…` por categoría y, si hay pocos, la importación de un título desde la fuente externa
+// (`state.catalog`). `term` es `undefined` si no llega al mínimo de letras.
 export const useSearchPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const rawQuery = searchParams.get('q') ?? '';
-  const term = normalizeSearchTerm(rawQuery);
+  const term = normalizeSearchTerm(searchParams.get('q') ?? '');
 
   const {
     data,
@@ -98,7 +85,6 @@ export const useSearchPage = () => {
   return {
     state: {
       term,
-      hasQuery: rawQuery.trim() !== '',
       isLoading: !!term && isLoading && !data,
       isError,
       groups,
