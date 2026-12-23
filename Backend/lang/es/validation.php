@@ -179,6 +179,7 @@ return [
         'sort_order' => 'dirección del orden',
         'sort_direction' => 'dirección del orden',
         'random' => 'orden al azar',
+        'discoverable' => 'descubrible',
         'status' => 'estado',
         'type' => 'tipo',
         'category_id' => 'categoría',
