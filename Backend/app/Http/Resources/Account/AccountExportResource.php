@@ -4,19 +4,52 @@ namespace App\Http\Resources\Account;
 
 use App\Models\User;
 use App\Models\UserList;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Exportación de los datos de un usuario (RGPD: acceso y portabilidad).
- * Recibe el usuario con las relaciones ya cargadas (ProfileController::export) y no hace consultas.
+ * Recibe el usuario con relations() y con las conexiones y los mensajes enviados ya cargados: no hace consultas.
  * Nunca incluye la contraseña, el código de recuperación ni el token de sesión.
  *
  * @mixin User
  */
 class AccountExportResource extends JsonResource
 {
+    /**
+     * Relaciones que hay que cargar antes, en el orden en que se exportan. Incluyen lo borrado que aún se guarda.
+     *
+     * @return array<int|string, string|Closure>
+     */
+    public static function relations(): array
+    {
+        $withTrashed = fn ($query) => $query->withTrashed();
+
+        return [
+            'profile',
+            'votes' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+            'votes.item' => $withTrashed,
+            'votes.item.category:id,slug',
+            'comments' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
+            'comments.item' => $withTrashed,
+            'lists' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
+            'lists.listItems.item' => $withTrashed,
+            'likedLists' => fn ($query) => $query->withTrashed()->orderBy('list_likes.created_at'),
+            'blockedUsers' => fn ($query) => $query->orderBy('user_blocks.created_at'),
+            'following' => fn ($query) => $query->orderBy('follows.created_at'),
+            'dismissedSoulmates' => fn ($query) => $query->orderBy('soulmate_dismissals.created_at'),
+            'connectionInterests' => fn ($query) => $query->orderBy('connection_interests.created_at'),
+            'brokenConnections' => fn ($query) => $query->orderBy('connection_breaks.created_at'),
+            'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
+            'proposals.category:id,slug',
+            'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+            'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+        ];
+    }
+
     public function toArray(Request $request): array
     {
         return [
@@ -28,7 +61,7 @@ class AccountExportResource extends JsonResource
                 'email' => $this->email,
                 'email_verified_at' => $this->email_verified_at?->toIso8601String(),
                 'privacy_accepted_at' => $this->privacy_accepted_at?->toIso8601String(),
-                'total_kudos' => (int) $this->total_kudos,
+                'total_kudos' => $this->total_kudos,
                 'comparison_code' => $this->comparison_code,
                 'created_at' => $this->created_at?->toIso8601String(),
             ],
@@ -39,11 +72,11 @@ class AccountExportResource extends JsonResource
                 'birthdate' => $this->profile->birthdate?->format('Y-m-d'),
                 'social_links' => $this->profile->social_links,
                 'interests' => $this->profile->interests ?? [],
-                'is_public' => (bool) $this->profile->is_public,
-                'show_dna' => (bool) $this->profile->show_dna,
-                'soulmates_enabled' => (bool) $this->profile->soulmates_enabled,
-                'wishlist_matches_enabled' => (bool) $this->profile->wishlist_matches_enabled,
-                'ratings_visible_to_connections' => (bool) $this->profile->ratings_visible_to_connections,
+                'is_public' => $this->profile->is_public,
+                'show_dna' => $this->profile->show_dna,
+                'soulmates_enabled' => $this->profile->soulmates_enabled,
+                'wishlist_matches_enabled' => $this->profile->wishlist_matches_enabled,
+                'ratings_visible_to_connections' => $this->profile->ratings_visible_to_connections,
                 'age_group_changed_at' => $this->profile->age_group_changed_at?->toIso8601String(),
                 'last_age_group' => $this->profile->last_age_group,
             ],
@@ -103,38 +136,18 @@ class AccountExportResource extends JsonResource
                 ];
             })->values()->all(),
             // Solo los bloqueos hechos: los recibidos son datos de otra persona.
-            'blocked_users' => $this->blockedUsers->map(fn ($blocked) => [
-                'user_id' => $blocked->id,
-                'username' => $blocked->username,
-                'blocked_at' => Carbon::parse($blocked->pivot->created_at)->toIso8601String(),
-            ])->values()->all(),
+            'blocked_users' => $this->people($this->blockedUsers, 'blocked_at'),
             // Solo a quién sigue: quién lo sigue es dato de la otra persona.
-            'following' => $this->following->map(fn ($followed) => [
-                'user_id' => $followed->id,
-                'username' => $followed->username,
-                'followed_at' => Carbon::parse($followed->pivot->created_at)->toIso8601String(),
-            ])->values()->all(),
-            'dismissed_soulmates' => $this->dismissedSoulmates->map(fn ($dismissed) => [
-                'user_id' => $dismissed->id,
-                'username' => $dismissed->username,
-                'dismissed_at' => Carbon::parse($dismissed->pivot->created_at)->toIso8601String(),
-            ])->values()->all(),
+            'following' => $this->people($this->following, 'followed_at'),
+            'dismissed_soulmates' => $this->people($this->dismissedSoulmates, 'dismissed_at'),
             'connections' => $this->connections->map(fn ($connection) => [
                 'user_id' => $connection->id,
                 'username' => $connection->username,
                 'connected_at' => $connection->connected_at->toIso8601String(),
             ])->values()->all(),
             // Solo los intereses propios: que alguien se haya interesado por el usuario no se le dice.
-            'connection_interests' => $this->connectionInterests->map(fn ($target) => [
-                'user_id' => $target->id,
-                'username' => $target->username,
-                'created_at' => Carbon::parse($target->pivot->created_at)->toIso8601String(),
-            ])->values()->all(),
-            'broken_connections' => $this->brokenConnections->map(fn ($target) => [
-                'user_id' => $target->id,
-                'username' => $target->username,
-                'broken_at' => Carbon::parse($target->pivot->created_at)->toIso8601String(),
-            ])->values()->all(),
+            'connection_interests' => $this->people($this->connectionInterests, 'created_at'),
+            'broken_connections' => $this->people($this->brokenConnections, 'broken_at'),
             // Solo los enviados: los recibidos son datos de la otra persona.
             'sent_messages' => $this->sentMessages->map(fn ($message) => [
                 'recipient_id' => $message->recipient_id,
@@ -168,5 +181,18 @@ class AccountExportResource extends JsonResource
                 'created_at' => $transaction->created_at?->toIso8601String(),
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * @param  Collection<int, User>  $people  Con la fecha en la tabla intermedia.
+     * @return list<array<string, string|null>>
+     */
+    private function people(Collection $people, string $dateKey): array
+    {
+        return $people->map(fn (User $person) => [
+            'user_id' => $person->id,
+            'username' => $person->username,
+            $dateKey => Carbon::parse($person->pivot->created_at)->toIso8601String(),
+        ])->all();
     }
 }
