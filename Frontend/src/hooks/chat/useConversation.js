@@ -29,7 +29,9 @@ export const useConversation = (partnerId) => {
   const mayBeKept = isGone && !isReadOnly && Boolean(conversationId);
   const kept = useMessages(conversationId, { enabled: mayBeKept });
   const isKept = mayBeKept && Boolean(kept.data);
-  const isClosed = isGone && (!mayBeKept || kept.isError);
+  // Solo un 404 dice que ya no existe: con otro error se puede reintentar.
+  const isClosed = isGone && (!mayBeKept || isClosedError(kept.error));
+  const isKeptFailed = mayBeKept && kept.isError && !isClosed;
 
   const { mutate: sendMessage } = useSendMessage(partnerId);
   const { mutate: markAsRead } = useMarkAsRead(partnerId);
@@ -93,8 +95,8 @@ export const useConversation = (partnerId) => {
 
   return {
     state: {
-      isLoading: query.isPending || (isGone && !isClosed),
-      isError: query.isError && !query.data,
+      isLoading: query.isPending || (isGone && !isClosed && !isKeptFailed),
+      isError: (query.isError && !query.data) || isKeptFailed,
       isClosed,
       isReadOnly,
       isOffline: updates.isError,
@@ -113,7 +115,7 @@ export const useConversation = (partnerId) => {
       announced,
     },
     actions: {
-      reload: query.refetch,
+      reload: isKeptFailed ? kept.refetch : query.refetch,
       loadOlder: async () => {
         if (query.isFetchingNextPage) return;
         const { isFetchNextPageError } = await query.fetchNextPage();
