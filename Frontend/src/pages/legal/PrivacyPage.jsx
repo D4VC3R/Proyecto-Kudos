@@ -5,7 +5,7 @@ import {LEGAL_H2, LEGAL_LINK} from '../../components/legal/legalStyles.js';
 import LegalContactEmail from '../../components/legal/LegalContactEmail.jsx';
 
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, la afinidad, «Almas gemelas» y los mensajes privados de la §3, el consentimiento de la §4, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22). Los datos que completa el titular fuera del código van como <LegalPending>.
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23). Los datos que completa el titular fuera del código van como <LegalPending>.
 const PrivacyPage = () => {
   const {state} = useLegalPage();
   const email = <LegalContactEmail email={state.contactEmail} isLoading={state.isLoading}/>;
@@ -56,10 +56,16 @@ const PrivacyPage = () => {
         </p>
         <p className="mt-2">
           Comparamos tus valoraciones con las de otras personas para calcular vuestra afinidad. La usamos para
-          recomendarte títulos, sin decirte nunca de quién vienen.
+          recomendarte títulos, sin decirte nunca de quién vienen, y para enseñarte en cada ficha la nota media de las
+          personas afines a ti. Esa media es aproximada, solo aparece si han valorado el título 5 o más y no dice quiénes
+          ni cuántas son. Tus notas cuentan de la misma forma en la media que ven otras personas.
         </p>
         <p className="mt-2">
           Solo apareces ante otras personas en «Almas gemelas» si lo activas, y puedes desactivarlo cuando quieras.
+        </p>
+        <p className="mt-2">
+          Tus conexiones solo ven tus notas, con tu nombre, si activas «Mis conexiones pueden ver mis notas», y puedes
+          desactivarlo cuando quieras.
         </p>
         <p className="mt-2">
           La administración solo lee los mensajes privados que alguien reporta, con los inmediatamente anteriores y
@@ -75,8 +81,8 @@ const PrivacyPage = () => {
           la seguridad del servicio y la prevención de abusos.
         </p>
         <p className="mt-2">
-          Para «Almas gemelas», «Qué vemos juntos» y los enlaces de comparación, tu consentimiento (art. 6.1.a RGPD), que
-          puedes retirar en cualquier momento.
+          Para «Almas gemelas», «Qué vemos juntos», enseñar tus notas a tus conexiones y los enlaces de comparación, tu
+          consentimiento (art. 6.1.a RGPD), que puedes retirar en cualquier momento.
         </p>
       </section>
 
@@ -195,7 +201,7 @@ const PrivacyPage = () => {
       </section>
 
       <p className="text-small text-ink-muted">
-        Última actualización: 22 de diciembre de 2026.
+        Última actualización: 23 de diciembre de 2026.
       </p>
     </LegalPageLayout>
   );
