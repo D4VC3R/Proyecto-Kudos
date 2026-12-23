@@ -35,6 +35,15 @@ class CategoryItemsCountTest extends TestCase
             ->assertJsonPath('data.0.items_count', 2);
     }
 
+    public function test_el_detalle_de_una_categoria_cuenta_solo_los_items_activos(): void
+    {
+        $this->createCategoryWithItems();
+
+        $this->getJson('/api/categories/peliculas')
+            ->assertOk()
+            ->assertJsonPath('data.items_count', 2);
+    }
+
     public function test_el_listado_de_categorias_no_cuenta_los_items_borrados(): void
     {
         $category = $this->createCategoryWithItems();

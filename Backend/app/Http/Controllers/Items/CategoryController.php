@@ -55,7 +55,7 @@ class CategoryController extends Controller
     {
         $this->ensureActive($category);
 
-        $category->loadCount('items');
+        $category->loadItemCount();
 
         return $this->respondData(new CategoryWithItemsResource($category));
     }
