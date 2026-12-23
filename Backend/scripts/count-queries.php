@@ -6,7 +6,7 @@
  * y --runs veces con la caché llena ("caliente", se da la mediana).
  *
  * Uso y advertencias: docs/backend/rendimiento.md. Desde Backend/:
- *   ./vendor/bin/sail php scripts/perf/count-queries.php --database=kudos_perf_copia
+ *   ./vendor/bin/sail php scripts/count-queries.php --database=kudos_perf_copia
  */
 
 use App\Models\Category;
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 const USAGE = <<<'TXT'
-Uso: php scripts/perf/count-queries.php --database=<base> [opciones]
+Uso: php scripts/count-queries.php --database=<base> [opciones]
 
   --database=<base>   Base de datos que se mide (obligatoria; nunca kudos_db: el script crea y borra un token).
   --runs=<n>          Peticiones en caliente por ruta; se da la mediana (7).
@@ -79,7 +79,7 @@ foreach ([
     $_ENV[$name] = $_SERVER[$name] = $value;
 }
 
-$basePath = dirname(__DIR__, 2);
+$basePath = dirname(__DIR__);
 require $basePath.'/vendor/autoload.php';
 
 /** Arranca una aplicación nueva y conectada: el arranque y la conexión no entran en la medida. */

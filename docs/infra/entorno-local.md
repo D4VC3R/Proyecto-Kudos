@@ -24,7 +24,7 @@ docker compose build kudos-app      # imagen de desarrollo con PHP 8.5 y Compose
 docker compose run --rm --no-deps -u "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer \
   kudos-app composer install
 alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'   # añádelo a ~/.bashrc
-sail up -d                  # kudos-app (PHP 8.5, imagen docker/8.5), pgsql, redis
+sail up -d                  # kudos-app (PHP 8.5, imagen docker/dev), pgsql, redis
 sail artisan key:generate
 sail artisan migrate
 sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo crea en cada petición)
@@ -32,7 +32,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.
 - `APP_SERVICE=kudos-app` en `.env`: el servicio de la app no se llama `laravel.test` (el nombre que Sail usa por defecto). Sin esa variable, `sail artisan` y `sail test` fallan con `service "laravel.test" is not running`.
-- **Versión de PHP.** `docker/8.5/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
+- **Versión de PHP.** `docker/dev/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
 - **Imagen de redis.** Va fijada en `compose.yml`, en la misma versión que `compose.prod.yml`. Para actualizarla, se cambia la etiqueta.
 - **`composer.lock`.** Si cambias `composer.json` (también `config.platform`), regenera el lock: `sail composer update --lock` si solo cambia la configuración o el `content-hash`, y `sail composer update <paquete>` para actualizar un paquete. Comprueba con `sail composer validate --no-check-publish` (sin errores del lock) y `sail composer install` (sin aviso).
 - **Sembrado.** `sail artisan migrate:fresh --seed` **borra la base de desarrollo** y crea las categorías (las cuatro activas, `peliculas`, `series`, `videojuegos` y `destinos`, cada una con su `attribute_schema`), los permisos y roles, el admin (`SEED_ADMIN_*`) y, solo en local, 50 usuarios de prueba. **No crea ítems.** El catálogo se importa de TMDB (hace falta `TMDB_API_TOKEN`; con `QUEUE_CONNECTION=sync` el comando hace todo el trabajo, imágenes incluidas, y tarda unos minutos) y después se siembran los votos de prueba:
@@ -55,7 +55,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 La configuración de `phpunit.xml` está en [../backend/testing.md](../backend/testing.md) §1.
 
-- `compose.yml` monta `docker/pgsql/create-testing-database.sql`, pero ese script **solo se ejecuta al crear el volumen**. Si el volumen `backend_sail-pgsql` ya existía, ejecútalo a mano una vez (es idempotente y usa el usuario con el que se creó el volumen):
+- `compose.yml` monta `docker/dev/create-testing-database.sql`, pero ese script **solo se ejecuta al crear el volumen**. Si el volumen `backend_sail-pgsql` ya existía, ejecútalo a mano una vez (es idempotente y usa el usuario con el que se creó el volumen):
   ```bash
   sail exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/10-create-testing-database.sql'
   ```

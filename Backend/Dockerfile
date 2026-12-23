@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Imagen de PRODUCCIÓN de la API de Kudos (el desarrollo local sigue usando Sail: compose.yml + docker/8.5).
+# Imagen de PRODUCCIÓN de la API de Kudos (el desarrollo local sigue usando Sail: compose.yml + docker/dev).
 # Construcción multietapa; compose.prod.yml usa dos de sus etapas:
 #   - target "app": PHP-FPM con el código y las dependencias (servicios app y worker).
 #   - target "web": Nginx interno que sirve public/ y pasa las peticiones PHP a app:9000.

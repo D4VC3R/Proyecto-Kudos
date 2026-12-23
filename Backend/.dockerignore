@@ -31,8 +31,7 @@ public/build
 .vscode
 .fleet
 .zed
-docker/8.5
-docker/pgsql
+docker/dev
 compose.yml
 compose.*.yml
 Dockerfile

@@ -3,7 +3,7 @@
 Dos piezas para medir las consultas de la API con un volumen de datos realista y repetir la medida después de cada cambio:
 
 - **`Backend/database/seeders/VolumeSeeder.php`:** amplía una copia de la base de desarrollo al volumen previsto a largo plazo (§2).
-- **`Backend/scripts/perf/count-queries.php`:** cuenta las consultas y mide el tiempo de las rutas principales, en frío y en caliente (§3).
+- **`Backend/scripts/count-queries.php`:** cuenta las consultas y mide el tiempo de las rutas principales, en frío y en caliente (§3).
 
 El cálculo nocturno de personas afines se mide aparte (§4).
 
@@ -23,10 +23,10 @@ Desde `Backend/`, con Sail levantado:
 docker compose exec -T -e DB_DATABASE=kudos_perf_2 -e REDIS_CACHE_DB=15 kudos-app php artisan db:seed --class=VolumeSeeder
 
 # 3. Contar las consultas (unos 5 s)
-./vendor/bin/sail php scripts/perf/count-queries.php --database=kudos_perf_2
+./vendor/bin/sail php scripts/count-queries.php --database=kudos_perf_2
 
 # Solo algunas rutas, con el detalle de las consultas en frío (las repetidas se marcan con [×N])
-./vendor/bin/sail php scripts/perf/count-queries.php --database=kudos_perf_2 --only='Portada' --sql
+./vendor/bin/sail php scripts/count-queries.php --database=kudos_perf_2 --only='Portada' --sql
 
 # 4. Al terminar
 ./vendor/bin/sail exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "DROP DATABASE kudos_perf_2"'
