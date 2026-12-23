@@ -36,6 +36,7 @@ Comprueban de punta a punta, con un navegador de verdad, que los flujos crítico
 | `Frontend/e2e/public-profile.spec.js` | Del nombre del autor de un comentario a su perfil: con el perfil privado (por defecto) el nombre es texto; al hacerlo público, es un enlace que abre `/u/:username` |
 | `Frontend/e2e/follows.spec.js` | Con la página vacía, ir a un perfil sugerido, seguirlo, dejar de seguirlo y volver a seguirlo con el teclado; ver en `/siguiendo` su lista y sus valoraciones agrupadas. A la otra persona le llega un solo aviso y, al quitar al seguidor desde su perfil, este deja de ver la actividad |
 | `Frontend/e2e/user-block.spec.js` | Bloquear desde el «⋯» del perfil con el teclado (flechas, Fin y Escape) y desbloquear en la misma página; bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde «Privacidad», con el foco en su sitio en cada paso. A quien han bloqueado, el perfil le sale como inexistente, y el comentario al que respondió, como el de una cuenta borrada |
+| `Frontend/e2e/admin.spec.js` | La administración, con una acción por sección: suspender, desbanear y cerrar las sesiones de una cuenta; crear y editar una categoría, moderar y borrar su ítem y borrarla (con el error del servidor en el modal mientras tiene ítems); crear una lista editorial, añadirle un ítem y borrarla; rechazar una propuesta, y eliminar un comentario reportado. Cada test borra lo que crea en el catálogo |
 
 ## 2. Cómo se ejecutan en local
 
