@@ -34,7 +34,7 @@ class CategoryController extends Controller
     {
         $this->ensureActive($category);
 
-        $items = $category->getRankingPaginator($request->integer('per_page', 10));
+        $items = $category->getRankingPaginator((int) ($request->validated('per_page') ?? 10));
 
         // El total del paginador ya es el recuento de ítems activos de la categoría: no se vuelve a contar.
         $category->setAttribute('items_count', $items->total());
