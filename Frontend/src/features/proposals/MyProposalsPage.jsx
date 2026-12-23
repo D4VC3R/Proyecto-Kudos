@@ -1,7 +1,6 @@
-import {SearchX} from 'lucide-react';
+import {FileText, SearchX} from 'lucide-react';
 // Componentes
 import MyProposalsHeader from './MyProposalsHeader.jsx';
-import MyProposalsEmpty from './MyProposalsEmpty.jsx';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import MyProposalItemCard from './MyProposalItemCard.jsx';
 import MyProposalItemCardSkeleton from './MyProposalItemCardSkeleton.jsx';
@@ -28,7 +27,13 @@ const MyProposalsPage = () => {
             ))}
           </div>
         ) : state.proposals.length === 0 ? (
-          <MyProposalsEmpty/>
+          <FeedbackState
+            icon={FileText}
+            titleAs="h3"
+            title="No tienes propuestas"
+            description="Aún no has sugerido ningún ítem. Dirígete a alguna categoría y crea tu primera propuesta para ganar kudos."
+            customLayoutClass="rounded-md border border-line bg-surface p-12"
+          />
         ) : state.filteredProposals.length === 0 ? (
           <FeedbackState
             icon={SearchX}
