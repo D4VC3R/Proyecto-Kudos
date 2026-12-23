@@ -115,7 +115,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
   - Con pocas coincidencias se añaden similares a lo que comparten (lo que gusta a las dos o quieren ver las dos), sin nada que haya votado alguna y sin decir de qué título sale cada uno.
   - No se cachea: apagar el ajuste o romper la conexión vale desde la siguiente petición.
 - **«Qué opinan los tuyos»** (`CircleRatingsService`): la nota media de las personas afines y la de cada conexión que activa `profiles.ratings_visible_to_connections`. Va en su propia ruta, con sesión: la ficha es pública y se cachea igual para todos.
-  - La media es anónima. Necesita un mínimo de personas, y la respuesta no dice cuántas son. **No cuenta a las conexiones que ya salen con su nombre**: con su nota se podría despejar la de las demás.
+  - La media es anónima. Necesita 5 personas, la respuesta no dice cuántas son y se redondea en el servidor a múltiplos de 5: si no, bloquear a una y comparar la media de antes y la de después diría su nota. Queda un límite aceptado: si son justo 5, al bloquear a una la media desaparece, lo que indica que había valorado el título, pero no con qué nota. **No cuenta a las conexiones que ya salen con su nombre**: con su nota se podría despejar la de las demás.
   - No se cachea: romper la conexión, bloquear o apagar el ajuste vale desde la siguiente petición.
 - La fórmula, los mínimos, los límites y los plazos, en `config/affinity.php`.
 
