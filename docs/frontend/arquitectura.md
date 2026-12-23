@@ -151,7 +151,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Retorno tras el login | Se vuelve a la URL de origen completa, nunca a una de autenticación (`lib/authRedirect.js`) |
 | Desplegables | `popover="auto"` con `usePopover`, colocados desde script porque *anchor positioning* no es Baseline (§6). El «⋯» de un elemento es siempre `OptionsMenu`. Se cierran al salir el foco con Tab, sin atraparlo |
 | Menú o navegación | `role="menu"` y flechas solo en los menús de acciones (la píldora de usuario y el «⋯»). La hoja de «Mi Kudos» es navegación y la campana, un panel: sin `role` de menú |
-| Diálogos | `Modal` es un `<dialog>` con `showModal()`. Quien lo usa lo deja montado y cambia `isOpen`: desmontarlo quita la animación de salida. Con `isBusy` no se cierra. Los *toasts* quedan detrás de él, así que el error del servidor va dentro, en `error`. El botón de confirmar dice el verbo concreto, nunca «Confirmar» a secas; el del dial lleva la nota («Confirmar 84») |
+| Diálogos | `Modal` es un `<dialog>` con `showModal()`. Quien lo usa lo deja montado y cambia `isOpen`: desmontarlo quita la animación de salida. Con `isBusy` no se cierra. Los *toasts* quedan detrás de él, así que el error del servidor va dentro, en `error`. Para una acción de la API se usa `ConfirmModal`, también si pide datos (con `describeContent={false}`): el estado que lo abre es a la vez lo que recibe la mutación. El botón de confirmar dice el verbo concreto, nunca «Confirmar» a secas; el del dial lleva la nota («Confirmar 84») |
 | Buscador | Patrón *combobox* de ARIA. Enter no abre resultados antiguos |
 | Notificaciones | Sondeo cada 60 s con la pestaña visible; sin websockets |
 

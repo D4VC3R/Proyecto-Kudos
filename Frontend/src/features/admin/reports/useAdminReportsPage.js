@@ -1,38 +1,22 @@
+import { useState } from 'react';
 import { useFilters } from '../../../hooks/useFilters';
 import { useAdminReports } from '../useAdminQueries';
-import { useAdminReportActions } from '../useAdminActions';
+import { useResolveReport } from '../useAdminMutations';
 
-/**
- * Maneja los filtros, la paginación y las acciones de la cola de reportes.
- *
- * @returns Un objeto con `state` (filtros, respuesta de la API y estado del modal) y `actions`.
- * */
 export const useAdminReportsPage = () => {
   const { page, setPage, filters, handleFilterChange } =
     useFilters({ initialFilters: { status: 'pending', reportable_type: '' } });
+  const query = useAdminReports({ page, per_page: 10, ...filters });
 
-  const { data: reportsResponse, isLoading, isError } = useAdminReports({
-    page,
-    status: filters.status,
-    reportable_type: filters.reportable_type,
-    per_page: 10,
-  });
-
-  const modalActions = useAdminReportActions();
+  const [resolution, setResolution] = useState(null);
+  const resolveReport = useResolveReport();
 
   return {
-    state: {
-      page,
-      filters,
-      reportsResponse,
-      isLoading,
-      isError,
-      ...modalActions,
-    },
+    state: { filters, query, resolution, resolveReport },
     actions: {
-      setPage,
-      handleFilterChange,
-      ...modalActions,
+      setPage, handleFilterChange,
+      setResolution,
+      openResolution: (report, action) => setResolution({ report, action, note: '' }),
     },
   };
 };

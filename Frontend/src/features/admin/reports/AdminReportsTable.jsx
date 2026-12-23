@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import Chip from '../../../components/ui/Chip.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
+import { FOCUS_RING } from '../../../components/ui/styles.js';
 import AdminStatusChip from '../AdminStatusChip.jsx';
 import ReportedConversation from './ReportedConversation.jsx';
 import { formatDate } from '../../../lib/formatters.js';
@@ -11,7 +12,7 @@ import { hasText } from '../../../lib/text.js';
 // Un perfil no se oculta: se vacía. Un mensaje, que solo ven dos personas, se retira del todo.
 const HIDEABLE_TYPES = ['comment', 'list'];
 
-const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
+const AdminReportsTable = ({ reports, onResolve }) => {
   const columns = [
     {
       id: 'report',
@@ -49,7 +50,7 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
           {content.url && (
             <Link
               to={content.url}
-              className="mt-2 inline-block rounded-sm text-small text-accent underline underline-offset-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+              className={`mt-2 inline-block rounded-sm text-small text-accent underline underline-offset-3 ${FOCUS_RING}`}
             >
               Ver contenido
             </Link>
@@ -89,12 +90,12 @@ const AdminReportsTable = ({ reports, onHide, onDelete, onDismiss }) => {
       cell: (report) => report.status === 'pending' && (
         <div className="flex flex-wrap justify-end gap-2">
           {HIDEABLE_TYPES.includes(report.reportable_type) && (
-            <Button variant="secondary" onClick={() => onHide(report)}>Ocultar</Button>
+            <Button variant="secondary" onClick={() => onResolve(report, 'hide')}>Ocultar</Button>
           )}
-          <Button variant="ghost" className="text-danger" onClick={() => onDelete(report)}>
+          <Button variant="ghost" className="text-danger" onClick={() => onResolve(report, 'delete')}>
             {report.reportable_type === 'user' ? 'Vaciar perfil' : 'Eliminar'}
           </Button>
-          <Button variant="secondary" onClick={() => onDismiss(report)}>Descartar</Button>
+          <Button variant="secondary" onClick={() => onResolve(report, 'dismiss')}>Descartar</Button>
         </div>
       ),
     },

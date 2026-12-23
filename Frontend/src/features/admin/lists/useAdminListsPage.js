@@ -1,38 +1,32 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useFilters } from '../../../hooks/useFilters';
 import { useAdminLists } from '../useAdminQueries';
-import { useAdminListActions } from '../useAdminActions';
+import { useAdminCreateList, useAdminDeleteList, useAdminUpdateList } from '../useAdminMutations';
 
-/**
- * Hook para la página de administración de listas editoriales.
- * Búsqueda local por título y acciones de crear, editar y borrar.
- *
- * @returns {object} `state` (búsqueda, listas filtradas, carga y modal) y `actions`.
- */
 export const useAdminListsPage = () => {
-  const { searchInput, debouncedSearch, handleSearchChange } = useFilters();
-  const { data: lists, isLoading, isError } = useAdminLists();
-  const modalActions = useAdminListActions();
+  const { searchInput, debouncedSearch = '', handleSearchChange } = useFilters();
+  const query = useAdminLists();
+  const lists = query.data?.filter(({ title }) => title.toLowerCase().includes(debouncedSearch.toLowerCase()));
 
-  const filteredLists = useMemo(() => {
-    if (!lists) return [];
-    if (!debouncedSearch) return lists;
-
-    const lowerSearch = debouncedSearch.toLowerCase();
-    return lists.filter((list) => list.title.toLowerCase().includes(lowerSearch));
-  }, [lists, debouncedSearch]);
+  // Con `id`, el formulario edita esa lista; sin él, crea una.
+  const [form, setForm] = useState(null);
+  const [listToDelete, setListToDelete] = useState(null);
+  const createList = useAdminCreateList();
+  const updateList = useAdminUpdateList();
+  const deleteList = useAdminDeleteList();
 
   return {
     state: {
-      searchInput,
-      filteredLists,
-      isLoading,
-      isError,
-      ...modalActions,
+      searchInput, query, lists,
+      form, saveList: form?.id ? updateList : createList,
+      listToDelete, deleteList,
     },
     actions: {
       handleSearchChange,
-      ...modalActions,
+      setForm,
+      openCreate: () => setForm({ title: '', description: '', is_ranked: false }),
+      openEdit: ({ id, title, description, is_ranked }) => setForm({ id, title, description: description ?? '', is_ranked: Boolean(is_ranked) }),
+      setListToDelete,
     },
   };
 };

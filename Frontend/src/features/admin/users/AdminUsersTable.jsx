@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button.jsx';
 import Chip from '../../../components/ui/Chip.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
+import { FOCUS_RING } from '../../../components/ui/styles.js';
 import AdminStatusChip from '../AdminStatusChip.jsx';
 
-const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning, isRevoking }) => {
+const AdminUsersTable = ({ users, userActions }) => {
+  const { toggleBan, isBanPending, setUserToRevoke, revokeSessions } = userActions;
   const columns = [
     {
       id: 'user',
@@ -13,7 +15,7 @@ const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning,
         <>
           <Link
             to={`/admin/users/${user.id}`}
-            className="rounded-sm font-semibold text-ink underline-offset-3 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2"
+            className={`rounded-sm font-semibold text-ink underline-offset-3 hover:underline ${FOCUS_RING}`}
           >
             {user.name}
           </Link>
@@ -42,15 +44,15 @@ const AdminUsersTable = ({ users, onToggleBan, onRevoke, isBanning, isUnbanning,
       cell: (user) => (
         <div className="flex justify-end gap-2">
           {user.is_banned ? (
-            <Button variant="secondary" onClick={() => onToggleBan(user)} disabled={isBanning || isUnbanning}>
+            <Button variant="secondary" onClick={() => toggleBan(user)} disabled={isBanPending}>
               Desbanear
             </Button>
           ) : (
-            <Button variant="ghost" className="text-danger" onClick={() => onToggleBan(user)} disabled={isBanning || isUnbanning}>
+            <Button variant="ghost" className="text-danger" onClick={() => toggleBan(user)} disabled={isBanPending}>
               Banear
             </Button>
           )}
-          <Button variant="secondary" onClick={() => onRevoke(user)} disabled={isRevoking}>
+          <Button variant="secondary" onClick={() => setUserToRevoke(user)} disabled={revokeSessions.isPending}>
             Revocar sesiones
           </Button>
         </div>

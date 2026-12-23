@@ -16,7 +16,7 @@ export const useCreateCategory = () => {
 };
 export const useUpdateCategory = () => {
   return useBaseMutation({
-    mutationFn: ({ slug, data }) => axiosClient.put(`/categories/${slug}`, data),
+    mutationFn: ({ slug, ...data }) => axiosClient.put(`/categories/${slug}`, data),
     invalidateKeys: [CATEGORIES_KEYS.all],
     successMessage: 'Categoría actualizada correctamente',
   });
@@ -66,7 +66,8 @@ export const useAdminDeleteItem = () => {
 // Ocultar o borrar cambia el contenido: se refrescan fichas, listas y portada además de la cola.
 export const useResolveReport = () => {
   return useBaseMutation({
-    mutationFn: ({ id, action, note }) => axiosClient.post(`/admin/reports/${id}/resolve`, { action, note }),
+    mutationFn: ({ report, action, note }) =>
+      axiosClient.post(`/admin/reports/${report.id}/resolve`, { action, note: note.trim() || null }),
     invalidateKeys: [ADMIN_KEYS.reports, ITEM_KEYS.all, LIST_KEYS.all, HOME_KEYS.all],
     successMessage: (res) => res?.message ?? 'Reporte resuelto',
   });
@@ -85,8 +86,8 @@ export const useReviewProposal = () => {
 // --- USUARIOS ---
 export const useBanUser = () => {
   return useBaseMutation({
-    mutationFn: ({ userId, reason, days, is_permanent }) =>
-      axiosClient.patch(`/admin/users/${userId}/ban`, { reason, days, is_permanent }),
+    mutationFn: ({ user, reason, days, is_permanent }) =>
+      axiosClient.patch(`/admin/users/${user.id}/ban`, { reason, days: is_permanent ? null : days, is_permanent }),
     invalidateKeys: [ADMIN_KEYS.users],
     successMessage: 'Usuario suspendido con éxito',
   });
@@ -117,7 +118,7 @@ export const useAdminCreateList = () => {
 };
 export const useAdminUpdateList = () => {
   return useBaseMutation({
-    mutationFn: ({ id, data }) => axiosClient.put(`/admin/lists/${id}`, data),
+    mutationFn: ({ id, ...data }) => axiosClient.put(`/admin/lists/${id}`, data),
     invalidateKeys: LIST_INVALIDATE_KEYS,
     successMessage: 'Lista actualizada',
   });

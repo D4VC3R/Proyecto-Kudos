@@ -5,7 +5,9 @@ import Button from '../../../components/ui/Button.jsx';
 import Card from '../../../components/ui/Card.jsx';
 import Chip from '../../../components/ui/Chip.jsx';
 
-const AdminUserIdCard = ({ user, isBanning, isUnbanning, isRevoking, onToggleBan, onRevokeSessions }) => {
+const AdminUserIdCard = ({ user, userActions }) => {
+  const { toggleBan, isBanPending, setUserToRevoke, revokeSessions } = userActions;
+
   return (
     <Card className="flex flex-col gap-6 p-6 lg:col-span-1">
       <div className="flex flex-col items-center text-center gap-3">
@@ -38,8 +40,8 @@ const AdminUserIdCard = ({ user, isBanning, isUnbanning, isRevoking, onToggleBan
 
       <div className="flex flex-col gap-2 mt-auto pt-4">
         <Button
-          onClick={onToggleBan}
-          disabled={isBanning || isUnbanning}
+          onClick={() => toggleBan(user)}
+          disabled={isBanPending}
           variant={user.is_banned ? 'primary' : 'danger'}
           isFullWidth
           icon={user.is_banned ? Unlock : Ban}
@@ -47,8 +49,8 @@ const AdminUserIdCard = ({ user, isBanning, isUnbanning, isRevoking, onToggleBan
           {user.is_banned ? "Desbanear usuario" : "Suspender usuario"}
         </Button>
         <Button
-          onClick={onRevokeSessions}
-          disabled={isRevoking}
+          onClick={() => setUserToRevoke(user)}
+          disabled={revokeSessions.isPending}
           variant="secondary"
           isFullWidth
           icon={Key}

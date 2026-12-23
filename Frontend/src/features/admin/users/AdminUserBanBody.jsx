@@ -1,35 +1,35 @@
 import Checkbox from '../../../components/ui/Checkbox.jsx';
 import Input from '../../../components/ui/Input.jsx';
 
-const AdminUserBanBody = ({userName, banParams, setBanParams}) => {
+const AdminUserBanBody = ({ ban, setBan }) => {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ink-muted">
-        ¿Bloquear el acceso a <span className="font-bold">{userName}</span>?
+        ¿Bloquear el acceso a <span className="font-bold">{ban.user.name}</span>?
       </p>
 
       <Input
         label="Motivo"
         placeholder="¿Qué ha hecho el nota?"
-        value={banParams.reason}
-        onChange={(e) => setBanParams({ ...banParams, reason: e.target.value })}
+        value={ban.reason}
+        onChange={(e) => setBan({ ...ban, reason: e.target.value })}
       />
 
       <Checkbox
         className="mt-2"
         label="Baneo permanente"
-        checked={banParams.is_permanent}
-        onChange={(e) => setBanParams({ ...banParams, is_permanent: e.target.checked })}
+        checked={ban.is_permanent}
+        onChange={(e) => setBan({ ...ban, is_permanent: e.target.checked })}
       />
 
-      {!banParams.is_permanent && (
+      {!ban.is_permanent && (
         <Input
           label="Días de suspensión"
           type="number"
           min="1"
           placeholder="No te cortes..."
-          value={banParams.days || ''}
-          onChange={(e) => setBanParams({ ...banParams, days: e.target.value })}
+          value={ban.days || ''}
+          onChange={(e) => setBan({ ...ban, days: e.target.value })}
         />
       )}
     </div>
