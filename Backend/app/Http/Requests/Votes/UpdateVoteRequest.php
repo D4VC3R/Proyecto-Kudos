@@ -36,16 +36,11 @@ class UpdateVoteRequest extends FormRequest
      */
     protected function currentType(): ?string
     {
-        $type = $this->route('vote')?->type;
+        $type = $this->route('vote')->type;
 
         return $type === Vote::TYPE_SKIP ? Vote::TYPE_NOT_INTERESTED : $type;
     }
 
-    /*
-     * Define las reglas de validación para la actualización de votos: el tipo destino (vote, want o not_interested; skip se
-     * acepta y se normaliza) y la puntuación, que es obligatoria al pasar a valoración desde want/not_interested y está
-     * prohibida en want y not_interested.
-     */
     public function rules(): array
     {
         return [
@@ -73,8 +68,8 @@ class UpdateVoteRequest extends FormRequest
         ];
     }
 
-    /*
-     * Rechaza el cambio si el ítem ya no está disponible o inactivo, y si se intenta convertir una valoración en
+    /**
+     * Rechaza el cambio si el ítem ya no está disponible o está inactivo, y si se intenta convertir una valoración en
      * want/not_interested (hay que borrarla y crear el voto de nuevo).
      */
     public function withValidator($validator): void
@@ -82,27 +77,19 @@ class UpdateVoteRequest extends FormRequest
         $validator->after(function ($validator) {
             $vote = $this->route('vote');
 
-            if ($vote) {
-                // Un ítem borrado (soft delete) no admite cambios, igual que al emitir
-                if (! $vote->item) {
-                    $validator->errors()->add('vote', 'No se puede actualizar el voto porque el ítem ya no está disponible.');
-                }
+            // Un ítem borrado (soft delete) no admite cambios, igual que al emitir
+            if (! $vote->item) {
+                $validator->errors()->add('vote', 'No se puede actualizar el voto porque el ítem ya no está disponible.');
+            } elseif ($vote->item->status !== Item::STATUS_ACTIVE) {
+                $validator->errors()->add('vote', 'No se puede actualizar el voto porque el item está inactivo.');
+            }
 
-                if ($vote->item && $vote->item->status !== Item::STATUS_ACTIVE) {
-                    $validator->errors()->add('vote', 'No se puede actualizar el voto porque el item está inactivo.');
-                }
-
-                // Una valoración no vuelve a want/not_interested: hay que borrarla y crear el voto de nuevo
-                if ($vote->type === Vote::TYPE_VOTE && $this->input('type') !== Vote::TYPE_VOTE) {
-                    $validator->errors()->add('vote', 'Una valoración no se puede convertir en "me interesa" ni en "no me interesa": bórrala y vuelve a crearla.');
-                }
+            if ($vote->type === Vote::TYPE_VOTE && $this->input('type') !== Vote::TYPE_VOTE) {
+                $validator->errors()->add('vote', 'Una valoración no se puede convertir en "me interesa" ni en "no me interesa": bórrala y vuelve a crearla.');
             }
         });
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [

@@ -42,14 +42,12 @@ class VoteController extends Controller
     public function store(StoreVoteRequest $request): JsonResponse
     {
         $user = $request->user();
-        $validated = $request->validated();
 
-        $result = $this->emitVoteAction->execute($user, $validated);
+        $result = $this->emitVoteAction->execute($user, $request->validated());
         $user->refresh();
 
         $vote = $result->vote;
         $wasExisting = $result->wasExisting;
-        $kudosAwarded = $result->kudosAwarded;
 
         return $this->respondMutation(
             message: $wasExisting
@@ -59,10 +57,10 @@ class VoteController extends Controller
                     Vote::TYPE_WANT => 'Ítem añadido a tu wishlist.',
                     default => 'Item pasado correctamente.', // not_interested (y skip normalizado)
                 },
-            data: new VoteResource($vote),
+            data: new VoteResource($vote->load('item')),
             meta: [
                 'total_kudos' => $user->total_kudos,
-                'kudos_awarded' => $kudosAwarded,
+                'kudos_awarded' => $result->kudosAwarded,
                 'vote_type' => $vote->type,
                 'was_existing' => $wasExisting,
                 'idempotent_hit' => $wasExisting,
@@ -82,20 +80,20 @@ class VoteController extends Controller
     {
         $user = $request->user();
 
-        $updatedVote = $this->changeVoteAction->execute($vote, $request->validated());
+        $result = $this->changeVoteAction->execute($vote, $request->validated());
         $user->refresh();
 
         return $this->respondMutation(
-            message: match ($updatedVote->type) {
+            message: match ($result->vote->type) {
                 Vote::TYPE_VOTE => 'Voto actualizado correctamente.',
                 Vote::TYPE_WANT => 'Ítem añadido a tu wishlist.',
                 default => 'Ítem marcado como "no me interesa".',
             },
-            data: new VoteResource($updatedVote),
+            data: new VoteResource($result->vote->load('item')),
             meta: [
                 'total_kudos' => $user->total_kudos,
-                'kudos_awarded' => (int) ($updatedVote->getAttribute('kudos_awarded') ?? 0),
-                'vote_type' => $updatedVote->type,
+                'kudos_awarded' => $result->kudosAwarded,
+                'vote_type' => $result->vote->type,
             ],
         );
     }

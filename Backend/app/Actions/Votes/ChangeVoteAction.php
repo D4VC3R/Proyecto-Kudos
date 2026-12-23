@@ -2,6 +2,7 @@
 
 namespace App\Actions\Votes;
 
+use App\Data\VoteResult;
 use App\Models\Vote;
 use App\Services\Account\KudosService;
 use App\Services\Items\ItemStatsService;
@@ -10,7 +11,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Acción para actualizar un voto existente: cambiar la nota de una valoración o cambiar su tipo.
+ * Cambia la nota de una valoración o el tipo de un voto.
  *
  * Transiciones permitidas:
  * - want / not_interested / skip (heredado) -> vote: guarda la nota, recalcula la media del ítem y otorga los kudos
@@ -24,13 +25,9 @@ class ChangeVoteAction
     public function __construct(protected ItemStatsService $itemStatsService, protected KudosService $kudosService, protected UserAffinityService $userAffinityService) {}
 
     /**
-     * Aplica el cambio de nota y/o de tipo al voto y recalcula la media del ítem asociado con AVG sobre los votos reales.
-     *
-     * @param  Vote  $vote  El voto a actualizar
      * @param  array  $payload  Los datos validados: type (tipo destino, opcional) y la nota, en rating o en score.
-     * @return Vote Instancia del voto actualizado, con el atributo kudos_awarded (kudos otorgados en este cambio).
      */
-    public function execute(Vote $vote, array $payload): Vote
+    public function execute(Vote $vote, array $payload): VoteResult
     {
         return DB::transaction(function () use ($vote, $payload) {
             $previousType = $vote->type;
@@ -56,10 +53,7 @@ class ChangeVoteAction
                 $this->itemStatsService->recalculate($vote->item_id);
             }
 
-            $updatedVote = $vote->fresh();
-            $updatedVote->setAttribute('kudos_awarded', $kudosAwarded);
-
-            return $updatedVote;
+            return new VoteResult($vote->fresh(), wasExisting: true, kudosAwarded: $kudosAwarded);
         });
     }
 }

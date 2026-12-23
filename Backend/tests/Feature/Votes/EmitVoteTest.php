@@ -37,6 +37,27 @@ class EmitVoteTest extends TestCase
         $this->assertEquals(8.0, (float) $item->vote_avg);
     }
 
+    public function test_emitir_y_cambiar_un_voto_devuelven_el_item(): void
+    {
+        $this->actingAsUser();
+        $item = $this->createItem($this->createCategory());
+        $expected = [
+            'id' => $item->id,
+            'name' => $item->name,
+            'images' => $item->images,
+            'category_id' => $item->category_id,
+            'released_at' => $item->released_at?->toDateString(),
+        ];
+
+        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
+        $created->assertCreated();
+        $this->assertEquals($expected, $created->json('data.item'));
+
+        $updated = $this->putJson('/api/votes/'.$created->json('data.id'), ['rating' => 40]);
+        $updated->assertOk();
+        $this->assertEquals($expected, $updated->json('data.item'));
+    }
+
     public function test_un_voto_duplicado_devuelve_el_existente_y_no_suma(): void
     {
         $user = $this->actingAsUser();
