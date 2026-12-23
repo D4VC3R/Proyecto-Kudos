@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Items;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\DeleteItemRequest;
+use App\Http\Requests\Items\DeleteItemRequest;
 use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Requests\Items\ShowItemRequest;
 use App\Http\Requests\Items\StoreItemRequest;

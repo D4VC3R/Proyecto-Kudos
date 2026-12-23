@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Admin;
+namespace App\Http\Requests\Items;
 
 use App\Models\Proposal;
 use Illuminate\Foundation\Http\FormRequest;
