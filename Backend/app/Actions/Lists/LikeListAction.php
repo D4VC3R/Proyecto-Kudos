@@ -40,7 +40,7 @@ class LikeListAction
 
     /**
      * Avisa al dueño como mucho 1 vez al día (día natural en la zona de la app) por lista: quitar y volver
-     * a dar "me gusta" el mismo día no repite el aviso. `data` es `text`, de ahí el `::jsonb`.
+     * a dar "me gusta" el mismo día no repite el aviso.
      */
     private function notifyOwner(UserList $list, User $liker): void
     {
@@ -50,9 +50,7 @@ class LikeListAction
             return;
         }
 
-        $alreadyNotified = $owner->notifications()
-            ->where('type', ListLikedNotification::class)
-            ->whereRaw("data::jsonb ->> 'list_id' = ?", [$list->id])
+        $alreadyNotified = $owner->notificationsAbout(ListLikedNotification::class, 'list_id', $list->id)
             ->where('created_at', '>=', now()->startOfDay())
             ->exists();
 

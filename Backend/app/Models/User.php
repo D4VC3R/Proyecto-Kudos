@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -290,6 +291,16 @@ class User extends Authenticatable
     {
         return $this->load(['roles:uuid,name', 'profile'])
             ->loadCount(['proposals', 'votes', 'comments', 'items', 'reviewedProposals']);
+    }
+
+    /**
+     * Avisos de un tipo que guardan ese id en sus datos. `data` es text, de ahí el ::jsonb.
+     *
+     * @param  class-string  $type
+     */
+    public function notificationsAbout(string $type, string $key, string $id): MorphMany
+    {
+        return $this->notifications()->where('type', $type)->whereRaw('data::jsonb ->> ? = ?', [$key, $id]);
     }
 
     // Relaciones

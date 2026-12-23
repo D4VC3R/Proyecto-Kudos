@@ -132,8 +132,8 @@ class ConnectionService
                 ['user_id', 'target_id'],
                 ['created_at'],
             );
-            $this->connectedNotifications($user)->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$target->id])->delete();
-            $this->connectedNotifications($target)->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])->delete();
+            $user->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $target->id)->delete();
+            $target->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $user->id)->delete();
         }, 3);
     }
 
@@ -151,7 +151,7 @@ class ConnectionService
         DB::table('connections')->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)->delete();
         $this->closeConversations(DB::table('conversations')
             ->where(fn (QueryBuilder $query) => $query->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)));
-        $this->connectedNotifications($user)->delete();
+        $user->notifications()->where('type', ConnectedNotification::class)->delete();
         DB::table('notifications')
             ->where('type', ConnectedNotification::class)
             ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
@@ -195,10 +195,5 @@ class ConnectionService
     private function interest(User $user, User $target): QueryBuilder
     {
         return DB::table('connection_interests')->where('user_id', $user->id)->where('target_id', $target->id);
-    }
-
-    private function connectedNotifications(User $recipient): QueryBuilder
-    {
-        return $recipient->notifications()->where('type', ConnectedNotification::class)->toBase();
     }
 }

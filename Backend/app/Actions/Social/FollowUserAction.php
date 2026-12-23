@@ -52,16 +52,11 @@ class FollowUserAction
     }
 
     /**
-     * Un aviso por persona como mucho: dejar de seguir y volver a hacerlo no lo repite. `data` es text, de ahí el ::jsonb.
+     * Un aviso por persona como mucho: dejar de seguir y volver a hacerlo no lo repite.
      */
     private function notify(User $followed, User $follower): void
     {
-        $alreadyNotified = $followed->notifications()
-            ->where('type', NewFollowerNotification::class)
-            ->whereRaw("data::jsonb ->> 'follower_id' = ?", [$follower->id])
-            ->exists();
-
-        if (! $alreadyNotified) {
+        if (! $followed->notificationsAbout(NewFollowerNotification::class, 'follower_id', $follower->id)->exists()) {
             $followed->notify(new NewFollowerNotification($follower));
         }
     }
