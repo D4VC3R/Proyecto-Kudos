@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Bookmark, Dices, Loader2 } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
@@ -19,10 +19,11 @@ const WishlistPage = () => {
   const { picker } = state;
 
   const renderSection = (id, title, votes) => votes.length > 0 && (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <SectionHead id={id} title={title}>
-        <span className="text-small tabular-nums text-ink-muted">{votes.length}</span>
-      </SectionHead>
+    <PageSection
+      id={id}
+      title={title}
+      tools={<span className="text-small tabular-nums text-ink-muted">{votes.length}</span>}
+    >
       <ul className="grid gap-3">
         {votes.map((vote) => (
           <li key={vote.id}>
@@ -36,7 +37,7 @@ const WishlistPage = () => {
           </li>
         ))}
       </ul>
-    </section>
+    </PageSection>
   );
 
   return (

@@ -3,7 +3,7 @@ import { Rss } from 'lucide-react';
 import EditorialListCard from '../lists/EditorialListCard.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
 import { useFollowSuggestions } from './useFollowQueries.js';
 import { useHome } from '../home/useHomeQueries.js';
@@ -11,8 +11,7 @@ import { useHome } from '../home/useHomeQueries.js';
 const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
 const SuggestedProfiles = ({ people }) => (
-  <section aria-labelledby="activity-suggestions" className="flex flex-col gap-4">
-    <SectionHead id="activity-suggestions" title="Perfiles con gustos parecidos a los tuyos" />
+  <PageSection id="activity-suggestions" title="Perfiles con gustos parecidos a los tuyos">
     <ul className={GRID}>
       {people.map((person) => (
         <li key={person.id}>
@@ -23,7 +22,7 @@ const SuggestedProfiles = ({ people }) => (
         </li>
       ))}
     </ul>
-  </section>
+  </PageSection>
 );
 
 const EditorialLists = () => {
@@ -31,14 +30,13 @@ const EditorialLists = () => {
   if (!home?.editorial_lists?.length) return null;
 
   return (
-    <section aria-labelledby="activity-lists" className="flex flex-col gap-4">
-      <SectionHead id="activity-lists" title="Mientras tanto, echa un vistazo a estas listas" />
+    <PageSection id="activity-lists" title="Mientras tanto, echa un vistazo a estas listas">
       <ul className={GRID}>
         {home.editorial_lists.map((list) => (
           <li key={list.id}><EditorialListCard list={list} /></li>
         ))}
       </ul>
-    </section>
+    </PageSection>
   );
 };
 

@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import LoadError from '../../components/ui/LoadError.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ImportColumnsForm from './ImportColumnsForm.jsx';
 import ImportDoubtfulList from './ImportDoubtfulList.jsx';
@@ -108,25 +107,18 @@ const ImportPage = () => {
 
       <div className="flex w-full max-w-3xl flex-col gap-10">{renderPhase()}</div>
 
-      <Modal
+      <ConfirmModal
         isOpen={state.isCancelOpen}
         onClose={actions.closeCancel}
         title="Cancelar la importación"
-        isBusy={state.isCancelling}
-        describeContent
-        footer={(
-          <ModalButtons
-            onClose={actions.closeCancel}
-            onConfirm={actions.cancel}
-            isPending={state.isCancelling}
-            confirmText="Cancelar la importación"
-            cancelText="Volver"
-            isDanger
-          />
-        )}
+        confirmText="Cancelar la importación"
+        cancelText="Volver"
+        isDanger
+        mutation={state.cancelImport}
+        variables={latest?.id}
       >
         <p>No se importará nada y tendrás que volver a empezar.</p>
-      </Modal>
+      </ConfirmModal>
     </div>
   );
 };

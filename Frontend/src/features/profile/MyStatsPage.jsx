@@ -1,11 +1,13 @@
-import {AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
+import {BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
 // Componentes
 import ProfileStatCard from './ProfileStatCard.jsx';
 import SectionHead from "../../components/ui/SectionHead.jsx";
 // Hooks
 import {useProfileStatistics} from './useUserQueries.js';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
+import LoadError from '../../components/ui/LoadError.jsx';
 import {formatScore} from '../../lib/formatters.js';
+import {formatDays} from '../../lib/text.js';
 
 const MyStatsPage = () => {
   const {data: stats, isLoading, isError} = useProfileStatistics();
@@ -19,12 +21,7 @@ const MyStatsPage = () => {
         {isLoading ? (
           <FeedbackState isLoading/>
         ) : (isError || !stats) ? (
-          <FeedbackState
-            icon={AlertCircle}
-            titleAs="h3"
-            title="No hemos podido cargar tus estadísticas"
-            description="Hubo un problema al obtener tu información. Inténtalo más tarde."
-          />
+          <LoadError titleAs="h3" title="No hemos podido cargar tus estadísticas" />
         ) : (
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <ProfileStatCard
@@ -34,12 +31,12 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="Racha actual"
-              value={stats.current_login_streak > 1 ? `${stats.current_login_streak} días` : `${stats.current_login_streak} día`}
+              value={formatDays(stats.current_login_streak)}
               icon={Flame}
             />
             <ProfileStatCard
               title="Mayor racha"
-              value={stats.max_login_streak > 1 ? `${stats.max_login_streak} días` : `${stats.max_login_streak} día`}
+              value={formatDays(stats.max_login_streak)}
               icon={Flame}
             />
             <ProfileStatCard
@@ -49,12 +46,12 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="No me interesan"
-              value={stats.total_not_interested ?? stats.total_skips}
+              value={stats.total_not_interested}
               icon={EyeOff}
             />
             <ProfileStatCard
               title="En tu wishlist"
-              value={stats.total_want ?? 0}
+              value={stats.total_want}
               icon={BookmarkPlus}
             />
             <ProfileStatCard

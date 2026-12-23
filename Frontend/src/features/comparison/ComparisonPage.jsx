@@ -35,10 +35,10 @@ const ComparisonPage = () => {
         description={state.isNotFound
           ? 'Puede que lo hayan anulado o que esté incompleto. Pide a quien te lo envió que te pase otro.'
           : 'Inténtalo más tarde.'}
-        actionText="Volver al inicio"
-        onAction={actions.handleGoHome}
         customLayoutClass="min-h-loading"
-      />
+      >
+        <Button as={Link} to="/" variant="secondary" isFullWidth>Volver al inicio</Button>
+      </FeedbackState>
     );
   }
 

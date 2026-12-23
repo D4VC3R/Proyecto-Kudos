@@ -18,8 +18,6 @@ export const useListPage = () => {
   const isOwner = Boolean(list?.can_edit);
   const liked = Boolean(list?.liked_by_me);
 
-  const handleGoHome = () => navigate('/');
-
   // Sin sesión lleva a /login; siendo el dueño, el botón va deshabilitado.
   const handleToggleLike = () => {
     if (!isAuthenticated) {
@@ -44,6 +42,6 @@ export const useListPage = () => {
       likesCount: list?.likes_count ?? 0,
       isLiking: isLiking || isUnliking,
     },
-    actions: { handleGoHome, handleToggleLike },
+    actions: { handleToggleLike },
   };
 };

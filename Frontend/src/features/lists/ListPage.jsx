@@ -37,9 +37,9 @@ const ListPage = () => {
         icon={ListX}
         title="No encontramos esta lista"
         description="Puede que sea privada o que se haya borrado."
-        actionText="Volver al inicio"
-        onAction={actions.handleGoHome}
-      />
+      >
+        <Button as={Link} to="/" variant="secondary" isFullWidth>Volver al inicio</Button>
+      </FeedbackState>
     );
   }
 

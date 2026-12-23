@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useSessionStore, selectIsAdmin, selectIsAuthenticated } from '../../store/useSessionStore.js';
 import { useUnblockUser } from '../moderation/useBlockMutations.js';
 import { useBlockedUsers, usePublicProfile } from './useUserQueries';
@@ -12,7 +12,6 @@ import { useBlockedUsers, usePublicProfile } from './useUserQueries';
  */
 export const usePublicProfilePage = () => {
   const { username } = useParams();
-  const navigate = useNavigate();
   const { data: profile, isLoading: isLoadingProfile, isError } = usePublicProfile(username);
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const isAdmin = useSessionStore(selectIsAdmin);
@@ -39,8 +38,6 @@ export const usePublicProfilePage = () => {
   const lists = profile?.lists ?? [];
   const reviews = profile?.reviews ?? [];
 
-  const handleGoHome = () => navigate('/');
-
   return {
     state: {
       profile,
@@ -58,7 +55,6 @@ export const usePublicProfilePage = () => {
       isEmpty: topByCategory.length === 0 && lists.length === 0 && reviews.length === 0,
     },
     actions: {
-      handleGoHome,
       handleBlocked: markReload,
       handleUnblock: () => unblockUser(blockedUser.id, { onSuccess: markReload }),
     },

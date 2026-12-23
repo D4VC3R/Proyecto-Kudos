@@ -38,7 +38,7 @@ export const useImportPage = () => {
   const { mutate: updateScale, isPending: isUpdatingScale } = useUpdateImportScale();
   const { mutate: choose, isPending: isChoosing } = useChooseCandidate();
   const { mutate: confirmImport, isPending: isConfirming } = useConfirmImport();
-  const { mutate: cancelImport, isPending: isCancelling } = useCancelImport();
+  const cancelImport = useCancelImport();
 
   const isFinished = ['completed', 'failed'].includes(latest?.status);
   const getPhase = () => {
@@ -125,7 +125,7 @@ export const useImportPage = () => {
       isFetchingMoreDoubtful: doubtful.isFetchingNextPage,
       isConfirming,
       isCancelOpen,
-      isCancelling,
+      cancelImport,
       isOnboarding,
       // El onboarding conserva el destino con el que se entró en él.
       onboardingLinkState: { from: location.state?.from },
@@ -142,7 +142,6 @@ export const useImportPage = () => {
       confirm: () => confirmImport(latest.id),
       openCancel: () => setIsCancelOpen(true),
       closeCancel: () => setIsCancelOpen(false),
-      cancel: () => cancelImport(latest.id, { onSettled: () => setIsCancelOpen(false) }),
       startAgain: () => setFollowedId(null),
     },
     refs: { headingRef },

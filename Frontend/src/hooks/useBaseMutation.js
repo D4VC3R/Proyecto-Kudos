@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { applyFieldErrors } from '../core/apiError.js';
@@ -17,9 +18,13 @@ export const useBaseMutation = ({
   setError,
 }) => {
   const queryClient = useQueryClient();
+  // El `isPending` de React Query llega en un `setTimeout`: antes daría tiempo a un doble clic, que enviaría dos veces, o a
+  // un Escape que cerrase el modal con el envío en curso.
+  const [isSending, setIsSending] = useState(false);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn,
+    onMutate: () => setIsSending(true),
     onSuccess: (data, variables, context) => {
       invalidateKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
       const message = typeof successMessage === 'function' ? successMessage(data) : successMessage;
@@ -31,6 +36,11 @@ export const useBaseMutation = ({
       if (setError) applyFieldErrors(error, setError);
       onErrorExtra?.(error, variables, context);
     },
-    onSettled: onSettledExtra,
+    onSettled: (...args) => {
+      setIsSending(false);
+      onSettledExtra?.(...args);
+    },
   });
+
+  return { ...mutation, isPending: mutation.isPending || isSending };
 };

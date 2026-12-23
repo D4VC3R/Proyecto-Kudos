@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { recoverFocus } from '../../lib/focus.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
@@ -16,7 +16,6 @@ import { useCreateVote } from '../votes/useVoteMutations.js';
 export const useComparisonPage = () => {
   const { code } = useParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const { data, isLoading, isError, error } = useComparison(code);
   const viewerName = useSessionStore((state) => state.user?.name);
   const { mutate: createVote, isPending: isVoting } = useCreateVote();
@@ -72,7 +71,6 @@ export const useComparisonPage = () => {
       rateError,
     },
     actions: {
-      handleGoHome: () => navigate('/'),
       handleOpenRate,
       handleCloseRate: () => setItemToRate(null),
       handleRate,
