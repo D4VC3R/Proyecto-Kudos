@@ -360,7 +360,7 @@ async function heightsLoad(browser, profile, route, storageState) {
 // ---------- Modales ----------
 
 // Fotogramas que se miran tras abrir o cerrar un modal: las transiciones del `Modal` duran 250 ms al abrir y 200 ms
-// al cerrar (index.css), con margen para lo que llega justo después.
+// al cerrar (styles/modal.css), con margen para lo que llega justo después.
 const MODAL_WINDOW = 400;
 const FRAME = 1000 / 60;
 

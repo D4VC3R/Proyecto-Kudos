@@ -33,6 +33,7 @@ Cada función de la aplicación tiene una carpeta en `features/` con todo lo suy
 | `app/`, `main.jsx` | Arranque, proveedores globales, `App` (la ruta raíz: cabecera, `<Outlet>`, pie y elementos globales) y el límite de errores |
 | `core/` | El cliente de la API: `axiosClient`, `ApiError`, `queryClient` y el CSRF |
 | `store/` | Zustand: la sesión, el chat y el ítem del modal «Añadir a una lista» |
+| `styles/`, `index.css` | El tema (`theme.css`, `palettes.css`) y el CSS que no cabe en clases, un archivo por tema |
 | `routes/` | El árbol de rutas y los guardas (rutas de *layout* sin `path`) |
 
 **Dónde va un archivo nuevo:**
@@ -67,7 +68,7 @@ La lista está en `routes/routes.jsx`. Reglas:
 
 ## 3. Estilos
 
-- **Tokens.** Los colores son semánticos y están en el `@theme static` de `index.css` (`canvas`, `surface`, `ink`, `line`, `accent`, `kudos`…): 4 paletas (`azulejo`, la predeterminada, `original`, `taquilla` y `videoclub`) × claro y oscuro. No se usan colores fijos (`slate-*`, `bg-white`): no responden al tema. Los que quedan se migran al tocar su componente.
+- **Tokens.** Los colores son semánticos y están en el `@theme static` de `styles/theme.css` (`canvas`, `surface`, `ink`, `line`, `accent`, `kudos`…): 4 paletas (`azulejo`, la predeterminada, `original`, `taquilla` y `videoclub`) × claro y oscuro. No se usan colores fijos (`slate-*`, `bg-white`): no responden al tema. Los que quedan se migran al tocar su componente.
 - **`accent` no es el color de los kudos:** `accent` es el acento de la paleta y `kudos`, el amarillo de la moneda, que se usa de fondo (con `on-kudos`), de borde o en un icono, nunca como color de un texto.
 - **`line` es para separadores y tarjetas.** El borde de un campo es `line-strong` (≥ 3:1), siempre con `border`.
 - **Opacidad:** `bg-surface/60` en clases y `color-mix(in srgb, var(--color-x) 35%, transparent)` en CSS.

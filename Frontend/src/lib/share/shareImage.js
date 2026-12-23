@@ -1,6 +1,6 @@
 /*
  * Dibuja las imágenes para compartir en un contexto 2D: el de un <canvas> en el navegador o el de `@napi-rs/canvas` en
- * `api/share-image.js`. Los colores son los de la paleta Azulejo en claro (src/index.css), como en `public/og.png`.
+ * `api/share-image.js`. Los colores son los de la paleta Azulejo en claro (src/styles/theme.css), como en `public/og.png`.
  */
 
 /** Apaisada, la que enseñan las redes al pegar un enlace (`og:image`). */

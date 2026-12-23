@@ -1,0 +1,91 @@
+/*
+ * Ajustes al reset de Tailwind:
+ * - un borde sin color va en gris, y no en `currentcolor`;
+ * - el anillo de foco (`focus-visible:ring-2 focus-visible:ring-offset-2`) va en `accent` con la separación en
+ *   `canvas` (≥ 3:1 en todas las paletas). Se declaran en cada elemento, y no en `@theme`, para que sigan a los tokens
+ *   que reasigna la banda del ranking;
+ * - los botones llevan el cursor de enlace;
+ * - el texto de ejemplo de los campos va en gris;
+ * - el `<dialog>` modal se centra con el `margin: auto` del navegador, que el reset de márgenes anula.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #E5E7EB;
+    --tw-ring-color: var(--color-accent);
+    --tw-ring-offset-color: var(--color-canvas);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9CA3AF;
+  }
+
+  dialog {
+    margin: auto;
+  }
+
+  :root {
+    color-scheme: light;
+    /* Lo que ocupa la barra inferior del móvil (56 px, su filete y la zona segura del dispositivo). */
+    --mobile-nav-space: 0px;
+    /* Lo que recibe el foco con el teclado no queda debajo de la barra. */
+    scroll-padding-bottom: var(--mobile-nav-space);
+  }
+
+  @media (width < 48rem) {
+    :root {
+      --mobile-nav-space: calc(3.5rem + 1px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  body {
+    @apply bg-canvas text-ink;
+  }
+
+  /* Desplegables (`usePopover`). Heredan el color de la página en vez del `CanvasText` del navegador, y el relleno,
+     el borde y el fondo los pone cada panel con sus clases. */
+  [popover] {
+    color: inherit;
+    padding: 0;
+  }
+}
+
+/* El navegador oculta los desplegables cerrados con su propia hoja de estilos, a la que gana cualquier clase con
+   `display` (`grid`, `flex`). Va fuera de `@layer` para ganar a las utilidades, que en Tailwind 4 están en una capa. */
+[popover]:not(:popover-open) {
+  display: none;
+}
+
+body {
+  min-width: 320px;
+  /* Con `viewport-fit=cover` (index.html) la página llega a los bordes: en apaisado, el contenido esquiva la muesca. */
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+/* Con movimiento reducido, los indicadores de carga (`animate-spin`) giran más despacio en vez de pararse: quietos no
+   dirían que algo está en curso. El resto del movimiento lo decide cada componente (ver `@theme`). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin { animation-duration: 6s; }
+}
+
+/* Cascada de `FeedbackState`: cada hijo directo (`animate-stagger`) entra 0,1 s después del anterior. Va
+   por posición porque los hijos son condicionales y no saben su índice. */
+[data-stagger] > :nth-child(2) { --i: 1; }
+[data-stagger] > :nth-child(3) { --i: 2; }
+[data-stagger] > :nth-child(4) { --i: 3; }
+[data-stagger] > :nth-child(n+5) { --i: 4; }
+
+/* Pista fina de las filas horizontales de la portada. */
+.scroll-track {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}

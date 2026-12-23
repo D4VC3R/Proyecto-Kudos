@@ -1,5 +1,6 @@
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import './placeMap.css';
 import { useReducedMotion } from '../../hooks/useReducedMotion.js';
 
 // Tiles estándar de OpenStreetMap, sin geocodificación ni Nominatim: las coordenadas vienen de Wikidata (P625).

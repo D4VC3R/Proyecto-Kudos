@@ -1,0 +1,36 @@
+/* `Modal`: el desplazamiento no pasa a la página ni desde el diálogo ni desde el fondo, sin tocar el scroll de
+   `<html>`. `::backdrop` no es un contenedor de desplazamiento: sin `overflow: hidden` ignoraría `overscroll-behavior`.
+   Donde no se aplica a un contenedor que no se desplaza (Safari), la página sigue inerte. */
+dialog.modal:modal { overscroll-behavior: contain; }
+dialog.modal::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* Entrada y salida del `Modal`. La salida necesita la transición de `overlay` y de `display` (Chrome y Edge): en el
+   resto, el diálogo se cierra sin animar. `transition-behavior` va aparte para que no invalide el `transition`
+   entero donde no se entiende. El fondo no lleva `backdrop-filter`: mientras se funde, el desenfoque de toda la ventana
+   se vuelve a calcular en cada fotograma y la animación pierde cerca de la mitad de ellos. */
+dialog.modal, dialog.modal::backdrop {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: .2s;
+  transition-timing-function: ease-in;
+  transition-behavior: allow-discrete;
+}
+/* Durante la salida ya está cerrado: lo que se ve es una imagen de lo último que mostró, y no se puede pulsar. */
+dialog.modal:not([open]) { pointer-events: none; }
+dialog.modal[open], dialog.modal[open]::backdrop {
+  opacity: 1;
+  transition-duration: .25s;
+  transition-timing-function: cubic-bezier(.2, .7, .2, 1);
+}
+@starting-style {
+  dialog.modal[open], dialog.modal[open]::backdrop { opacity: 0; }
+}
+/* Además del fundido, el diálogo sube y crece un poco al abrirse. Con movimiento reducido se queda solo el fundido,
+   que sigue diciendo de dónde sale y adónde va. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.modal { transform: translateY(10px) scale(.95); }
+  dialog.modal[open] { transform: none; }
+  @starting-style {
+    dialog.modal[open] { transform: translateY(10px) scale(.95); }
+  }
+}

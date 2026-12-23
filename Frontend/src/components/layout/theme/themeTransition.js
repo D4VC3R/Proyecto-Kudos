@@ -17,7 +17,7 @@ export const centerOf = (el) => {
 
 /**
  * Envuelve un cambio de tema o de paleta en una transición de vista (`kind`: `'theme'` o `'palette'`; el CSS de
- * `index.css` anima cada una). Si el navegador no la admite o se pide menos movimiento, el cambio es instantáneo.
+ * `styles/view-transitions.css` anima cada una). Si el navegador no la admite o se pide menos movimiento, el cambio es instantáneo.
  * `origin` (`{ x, y }`) es el punto desde el que se abre el círculo del cambio de modo: se anima con la API de
  * animaciones web hasta la esquina más lejana de la ventana, sin pasar por variables CSS (una propiedad heredable
  * en la raíz recalcularía el estilo de todo el documento antes de la captura).

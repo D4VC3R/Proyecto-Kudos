@@ -1,0 +1,17 @@
+/* Mapa de la ficha: el fondo y los controles de Leaflet con los colores del tema. `[data-place-map]` va delante para
+   ganar a `leaflet.css` sin depender del orden (y en la atribución, `.leaflet-container` para empatar su especificidad). */
+[data-place-map] .leaflet-container { background-color: var(--color-line); }
+[data-place-map] .leaflet-bar a {
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+[data-place-map] .leaflet-container .leaflet-control-attribution {
+  background-color: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  color: var(--color-ink-muted);
+}
+[data-place-map] .leaflet-container .leaflet-control-attribution a { color: var(--color-accent); }
+[data-place-map] a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
