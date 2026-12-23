@@ -39,4 +39,4 @@ Los productos suman 1500, y los cuadrados, 1800 y 1900: `s = 1500 / √(1800 · 
 - Es simétrica: da lo mismo comparar a Ana con Luis que a Luis con Ana.
 - El 100 es excepcional: sin la *wishlist*, el redondeo solo llega con 495 títulos en común y gustos idénticos.
 - Mide hacia dónde se aleja cada nota de 60, no cuánto: si una persona pone 70 a todo y la otra 100, `s` vale 1. Las diferencias grandes se ven en los desacuerdos.
-- Parámetros: `config/affinity.php`; cálculo: `app/Services/AffinityService.php`.
+- Parámetros: `config/affinity.php`; cálculo: `app/Services/Social/AffinityService.php`.

@@ -56,7 +56,7 @@ Al acabar ejecuta `VACUUM (ANALYZE)` en esas tablas y en `categories`. Esta últ
 - **Una sola vez:** si la base ya tiene usuarios `perf%@example.test`, no hace nada. Sin ítems, tampoco.
 - **Repetible:** fija la semilla de `random()` de PostgreSQL, así que sobre la misma base de partida salen los mismos clones, votos, comentarios y listas. Cambian los UUID y las fechas, que dependen del momento.
 - **Solo PostgreSQL:** genera los datos con SQL (`generate_series`, `gen_random_uuid()`).
-- El volumen se cambia con el constructor (`new VolumeSeeder(['users' => 500])`, como en `tests/Feature/Seeders/VolumeSeederTest.php`); por defecto es `VolumeSeeder::DEFAULT_VOLUME`.
+- El volumen se cambia con el constructor (`new VolumeSeeder(['users' => 500])`, como en `tests/Feature/Site/VolumeSeederTest.php`); por defecto es `VolumeSeeder::DEFAULT_VOLUME`.
 
 ## 3. Las consultas (`count-queries.php`)
 

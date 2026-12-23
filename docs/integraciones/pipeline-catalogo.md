@@ -10,41 +10,42 @@ Importar novedades, enriquecer la descripción en español y los IDs cruzados, r
 
 ```
 Backend/app/Catalog/
-├── Contracts/CatalogProvider.php
-├── Contracts/RecognizesExternalIds.php # interfaz opcional: el proveedor reconoce un external_id sin peticiones; la usa catalog:import
-├── Data/CatalogItemData.php           # DTO readonly normalizado
-├── Data/OnDemandImportResult.php      # resultado de la importación bajo demanda (created, existing, unavailable, not_found)
-├── Concerns/CallsProvidersOnDemand.php # timeout corto y un solo intento (catalog.on_demand) y traducción de fallos a CatalogUnavailableException
-├── Concerns/NormalizesProviderPayload.php # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
-├── Support/SoftFail.php               # `attempt()`, `orNull()` y `rememberNullable()`/`putNullable()` (caché que también guarda null); nunca oculta una `StrayRequestException`
-├── Support/Qid.php                    # validación de QID de Wikidata y extracción de la URI de entidad
-├── Support/Sources.php                # claves de las fuentes (`tmdb`, `igdb`, `steam`, `wikidata`, `wikipedia_es`) y constantes compartidas
-├── Support/Html.php                   # `plainText()` de un fragmento HTML (Commons y Steam)
-├── Support/InterleavedPager.php       # recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
-├── Exceptions/CatalogUnavailableException.php # la fuente falla, no responde o no está configurada
-├── CatalogSearch.php                  # candidatos de la fuente, cacheados, marcados con exists e item_id
+├── CatalogImporter.php                    # upsert idempotente: DTO → Item + ItemSource
+├── CatalogProviderRegistry.php            # proveedor por categoría, según config
+├── CatalogSearch.php                      # candidatos de la fuente, cacheados, marcados con exists e item_id
+├── CatalogItemData.php                    # DTO readonly normalizado
+├── DescriptionResolver.php
+├── WikidataEntityCache.php                # resumen cacheado de la entidad de Wikidata (eswiki y descripción es)
+├── CallsProvidersOnDemand.php             # timeout corto y un solo intento (catalog.on_demand) y traducción de fallos a CatalogUnavailableException
+├── CatalogUnavailableException.php        # la fuente falla, no responde o no está configurada
 ├── Providers/
-│   ├── AbstractTmdbProvider.php       # base común (mapeo, imágenes, géneros, paginación)
+│   ├── CatalogProvider.php
+│   ├── RecognizesExternalIds.php          # interfaz opcional: el proveedor reconoce un external_id sin peticiones; la usa catalog:import
+│   ├── NormalizesProviderPayload.php      # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
+│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
+│   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)
 │   ├── TmdbMovieProvider.php
-│   ├── TmdbTvProvider.php             # comparte TmdbClient
-│   ├── IgdbGameProvider.php           # videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
-│   └── WikidataPlaceProvider.php      # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
+│   ├── TmdbTvProvider.php                 # comparte TmdbClient
+│   ├── IgdbGameProvider.php               # videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
+│   └── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
 ├── Clients/
-│   ├── TmdbClient.php                 # token, rate limit, idioma
-│   ├── WikidataClient.php             # wbgetentities (+ label()) y SPARQL
-│   ├── CommonsClient.php              # imageinfo (licencia, autor y página)
-│   ├── WikipediaClient.php            # resumen ES con respaldo en la Action API
-│   ├── IgdbClient.php                 # token de Twitch (cacheado, renovado ante un 401) y Apicalypse
-│   ├── SteamStoreClient.php           # appdetails sin clave (solo short_description en español, 1 cada 2 s)
-│   ├── RetryPolicy.php                # cuándo reintentar (429, 5xx, conexión) y la espera (lineal; respeta Retry-After con tope)
-│   ├── Concerns/ThrottlesRequests.php # RateLimiter por proveedor
-│   └── Concerns/UsesWikimediaQuota.php # la cuota compartida de Wikimedia (`catalog:wikimedia`) y su `request()`; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
-├── Enrichment/DescriptionResolver.php
-├── Enrichment/WikidataEntityCache.php # resumen cacheado de la entidad de Wikidata (eswiki y descripción es)
-├── CatalogImporter.php                # upsert idempotente: DTO → Item + ItemSource
-└── CatalogProviderRegistry.php        # proveedor por categoría, según config
+│   ├── TmdbClient.php                     # token, rate limit, idioma
+│   ├── WikidataClient.php                 # wbgetentities (+ label()) y SPARQL
+│   ├── CommonsClient.php                  # imageinfo (licencia, autor y página)
+│   ├── WikipediaClient.php                # resumen ES con respaldo en la Action API
+│   ├── IgdbClient.php                     # token de Twitch (cacheado, renovado ante un 401) y Apicalypse
+│   ├── SteamStoreClient.php               # appdetails sin clave (solo short_description en español, 1 cada 2 s)
+│   ├── RetryPolicy.php                    # cuándo reintentar (429, 5xx, conexión) y la espera (lineal; respeta Retry-After con tope)
+│   ├── ThrottlesRequests.php              # RateLimiter por proveedor
+│   └── UsesWikimediaQuota.php             # la cuota compartida de Wikimedia (`catalog:wikimedia`) y su `request()`; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
+└── Support/
+    ├── SoftFail.php                       # `attempt()`, `orNull()` y `rememberNullable()`/`putNullable()` (caché que también guarda null); nunca oculta una `StrayRequestException`
+    ├── Qid.php                            # validación de QID de Wikidata y extracción de la URI de entidad
+    ├── Sources.php                        # claves de las fuentes (`tmdb`, `igdb`, `steam`, `wikidata`, `wikipedia_es`) y constantes compartidas
+    └── Html.php                           # `plainText()` de un fragmento HTML (Commons y Steam)
 
-Backend/app/Actions/ImportCatalogItemOnDemandAction.php   # importación síncrona bajo demanda, con candado por título
+Backend/app/Data/OnDemandImportResult.php                     # resultado de la importación bajo demanda (created, existing, unavailable, not_found)
+Backend/app/Actions/Items/ImportCatalogItemOnDemandAction.php # importación síncrona bajo demanda, con candado por título
 
 Backend/app/Jobs/Catalog/
 ├── ImportCatalogItemJob.php           # cola "catalog": ImportCatalogItemJob(categorySlug, externalId); importa o refresca un ítem
@@ -62,7 +63,7 @@ Backend/app/Console/Commands/Catalog/
 
 El macro `Http::catalog()` (User-Agent, JSON, *timeout* y reintentos) se registra en `app/Providers/CatalogServiceProvider.php`.
 
-La calidad la calcula `app/Services/ItemQualityScorer.php` ([../adr/0002-quality-score.md](../adr/0002-quality-score.md)). Una ficha sin descripción nunca llega al umbral (tope de `min_quality_for_discovery` − 1).
+La calidad la calcula `app/Services/Items/ItemQualityScorer.php` ([../adr/0002-quality-score.md](../adr/0002-quality-score.md)). Una ficha sin descripción nunca llega al umbral (tope de `min_quality_for_discovery` − 1).
 
 El job de importación recibe la **categoría** y no la clave del proveedor: películas y series comparten la clave `tmdb`, y es la categoría (`CatalogProviderRegistry::forCategory()`) la que elige el proveedor. `DownloadItemImagesJob` recibe las URL de las imágenes porque el DTO no se persiste.
 

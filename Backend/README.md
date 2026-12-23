@@ -20,22 +20,22 @@ El detalle (capas, patrones y trampas conocidas) está en [../docs/backend/arqui
 
 ```text
 app/
-  Actions/               # escrituras transaccionales (EmitVoteAction, ReviewProposalAction…)
+  Actions/               # escrituras transaccionales (EmitVoteAction, ReviewProposalAction…), por dominio
   Catalog/               # proveedores, enriquecimiento e importación del catálogo
   Console/Commands/      # comandos de Artisan (con la subcarpeta Catalog/)
   Contracts/             # interfaces (almacenamiento y procesado de imágenes)
-  Http/                  # Controllers (por dominio), Middleware, Requests y Resources
+  Http/                  # Controllers, Requests y Resources (por dominio) y Middleware
   Jobs/                  # trabajos en cola (con la subcarpeta Catalog/)
   Models/                # entidades Eloquent
   Notifications/         # avisos en la aplicación
   Policies/              # autorización por modelo
   Providers/             # configuración de servicios de Laravel
   Rules/                 # reglas de validación propias
-  Services/              # lógica reutilizable (Media/ para imágenes)
+  Services/              # lógica reutilizable, por dominio (Media/ para imágenes)
   Support/               # utilidades sin estado
 routes/
-  api.php                # rutas de la API (públicas, autenticadas y de administración)
-  auth.php               # registro, sesión y recuperación de la cuenta
+  api.php                # middleware y orden de carga de las rutas de api/
+  api/                   # públicas, de usuario, de administración y de sesión
   console.php            # kudos:audit-consistency y tareas programadas
 ```
 
