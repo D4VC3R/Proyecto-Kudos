@@ -1,10 +1,11 @@
-import {AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
+import {BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
 // Componentes
 import ProfileStatCard from './ProfileStatCard.jsx';
 import SectionHead from "../../components/ui/SectionHead.jsx";
 // Hooks
 import {useProfileStatistics} from './useUserQueries.js';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
+import LoadError from '../../components/ui/LoadError.jsx';
 import {formatScore} from '../../lib/formatters.js';
 import {formatDays} from '../../lib/text.js';
 
@@ -20,12 +21,7 @@ const MyStatsPage = () => {
         {isLoading ? (
           <FeedbackState isLoading/>
         ) : (isError || !stats) ? (
-          <FeedbackState
-            icon={AlertCircle}
-            titleAs="h3"
-            title="No hemos podido cargar tus estadísticas"
-            description="Hubo un problema al obtener tu información. Inténtalo más tarde."
-          />
+          <LoadError titleAs="h3" title="No hemos podido cargar tus estadísticas" />
         ) : (
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <ProfileStatCard
