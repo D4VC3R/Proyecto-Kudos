@@ -61,9 +61,12 @@ return [
         'seeds' => 6,
     ],
 
-    // «Qué opinan los tuyos»: personas afines que tienen que haber valorado el título para dar su nota media.
+    // «Qué opinan los tuyos»: personas afines que tienen que haber valorado el título para dar su nota media, y múltiplo al
+    // que se redondea. Con menos personas o más precisión, comparar la media de antes y de después de bloquear a una dice
+    // su nota. /privacidad cuenta el mínimo: no se cambia sin cambiar antes ese texto.
     'circle' => [
-        'min_people' => 3,
+        'min_people' => 5,
+        'round_to' => 5,
     ],
 
 ];

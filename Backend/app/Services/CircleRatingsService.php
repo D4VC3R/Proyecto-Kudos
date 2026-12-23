@@ -52,8 +52,8 @@ class CircleRatingsService
     }
 
     /**
-     * Media de 0 a 100, o null si no llegan a affinity.circle.min_people. No cuenta a quien ya sale con su nombre: con su
-     * nota se podría despejar la de las demás.
+     * Media de 0 a 100, redondeada a múltiplos de affinity.circle.round_to, o null si no llegan a
+     * affinity.circle.min_people. No cuenta a quien ya sale con su nombre: con su nota se podría despejar la de las demás.
      *
      * @param  Collection<int, string>  $namedIds
      */
@@ -71,6 +71,8 @@ class CircleRatingsService
             ->selectRaw('AVG(votes.score) AS average')
             ->value('average');
 
-        return $average === null ? null : (int) round($average * 10);
+        $step = config('affinity.circle.round_to');
+
+        return $average === null ? null : (int) round($average * 10 / $step) * $step;
     }
 }
