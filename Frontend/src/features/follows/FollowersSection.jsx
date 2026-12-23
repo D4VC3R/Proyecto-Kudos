@@ -2,7 +2,7 @@ import { useState } from 'react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 // Hooks
@@ -19,8 +19,7 @@ const FollowersSection = () => {
   const followers = response?.data;
 
   return (
-    <section aria-labelledby="profile-followers" className="flex flex-col gap-4">
-      <SectionHead id="profile-followers" title="Tus seguidores" />
+    <PageSection id="profile-followers" title="Tus seguidores">
       <p className="text-small text-ink-muted">Solo tú ves esta lista. Si quitas a alguien, no se lo decimos.</p>
       <div ref={contentRef} tabIndex={-1} className="focus:outline-hidden">
         {isError && <p role="alert" className="text-small text-danger">No se ha podido cargar la lista. Recarga la página.</p>}
@@ -47,7 +46,7 @@ const FollowersSection = () => {
         )}
         <Pagination meta={response?.meta} onPageChange={setPage} />
       </div>
-    </section>
+    </PageSection>
   );
 };
 

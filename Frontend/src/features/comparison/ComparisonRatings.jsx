@@ -1,11 +1,10 @@
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import ComparisonItemRow from './ComparisonItemRow.jsx';
 import ComparisonRating from './ComparisonRating.jsx';
 
 // Títulos que han valorado los dos, con las dos notas. Sin títulos no se pinta.
 const ComparisonRatings = ({ id, title, votes, inviterName }) => votes.length > 0 && (
-  <section aria-labelledby={id} className="flex flex-col gap-4">
-    <SectionHead id={id} title={title} />
+  <PageSection id={id} title={title}>
     <ul className="grid gap-3">
       {votes.map(({ item, viewer_rating: viewerRating, inviter_rating: inviterRating }) => (
         <ComparisonItemRow key={item.id} item={item}>
@@ -16,7 +15,7 @@ const ComparisonRatings = ({ id, title, votes, inviterName }) => votes.length > 
         </ComparisonItemRow>
       ))}
     </ul>
-  </section>
+  </PageSection>
 );
 
 export default ComparisonRatings;

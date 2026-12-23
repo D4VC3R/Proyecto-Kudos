@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Ban, UserX, UserRound } from 'lucide-react';
 // Componentes
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import HeaderSkeleton from '../../components/ui/HeaderSkeleton.jsx';
@@ -101,41 +101,37 @@ const PublicProfilePage = () => {
       )}
 
       {profile.dna && (
-        <section aria-labelledby="profile-dna" className="flex flex-col gap-4">
-          <SectionHead id="profile-dna" title="Su ADN cultural" />
+        <PageSection id="profile-dna" title="Su ADN cultural">
           <CulturalDnaCard dna={profile.dna} username={profile.username} />
-        </section>
+        </PageSection>
       )}
 
       {state.topByCategory.length > 0 && (
-        <section aria-labelledby="profile-favorites" className="flex flex-col gap-4">
-          <SectionHead id="profile-favorites" title="Sus favoritos" />
+        <PageSection id="profile-favorites" title="Sus favoritos">
           {state.topByCategory.map((group, index) => (
             <PublicTopCategoryRow key={group.category.id} group={group} priority={index === 0} />
           ))}
-        </section>
+        </PageSection>
       )}
 
       {state.lists.length > 0 && (
-        <section aria-labelledby="profile-lists" className="flex flex-col gap-4">
-          <SectionHead id="profile-lists" title="Listas" />
+        <PageSection id="profile-lists" title="Listas">
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {state.lists.map((list) => (
               <PublicListCard key={list.id} list={list} />
             ))}
           </ul>
-        </section>
+        </PageSection>
       )}
 
       {state.reviews.length > 0 && (
-        <section aria-labelledby="profile-reviews" className="flex flex-col gap-4">
-          <SectionHead id="profile-reviews" title="Reseñas recientes" />
+        <PageSection id="profile-reviews" title="Reseñas recientes">
           <ul className="flex flex-col gap-3">
             {state.reviews.map((review) => (
               <PublicReviewCard key={review.id} review={review} />
             ))}
           </ul>
-        </section>
+        </PageSection>
       )}
 
       {state.isEmpty && (

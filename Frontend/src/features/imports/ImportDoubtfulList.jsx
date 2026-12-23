@@ -2,7 +2,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import { useCategories } from '../categories/useCategoryQueries.js';
 
@@ -31,8 +31,7 @@ const ImportDoubtfulList = ({ rows, scale, onChoose, isLoading, isError, hasMore
   const categoryNames = Object.fromEntries(categories.map(({ slug, name }) => [slug, name]));
 
   return (
-    <section aria-labelledby="import-doubtful" className="flex flex-col gap-4">
-      <SectionHead id="import-doubtful" title="Revisa las dudosas" />
+    <PageSection id="import-doubtful" title="Revisa las dudosas">
       <p className="text-body text-ink-muted">Es opcional: elige cuál es cada una y se sumará a las encontradas.</p>
 
       {isLoading && <FeedbackState isLoading description="Cargando las dudosas..." />}
@@ -68,7 +67,7 @@ const ImportDoubtfulList = ({ rows, scale, onChoose, isLoading, isError, hasMore
       {hasMore && (
         <Button variant="secondary" onClick={onLoadMore} isLoading={isFetchingMore} className="self-center">Ver más dudosas</Button>
       )}
-    </section>
+    </PageSection>
   );
 };
 
