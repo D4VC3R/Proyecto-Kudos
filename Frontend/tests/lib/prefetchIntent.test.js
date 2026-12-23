@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPrefetchIntent } from '../../src/lib/prefetchIntent.js';
+import { createPrefetchIntent } from '../../src/features/items/prefetchIntent.js';
 
 // Temporizadores de mentira: `tick()` dispara los pendientes.
 const setup = () => {

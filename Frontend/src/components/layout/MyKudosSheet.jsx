@@ -1,11 +1,10 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { CircleUser, LogOut } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';
 import { BOTTOM_NAV_ITEM, FOCUS_RING, NAV_ACTIVE } from './headerStyles.js';
-import { usePopover } from '../../hooks/common/usePopover.js';
-import { useMyKudosItems } from '../../hooks/common/useMyKudosItems.js';
-import { useLogout } from '../../hooks/auth/useAuthMutations.js';
+import { usePopover } from '../ui/popover/usePopover.js';
+import { useMyKudosItems } from './useMyKudosItems.js';
+import { useLogout } from '../../features/auth/useAuthMutations.js';
 
 const ROW = `flex min-h-12 w-full items-center gap-2.5 rounded-sm px-1 text-left text-body font-medium text-ink ${FOCUS_RING}`;
 

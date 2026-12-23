@@ -1,5 +1,3 @@
-import React from 'react';
-
 // Pantalla de una página que no se puede mostrar: el antetítulo dice qué ha pasado, el `h1` es el único de la
 // página y las acciones (`children`) siempre ofrecen una salida.
 const ErrorState = ({ kicker, title, description, children }) => (

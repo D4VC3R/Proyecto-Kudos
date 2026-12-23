@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { GlobalFonts, createCanvas, loadImage } from '@napi-rs/canvas';
-import { LANDSCAPE, drawLandscape } from '../../src/lib/shareImage.js';
-import { buildDnaContent, buildInvitationContent } from '../../src/lib/shareImageContent.js';
+import { LANDSCAPE, drawLandscape } from '../../src/lib/share/shareImage.js';
+import { buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
 import { CACHE_CONTROL_NONE, ROBOTS_NOINDEX, createApiFetcher, isComparisonCode, isUsername, parseRoute } from './seo.js';
 
 /** Corta y sin `stale-while-revalidate`: al anular un enlace o cerrar un perfil, la imagen deja de salir en un minuto. */

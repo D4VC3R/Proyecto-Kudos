@@ -1,5 +1,3 @@
-import React from 'react';
-
 // Sello de doble filete con la estrella dorada dentro. El trazo usa `currentColor`, así que sigue al color del texto.
 const LogoMark = ({ size = 30, className }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className}>

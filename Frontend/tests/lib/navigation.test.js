@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getActiveSection } from '../../src/lib/navigation.js';
+import { getActiveSection } from '../../src/components/layout/navigation.js';
 
 const cases = {
   '/': 'home',

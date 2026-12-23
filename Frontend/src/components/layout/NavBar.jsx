@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { twMerge } from '../../lib/twMerge.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';

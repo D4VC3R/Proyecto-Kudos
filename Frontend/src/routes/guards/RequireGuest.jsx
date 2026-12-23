@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore';
 import { getReturnPath } from '../../lib/authRedirect.js';
-import { ONBOARDING_PATH } from '../../lib/onboarding.js';
+import { ONBOARDING_PATH } from '../../features/onboarding/onboarding.js';
 
 /**
  * Componente de guardia que protege las rutas que solo deben ser accesibles para usuarios no autenticados (invitados).

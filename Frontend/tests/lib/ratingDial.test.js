@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   angleToRating, dragToRating, getRatingWord, getRatingZone, pointToAngle, ratingToAngle, typeDigit,
-} from '../../src/lib/ratingDial.js';
+} from '../../src/features/votes/ratingDial.js';
 
 test('pointToAngle mide desde arriba y en el sentido de las agujas del reloj', () => {
   assert.equal(pointToAngle(0, -10), 0);

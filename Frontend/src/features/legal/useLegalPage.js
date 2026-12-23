@@ -1,0 +1,18 @@
+import { useLegalInfo } from './useLegalQueries';
+
+/**
+ * Hook de las páginas legales (/privacidad y /aviso-legal).
+ *
+ * @returns {object} `state` con `contactEmail` (string o null) e `isLoading`; sin acciones.
+ */
+export const useLegalPage = () => {
+  const { data, isLoading } = useLegalInfo();
+
+  return {
+    state: {
+      contactEmail: data?.contact_email || null,
+      isLoading,
+    },
+    actions: {},
+  };
+};

@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 
 // Cabecera de una página: siempre lleva el único `h1`. `display` es la de la portada y `page` la del resto.

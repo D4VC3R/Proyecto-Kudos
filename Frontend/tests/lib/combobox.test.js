@@ -6,7 +6,7 @@ import {
   getNextActiveIndex,
   getOptionId,
   getSearchStatusMessage,
-} from '../../src/lib/combobox.js';
+} from '../../src/components/layout/search/combobox.js';
 
 test('↓ desde ninguna opción va a la primera', () => {
   assert.equal(getNextActiveIndex('ArrowDown', -1, 3), 0);

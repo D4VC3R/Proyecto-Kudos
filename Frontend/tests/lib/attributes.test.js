@@ -10,7 +10,7 @@ import {
   getFilterableAttributes,
   getFilterOptions,
   joinRegionWithCountry,
-} from '../../src/lib/attributes.js';
+} from '../../src/features/items/attributes.js';
 
 test('formatMinutes separa horas y minutos', () => {
   assert.equal(formatMinutes(136), '2 h 16 min');

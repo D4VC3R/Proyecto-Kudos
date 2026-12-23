@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   announcement, appendMessages, draftWithPhrase, flattenMessages, formatMessageTime, lastPosition, MESSAGE_MAX_LENGTH,
   messageExcerpt, messagesPage, messageSummary, openingPhrases, removeMessage, sendErrorText, withItemVote,
-} from '../../src/lib/chat.js';
+} from '../../src/features/chat/chat.js';
 
 const message = (position) => ({ id: `m${position}`, position });
 const page = (...positions) => ({ data: positions.map(message), meta: { has_more: false } });

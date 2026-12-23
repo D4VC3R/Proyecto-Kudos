@@ -11,7 +11,7 @@ Decisiones, reglas y trampas de la SPA. No es un inventario: qué hay en cada ca
 
 - El *build* publica la SPA como `dist/app.html`, no como `index.html`: Vercel sirve los archivos antes que las reescrituras, y con un `index.html` estático la regla de `/` nunca se aplicaría.
 - **SEO:** los rastreadores (por *user-agent*, en `vercel.json`) reciben la portada, las categorías, las fichas, las listas y los perfiles públicos de la función `api/meta.js`, que devuelve la SPA con sus meta y su JSON-LD (`api/_lib/seo.js`). Una página pública nueva que se comparta o se indexe necesita su reescritura y su caso ahí. Los slugs de las categorías están fijados en `vercel.json`: una categoría nueva se añade a mano.
-- **Imagen para compartir:** los perfiles que enseñan su ADN y los enlaces de comparación llevan una `og:image` de 1200 × 630 que dibuja `api/share-image.js` con `@napi-rs/canvas`. La vertical (1080 × 1920) la dibuja el navegador al pulsar el botón. Las dos salen del mismo código: `src/lib/shareImageContent.js` (qué dicen) y `src/lib/shareImage.js` (cómo se dibuja, con Canvas 2D). Reglas:
+- **Imagen para compartir:** los perfiles que enseñan su ADN y los enlaces de comparación llevan una `og:image` de 1200 × 630 que dibuja `api/share-image.js` con `@napi-rs/canvas`. La vertical (1080 × 1920) la dibuja el navegador al pulsar el botón. Las dos salen del mismo código: `src/lib/share/shareImageContent.js` (qué dicen) y `src/lib/share/shareImage.js` (cómo se dibuja, con Canvas 2D). Reglas:
   - La `og:image` la ve cualquiera a quien le llegue el enlace, así que solo lleva lo que la API da sin sesión. Ninguna imagen lleva notas, carátulas ni avatares; la afinidad solo sale en la vertical, que comparte quien ya la ha visto.
   - El parámetro `v` de la URL es un resumen del contenido: si cambian los datos, cambia la URL y las redes piden la imagen nueva. La función no lo lee: dibuja siempre los datos actuales.
   - Se guarda un minuto en el CDN y sin `stale-while-revalidate`, para que al anular un enlace u ocultar el ADN deje de salir enseguida. Sin perfil público, sin ADN a la vista o con el enlace anulado, la función responde 404.
@@ -21,19 +21,28 @@ Decisiones, reglas y trampas de la SPA. No es un inventario: qué hay en cada ca
 
 ## 1. Estructura
 
+Cada función de la aplicación tiene una carpeta en `features/` con todo lo suyo: páginas, hooks, consultas, mutaciones, componentes y funciones puras. Fuera queda lo que no es de ninguna.
+
 | Carpeta | Qué va ahí |
 |---|---|
-| `app/`, `App.jsx`, `main.jsx` | Proveedores globales, ruta raíz (cabecera, `<Outlet>`, pie y elementos globales) y arranque |
-| `core/` | `axiosClient`, `ApiError`, `queryClient` y el límite de errores |
-| `store/` | Zustand: la sesión y el ítem del modal «Añadir a una lista» |
+| `features/<función>/` | Contenido: `home`, `items` (ficha, tarjetas y filas), `comments`, `categories` (categoría y Explorar), `search`, `discover` (la cola de votación), `votes` (nota y «Mis votos»), `wishlist`, `lists`, `proposals`, `imports`, `onboarding` y `ranking`.<br>Personas: `auth`, `profile`, `rewards`, `share` (imagen para compartir), `chat` (también recomendar), `comparison`, `connections` (también «ver juntos»), `follows`, `soulmates`, `moderation` (denunciar y bloquear), `notifications` y `legal`.<br>Administración: `admin`, dividida por secciones |
+| `components/ui/` | Primitivas del sistema de diseño (§3): míralas antes de escribir un control nuevo. `popover/`, la lógica de los desplegables |
+| `components/layout/` | Cabecera, navegación y pie; `search/`, el buscador, y `theme/`, el tema y la paleta |
+| `hooks/` | Hooks sin dominio (filtros, foco, modales…) |
+| `lib/` | Funciones puras sin dominio; `lib/share/`, lo que también importa `api/`, que corre en Node: sin JSX ni `lucide-react` |
+| `app/`, `main.jsx` | Arranque, proveedores globales, `App` (la ruta raíz: cabecera, `<Outlet>`, pie y elementos globales) y el límite de errores |
+| `core/` | El cliente de la API: `axiosClient`, `ApiError`, `queryClient` y el CSRF |
+| `store/` | Zustand: la sesión, el chat y el ítem del modal «Añadir a una lista» |
 | `routes/` | El árbol de rutas y los guardas (rutas de *layout* sin `path`) |
-| `pages/` | Una página por ruta; solo pinta |
-| `hooks/pages/` | `useXPage.js`, la lógica de cada página: devuelve `{ state, actions }`. Una página que solo llama a su consulta o no tiene estado no lo necesita |
-| `hooks/<dominio>/` | Consultas y mutaciones de React Query, y la lógica de los componentes grandes |
-| `hooks/common/` | Hooks sin dominio (filtros, desplegables, tema, foco…) |
-| `components/<dominio>/` | Componentes; solo pintan |
-| `components/ui/` | Primitivas del sistema de diseño (§3): míralas antes de escribir un control nuevo |
-| `lib/` | Funciones puras, con tests en `tests/lib/` |
+
+**Dónde va un archivo nuevo:**
+
+1. Si es de una función, en su carpeta, sea página, hook o componente. Si lo usan varias, en la que es su dueña; las demás lo importan de ahí.
+2. A `components/ui/`, `hooks/` o `lib/` solo va lo que no sabe nada del dominio.
+3. Las carpetas de `features/` son planas, sin `components/`, `hooks/` ni `pages/` dentro: el nombre ya lo dice (`XPage.jsx` es una página; `useXPage.js`, su lógica, que devuelve `{ state, actions }`; `useXQueries.js` y `useXMutations.js`, sus llamadas a la API). Una página que solo llama a su consulta o no tiene estado no necesita `useXPage`.
+4. Se importa el archivo concreto, sin `index.js` que reexporte: metería páginas perezosas en el chunk inicial.
+
+Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una función.
 
 Fuera de `src/`: `api/` (función SEO de Vercel), `e2e/`, `tests/` (`node:test`) y `scripts/` ([README](../../Frontend/README.md#-scripts)).
 
@@ -101,14 +110,14 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 |---|---|
 | Votar en dos pasos | «¿Lo conoces?» y después la nota o el interés ([ADR 0005](../adr/0005-votacion-dos-pasos-wishlist.md)). La pregunta va en su caja, nunca encima de la imagen, y todo se puede hacer con el teclado |
 | «No me interesa» solo se marca en «Descubrir» | A la ficha llega quien ya ha elegido ver ese ítem. Si ya está descartado, la ficha lo dice y deja deshacerlo, sin decir dónde se marcó: quitar algo de la *wishlist* también lo guarda así |
-| El dial de votación (`RatingDial`) | Fuera de «Descubrir» y del onboarding se abre en `RateModal`. La nota no se envía hasta pulsar «Confirmar 84»: un dedo que resbala no vota. El 0 es una nota y sin nota se pinta «–», así que se compara con `null`. El teclado y los lectores de pantalla usan un `<input type="range">` invisible, que trae las teclas y los gestos del móvil; el puntero, el anillo, con 46 px de zona táctil. `touch-action: none` va solo en el dibujo, para que arrastrar no desplace la página. El ángulo, el tope entre el 100 y el 0 y las cifras escritas se calculan en `lib/ratingDial.js`. No se anima |
+| El dial de votación (`RatingDial`) | Fuera de «Descubrir» y del onboarding se abre en `RateModal`. La nota no se envía hasta pulsar «Confirmar 84»: un dedo que resbala no vota. El 0 es una nota y sin nota se pinta «–», así que se compara con `null`. El teclado y los lectores de pantalla usan un `<input type="range">` invisible, que trae las teclas y los gestos del móvil; el puntero, el anillo, con 46 px de zona táctil. `touch-action: none` va solo en el dibujo, para que arrastrar no desplace la página. El ángulo, el tope entre el 100 y el 0 y las cifras escritas se calculan en `features/votes/ratingDial.js`. No se anima |
 | Colores del dial | `rating-low`, `rating-mid` y `rating-high`, iguales en las cuatro paletas. Contrastan 3:1 con `surface` y con `line`; por eso el amarillo es ocre en claro. El color nunca va solo: el centro dice la nota y su palabra |
 | «La quiero» dice el estado, no la acción | Lleva `aria-pressed`; un texto como «Quitar» lo contradiría. Con nota va desactivado, porque la API no convierte una nota en `want` |
 | Los botones no se desactivan mientras se vota | Perderían el foco: se ignoran los clics repetidos |
 | Quitar de la *wishlist* no pide confirmación | Se deshace desde el *toast*, que no caduca si se quitó con el teclado o un lector de pantalla |
 | «Elige por mí» lo resuelve la API | Elige entre toda la *wishlist*, no entre las páginas cargadas |
 | Onboarding | Sale tras el login si `interests` está vacío; saltarlo lo apaga hasta el siguiente login. Si se llega desde un enlace de comparación, empieza por los títulos de quien invita y termina en la comparación, no en la portada. Con 5 o más valoraciones importadas, termina en los intereses: la votación rápida ya no hace falta |
-| Importar notas (`/importar`) | La fase sale de la última importación del servidor: no se guarda nada en el navegador y se puede salir y volver. El final se detecta en cualquier página (`useImportCompletion`, en `App`) y entonces se vuelven a pedir los votos y lo que depende de ellos; quien no importa no hace peticiones de más. El resultado solo se enseña si se la ha visto en curso en esa visita; si no, el formulario, con una línea sobre la anterior. Un solo botón importa las encontradas; las dudosas son opcionales. La plantilla solo lleva la cabecera: una fila de ejemplo se importaría por descuido. Un servicio nuevo es una entrada más de `IMPORT_SERVICES` (`lib/imports.js`), sin logo y con tres pasos como mucho. TMDB no lleva archivo (`canConnect`): se da permiso allí y se vuelve por `/importar/tmdb`, que termina la conexión y pasa a `/importar` |
+| Importar notas (`/importar`) | La fase sale de la última importación del servidor: no se guarda nada en el navegador y se puede salir y volver. El final se detecta en cualquier página (`useImportCompletion`, en `App`) y entonces se vuelven a pedir los votos y lo que depende de ellos; quien no importa no hace peticiones de más. El resultado solo se enseña si se la ha visto en curso en esa visita; si no, el formulario, con una línea sobre la anterior. Un solo botón importa las encontradas; las dudosas son opcionales. La plantilla solo lleva la cabecera: una fila de ejemplo se importaría por descuido. Un servicio nuevo es una entrada más de `IMPORT_SERVICES` (`features/imports/imports.js`), sin logo y con tres pasos como mucho. TMDB no lleva archivo (`canConnect`): se da permiso allí y se vuelve por `/importar/tmdb`, que termina la conexión y pasa a `/importar` |
 | «Compara tus gustos» | El aviso de qué se enseña va siempre a la vista, no solo al crear el enlace: es el consentimiento. No hay «Crear otro»: se anula, con confirmación, y se crea. `/comparar/:code` lleva `noindex` y sus meta no se cachean en el CDN, para que al anular el enlace deje de salir el nombre (su imagen, un minuto) |
 | «Almas gemelas» (`/almas-gemelas`) | El aviso aprobado va siempre a la vista antes del botón de activar: es el consentimiento. La fecha de nacimiento se pide ahí aunque ya esté en el perfil, para que un error de la API tenga su campo. La lista se pide en cada visita (`staleTime: 0`), y al bloquear a alguien se vacía. «No me interesa» pide confirmación porque no se puede deshacer, y desactivar, porque rompe las conexiones. Por lo mismo la pide el perfil si la fecha de nacimiento se borra o cambia de grupo de edad |
 | Conectar | Mientras no sea mutuo, solo lo sabe quien ha pulsado, y el texto no da a entender que la otra persona lo haya visto o rechazado. En una comparación, a quien no tiene activado «Almas gemelas» se le ofrece activarlo ahí mismo, con su aviso; después pulsa «Conectar» otra vez, porque activarlo y conectar son dos decisiones |
@@ -164,7 +173,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 
 ## 5. Convenciones
 
-- La lógica va en hooks; los componentes solo pintan. Las llamadas a la API, solo en `hooks/<dominio>/` con `axiosClient`.
+- La lógica va en hooks; los componentes solo pintan. Las llamadas a la API, solo en los hooks de consultas y mutaciones, con `axiosClient`.
 - **Claves de React Query:** arrays con el dominio primero (`['items', 'search', q]`), en una constante `X_KEYS`. Lo que cambia con la sesión lleva `userId | 'guest'` en la clave. Cada mutación invalida con precisión lo que cambia; votar, `VOTE_INVALIDATE_KEYS`. Al quedarse sin usuario, sea cual sea la causa, `queryClient` se vacía entero; un *store* con datos personales tiene que vaciarse también y no guardarse en el navegador.
 - **Errores de la API:** `axiosClient` rechaza con un `ApiError` (`status`, `code`, `details`; `status` 0 sin respuesta). Las mutaciones usan `useBaseMutation`, que con `setError` marca en el formulario los campos de un 422. Un 404 se distingue con `error.status`, y la consulta que puede darlo no lo reintenta (`retry`).
 - **Textos** en español, tuteando y cortos; mayúscula solo en la inicial («Guardar cambios»); «kudos» es la moneda y «Kudos», la marca.

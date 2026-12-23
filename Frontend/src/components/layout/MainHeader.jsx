@@ -1,15 +1,15 @@
-import React, { useRef } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import NavBar from './NavBar.jsx';
 import HeaderLogin from './HeaderLogin.jsx';
-import GlobalSearch from './GlobalSearch.jsx';
+import GlobalSearch from './search/GlobalSearch.jsx';
 import MessagesLink from './MessagesLink.jsx';
 import NotificationBell from './NotificationBell.jsx';
-import ThemeToggle from './ThemeToggle.jsx';
+import ThemeToggle from './theme/ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
 import LogoMark from './LogoMark.jsx';
 import { FOCUS_RING } from './headerStyles.js';
-import { useSearchShortcut } from '../../hooks/common/useSearchShortcut.js';
+import { useSearchShortcut } from './search/useSearchShortcut.js';
 import { useSessionStore, selectIsAuthenticated } from '../../store/useSessionStore.js';
 
 const MainHeader = () => {

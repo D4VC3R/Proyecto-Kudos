@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needsOnboarding } from '../../src/lib/onboarding.js';
+import { needsOnboarding } from '../../src/features/onboarding/onboarding.js';
 
 test('se muestra a una cuenta sin intereses', () => {
   assert.equal(needsOnboarding({ interests: [] }), true);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { csrfCookieUrl } from '../../src/lib/csrf.js';
+import { csrfCookieUrl } from '../../src/core/csrf.js';
 
 const BASE = 'http://localhost:5174';
 

@@ -1,23 +1,23 @@
 import {Loader2} from 'lucide-react';
 import {Navigate, useParams} from 'react-router-dom';
-import App from '../App.jsx';
+import App from '../app/App.jsx';
 import RequireGuest from './guards/RequireGuest.jsx';
 import RequireAuth from './guards/RequireAuth.jsx';
 import RequireAdmin from './guards/RequireAdmin.jsx';
-import {RouteError} from '../core/AppErrorBoundary.jsx';
+import {RouteError} from '../app/AppErrorBoundary.jsx';
 import {queryClient} from '../core/queryClient.js';
-import {itemDetailLoader} from '../hooks/items/useItemQueries.js';
+import {itemDetailLoader} from '../features/items/useItemQueries.js';
 
-import HomePage from '../pages/HomePage.jsx';
-import CategoryPage from "../pages/CategoryPage.jsx";
-import RankingPage from "../pages/RankingPage.jsx";
-import SearchPage from "../pages/SearchPage.jsx";
-import ListPage from "../pages/ListPage.jsx";
-import PublicProfilePage from "../pages/PublicProfilePage.jsx";
-import ComparisonPage from "../pages/ComparisonPage.jsx";
-import ExplorePage from "../pages/ExplorePage.jsx";
-import ItemDetailPage from "../pages/ItemDetailPage.jsx";
-import ErrorPage from "../pages/ErrorPage.jsx";
+import HomePage from '../features/home/HomePage.jsx';
+import CategoryPage from "../features/categories/CategoryPage.jsx";
+import RankingPage from "../features/ranking/RankingPage.jsx";
+import SearchPage from "../features/search/SearchPage.jsx";
+import ListPage from "../features/lists/ListPage.jsx";
+import PublicProfilePage from "../features/profile/PublicProfilePage.jsx";
+import ComparisonPage from "../features/comparison/ComparisonPage.jsx";
+import ExplorePage from "../features/categories/ExplorePage.jsx";
+import ItemDetailPage from "../features/items/ItemDetailPage.jsx";
+import ErrorPage from "../components/ui/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 
 const RouteFallback = () => <FeedbackState icon={Loader2} isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
@@ -56,9 +56,9 @@ export const routes = [
       {
         element: <RequireGuest/>,
         children: [
-          {path: '/login', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
-          {path: '/register', ...lazyPage(() => import('../pages/auth/AuthPage.jsx'))},
-          {path: '/forgot-password', ...lazyPage(() => import('../pages/auth/ForgotPasswordPage.jsx'))},
+          {path: '/login', ...lazyPage(() => import('../features/auth/AuthPage.jsx'))},
+          {path: '/register', ...lazyPage(() => import('../features/auth/AuthPage.jsx'))},
+          {path: '/forgot-password', ...lazyPage(() => import('../features/auth/ForgotPasswordPage.jsx'))},
         ],
       },
 
@@ -67,8 +67,8 @@ export const routes = [
       {path: '/listas/:slug', element: <ListPage/>},
       {path: '/u/:username', element: <PublicProfilePage/>},
       {path: '/comparar/:code', element: <ComparisonPage/>},
-      {path: '/privacidad', ...lazyPage(() => import('../pages/legal/PrivacyPage.jsx'))},
-      {path: '/aviso-legal', ...lazyPage(() => import('../pages/legal/LegalNoticePage.jsx'))},
+      {path: '/privacidad', ...lazyPage(() => import('../features/legal/PrivacyPage.jsx'))},
+      {path: '/aviso-legal', ...lazyPage(() => import('../features/legal/LegalNoticePage.jsx'))},
       {path: '/:categorySlug', element: <CategoryPage/>},
       {path: '/:categorySlug/vote', element: <LegacyVoteRedirect/>},
       {path: '/:categorySlug/explore', element: <ExplorePage/>},
@@ -79,7 +79,7 @@ export const routes = [
         HydrateFallback: RouteFallback,
       },
 
-      {path: '/forbidden', ...lazyPage(() => import('../pages/auth/ForbiddenPage.jsx'))},
+      {path: '/forbidden', ...lazyPage(() => import('../features/auth/ForbiddenPage.jsx'))},
       // Páginas retiradas: sus enlaces siguen en los correos que se enviaron.
       {path: '/verify-email', element: <Navigate to="/login" replace/>},
       {path: '/password-reset/:token', element: <Navigate to="/login" replace/>},
@@ -87,42 +87,42 @@ export const routes = [
       {
         element: <RequireAuth/>,
         children: [
-          {path: '/profile/:tab?', ...lazyPage(() => import('../pages/profile/ProfilePage.jsx'))},
-          {path: '/wishlist', ...lazyPage(() => import('../pages/WishlistPage.jsx'))},
-          {path: '/mis-listas', ...lazyPage(() => import('../pages/MyListsPage.jsx'))},
-          {path: '/mis-listas/:listId', ...lazyPage(() => import('../pages/MyListEditPage.jsx'))},
-          {path: '/onboarding', ...lazyPage(() => import('../pages/OnboardingPage.jsx'))},
-          {path: '/importar', ...lazyPage(() => import('../pages/ImportPage.jsx'))},
-          {path: '/importar/tmdb', ...lazyPage(() => import('../pages/TmdbReturnPage.jsx'))},
-          {path: '/almas-gemelas', ...lazyPage(() => import('../pages/SoulmatesPage.jsx'))},
-          {path: '/siguiendo', ...lazyPage(() => import('../pages/ActivityPage.jsx'))},
-          {path: '/conexiones', ...lazyPage(() => import('../pages/ConnectionsPage.jsx'))},
-          {path: '/conexiones/:partnerId/que-vemos-juntos', ...lazyPage(() => import('../pages/WatchTogetherPage.jsx'))},
+          {path: '/profile/:tab?', ...lazyPage(() => import('../features/profile/ProfilePage.jsx'))},
+          {path: '/wishlist', ...lazyPage(() => import('../features/wishlist/WishlistPage.jsx'))},
+          {path: '/mis-listas', ...lazyPage(() => import('../features/lists/MyListsPage.jsx'))},
+          {path: '/mis-listas/:listId', ...lazyPage(() => import('../features/lists/MyListEditPage.jsx'))},
+          {path: '/onboarding', ...lazyPage(() => import('../features/onboarding/OnboardingPage.jsx'))},
+          {path: '/importar', ...lazyPage(() => import('../features/imports/ImportPage.jsx'))},
+          {path: '/importar/tmdb', ...lazyPage(() => import('../features/imports/TmdbReturnPage.jsx'))},
+          {path: '/almas-gemelas', ...lazyPage(() => import('../features/soulmates/SoulmatesPage.jsx'))},
+          {path: '/siguiendo', ...lazyPage(() => import('../features/follows/ActivityPage.jsx'))},
+          {path: '/conexiones', ...lazyPage(() => import('../features/connections/ConnectionsPage.jsx'))},
+          {path: '/conexiones/:partnerId/que-vemos-juntos', ...lazyPage(() => import('../features/connections/WatchTogetherPage.jsx'))},
           // Una sola ruta: al abrir una conversación, la lista sigue montada.
-          {path: '/mensajes/:partnerId?', ...lazyPage(() => import('../pages/MessagesPage.jsx'))},
+          {path: '/mensajes/:partnerId?', ...lazyPage(() => import('../features/chat/MessagesPage.jsx'))},
           {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
-          {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../pages/NewProposalPage.jsx'))},
+          {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../features/proposals/NewProposalPage.jsx'))},
           {
             path: '/:categorySlug/proposals/:proposalId/edit',
-            ...lazyPage(() => import('../pages/NewProposalPage.jsx'), {isEdit: true}),
+            ...lazyPage(() => import('../features/proposals/NewProposalPage.jsx'), {isEdit: true}),
           },
-          {path: '/descubrir', ...lazyPage(() => import('../pages/DiscoverPage.jsx'))},
-          {path: '/:categorySlug/descubrir', ...lazyPage(() => import('../pages/VotePage.jsx'))},
+          {path: '/descubrir', ...lazyPage(() => import('../features/discover/DiscoverPage.jsx'))},
+          {path: '/:categorySlug/descubrir', ...lazyPage(() => import('../features/discover/VotePage.jsx'))},
 
           {
             element: <RequireAdmin/>,
             children: [{
               path: '/admin',
-              ...lazyPage(() => import('../pages/admin/AdminLayout.jsx')),
+              ...lazyPage(() => import('../features/admin/AdminLayout.jsx')),
               children: [
-                {path: 'users', ...lazyPage(() => import('../pages/admin/AdminUsers.jsx'))},
-                {path: 'users/:userId', ...lazyPage(() => import('../pages/admin/AdminUserDetail.jsx'))},
-                {path: 'categories', ...lazyPage(() => import('../pages/admin/AdminCategories.jsx'))},
-                {path: 'items', ...lazyPage(() => import('../pages/admin/AdminItems.jsx'))},
-                {path: 'proposals', ...lazyPage(() => import('../pages/admin/AdminProposals.jsx'))},
-                {path: 'lists', ...lazyPage(() => import('../pages/admin/AdminLists.jsx'))},
-                {path: 'lists/:listId', ...lazyPage(() => import('../pages/admin/AdminListDetail.jsx'))},
-                {path: 'reports', ...lazyPage(() => import('../pages/admin/AdminReports.jsx'))},
+                {path: 'users', ...lazyPage(() => import('../features/admin/users/AdminUsersPage.jsx'))},
+                {path: 'users/:userId', ...lazyPage(() => import('../features/admin/users/AdminUserDetailPage.jsx'))},
+                {path: 'categories', ...lazyPage(() => import('../features/admin/categories/AdminCategoriesPage.jsx'))},
+                {path: 'items', ...lazyPage(() => import('../features/admin/items/AdminItemsPage.jsx'))},
+                {path: 'proposals', ...lazyPage(() => import('../features/admin/proposals/AdminProposalsPage.jsx'))},
+                {path: 'lists', ...lazyPage(() => import('../features/admin/lists/AdminListsPage.jsx'))},
+                {path: 'lists/:listId', ...lazyPage(() => import('../features/admin/lists/AdminListDetailPage.jsx'))},
+                {path: 'reports', ...lazyPage(() => import('../features/admin/reports/AdminReportsPage.jsx'))},
               ],
             }],
           },

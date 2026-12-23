@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getProfileTabPath, resolveProfileTab } from '../../src/lib/profileTabs.js';
+import { getProfileTabPath, resolveProfileTab } from '../../src/features/profile/profileTabs.js';
 
 const IDS = ['info', 'proposals', 'votes', 'stats', 'privacy'];
 

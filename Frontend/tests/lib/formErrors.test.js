@@ -4,7 +4,7 @@ import {
   formatErrorAnnouncement,
   getFieldErrorMessages,
   getNewErrorFields,
-} from '../../src/lib/formErrors.js';
+} from '../../src/components/ui/formErrors.js';
 
 test('getFieldErrorMessages devuelve el mensaje de cada campo en orden', () => {
   const errors = {

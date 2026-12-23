@@ -1,7 +1,6 @@
-import React from 'react';
 import clsx from 'clsx';
-import StaggerGrid from '../animations/StaggerGrid.jsx';
-import StaggerItem from "../animations/StaggerItem.jsx";
+import StaggerGrid from './StaggerGrid.jsx';
+import StaggerItem from "./StaggerItem.jsx";
 import Button from './Button.jsx';
 
 const FeedbackState = ({

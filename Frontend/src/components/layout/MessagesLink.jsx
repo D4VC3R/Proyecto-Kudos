@@ -1,9 +1,8 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { ICON_BUTTON } from './headerStyles.js';
 import UnreadBadge from './UnreadBadge.jsx';
-import { useUnreadMessages } from '../../hooks/chat/useUnreadMessages.js';
+import { useUnreadMessages } from '../../features/chat/useUnreadMessages.js';
 
 // Acceso a los mensajes privados de la cabecera, con los que hay sin leer.
 const MessagesLink = () => {

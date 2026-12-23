@@ -1,11 +1,10 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CircleUser, Compass, House, Trophy } from 'lucide-react';
-import BottomNavSearch from './BottomNavSearch.jsx';
+import BottomNavSearch from './search/BottomNavSearch.jsx';
 import MyKudosSheet from './MyKudosSheet.jsx';
 import { BOTTOM_NAV_ITEM } from './headerStyles.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
-import { getActiveSection } from '../../lib/navigation.js';
+import { getActiveSection } from './navigation.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
 // Barra de navegación fija del móvil: lo habitual, a un toque. Su alto es `--mobile-nav-space` (index.css), el hueco que

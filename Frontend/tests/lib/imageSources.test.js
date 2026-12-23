@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildItemSrcSet } from '../../src/lib/imageSources.js';
+import { buildItemSrcSet } from '../../src/features/items/imageSources.js';
 
 const image = (meta) => ({
   variants: { thumb: 'items/1/a-thumb.webp', banner: 'items/1/a-banner.webp' },

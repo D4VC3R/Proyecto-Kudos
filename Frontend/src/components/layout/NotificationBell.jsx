@@ -1,10 +1,9 @@
-import React from 'react';
 import { Bell } from 'lucide-react';
 import clsx from 'clsx';
 import { FOCUS_RING, ICON_BUTTON } from './headerStyles.js';
 import UnreadBadge from './UnreadBadge.jsx';
 import { formatDate } from '../../lib/formatters.js';
-import { useNotificationBell } from '../../hooks/notifications/useNotificationBell.js';
+import { useNotificationBell } from '../../features/notifications/useNotificationBell.js';
 
 // Campana de notificaciones de la cabecera: contador de no leídas y desplegable con las últimas.
 const NotificationBell = () => {
