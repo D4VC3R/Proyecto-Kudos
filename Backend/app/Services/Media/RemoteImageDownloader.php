@@ -23,7 +23,7 @@ class RemoteImageDownloader
     /** Hosts de las fotos de Commons: la página del archivo y el servidor de subidas. */
     private const WIKIMEDIA_HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org'];
 
-    /** Special:FilePath de Commons necesita uno; el resto es margen para otros servidores de imágenes. */
+    /** Special:FilePath de Commons necesita dos, y tres si la URL llega por http. */
     private const MAX_REDIRECTS = 3;
 
     public function __construct(private readonly HostResolverInterface $hostResolver) {}
