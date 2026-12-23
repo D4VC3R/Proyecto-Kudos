@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Votes;
+namespace Tests\Feature\Items;
 
 use App\Jobs\RecalculateItemStatsJob;
 use App\Models\Category;
