@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Política de permisos para los comentarios de items.
@@ -12,29 +13,27 @@ use App\Models\User;
 class ItemCommentPolicy
 {
     /**
-     * Indica si se pueden listar los comentarios de un item.
+     * Indica si se pueden listar los comentarios de un item: quien puede ver el item.
      *
      * @param  User|null  $user  Usuario autenticado o invitado.
      * @param  Item  $item  Item asociado a los comentarios.
      */
-    public function viewAny(?User $user, Item $item): bool
+    public function viewAny(?User $user, Item $item): Response|bool
     {
-        if ($item->status === Item::STATUS_ACTIVE) {
-            return true;
-        }
-
-        return $user?->hasRole('admin') ?? false;
+        return (new ItemPolicy)->view($user, $item);
     }
 
     /**
-     * Indica si se puede crear un comentario en un item.
+     * Indica si se puede crear un comentario en un item: hay que poder verlo y que esté activo, también para el admin.
      *
      * @param  User  $user  Usuario autenticado.
      * @param  Item  $item  Item sobre el que se comenta.
      */
-    public function create(User $user, Item $item): bool
+    public function create(User $user, Item $item): Response|bool
     {
-        return $item->status === Item::STATUS_ACTIVE;
+        $view = (new ItemPolicy)->view($user, $item);
+
+        return $view === true ? $item->status === Item::STATUS_ACTIVE : $view;
     }
 
     /**

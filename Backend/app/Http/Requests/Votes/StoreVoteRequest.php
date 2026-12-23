@@ -4,7 +4,9 @@ namespace App\Http\Requests\Votes;
 
 use App\Models\Item;
 use App\Models\Vote;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -25,8 +27,9 @@ class StoreVoteRequest extends FormRequest
 
     /**
      * Autoriza la petición de creación de voto asegurando que el usuario esté autenticado y tenga permiso para votar en el ítem especificado.
+     * Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
      */
-    public function authorize(): bool
+    public function authorize(): Response|bool
     {
         if (! $this->user()) {
             return false;
@@ -37,12 +40,12 @@ class StoreVoteRequest extends FormRequest
             return true; // Dejamos que rules() atrape la falta de ID o uno que no es un UUID (PostgreSQL no lo admite)
         }
 
-        $item = Item::query()->select(['id', 'status'])->find($itemId);
+        $item = Item::query()->select(['id', 'status', 'category_id'])->find($itemId);
         if (! $item) {
             return true; // Dejamos que rules() atrape el exists
         }
 
-        return $this->user()->can('create', [Vote::class, $item]);
+        return Gate::inspect('create', [Vote::class, $item]);
     }
 
     /**

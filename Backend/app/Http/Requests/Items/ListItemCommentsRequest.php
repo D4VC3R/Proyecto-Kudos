@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Items;
 
 use App\Models\ItemComment;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -13,16 +14,11 @@ class ListItemCommentsRequest extends FormRequest
 {
     /** Verifica que el usuario tenga permiso para ver los comentarios del ítem específico.
      * - El permiso se verifica utilizando la política de autorización 'viewAny' para el modelo de comentario, pasando el ítem como contexto.
-     * - Si el usuario no tiene permiso, la petición será denegada automáticamente.
+     * - Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
      */
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        $item = $this->route('item');
-        if (! $item) {
-            return false;
-        }
-
-        return Gate::allows('viewAny', [ItemComment::class, $item]);
+        return Gate::inspect('viewAny', [ItemComment::class, $this->route('item')]);
     }
 
     /** Define las reglas de validación para listar los comentarios de un ítem.

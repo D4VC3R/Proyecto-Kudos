@@ -5,7 +5,9 @@ namespace App\Http\Requests\Items;
 use App\Models\ItemComment;
 use App\Models\Vote;
 use App\Services\Social\UserBlockService;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 /**
@@ -19,11 +21,11 @@ class StoreItemCommentRequest extends FormRequest
 
     /** Verifica que el usuario tenga permiso para crear un comentario en el ítem específico.
      * - El permiso se verifica utilizando la política de autorización 'create' para el modelo de comentario, pasando el ítem como contexto.
-     * - Si el usuario no tiene permiso, la petición será denegada automáticamente.
+     * - Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
      */
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return $this->user()?->can('create', [ItemComment::class, $this->route('item')]) ?? false;
+        return Gate::inspect('create', [ItemComment::class, $this->route('item')]);
     }
 
     /** Define las reglas de validación para crear un comentario en un ítem.
