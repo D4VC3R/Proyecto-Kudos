@@ -29,7 +29,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        return $this->respondData(new ProfileResource($user->profile));
+        return $this->respondData(new ProfileResource($user->profile->setRelation('user', $user)));
     }
 
     public function minimal(Request $request, UserRankingService $ranking): JsonResponse

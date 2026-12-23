@@ -26,9 +26,8 @@ class UpdateProfileAction
     /**
      * Actualiza el usuario y su perfil en una transacción y procesa el avatar después.
      *
-     * @param  User  $user  El usuario autenticado.
      * @param  array  $data  Los datos validados; `avatar` puede ser un archivo subido o una URL.
-     * @return Profile El perfil actualizado.
+     * @return Profile El perfil actualizado, con su `user`.
      *
      * @throws ValidationException si el nombre de usuario o el correo ya están en uso, el avatar de la URL tiene demasiados píxeles
      *                             o la fecha de nacimiento no permite el cambio (saveProfile).
@@ -57,7 +56,7 @@ class UpdateProfileAction
             ProcessUserAvatarJob::dispatchSync($user, $avatar);
         }
 
-        return $user->profile->fresh();
+        return $user->profile->fresh()->setRelation('user', $user);
     }
 
     /**

@@ -8,15 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
-/*
- * Representa el perfil de un usuario en la aplicación.
- * Cada perfil pertenece a un usuario y contiene información adicional como avatar, biografía, enlaces sociales, ciudad y fecha de nacimiento.
- * También guarda los intereses del usuario (slugs de categoría elegidos en el onboarding).
- * `is_public` decide si el perfil se ve en /u/{username} (privado por defecto), y `show_dna` si enseña el ADN cultural.
- * `soulmates_enabled` decide si aparece en «Almas gemelas»: solo ante personas de su mismo grupo de edad.
- * `wishlist_matches_enabled` enseña a sus conexiones lo que coincide de las dos wishlist, si la otra persona también lo tiene.
- * `ratings_visible_to_connections` enseña sus notas a sus conexiones, con su nombre, en la ficha de cada título.
- * Proporciona una relación de pertenencia con el modelo User para acceder al usuario asociado a este perfil.
+/**
+ * Perfil de un usuario. `interests` son slugs de categoría, y los interruptores deciden qué ven los demás:
+ * `is_public`, si se abre /u/{username}; `show_dna`, su ADN cultural; `soulmates_enabled`, si sale en «Almas gemelas»,
+ * solo ante su mismo grupo de edad; `wishlist_matches_enabled`, si sus conexiones ven lo que coincide de las dos
+ * wishlist cuando ambas partes lo activan; `ratings_visible_to_connections`, si ven sus notas en cada ficha.
  */
 class Profile extends Model
 {
@@ -100,10 +96,6 @@ class Profile extends Model
         return today()->subYearsNoOverflow($years);
     }
 
-    /*
-     * Define la relación de pertenencia con el modelo User.
-     * Permite acceder al usuario asociado a este perfil.
-     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

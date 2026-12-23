@@ -30,7 +30,7 @@ class PublicProfileController extends Controller
     {
         $viewer = $request->user();
         $user = User::query()->where('username', mb_strtolower($username))->with('profile')->first();
-        $isOwner = $user !== null && $viewer !== null && $viewer->id === $user->id;
+        $isOwner = $user !== null && $user->is($viewer);
 
         // Privado, bloqueado (en cualquiera de los dos sentidos) o inexistente: el mismo 404.
         if ($user === null || (! $isOwner && (! $user->hasPublicProfile() || $this->userBlockService->isBlocked($viewer, $user)))) {

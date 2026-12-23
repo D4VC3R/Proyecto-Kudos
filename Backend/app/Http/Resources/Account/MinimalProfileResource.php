@@ -22,7 +22,7 @@ class MinimalProfileResource extends MeResource
     {
         return [
             ...$this->identity(),
-            'avatar' => $this->profile?->avatar ?? null,
+            'avatar' => $this->profile?->avatar,
             'ranking_position' => $this->rankingPosition,
         ];
     }
