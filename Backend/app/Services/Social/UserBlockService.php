@@ -20,7 +20,7 @@ class UserBlockService
     {
         return DB::table('user_blocks')
             ->selectRaw('CASE WHEN blocker_id = ? THEN blocked_id ELSE blocker_id END AS user_id', [$user->id])
-            ->where(fn (Builder $query) => $query->where('blocker_id', $user->id)->orWhere('blocked_id', $user->id))
+            ->whereAny(['blocker_id', 'blocked_id'], $user->id)
             ->when($user->hasRole('admin'), fn (Builder $query) => $query->whereRaw('FALSE'));
     }
 

@@ -225,8 +225,7 @@ class ChatService
      */
     public function leaveConversations(User $user): void
     {
-        $ids = Conversation::query()
-            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+        $ids = Conversation::query()->of($user)
             ->whereNotNull(['user_a_id', 'user_b_id'])
             ->whereHas('messages')
             ->orderBy('id')
@@ -295,8 +294,7 @@ class ChatService
         $connected = $this->connectionService->connectedTo($user)
             ->whereRaw('users.id IN (conversations.user_a_id, conversations.user_b_id)');
 
-        return Conversation::query()->open()
-            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+        return Conversation::query()->open()->of($user)
             ->where(fn (Builder $query) => $query->whereNull('user_a_id')->orWhereNull('user_b_id')->orWhereExists($connected));
     }
 
@@ -307,8 +305,7 @@ class ChatService
      */
     private function leftTo(User $user): Builder
     {
-        return Conversation::query()->open()
-            ->whereAny(['user_a_id', 'user_b_id'], $user->id)
+        return Conversation::query()->open()->of($user)
             ->where(fn (Builder $query) => $query->whereNull('user_a_id')->orWhereNull('user_b_id'));
     }
 

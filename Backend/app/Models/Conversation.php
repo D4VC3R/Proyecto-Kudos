@@ -61,4 +61,9 @@ class Conversation extends Model
     {
         return $query->whereNull('closed_at');
     }
+
+    public function scopeOf(Builder $query, User $user): Builder
+    {
+        return $query->whereAny(['user_a_id', 'user_b_id'], $user->id);
+    }
 }

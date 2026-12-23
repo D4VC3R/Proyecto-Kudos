@@ -45,8 +45,7 @@ class ConnectionService
     {
         $pairs = DB::table('connections')
             ->selectRaw('CASE WHEN user_a_id = ? THEN user_b_id ELSE user_a_id END AS user_id, created_at AS connected_at', [$user->id])
-            ->where('user_a_id', $user->id)
-            ->orWhere('user_b_id', $user->id);
+            ->whereAny(['user_a_id', 'user_b_id'], $user->id);
 
         return User::query()
             ->joinSub($pairs, 'pairs', 'pairs.user_id', '=', 'users.id')
@@ -147,9 +146,8 @@ class ConnectionService
             ->where('target_id', $user->id)
             ->whereIn('user_id', $this->storedOf($user)->select('users.id'))
             ->delete();
-        DB::table('connections')->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)->delete();
-        $this->closeConversations(DB::table('conversations')
-            ->where(fn (QueryBuilder $query) => $query->where('user_a_id', $user->id)->orWhere('user_b_id', $user->id)));
+        DB::table('connections')->whereAny(['user_a_id', 'user_b_id'], $user->id)->delete();
+        $this->closeConversations(DB::table('conversations')->whereAny(['user_a_id', 'user_b_id'], $user->id));
         $user->notifications()->where('type', ConnectedNotification::class)->delete();
         DB::table('notifications')
             ->where('type', ConnectedNotification::class)

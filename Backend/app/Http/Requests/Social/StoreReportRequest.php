@@ -52,9 +52,7 @@ class StoreReportRequest extends FormRequest
             'list' => UserList::query()->where('visibility', '!=', UserList::VISIBILITY_PRIVATE)->find($id),
             'user' => User::query()->find($id),
             // Basta con participar en la conversación, aunque ya esté cerrada: quien acosa y rompe la conexión no se libra.
-            'message' => Message::query()
-                ->whereHas('conversation', fn ($query) => $query->whereAny(['user_a_id', 'user_b_id'], $this->user()->id))
-                ->find($id),
+            'message' => Message::query()->whereHas('conversation', fn ($query) => $query->of($this->user()))->find($id),
             default => null,
         };
 
