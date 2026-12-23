@@ -12,19 +12,20 @@ use Illuminate\Validation\Rules\Password;
  */
 class RecoverAccountRequest extends FormRequest
 {
+    use ValidatesUsername;
+
+    protected function prepareForValidation(): void
+    {
+        $this->lowercaseUsername();
+    }
+
     public function rules(): array
     {
         return [
-            'username' => ['required', 'string', 'max:30', 'regex:/^[a-z0-9_]+$/iD'],
+            'username' => ['required', 'string', 'max:30', 'regex:/^[a-z0-9_]+$/D'],
             'recovery_code' => ['required', 'string', 'max:100'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
-    }
-
-    /** Nombre de usuario como se guarda, en minúsculas. */
-    public function username(): string
-    {
-        return Str::lower($this->validated('username'));
     }
 
     /**
@@ -33,7 +34,7 @@ class RecoverAccountRequest extends FormRequest
      */
     protected function passedValidation(): void
     {
-        $key = 'recover:'.$this->username();
+        $key = 'recover:'.$this->validated('username');
 
         if (RateLimiter::hit($key, 3600) > config('kudos.auth.recoveries_per_hour')) {
             abort(429, 'Demasiados intentos de recuperar esta cuenta. Vuelve a intentarlo dentro de una hora.', [
@@ -45,15 +46,7 @@ class RecoverAccountRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => 'El nombre de usuario es obligatorio.',
-            'username.string' => 'El nombre de usuario no es válido.',
-            'username.max' => 'El nombre de usuario no puede superar los 30 caracteres.',
             'username.regex' => 'El nombre de usuario solo tiene letras sin tildes, números y guiones bajos.',
-            'recovery_code.required' => 'El código de recuperación es obligatorio.',
-            'recovery_code.string' => 'El código de recuperación no es válido.',
-            'recovery_code.max' => 'El código de recuperación no es válido.',
-            'password.required' => 'La contraseña es obligatoria.',
-            'password.confirmed' => 'Las contraseñas no coinciden.',
         ];
     }
 }

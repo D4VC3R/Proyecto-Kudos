@@ -64,22 +64,12 @@ class StoreReportRequest extends FormRequest
         });
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [
             'reportable_type.required' => 'Indica qué tipo de contenido quieres reportar.',
-            'reportable_type.string' => 'El tipo de contenido no es válido.',
-            'reportable_type.in' => 'El tipo de contenido no es válido.',
             'reportable_id.required' => 'Indica qué contenido quieres reportar.',
-            'reportable_id.uuid' => 'El identificador del contenido no es válido.',
             'reason.required' => 'Elige un motivo.',
-            'reason.string' => 'El motivo no es válido.',
-            'reason.in' => 'El motivo seleccionado no es válido.',
-            'details.string' => 'Los detalles deben ser texto.',
-            'details.max' => 'Los detalles no pueden superar los 1000 caracteres.',
             'details.required_if' => 'Cuéntanos el motivo si eliges «Otro».',
         ];
     }

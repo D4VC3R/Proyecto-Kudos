@@ -18,7 +18,7 @@ class RecoverAccountController extends Controller
      */
     public function store(RecoverAccountRequest $request, RecoverAccountAction $action): JsonResponse
     {
-        $code = $action->execute($request->username(), $request->validated('recovery_code'), $request->validated('password'));
+        $code = $action->execute($request->validated('username'), $request->validated('recovery_code'), $request->validated('password'));
 
         return $this->respondMutation('Contraseña cambiada. Ya puedes iniciar sesión con ella.', ['recovery_code' => $code]);
     }

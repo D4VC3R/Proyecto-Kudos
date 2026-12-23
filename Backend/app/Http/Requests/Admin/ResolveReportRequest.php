@@ -40,17 +40,10 @@ class ResolveReportRequest extends FormRequest
         });
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [
             'action.required' => 'Elige una acción.',
-            'action.string' => 'La acción no es válida.',
-            'action.in' => 'La acción seleccionada no es válida.',
-            'note.string' => 'La nota debe ser texto.',
-            'note.max' => 'La nota no puede superar los 1000 caracteres.',
             'note.required_unless' => 'Escribe el motivo: se le enviará al autor.',
         ];
     }

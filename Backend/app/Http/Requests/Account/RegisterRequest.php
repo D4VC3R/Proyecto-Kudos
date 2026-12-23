@@ -29,15 +29,10 @@ class RegisterRequest extends FormRequest
         ];
     }
 
-    /**
-     * Define los mensajes de error personalizados para este request.
-     */
     public function messages(): array
     {
         return [
             ...$this->usernameMessages(),
-            'password.required' => 'La contraseña es obligatoria.',
-            'password.confirmed' => 'Las contraseñas no coinciden.',
             'accept_privacy.required' => 'Debes aceptar la política de privacidad.',
             'accept_privacy.accepted' => 'Debes aceptar la política de privacidad.',
             'age_confirmation.required' => 'Debes confirmar que tienes 14 años o más.',

@@ -20,7 +20,6 @@ class GenerateRecoveryCodeRequest extends FormRequest
     {
         return [
             'password.required' => 'Escribe tu contraseña para generar el código.',
-            'password.current_password' => 'La contraseña no es correcta.',
         ];
     }
 }

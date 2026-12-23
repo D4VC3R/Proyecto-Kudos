@@ -36,10 +36,7 @@ class SendMessageRequest extends FormRequest
         return [
             'client_id.*' => 'El identificador del mensaje no es válido.',
             'body.required_without' => 'Escribe un mensaje.',
-            'body.string' => 'El mensaje debe ser texto.',
-            'body.max' => 'El mensaje no puede superar los 1000 caracteres.',
             'body.regex' => 'El mensaje tiene caracteres que no se pueden enviar.',
-            'item_id.uuid' => 'El título no es válido.',
         ];
     }
 }

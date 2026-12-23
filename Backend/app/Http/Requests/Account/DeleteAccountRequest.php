@@ -12,7 +12,6 @@ class DeleteAccountRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // current_password con el guard de Sanctum (la API se autentica con token).
             'password' => ['required', 'string', 'current_password:sanctum'],
         ];
     }
@@ -21,7 +20,6 @@ class DeleteAccountRequest extends FormRequest
     {
         return [
             'password.required' => 'Escribe tu contraseña para confirmar el borrado.',
-            'password.current_password' => 'La contraseña no es correcta.',
         ];
     }
 }
