@@ -33,8 +33,6 @@ class Report extends Model
 
     public const ACTIONS = [self::ACTION_HIDE, self::ACTION_DELETE, self::ACTION_DISMISS];
 
-    public const REASONS = ['spam', 'odio', 'acoso', 'ilegal', 'spoiler', 'otro'];
-
     public const REASON_LABELS = [
         'spam' => 'Spam o publicidad',
         'odio' => 'Discurso de odio',
