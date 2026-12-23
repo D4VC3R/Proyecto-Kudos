@@ -189,37 +189,24 @@ final class WikidataPlaceProvider implements CatalogProvider
 
     /**
      * España (el país, sus capitales de provincia y sus ciudades) y después el resto de países por población,
-     * cada uno con sus ciudades. Los DTO son parciales (QID, nombre y población): la ficha completa la da fetch().
-     * Si la consulta de un país falla, se repite una vez al final (plan B).
-     *
-     * @return \Generator<int, CatalogItemData>
+     * cada uno con sus ciudades. Si la consulta de un país falla, se repite una vez al final (plan B).
      */
-    public function fetchNew(int $limit): iterable
+    public function fetchNew(): iterable
     {
-        if ($limit <= 0) {
-            return;
-        }
-
         $seen = [];
 
-        foreach ($this->listing() as $row) {
-            if (isset($seen[$row['qid']])) {
-                continue;
-            }
+        foreach ($this->listing() as ['qid' => $qid]) {
+            if (! isset($seen[$qid])) {
+                $seen[$qid] = true;
 
-            $seen[$row['qid']] = true;
-
-            yield $this->partial($row);
-
-            if (count($seen) >= $limit) {
-                return;
+                yield $qid;
             }
         }
     }
 
     /**
      * Filas del listado, por país: el país y, después, sus ciudades (una consulta SPARQL cada vez; al ser un
-     * generador, solo se hacen si el límite no se ha alcanzado). Plan B: las consultas que fallan (un timeout de
+     * generador, solo se hacen si se sigue recorriendo). Plan B: las consultas que fallan (un timeout de
      * WDQS por carga) se repiten una vez al final; si vuelven a fallar, queda un error en el log con los países.
      * Se recorren todos los estados soberanos vigentes: un país sin foto o sin eswiki no entra, pero sus ciudades sí
      * (y las de Países Bajos y Dinamarca, que usan otro P17).
@@ -549,27 +536,6 @@ final class WikidataPlaceProvider implements CatalogProvider
         ]);
 
         return $fileName;
-    }
-
-    /** @param  array{qid: string, name: ?string, population: ?int, in_scope: bool, is_city: bool, lat: ?float, lng: ?float, country: string}  $row */
-    private function partial(array $row): CatalogItemData
-    {
-        return new CatalogItemData(
-            provider: self::PROVIDER_KEY,
-            externalId: $row['qid'],
-            categorySlug: self::CATEGORY_SLUG,
-            name: $row['name'] ?? $row['qid'],
-            originalTitle: null,
-            description: null,
-            descriptionSource: null,
-            descriptionUrl: null,
-            releasedAt: null,
-            attributes: [],
-            popularity: (float) ($row['population'] ?? 0),
-            wikidataId: $row['qid'],
-            sourceUrl: self::SITE_URL.$row['qid'],
-            images: [],
-        );
     }
 
     private function countriesQuery(): string

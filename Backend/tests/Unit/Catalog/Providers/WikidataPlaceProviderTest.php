@@ -9,6 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
 use Tests\Concerns\LoadsFixtures;
@@ -286,23 +287,18 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(50), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90'], array_map(fn ($d) => $d->externalId, $items));
-        $this->assertSame(['España', 'Madrid', 'Toledo', 'Barcelona', 'Francia', 'París'], array_map(fn ($d) => $d->name, $items));
-        $this->assertSame([48085361.0, 3332035.0, 85000.0, 1620343.0, 68000000.0, 2133111.0], array_map(fn ($d) => $d->popularity, $items));
-        $this->assertSame('wikidata', $items[0]->provider);
-        $this->assertSame('destinos', $items[0]->categorySlug);
-        $this->assertSame('Q2807', $items[1]->wikidataId);
+        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90'], $items);
     }
 
     public function test_fetch_new_respeta_el_limite_y_no_hace_consultas_de_mas(): void
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(2), false);
+        $items = LazyCollection::make(fn () => $this->provider()->fetchNew())->take(2)->all();
 
-        $this->assertSame(['Q29', 'Q2807'], array_map(fn ($d) => $d->externalId, $items));
+        $this->assertSame(['Q29', 'Q2807'], $items);
         $this->assertSame(2, $this->sparqlRequests()); // países y capitales; no las ciudades de España
     }
 
@@ -311,9 +307,9 @@ class WikidataPlaceProviderTest extends TestCase
         Log::spy();
         Http::fake([self::SPARQL => $this->sparqlFake(failCountry: 'Q142')]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(50), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142'], array_map(fn ($d) => $d->externalId, $items));
+        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142'], $items);
         Log::shouldHaveReceived('warning')
             ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'falló una consulta SPARQL') && ($context['country'] ?? null) === 'Q142')
             ->once();
@@ -334,9 +330,9 @@ class WikidataPlaceProviderTest extends TestCase
             return $sparql($request);
         }]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(50), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90'], array_map(fn ($d) => $d->externalId, $items));
+        $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90'], $items);
         $this->assertSame(2, $calls); // falló una vez y se repitió al final
         Sleep::assertSlept(fn (CarbonInterval $duration) => (int) $duration->totalSeconds === 60);
     }
@@ -346,7 +342,7 @@ class WikidataPlaceProviderTest extends TestCase
         Log::spy();
         Http::fake([self::SPARQL => $this->sparqlFake(failCountry: 'Q142')]);
 
-        iterator_to_array($this->provider()->fetchNew(50), false);
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         Log::shouldHaveReceived('error')
             ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no se pudieron listar') && ($context['countries'] ?? null) === ['Q142'])
@@ -357,7 +353,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        iterator_to_array($this->provider()->fetchNew(50), false);
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         // Capitales y ciudades de España, y ciudades de Francia; la de países no lleva pausa.
         Sleep::assertSleptTimes(3);
@@ -376,12 +372,12 @@ class WikidataPlaceProviderTest extends TestCase
             return $sparql($request);
         }]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(50), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
         // Argentina (sin P18) no entra, pero Buenos Aires sí; Ámsterdam sale de P17 = Q55, no de Q29999.
         $this->assertSame(
             ['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90', 'Q1486', 'Q29999', 'Q727'],
-            array_map(fn ($d) => $d->externalId, $items),
+            $items,
         );
     }
 
@@ -389,7 +385,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        iterator_to_array($this->provider()->fetchNew(50), false);
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         $queries = Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
             ->map(function ($pair) {
@@ -444,7 +440,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        iterator_to_array($this->provider()->fetchNew(50), false);
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
 
@@ -466,7 +462,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         Http::fake([self::SPARQL => $this->sparqlFake()]);
 
-        iterator_to_array($this->provider()->fetchNew(50), false);
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
 
@@ -498,8 +494,7 @@ class WikidataPlaceProviderTest extends TestCase
             return $sparql($request);
         }]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(50), false);
-        $ids = array_map(fn ($d) => $d->externalId, $items);
+        $ids = iterator_to_array($this->provider()->fetchNew(), false);
 
         $this->assertSame(1, count(array_filter($ids, fn ($id) => in_array($id, ['Q1748', 'Q504125'], true))));
         $this->assertContains('Q1748', $ids); // la ciudad gana aunque el municipio tenga más población

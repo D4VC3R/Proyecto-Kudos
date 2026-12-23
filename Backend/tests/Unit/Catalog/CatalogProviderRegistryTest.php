@@ -41,7 +41,7 @@ class CatalogProviderRegistryTest extends TestCase
                 return null;
             }
 
-            public function fetchNew(int $limit): iterable
+            public function fetchNew(): iterable
             {
                 return [];
             }

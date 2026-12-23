@@ -2,32 +2,12 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
-use App\Catalog\CatalogItemData;
 use App\Catalog\Providers\InterleavedPager;
+use Illuminate\Support\LazyCollection;
 use PHPUnit\Framework\TestCase;
 
 class InterleavedPagerTest extends TestCase
 {
-    private function item(string $externalId): CatalogItemData
-    {
-        return new CatalogItemData(
-            provider: 'test',
-            externalId: $externalId,
-            categorySlug: 'peliculas',
-            name: $externalId,
-            originalTitle: null,
-            description: null,
-            descriptionSource: null,
-            descriptionUrl: null,
-            releasedAt: null,
-            attributes: [],
-            popularity: 0.0,
-            wikidataId: null,
-            sourceUrl: null,
-            images: [],
-        );
-    }
-
     /**
      * @param  array<string, list<list<string>>>  $pages  fuente => páginas => ids
      */
@@ -37,16 +17,10 @@ class InterleavedPagerTest extends TestCase
             $calls[] = "{$source}{$page}";
 
             return [
-                array_map(fn (string $id) => $this->item($id), $pages[$source][$page] ?? []),
+                $pages[$source][$page] ?? [],
                 $page + 1 >= count($pages[$source]),
             ];
         };
-    }
-
-    /** @return list<string> */
-    private function ids(iterable $items): array
-    {
-        return array_map(fn (CatalogItemData $data) => $data->externalId, iterator_to_array($items, false));
     }
 
     public function test_intercala_los_listados_sin_duplicados(): void
@@ -57,12 +31,12 @@ class InterleavedPagerTest extends TestCase
             'B' => [['b0'], ['x', 'b1']],
         ];
 
-        $ids = $this->ids(InterleavedPager::take(['A', 'B'], $this->fetchPage($pages, $calls), 10, 5));
+        $ids = iterator_to_array(InterleavedPager::take(['A', 'B'], $this->fetchPage($pages, $calls), 5), false);
 
         $this->assertSame(['a0', 'b0', 'a1', 'x', 'b1'], $ids);
     }
 
-    public function test_para_al_llegar_al_limite_sin_pedir_mas_paginas(): void
+    public function test_no_pide_mas_paginas_si_se_deja_de_recorrer(): void
     {
         $calls = [];
         $pages = [
@@ -70,7 +44,9 @@ class InterleavedPagerTest extends TestCase
             'B' => [['b0'], ['b1'], ['b2']],
         ];
 
-        $ids = $this->ids(InterleavedPager::take(['A', 'B'], $this->fetchPage($pages, $calls), 2, 5));
+        $fetchPage = $this->fetchPage($pages, $calls);
+
+        $ids = LazyCollection::make(fn () => InterleavedPager::take(['A', 'B'], $fetchPage, 5))->take(2)->all();
 
         $this->assertSame(['a0', 'b0'], $ids);
         $this->assertSame(['A0', 'B0'], $calls);
@@ -84,19 +60,19 @@ class InterleavedPagerTest extends TestCase
             'B' => [['b0'], ['b1'], ['b2']],
         ];
 
-        $ids = $this->ids(InterleavedPager::take(['A', 'B'], $this->fetchPage($pages, $calls), 10, 5));
+        $ids = iterator_to_array(InterleavedPager::take(['A', 'B'], $this->fetchPage($pages, $calls), 5), false);
 
         $this->assertSame(['a0', 'b0', 'b1', 'b2'], $ids);
         $this->assertSame(['A0', 'B0', 'B1', 'B2'], $calls);
     }
 
-    public function test_limite_cero_no_pide_nada(): void
+    public function test_para_al_llegar_al_maximo_de_paginas(): void
     {
         $calls = [];
 
-        $ids = $this->ids(InterleavedPager::take(['A'], $this->fetchPage(['A' => [['a0']]], $calls), 0, 5));
+        $ids = iterator_to_array(InterleavedPager::take(['A'], $this->fetchPage(['A' => [['a0'], ['a1'], ['a2']]], $calls), 2), false);
 
-        $this->assertSame([], $ids);
-        $this->assertSame([], $calls);
+        $this->assertSame(['a0', 'a1'], $ids);
+        $this->assertSame(['A0', 'A1'], $calls);
     }
 }

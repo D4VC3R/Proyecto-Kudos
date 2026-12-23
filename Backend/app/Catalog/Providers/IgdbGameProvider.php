@@ -173,19 +173,14 @@ final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProvid
         return $data;
     }
 
-    /**
-     * Novedades (últimos y próximos 90 días) y populares, sin duplicados, hasta $limit. Los DTO son parciales
-     * (sin Steam ni Wikidata): la ficha completa la da fetch().
-     *
-     * @return \Generator<int, CatalogItemData>
-     */
-    public function fetchNew(int $limit): iterable
+    /** Novedades (últimos y próximos NEW_WINDOW_DAYS días) y populares. */
+    public function fetchNew(): iterable
     {
         $from = now()->subDays(self::NEW_WINDOW_DAYS)->getTimestamp();
         $to = now()->addDays(self::NEW_WINDOW_DAYS)->getTimestamp();
         $base = $this->baseFilter();
 
-        yield from InterleavedPager::take(
+        return InterleavedPager::take(
             [
                 "where {$base} & first_release_date >= {$from} & first_release_date <= {$to} & (hypes > 0 | total_rating_count > 0); sort hypes desc;",
                 "where {$base} & total_rating_count > 0; sort total_rating_count desc;",
@@ -194,14 +189,13 @@ final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProvid
                 $offset = $page * self::PAGE_SIZE;
 
                 $rows = $this->client
-                    ->query('games', 'fields '.self::FIELDS."; {$clause} limit ".self::PAGE_SIZE."; offset {$offset};")
+                    ->query('games', "fields name; {$clause} limit ".self::PAGE_SIZE."; offset {$offset};")
                     ->throw()
                     ->json();
                 $rows = is_array($rows) ? $rows : [];
 
-                return [$this->mapGames($rows), count($rows) < self::PAGE_SIZE];
+                return [array_column($this->mapGames($rows), 'externalId'), count($rows) < self::PAGE_SIZE];
             },
-            $limit,
             self::MAX_PAGES,
         );
     }

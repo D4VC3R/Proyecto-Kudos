@@ -9,6 +9,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
 use Tests\Concerns\LoadsFixtures;
@@ -443,7 +444,7 @@ class IgdbGameProviderTest extends TestCase
         $this->freezeTime();
         Http::fake([self::TOKEN => $this->token(), self::IGDB => Http::response([])]);
 
-        iterator_to_array($this->provider()->fetchNew(10));
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         $from = now()->subDays(90)->getTimestamp();
         $to = now()->addDays(90)->getTimestamp();
@@ -475,32 +476,22 @@ class IgdbGameProviderTest extends TestCase
             ),
         ]);
 
-        $all = iterator_to_array($this->provider()->fetchNew(100), false);
-        $this->assertSame(['1', '2', '3', '4', '5'], array_map(fn ($d) => $d->externalId, $all));
-        $this->assertSame('igdb', $all[0]->provider);
+        $all = iterator_to_array($this->provider()->fetchNew(), false);
+        $this->assertSame(['1', '2', '3', '4', '5'], $all);
 
-        $limited = iterator_to_array($this->provider()->fetchNew(3), false);
-        $this->assertSame(['1', '2', '3'], array_map(fn ($d) => $d->externalId, $limited));
-    }
-
-    public function test_fetch_new_con_limite_cero_no_hace_peticiones(): void
-    {
-        Http::fake();
-
-        $this->assertSame([], iterator_to_array($this->provider()->fetchNew(0)));
-        Http::assertNothingSent();
+        $limited = LazyCollection::make(fn () => $this->provider()->fetchNew())->take(3)->all();
+        $this->assertSame(['1', '2', '3'], $limited);
     }
 
     public function test_fetch_new_no_llama_a_steam_ni_a_wikidata(): void
     {
         $this->fakeHades();
 
-        $items = iterator_to_array($this->provider()->fetchNew(5), false);
+        $ids = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertCount(1, $items);
+        $this->assertCount(1, $ids);
         $this->assertSame(0, $this->steamRequests());
         $this->assertSame(0, $this->wikidataRequests());
-        $this->assertNull($items[0]->description);
     }
 
     public function test_los_atributos_cumplen_el_attribute_schema(): void

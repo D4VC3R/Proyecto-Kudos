@@ -8,10 +8,11 @@ use App\Models\Item;
 use App\Models\ItemSource;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\LazyCollection;
 
 /**
  * Pide al proveedor de una categoría sus novedades y populares (fetchNew) y encola un ImportCatalogItemJob
- * por cada external_id: fetchNew() devuelve fichas parciales y la completa la da fetch().
+ * por cada external_id.
  * Lo encola catalog:fetch-new; va en el worker y no en el scheduler, que tiene 128M (pipeline §5). Cola 'catalog'.
  * El límite cuenta solo los ítems nuevos: los que ya existen en la categoría (borrados incluidos) se descartan con una
  * consulta por bloque de candidatos, y su refresco lo hace catalog:refresh. Se sigue pidiendo al proveedor hasta reunir
@@ -45,60 +46,27 @@ class FetchNewCatalogItemsJob implements ShouldQueue
 
         $provider = $registry->forCategory($this->categorySlug);
         $categoryId = Category::query()->where('slug', $this->categorySlug)->value('id');
-        $queued = 0;
-        $batch = [];
+        $pending = $this->limit;
 
-        // Sin tope en el proveedor: el límite cuenta solo los nuevos, y el proveedor para solo (MAX_PAGES o fin del listado).
-        foreach ($provider->fetchNew(PHP_INT_MAX) as $data) {
-            $batch[] = $data->externalId;
+        // El límite cuenta solo los nuevos: se recorre el listado hasta reunirlos o hasta que el proveedor lo acabe.
+        foreach (LazyCollection::make(fn () => $provider->fetchNew())->chunk(self::KNOWN_CHECK_BATCH, false) as $ids) {
+            $known = ItemSource::query()
+                ->where('provider', $provider->key())
+                ->whereIn('external_id', $ids->all())
+                ->whereIn('item_id', Item::withTrashed()->select('id')->where('category_id', $categoryId))
+                ->pluck('external_id')
+                ->all();
+            $new = array_slice(array_diff($ids->all(), $known), 0, $pending);
 
-            if (count($batch) < self::KNOWN_CHECK_BATCH) {
-                continue;
+            foreach ($new as $id) {
+                ImportCatalogItemJob::dispatch($this->categorySlug, $id);
             }
 
-            $queued += $this->queueNew($provider->key(), $categoryId, $batch, $this->limit - $queued);
-            $batch = [];
+            $pending -= count($new);
 
-            if ($queued >= $this->limit) {
+            if ($pending <= 0) {
                 return;
             }
         }
-
-        if ($batch !== []) {
-            $this->queueNew($provider->key(), $categoryId, $batch, $this->limit - $queued);
-        }
-    }
-
-    /**
-     * Encola la importación de los candidatos que aún no existen en la categoría, hasta $max.
-     *
-     * @param  list<string>  $externalIds
-     * @return int los encolados
-     */
-    private function queueNew(string $providerKey, ?string $categoryId, array $externalIds, int $max): int
-    {
-        $known = ItemSource::query()
-            ->where('provider', $providerKey)
-            ->whereIn('external_id', $externalIds)
-            ->whereIn('item_id', Item::withTrashed()->select('id')->where('category_id', $categoryId))
-            ->pluck('external_id')
-            ->flip();
-
-        $queued = 0;
-
-        foreach ($externalIds as $id) {
-            if ($queued >= $max) {
-                break;
-            }
-
-            if ($known->has($id)) {
-                continue;
-            }
-
-            ImportCatalogItemJob::dispatch($this->categorySlug, $id);
-            $queued++;
-        }
-
-        return $queued;
     }
 }

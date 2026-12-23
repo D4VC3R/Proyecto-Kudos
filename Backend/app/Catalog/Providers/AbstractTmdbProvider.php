@@ -179,24 +179,19 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         return $data;
     }
 
-    /**
-     * Novedades y populares, sin duplicados, hasta $limit. Los DTO son parciales (los de los listados,
-     * como search()): la ficha completa la da fetch().
-     *
-     * @return \Generator<int, CatalogItemData>
-     */
-    public function fetchNew(int $limit): iterable
+    public function fetchNew(): iterable
     {
-        yield from InterleavedPager::take(
+        return InterleavedPager::take(
             $this->newListPaths(),
             function (string $path, int $page) {
                 $response = $this->client->get($path, ['page' => $page + 1, 'region' => self::REGION])->throw();
                 $results = $response->json('results');
-                $results = is_array($results) ? $results : [];
+                $results = array_filter(is_array($results) ? $results : [], 'is_array');
+                // Sin id o sin título no hay ficha: se descartan aquí para no gastar una petición de detalle.
+                $ids = array_map(fn (array $result) => $this->toData($result, [], [], null)?->externalId, $results);
 
-                return [$this->mapListResults($results), $results === [] || $page + 1 >= (int) $response->json('total_pages', 1)];
+                return [array_filter($ids), $results === [] || $page + 1 >= (int) $response->json('total_pages', 1)];
             },
-            $limit,
             self::MAX_PAGES,
         );
     }

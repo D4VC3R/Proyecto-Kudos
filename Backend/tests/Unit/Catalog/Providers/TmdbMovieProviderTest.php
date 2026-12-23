@@ -6,6 +6,7 @@ use App\Catalog\Providers\TmdbMovieProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
 use Tests\Concerns\LoadsFixtures;
@@ -298,14 +299,13 @@ class TmdbMovieProviderTest extends TestCase
             'api.themoviedb.org/3/movie/now_playing*' => $this->fakeList([1 => [1, 2, 3]]),
             'api.themoviedb.org/3/movie/upcoming*' => $this->fakeList([1 => [3, 4]]),
             'api.themoviedb.org/3/movie/popular*' => $this->fakeList([1 => [1, 5, 6]]),
-            'api.themoviedb.org/3/genre/movie/list*' => Http::response($this->fixture('catalog/tmdb/genre-movie-list-es.json')),
         ]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(10), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
         $this->assertSame(
             ['movie:1', 'movie:2', 'movie:3', 'movie:4', 'movie:5', 'movie:6'],
-            array_map(fn ($item) => $item->externalId, $items)
+            $items
         );
 
         foreach (['now_playing', 'upcoming', 'popular'] as $list) {
@@ -325,14 +325,13 @@ class TmdbMovieProviderTest extends TestCase
             'api.themoviedb.org/3/movie/now_playing*' => $this->fakeList([1 => [1, 2]]),
             'api.themoviedb.org/3/movie/upcoming*' => Http::response($this->listPage([], 0)),
             'api.themoviedb.org/3/movie/popular*' => $this->fakeList([1 => [10, 11], 2 => [12, 13], 3 => [14, 15]], 5),
-            'api.themoviedb.org/3/genre/movie/list*' => Http::response($this->fixture('catalog/tmdb/genre-movie-list-es.json')),
         ]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(5), false);
+        $items = LazyCollection::make(fn () => $this->provider()->fetchNew())->take(5)->all();
 
         $this->assertSame(
             ['movie:1', 'movie:2', 'movie:10', 'movie:11', 'movie:12'],
-            array_map(fn ($item) => $item->externalId, $items)
+            $items
         );
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $this->queryOf($request)['page'] === '2');
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $this->queryOf($request)['page'] === '3');
@@ -344,23 +343,14 @@ class TmdbMovieProviderTest extends TestCase
             'api.themoviedb.org/3/movie/now_playing*' => $this->fakeList([1 => [1, 2]]),
             'api.themoviedb.org/3/movie/upcoming*' => $this->fakeList([1 => [3, 4]]),
             'api.themoviedb.org/3/movie/popular*' => $this->fakeList([1 => [5, 6]]),
-            'api.themoviedb.org/3/genre/movie/list*' => Http::response($this->fixture('catalog/tmdb/genre-movie-list-es.json')),
         ]);
 
-        $this->assertCount(6, iterator_to_array($this->provider()->fetchNew(100), false));
+        $this->assertCount(6, iterator_to_array($this->provider()->fetchNew(), false));
 
         foreach (['now_playing', 'upcoming', 'popular'] as $list) {
             $count = Http::recorded(fn (Request $request) => str_contains($request->url(), "/movie/{$list}?"))->count();
             $this->assertSame(1, $count, "El listado {$list} se pide una sola vez.");
         }
-    }
-
-    public function test_fetch_new_con_limite_cero_no_hace_peticiones(): void
-    {
-        Http::fake();
-
-        $this->assertSame([], iterator_to_array($this->provider()->fetchNew(0)));
-        Http::assertNothingSent();
     }
 
     public function test_los_atributos_cumplen_el_attribute_schema(): void

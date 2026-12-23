@@ -21,7 +21,7 @@ Backend/app/Catalog/
 ├── Providers/
 │   ├── CatalogProvider.php
 │   ├── NormalizesProviderPayload.php      # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
-│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
+│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados (`fetchNew` de TMDB e IGDB)
 │   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)
 │   ├── TmdbMovieProvider.php
 │   ├── TmdbTvProvider.php                 # comparte TmdbClient
@@ -68,47 +68,12 @@ El job de importación recibe la **categoría** y no la clave del proveedor: pel
 
 ## 3. Contratos
 
-```php
-interface CatalogProvider
-{
-    /** Clave tal como se guarda en item_sources.provider (p. ej. 'tmdb'). */
-    public function key(): string;
+Cada fuente implementa `CatalogProvider` y entrega `CatalogItemData`, un DTO inmutable que nunca lleva la respuesta en bruto (términos de TMDB):
 
-    /** Candidatos para la importación bajo demanda (~10 como máximo; pueden ser parciales). */
-    public function search(string $query): array;              // CatalogItemData[]
-
-    /** Ficha completa en español. null si la fuente devuelve 404. */
-    public function fetch(string $externalId): ?CatalogItemData;
-
-    /** Novedades y populares para la importación periódica (pueden ser parciales, como los de search(); la ficha completa la da fetch()). */
-    public function fetchNew(int $limit): iterable;            // de CatalogItemData
-}
-
-final readonly class CatalogItemData
-{
-    public function __construct(
-        public string  $provider,          // 'tmdb'
-        public string  $externalId,        // 'movie:603'
-        public string  $categorySlug,      // 'peliculas'
-        public string  $name,              // en español (o el original si no hay)
-        public ?string $originalTitle,
-        public ?string $description,       // ya en español; null si no hay
-        public ?string $descriptionSource, // 'tmdb' | 'steam' | 'wikipedia_es' | 'wikidata' | null
-        public ?string $descriptionUrl,
-        public ?string $releasedAt,        // 'Y-m-d'
-        public array   $attributes,        // claves según attribute_schema
-        public float   $popularity,
-        public ?string $wikidataId,
-        public ?string $sourceUrl,         // ficha pública en la fuente
-        public array   $images,            // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
-        // Opcionales (al final y con valor por defecto)::
-        public array   $secondarySources = [],          // [['provider' => 'steam', 'external_id' => '1145360', 'url' => '…']], nunca primarias
-        public ?string $fallbackDescription = null,     // último recurso de la cadena (Steam en inglés)
-        public ?string $fallbackDescriptionSource = null,
-        public ?string $fallbackDescriptionUrl = null,  // la página de la tienda con ?l=english
-    ) {}
-}
-```
+- `key()`: la clave de `item_sources.provider`. Películas y series comparten `tmdb`; `recognizes(externalId)` dice, sin peticiones, de cuál es un ID (`movie:603`, `tv:1399`).
+- `search(query)`: hasta unos 10 candidatos para la importación bajo demanda; pueden ser parciales.
+- `fetch(externalId)`: la ficha completa en español. `null` solo si la fuente dice que no existe; un fallo temporal lanza una excepción, para no confundirlo con un 404.
+- `fetchNew()`: solo los `external_id` de las novedades y los populares, página a página mientras se recorre. Los resultados sin ID o sin título se descartan en el listado, sin pedir su ficha.
 
 ## 4. Importación (`CatalogImporter::import(CatalogItemData): Item`)
 
@@ -144,7 +109,7 @@ final readonly class CatalogItemData
 
 ## 5. Refresco y cumplimiento de TMDB
 
-- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job pide `fetchNew()` sin tope y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
+- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job recorre `fetchNew()` y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
 - **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch` (`CATALOG_REFRESH_BATCH`, 2000): `fetch-new` solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB, así que el pico llega a ~900 refrescos al día; a largo plazo (~26.000 ítems) bastan unos 170. El resto del lote es para los títulos que crean las importaciones de valoraciones (hasta 500 cada una): en el pico quedan ~1100 al día, unas 66 importaciones completas cada 30 días. Si sube `kudos.imports.max_new_items` o hay más importaciones, sube también el lote. Registra un aviso en el log si quedan pendientes tras el lote.
 - **`catalog:repair-places`** (lo lanza el humano cuando cambian las reglas del alcance de los destinos; ver [../infra/produccion.md](../infra/produccion.md) §8): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.
