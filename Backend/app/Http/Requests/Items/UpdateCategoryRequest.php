@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Items;
 
-use App\Rules\NotReservedSlug;
+use App\Rules\NotReserved;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -36,7 +36,7 @@ class UpdateCategoryRequest extends FormRequest
                 'string',
                 'max:255',
                 'alpha_dash',
-                new NotReservedSlug,
+                NotReserved::slug(),
                 Rule::unique('categories', 'slug')->ignore($categoryId),
             ],
             'image' => ['sometimes', 'nullable', 'string', 'url', 'max:500'],

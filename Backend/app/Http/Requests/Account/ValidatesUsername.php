@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Account;
 
 use App\Models\User;
-use App\Rules\NotReservedUsername;
+use App\Rules\NotReserved;
 use Illuminate\Validation\Rule;
 
 /** Formato del nombre de usuario, compartido por el registro y la edición del perfil. */
@@ -22,7 +22,7 @@ trait ValidatesUsername
      */
     protected function usernameRules(?User $owner = null): array
     {
-        return ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/D', Rule::unique('users', 'username')->ignore($owner?->id), new NotReservedUsername];
+        return ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/D', Rule::unique('users', 'username')->ignore($owner?->id), NotReserved::username()];
     }
 
     /**

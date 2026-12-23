@@ -12,7 +12,7 @@ use Illuminate\Http\UploadedFile;
  * Valida que el valor sea una URL válida o un archivo subido que cumpla con los requisitos de tamaño, tipo y píxeles.
  * Las URL se comprueban al descargarlas (RemoteImageDownloader).
  */
-class FileOrUrlRule implements ValidationRule
+class FileOrUrl implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
