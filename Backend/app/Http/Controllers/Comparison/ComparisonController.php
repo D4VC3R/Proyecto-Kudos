@@ -10,6 +10,8 @@ use App\Services\ConnectionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+use function Illuminate\Support\defer;
+
 /**
  * «Compara tus gustos»: el enlace propio y lo que ve quien lo abre.
  */
@@ -31,15 +33,18 @@ class ComparisonController extends Controller
         $inviter->load('profile')->loadCount(['votes as rated_count' => fn ($votes) => $votes->where('type', Vote::TYPE_VOTE)]);
 
         $isOwner = $inviter->is($viewer);
+        $comparison = null;
 
-        return $this->respondData(new ComparisonResource(
-            $inviter,
-            $isOwner,
-            $viewer === null || $isOwner ? null : [
+        if ($viewer !== null && ! $isOwner) {
+            $comparison = [
                 ...$this->comparisonService->compare($viewer, $inviter),
                 'connection_status' => $this->connectionService->status($viewer, $inviter),
-            ],
-        ));
+            ];
+            // Después de responder: si el recuento falla, la comparación se ve igual.
+            defer(fn () => $this->comparisonService->recordUse($viewer, $inviter));
+        }
+
+        return $this->respondData(new ComparisonResource($inviter, $isOwner, $comparison));
     }
 
     /**

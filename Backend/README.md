@@ -74,7 +74,7 @@ El sistema es idempotente y se apoya en el *ledger* `kudos_transactions` (`actio
 | `items:recalculate-stats` | Encola el recálculo de `vote_count`, `vote_avg` y `bayes_score` de los ítems |
 | `items:recalculate-quality` | Encola el recálculo de `quality_score` de los ítems |
 | `wishlist:notify-releases` | Avisa a los usuarios de los estrenos de los ítems de su wishlist |
-| `kudos:metrics` | Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones y listas) |
+| `kudos:metrics` | Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones, listas y parte social) |
 | `kudos:audit-consistency` | Audita y reconcilia `users.total_kudos` con `kudos_transactions` (`--fix` para reconciliar) |
 
 ## Entorno local (Docker)

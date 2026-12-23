@@ -7,6 +7,8 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -173,6 +175,35 @@ class ComparisonTest extends TestCase
         Sanctum::actingAs($this->luis);
 
         $this->getJson($this->url)->assertForbidden();
+    }
+
+    public function test_cada_persona_que_usa_el_enlace_cuenta_una_vez_al_dia(): void
+    {
+        $this->travelTo('2026-03-10 23:00:00');
+        $this->getJson($this->url)->assertOk();
+        Sanctum::actingAs($this->ana);
+        $this->getJson($this->url)->assertOk();
+        $this->assertDatabaseEmpty('comparison_uses');
+
+        foreach ([$this->luis, $this->luis, User::factory()->create()] as $user) {
+            Sanctum::actingAs($user);
+            $this->getJson($this->url)->assertOk();
+        }
+        $this->travelTo('2026-03-11 00:00:00');
+        $this->getJson($this->url)->assertOk();
+
+        $this->assertSame(
+            ['2026-03-10' => 2, '2026-03-11' => 1],
+            DB::table('comparison_uses')->orderBy('day')->pluck('uses', 'day')->all()
+        );
+    }
+
+    public function test_si_falla_el_recuento_la_comparacion_se_ve_igual(): void
+    {
+        Schema::drop('comparison_uses');
+        Sanctum::actingAs($this->luis);
+
+        $this->getJson($this->url)->assertOk();
     }
 
     private function rateBoth(int $ratingOfAna, int $ratingOfLuis, ?Category $category = null): Item

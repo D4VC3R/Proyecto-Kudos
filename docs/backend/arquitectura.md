@@ -154,7 +154,14 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 
 **Métricas**
 - `kudos:metrics {--days=7}` (`UsageMetricsService`), solo lectura. El periodo son N días naturales en UTC que terminan ahora.
-- Usuarios activos: los que han votado (por `updated_at`) o comentado, aunque el comentario se borrara. Votos por día: por `created_at` y tipo actual. Ítems bien valorados: visibles con al menos `kudos.metrics.min_ratings` votos con nota. Listas: las creadas en el periodo, borradas incluidas, y las que tienen algún «me gusta».
+- Usuarios activos: los que han votado (por `updated_at`) o comentado, aunque el comentario se borrara. Votos por día: por `created_at` y tipo actual. Importar no es votar ni estar activo: un voto importado no sale en los votos por día, aunque antes fuera un `want` hecho a mano, y solo cuenta como actividad si se cambia después. En los ítems bien valorados sí cuenta. Ítems bien valorados: visibles con al menos `kudos.metrics.min_ratings` votos con nota. Listas: las creadas en el periodo, borradas incluidas, y las que tienen algún «me gusta».
+- Parte social, por semana: tramos de 7 días que terminan hoy, y el primero es más corto si los días no son múltiplo de 7.
+  - Conexiones nuevas: las que se hicieron esa semana y siguen existiendo.
+  - Conversaciones con respuesta: aquellas en las que la segunda persona escribió por primera vez esa semana. Al purgar una cerrada deja de contar.
+  - Enlaces de comparación usados: comparaciones vistas con sesión, una por persona, enlace y día. Se suman en `comparison_uses`, que no guarda de quién son; la clave que evita repetirlas está en la caché hasta que acaba el día. Se cuenta después de responder (`defer`), para que un fallo no deje sin comparación.
+  - Importaciones terminadas (`completed`, por `finished_at`) y títulos que se guardaron en ellas.
+- «Almas gemelas»: cuántas personas lo tienen activado ahora, y qué porcentaje de los usuarios activos tiene alguna fila en `user_affinities`, aunque no lo tenga activado.
+- Solo salen recuentos. Lo de una cuenta borrada deja de contar, menos las comparaciones, que son anónimas, y la conversación que conserva la otra persona.
 
 **Notificaciones**
 - A las cuentas anteriores al registro sin correo se les dice una vez su nombre de usuario (`UsernameAssignedNotification`, enviada por una migración). La reciben todas las que tienen correo: no consta a cuáles se les asignó el nombre.

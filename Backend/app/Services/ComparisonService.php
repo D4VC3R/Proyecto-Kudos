@@ -7,6 +7,8 @@ use App\Models\Item;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Comparación de gustos que ve quien abre el enlace de otra persona.
@@ -80,5 +82,18 @@ class ComparisonService
                 ? $this->onboardingItemsService->itemsRatedBy($inviter, $viewer)
                 : collect(),
         ];
+    }
+
+    /**
+     * Suma uno al recuento anónimo del día (kudos:metrics). La misma persona con el mismo enlace cuenta una vez al día: la
+     * página se vuelve a pedir al votar en ella, al conectar y al recuperar el foco.
+     */
+    public function recordUse(User $viewer, User $inviter): void
+    {
+        $day = now()->toDateString();
+
+        if (Cache::add("comparison-use:{$day}:{$inviter->id}:{$viewer->id}", true, now()->endOfDay())) {
+            DB::table('comparison_uses')->upsert(['day' => $day, 'uses' => 1], ['day'], ['uses' => DB::raw('comparison_uses.uses + 1')]);
+        }
     }
 }
