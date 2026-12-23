@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useChatStore } from '../../store/useChatStore.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore.js';
 import { removeMessage, sendErrorText } from './chat.js';
 import { useBaseMutation } from '../../hooks/useBaseMutation.js';
 import { CHAT_TIMEOUT_MS, isClosedError } from './useConversationQueries.js';
@@ -17,7 +17,7 @@ import { CHAT_KEYS } from './useUnreadMessages.js';
  */
 export const useSendMessage = (partnerId) => {
   const queryClient = useQueryClient();
-  const userId = useSessionStore((state) => state.user?.id ?? null);
+  const userId = useSessionStore(selectUserId);
   const updateOutbox = useChatStore((state) => state.updateOutbox);
   const fetchUpdates = () => queryClient.refetchQueries({ queryKey: CHAT_KEYS.updates(userId, partnerId) });
 
@@ -82,7 +82,7 @@ export const useDeleteConversation = () => useBaseMutation({
 
 export const useDeleteMessage = (partnerId) => {
   const queryClient = useQueryClient();
-  const userId = useSessionStore((state) => state.user?.id ?? null);
+  const userId = useSessionStore(selectUserId);
 
   return useBaseMutation({
     mutationFn: (messageId) => axiosClient.delete(`/conversations/${partnerId}/messages/${messageId}`),

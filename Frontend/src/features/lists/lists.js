@@ -9,4 +9,4 @@ export const LIST_VISIBILITY_OPTIONS = [
   { value: 'public', label: 'Pública', description: 'Cualquiera puede verla.' },
 ];
 
-export const LIST_VISIBILITY_LABELS = { private: 'Privada', unlisted: 'No listada', public: 'Pública' };
+export const LIST_VISIBILITY_LABELS = Object.fromEntries(LIST_VISIBILITY_OPTIONS.map(({ value, label }) => [value, label]));

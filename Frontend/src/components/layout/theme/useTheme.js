@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export const THEME_STORAGE_KEY = 'kudos.theme';
+const THEME_STORAGE_KEY = 'kudos.theme';
 export const PALETTES = ['azulejo', 'original', 'taquilla', 'videoclub'];
 export const MODES = ['light', 'dark', 'system'];
 

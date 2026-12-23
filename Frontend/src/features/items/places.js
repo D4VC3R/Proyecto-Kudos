@@ -1,7 +1,7 @@
 import { hasText } from '../../lib/text.js';
 
 // Zoom inicial del mapa de un destino: un país se ve entero y una ciudad, de cerca.
-export const PLACE_MAP_ZOOM = { country: 5, city: 11 };
+const PLACE_MAP_ZOOM = { country: 5, city: 11 };
 
 const toCoordinate = (value) => (typeof value === 'number' || hasText(value) ? Number(value) : Number.NaN);
 

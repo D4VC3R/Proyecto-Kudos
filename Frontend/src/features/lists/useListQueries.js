@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-import { useSessionStore, selectIsAuthenticated } from '../../store/useSessionStore.js';
+import { useSessionStore, selectIsAuthenticated, selectUserId } from '../../store/useSessionStore.js';
 
 // Listas públicas. La clave lleva el usuario: user_vote depende de la sesión.
 export const LIST_KEYS = {
@@ -9,7 +9,7 @@ export const LIST_KEYS = {
 };
 
 export const useList = (slug) => {
-  const viewerId = useSessionStore((state) => state.user?.id ?? null);
+  const viewerId = useSessionStore(selectUserId);
   return useQuery({
     queryKey: LIST_KEYS.detail(slug, viewerId),
     queryFn: () => axiosClient.get(`/lists/${slug}`),
@@ -28,7 +28,7 @@ export const MY_LIST_KEYS = {
 
 // Devuelve la respuesta completa ({ data, meta }): meta trae total, max_lists y max_items.
 export const useMyLists = ({ itemId = null, enabled = true } = {}) => {
-  const viewerId = useSessionStore((state) => state.user?.id ?? null);
+  const viewerId = useSessionStore(selectUserId);
   const hasSession = useSessionStore(selectIsAuthenticated);
   return useQuery({
     queryKey: MY_LIST_KEYS.index(viewerId, itemId),
@@ -38,7 +38,7 @@ export const useMyLists = ({ itemId = null, enabled = true } = {}) => {
 };
 
 export const useMyList = (id) => {
-  const viewerId = useSessionStore((state) => state.user?.id ?? null);
+  const viewerId = useSessionStore(selectUserId);
   const hasSession = useSessionStore(selectIsAuthenticated);
   return useQuery({
     queryKey: MY_LIST_KEYS.detail(viewerId, id),

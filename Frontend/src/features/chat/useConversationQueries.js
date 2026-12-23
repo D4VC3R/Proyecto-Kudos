@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore.js';
 import { appendMessages, flattenMessages, lastPosition, MESSAGES_REFETCH_MS, messagesPage } from './chat.js';
 import { CHAT_KEYS, CONVERSATIONS_REFETCH_MS } from './useUnreadMessages.js';
 
@@ -9,7 +9,7 @@ export const CHAT_TIMEOUT_MS = 15 * 1000;
 
 export const isClosedError = (error) => error?.status === 404;
 
-const useUserId = () => useSessionStore((state) => state.user?.id ?? null);
+const useUserId = () => useSessionStore(selectUserId);
 
 // Conversaciones con algún mensaje, de la más reciente a la más antigua.
 export const useConversations = () => useInfiniteQuery({

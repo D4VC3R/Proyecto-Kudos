@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore.js';
 
 // Este módulo va en el chunk inicial, por la cabecera; el resto del chat, no: aquí no se importa `chat.js`.
 export const CONVERSATIONS_REFETCH_MS = 60 * 1000;
@@ -19,7 +19,7 @@ export const CHAT_KEYS = {
 
 // Cuántos mensajes hay sin leer, para la cabecera.
 export const useUnreadMessages = () => {
-  const userId = useSessionStore((state) => state.user?.id ?? null);
+  const userId = useSessionStore(selectUserId);
   return useQuery({
     queryKey: CHAT_KEYS.unreadCount(userId),
     queryFn: () => axiosClient.get('/conversations/unread-count'),

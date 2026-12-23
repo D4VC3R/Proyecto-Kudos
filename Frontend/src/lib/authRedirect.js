@@ -1,5 +1,5 @@
 // Rutas solo para invitados (RequireGuest): tras el login nunca se vuelve a ellas.
-export const AUTH_PATHS = ['/login', '/register', '/forgot-password'];
+const AUTH_PATHS = ['/login', '/register', '/forgot-password'];
 
 // Indica si la ruta es de autenticación. '/login/' cuenta igual que '/login'.
 export const isAuthPath = (pathname) => {

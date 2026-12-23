@@ -1,6 +1,6 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore.js';
 
 export const USER_KEYS = {
   profile: ['profile'],
@@ -71,7 +71,7 @@ export const useUserRanking = (page = 1) => {
 
 // Perfil público. La clave lleva el usuario: is_owner y user_vote dependen de la sesión. 404 = privado o inexistente.
 export const usePublicProfile = (username) => {
-  const viewerId = useSessionStore((state) => state.user?.id ?? null);
+  const viewerId = useSessionStore(selectUserId);
   return useQuery({
     queryKey: USER_KEYS.publicProfile(username, viewerId),
     queryFn: () => axiosClient.get(`/users/${encodeURIComponent(username)}`),
