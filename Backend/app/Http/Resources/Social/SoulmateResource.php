@@ -22,11 +22,7 @@ class SoulmateResource extends JsonResource
         $user = $this->resource['user'];
 
         return [
-            'id' => $user->id,
-            'name' => $user->username,
-            // Para el enlace al perfil: null si no es público.
-            'username' => $user->publicUsername(),
-            'avatar' => $user->profile->avatar,
+            ...(new PersonResource($user))->toArray($request),
             'biography' => $user->hasPublicProfile() ? $user->profile->biography : null,
             // Si quien mira ya ha pulsado «Conectar». Si lo ha pulsado esta persona, no se dice.
             'interested' => $this->resource['interested'],

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\ActivityRequest;
 use App\Http\Resources\Social\ActivityEntryResource;
-use App\Http\Resources\Social\ChatPartnerResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Services\Social\ActivityService;
 use App\Services\Social\FollowService;
 use Illuminate\Http\JsonResponse;
@@ -34,6 +34,6 @@ class ActivityController extends Controller
      */
     public function suggestions(Request $request, FollowService $followService): JsonResponse
     {
-        return $this->respondData(ChatPartnerResource::collection($followService->suggestionsFor($request->user())));
+        return $this->respondData(PersonResource::collection($followService->suggestionsFor($request->user())));
     }
 }

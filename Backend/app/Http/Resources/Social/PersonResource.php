@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @mixin User
  */
-class ChatPartnerResource extends JsonResource
+class PersonResource extends JsonResource
 {
     /**
      * @return array<string, mixed>

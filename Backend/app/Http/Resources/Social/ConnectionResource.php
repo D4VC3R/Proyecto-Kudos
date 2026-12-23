@@ -4,14 +4,13 @@ namespace App\Http\Resources\Social;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Una conexión del usuario (GET /api/connections).
  *
  * @mixin User
  */
-class ConnectionResource extends JsonResource
+class ConnectionResource extends PersonResource
 {
     /**
      * @param  User  $resource  La otra persona, de ConnectionService::connectedTo().
@@ -28,11 +27,7 @@ class ConnectionResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->id,
-            'name' => $this->username,
-            // Para el enlace al perfil: null si no es público.
-            'username' => $this->publicUsername(),
-            'avatar' => $this->profile->avatar,
+            ...parent::toArray($request),
             'percentage' => $this->percentage,
             'connected_at' => $this->connected_at->toIso8601String(),
         ];

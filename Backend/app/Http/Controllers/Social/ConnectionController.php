@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\WatchTogetherRequest;
 use App\Http\Resources\Items\ItemListResource;
-use App\Http\Resources\Social\ChatPartnerResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Http\Resources\Social\ConnectionResource;
 use App\Models\User;
 use App\Services\Social\AffinityService;
@@ -92,7 +92,7 @@ class ConnectionController extends Controller
         return $this->respondData([
             'matches' => ItemListResource::collection($titles['matches']),
             'suggestions' => ItemListResource::collection($titles['suggestions']),
-        ], ['partner' => new ChatPartnerResource($other), 'enabled' => $enabled]);
+        ], ['partner' => new PersonResource($other), 'enabled' => $enabled]);
     }
 
     private function connect(User $user, User $target): JsonResponse

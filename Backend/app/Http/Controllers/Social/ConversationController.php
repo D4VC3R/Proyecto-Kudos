@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\ListMessagesRequest;
 use App\Http\Requests\Social\MarkMessagesReadRequest;
 use App\Http\Requests\Social\SendMessageRequest;
-use App\Http\Resources\Social\ChatPartnerResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Http\Resources\Social\ConversationResource;
 use App\Http\Resources\Social\MessageResource;
 use App\Models\User;
@@ -51,7 +51,7 @@ class ConversationController extends Controller
         $user = $request->user();
         $after = $request->has('after') ? $request->integer('after') : null;
         $before = $request->has('before') ? $request->integer('before') : null;
-        $meta = $after === null ? ['partner' => new ChatPartnerResource($this->chatService->partner($user, $partner))] : [];
+        $meta = $after === null ? ['partner' => new PersonResource($this->chatService->partner($user, $partner))] : [];
         $page = $this->chatService->messages($user, $partner, $before, $after);
 
         return $this->respondList(MessageResource::collection($page['messages']), [

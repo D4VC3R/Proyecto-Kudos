@@ -29,7 +29,7 @@ class ActivityEntryResource extends JsonResource
             'id' => $this->id,
             'type' => $this->type,
             'happened_at' => Carbon::parse($this->happened_at)->toIso8601String(),
-            'user' => new ChatPartnerResource($this->user),
+            'user' => new PersonResource($this->user),
             // La nota de una reseña es null si el título ya no está valorado.
             'rating' => $this->when(! $isList, fn () => $vote?->type === Vote::TYPE_VOTE ? $vote->rating : null),
             'content' => $this->when($this->type === ActivityService::TYPE_REVIEW, fn () => $subject->content),

@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Items;
 
-use App\Http\Resources\Social\ChatPartnerResource;
+use App\Http\Resources\Social\PersonResource;
 use App\Models\Vote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -22,7 +22,7 @@ class CircleRatingsResource extends JsonResource
             /** @var int|null */
             'affinity_rating' => $this->resource['affinity_rating'],
             'connections' => $this->resource['connections']->map(fn (Vote $vote) => [
-                'person' => new ChatPartnerResource($vote->user),
+                'person' => new PersonResource($vote->user),
                 'rating' => $vote->rating,
             ]),
         ];
