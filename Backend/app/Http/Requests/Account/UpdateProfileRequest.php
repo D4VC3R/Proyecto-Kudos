@@ -8,11 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Gestiona y valida las peticiones de actualización de perfil por parte de usuarios.
- * Permite actualizar el avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento e intereses (categorías del onboarding).
- * Acepta `username` y `email` (se guardan en `users`), `is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled` y `ratings_visible_to_connections`.
- * Cambiar cualquiera de los dos primeros exige la contraseña actual, porque sirven para iniciar sesión.
- * Se incluyen validaciones específicas para cada campo, como el formato de URL para los enlaces sociales y restricciones de edad para la fecha de nacimiento.
+ * Valida la edición del perfil. `username` y `email` se guardan en `users`, y cambiarlos exige la contraseña actual,
+ * porque sirven para iniciar sesión.
  */
 class UpdateProfileRequest extends FormRequest
 {

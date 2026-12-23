@@ -13,22 +13,18 @@ use Laravel\Sanctum\PersonalAccessToken;
 /**
  * Inicio y cierre de sesión. El frontend se autentica con la cookie de sesión de Sanctum; el login ya no
  * emite tokens Bearer.
- * Adaptado de la implementación nativa de Laravel Breeze.
  */
 class AuthenticatedSessionController extends Controller
 {
     /**
      * Autentica al usuario y abre su sesión. Responde con el usuario.
-     *
-     * @param  LoginRequest  $request  - La solicitud de inicio de sesión que contiene las credenciales del usuario.
-     * @return JsonResponse - Respuesta JSON con el resultado de la petición.
      */
     public function store(LoginRequest $request): JsonResponse
     {
         try {
             // Si supera el Rate Limit, el propio Request lanzará un HTTP 429 automáticamente.
             $user = $request->authenticate();
-        } catch (ValidationException $e) {
+        } catch (ValidationException) {
             return $this->respondError(
                 code: 'unauthenticated',
                 message: 'Credenciales inválidas.',

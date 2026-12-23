@@ -21,14 +21,13 @@ class NotificationController extends Controller
     public function index(ListNotificationsRequest $request): JsonResponse
     {
         $user = $request->user();
-        $perPage = (int) $request->validated('per_page', 15);
 
         $notifications = $user->notifications()
             ->reorder() // notifications() trae latest(): hay que quitarlo para poner las no leídas primero
             ->orderByRaw('read_at IS NOT NULL') // false (no leída) antes que true
             ->orderByDesc('created_at')
             ->orderByDesc('id') // desempate estable para la paginación
-            ->paginate($perPage);
+            ->paginate($request->integer('per_page', 15));
 
         return $this->respondList(
             data: NotificationResource::collection($notifications),

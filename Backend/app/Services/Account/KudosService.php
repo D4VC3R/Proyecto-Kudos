@@ -34,12 +34,8 @@ class KudosService
 
             $lockedUser->login_streak_count = $newStreak;
 
-            $isNewRecord = false;
-            if ($newStreak > $lockedUser->max_login_streak_count) {
-                $lockedUser->max_login_streak_count = $newStreak;
-                $isNewRecord = true;
-            }
-
+            $isNewRecord = $newStreak > $lockedUser->max_login_streak_count;
+            $lockedUser->max_login_streak_count = max($newStreak, $lockedUser->max_login_streak_count);
             $lockedUser->last_login_streak_date = $todayYmd;
             $lockedUser->save();
 
@@ -162,20 +158,12 @@ class KudosService
     {
         $rewards = config('kudos.rewards.daily_login_streak');
         $config = $rewards[min($streak, count($rewards))];
-        $base = $config['base'];
-        $reward = $base;
-        $multiplier = 1;
-        $isCritical = false;
-
-        if (random_int(1, 100) <= $config['bonus_chance']) {
-            $multiplier = $config['bonus_multiplier'];
-            $reward = $base * $multiplier;
-            $isCritical = true;
-        }
+        $isCritical = random_int(1, 100) <= $config['bonus_chance'];
+        $multiplier = $isCritical ? $config['bonus_multiplier'] : 1;
 
         return [
-            'amount' => $reward,
-            'base' => $base,
+            'amount' => $config['base'] * $multiplier,
+            'base' => $config['base'],
             'multiplier' => $multiplier,
             'is_critical' => $isCritical,
         ];
