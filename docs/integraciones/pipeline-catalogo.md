@@ -20,7 +20,6 @@ Backend/app/Catalog/
 ├── CatalogUnavailableException.php        # la fuente falla, no responde o no está configurada
 ├── Providers/
 │   ├── CatalogProvider.php
-│   ├── RecognizesExternalIds.php          # interfaz opcional: el proveedor reconoce un external_id sin peticiones; la usa catalog:import
 │   ├── NormalizesProviderPayload.php      # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
 │   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
 │   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)

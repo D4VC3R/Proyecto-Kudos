@@ -24,7 +24,7 @@ use UnexpectedValueException;
  * Se recorren todos los estados soberanos vigentes: un país sin foto o sin eswiki no entra, pero sus ciudades sí (y las de
  * Países Bajos y Dinamarca, que usan otro P17).
  */
-final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternalIds
+final class WikidataPlaceProvider implements CatalogProvider
 {
     use NormalizesProviderPayload;
 
@@ -98,7 +98,7 @@ final class WikidataPlaceProvider implements CatalogProvider, RecognizesExternal
         return self::PROVIDER_KEY;
     }
 
-    /** true si el external_id es un QID de Wikidata. No hace peticiones. */
+    /** El external_id de Wikidata es el QID. */
     public function recognizes(string $externalId): bool
     {
         return Qid::isValid($externalId);

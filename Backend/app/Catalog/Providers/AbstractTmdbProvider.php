@@ -17,7 +17,7 @@ use UnexpectedValueException;
  * español cacheados y paginación de los listados. Nunca devuelve el payload en bruto (términos de TMDB)
  * ni la sinopsis en inglés: TmdbClient pide siempre es-ES y un overview vacío se queda en null.
  */
-abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExternalIds
+abstract class AbstractTmdbProvider implements CatalogProvider
 {
     use NormalizesProviderPayload;
 

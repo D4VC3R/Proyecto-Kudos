@@ -3,7 +3,6 @@
 namespace App\Catalog;
 
 use App\Catalog\Providers\CatalogProvider;
-use App\Catalog\Providers\RecognizesExternalIds;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -73,15 +72,9 @@ final class CatalogProviderRegistry
 
             $provider = $this->forCategory($slug);
 
-            if ($provider->key() !== $providerKey) {
-                continue;
+            if ($provider->key() === $providerKey && $provider->recognizes($externalId)) {
+                $slugs[] = $slug;
             }
-
-            if ($provider instanceof RecognizesExternalIds && ! $provider->recognizes($externalId)) {
-                continue;
-            }
-
-            $slugs[] = $slug;
         }
 
         return $slugs;

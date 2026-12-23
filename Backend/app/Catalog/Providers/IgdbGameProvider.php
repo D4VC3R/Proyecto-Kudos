@@ -18,7 +18,7 @@ use UnexpectedValueException;
  * queda como descripción de respaldo (último recurso de la cadena del DescriptionResolver). El QID de Wikidata
  * se busca aquí por el slug de IGDB (P5794) o por el appid de Steam (P1733), porque el importador también lo necesita.
  */
-final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProviders, RecognizesExternalIds
+final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProviders
 {
     use NormalizesProviderPayload;
 
@@ -98,7 +98,7 @@ final class IgdbGameProvider implements CatalogProvider, DeclaresSecondaryProvid
         return self::SECONDARY_PROVIDERS;
     }
 
-    /** true si el external_id es un ID numérico de IGDB. No hace peticiones. */
+    /** El external_id de IGDB es su ID numérico. */
     public function recognizes(string $externalId): bool
     {
         return preg_match('/^[1-9]\d*$/', $externalId) === 1;

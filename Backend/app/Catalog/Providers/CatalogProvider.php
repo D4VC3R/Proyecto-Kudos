@@ -14,6 +14,12 @@ interface CatalogProvider
     public function key(): string;
 
     /**
+     * true si el external_id es suyo, sin hacer peticiones. Películas y series comparten la clave 'tmdb' y se
+     * distinguen así ('movie:603' y 'tv:1399').
+     */
+    public function recognizes(string $externalId): bool;
+
+    /**
      * Candidatos para la importación bajo demanda (~10 como máximo; pueden ser parciales).
      *
      * @return list<CatalogItemData>
