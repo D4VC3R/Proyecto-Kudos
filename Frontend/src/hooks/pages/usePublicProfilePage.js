@@ -8,7 +8,7 @@ import { useBlockedUsers, usePublicProfile } from '../users/useUserQueries';
  * Hook para la página del perfil público (/u/:username).
  *
  * @returns {object} `state` con el perfil, sus secciones (`topByCategory`, `lists`, `reviews`), `isOwner`,
- * `canReport`, `blockedUser` (si lo ha bloqueado quien mira) e `isEmpty`, y `actions`.
+ * `canReport`, `canToggleFollow`, `blockedUser` (si lo ha bloqueado quien mira) e `isEmpty`, y `actions`.
  */
 export const usePublicProfilePage = () => {
   const { username } = useParams();
@@ -51,6 +51,7 @@ export const usePublicProfilePage = () => {
       isOwner: Boolean(profile?.is_owner),
       // "⋯ → Reportar": solo usuarios con sesión que no sean admin ni el dueño.
       canReport: isAuthenticated && !isAdmin && !profile?.is_owner,
+      canToggleFollow: Boolean(profile?.is_following || profile?.can_follow),
       topByCategory,
       lists,
       reviews,

@@ -1,4 +1,4 @@
-import { Bookmark, FileUp, Handshake, ListPlus, MessageCircle, ShieldPlus, User, UsersRound } from 'lucide-react';
+import { Bookmark, FileUp, Handshake, ListPlus, MessageCircle, Rss, ShieldPlus, User, UsersRound } from 'lucide-react';
 import { profileTabs } from '../../lib/constants.js';
 import { getProfileTabPath } from '../../lib/profileTabs.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
@@ -15,6 +15,7 @@ const myKudosItems = [
   { name: 'Mis listas', path: '/mis-listas', icon: ListPlus },
   profileTabItem('votes'),
   profileTabItem('proposals'),
+  { name: 'Siguiendo', path: '/siguiendo', icon: Rss },
   { name: 'Almas gemelas', path: '/almas-gemelas', icon: UsersRound },
   { name: 'Conexiones', path: '/conexiones', icon: Handshake },
   { name: 'Mensajes', path: '/mensajes', icon: MessageCircle },

@@ -7,6 +7,8 @@ import Button from '../components/ui/Button.jsx';
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 import HeaderSkeleton from '../components/ui/skeletons/HeaderSkeleton.jsx';
 import SliderSkeleton from '../components/ui/skeletons/SliderSkeleton.jsx';
+import FollowButton from '../components/follows/FollowButton.jsx';
+import FollowersSection from '../components/follows/FollowersSection.jsx';
 import ReportMenu from '../components/reports/ReportMenu.jsx';
 import ProfileIdentityCard from '../components/profile/ProfileIdentityCard.jsx';
 import CulturalDnaCard from '../components/profile/CulturalDnaCard.jsx';
@@ -15,6 +17,7 @@ import PublicListCard from '../components/profile/PublicListCard.jsx';
 import PublicReviewCard from '../components/profile/PublicReviewCard.jsx';
 // Hooks
 import { usePublicProfilePage } from '../hooks/pages/usePublicProfilePage.js';
+import { formatCount } from '../lib/formatters.js';
 
 const PublicProfilePage = () => {
   const { state, actions } = usePublicProfilePage();
@@ -67,6 +70,13 @@ const PublicProfilePage = () => {
         avatar={profile.avatar}
         biography={profile.biography}
       >
+        <p className="text-small text-ink-muted">
+          <span className="font-semibold tabular-nums text-ink">{formatCount(profile.followers_count)}</span>{' '}
+          {profile.followers_count === 1 ? 'seguidor' : 'seguidores'}
+        </p>
+        {state.canToggleFollow && (
+          <FollowButton userId={profile.id} name={profile.username} isFollowing={profile.is_following} />
+        )}
         {state.canReport && (
           <ReportMenu
             type="user"
@@ -132,6 +142,8 @@ const PublicProfilePage = () => {
       {state.isEmpty && (
         <FeedbackState icon={UserRound} titleAs="h2" title="Todavía no hay actividad pública" />
       )}
+
+      {state.isOwner && <FollowersSection />}
     </div>
   );
 };

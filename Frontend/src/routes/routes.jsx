@@ -95,6 +95,7 @@ export const routes = [
           {path: '/importar', ...lazyPage(() => import('../pages/ImportPage.jsx'))},
           {path: '/importar/tmdb', ...lazyPage(() => import('../pages/TmdbReturnPage.jsx'))},
           {path: '/almas-gemelas', ...lazyPage(() => import('../pages/SoulmatesPage.jsx'))},
+          {path: '/siguiendo', ...lazyPage(() => import('../pages/ActivityPage.jsx'))},
           {path: '/conexiones', ...lazyPage(() => import('../pages/ConnectionsPage.jsx'))},
           {path: '/conexiones/:partnerId/que-vemos-juntos', ...lazyPage(() => import('../pages/WatchTogetherPage.jsx'))},
           // Una sola ruta: al abrir una conversación, la lista sigue montada.
