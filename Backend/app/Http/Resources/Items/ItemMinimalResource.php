@@ -7,9 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Resource mínimo para representar un ítem en rankings.
- * Solo expone la información estrictamente necesaria para la vista de pódium,
- * reduciendo drásticamente el peso del payload.
+ * Ítem en un ranking: solo lo que pinta el pódium.
  */
 class ItemMinimalResource extends JsonResource
 {

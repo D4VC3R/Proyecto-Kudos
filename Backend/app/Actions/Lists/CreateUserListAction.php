@@ -16,8 +16,7 @@ class CreateUserListAction
      * Bloquea al usuario (serializa dos altas simultáneas), cuenta sus listas vivas y crea la lista.
      * Las borradas y las editoriales no cuentan para el límite. Privada por defecto.
      *
-     * @param  User  $user  Dueño de la lista.
-     * @param  array<string, mixed>  $data  Datos validados (título, descripción, visibilidad, numeración, portada).
+     * @param  array<string, mixed>  $data
      *
      * @throws ValidationException Si el usuario ya tiene el máximo de listas.
      */

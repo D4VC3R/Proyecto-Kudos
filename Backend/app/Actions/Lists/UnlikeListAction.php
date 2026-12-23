@@ -14,8 +14,6 @@ class UnlikeListAction
     /**
      * Bloquea la lista, borra el "me gusta" (si existía) y recalcula el contador.
      *
-     * @param  UserList  $list  Lista a la que se quita.
-     * @param  User  $user  Usuario que quita su "me gusta".
      * @return array{liked: bool, likes_count: int}
      */
     public function execute(UserList $list, User $user): array

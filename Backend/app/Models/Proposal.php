@@ -50,10 +50,6 @@ class Proposal extends Model
         'reviewed_at' => 'datetime',
     ];
 
-    /*
-     * Aplica filtros a la consulta de propuestas según los parámetros proporcionados.
-     * Permite filtrar por estado, creador, revisor, categoría y búsqueda por nombre o descripción.
-     */
     public function scopeAdminApplyFilters($query, array $filters)
     {
         return $query

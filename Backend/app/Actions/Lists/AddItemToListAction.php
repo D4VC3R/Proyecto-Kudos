@@ -15,11 +15,6 @@ class AddItemToListAction
     /**
      * Bloquea la lista, calcula la siguiente posición (1..n sin huecos) y crea la entrada.
      *
-     * @param  UserList  $list  Lista a la que se añade.
-     * @param  string  $itemId  ID del ítem.
-     * @param  string|null  $note  Nota opcional de la entrada.
-     * @return ListItem La entrada creada.
-     *
      * @throws ValidationException Si la lista ya tiene el máximo de ítems o el ítem ya está en ella
      *                             (carrera de dos altas simultáneas).
      */

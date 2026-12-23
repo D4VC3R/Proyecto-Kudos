@@ -15,8 +15,7 @@ class ReorderListItemsAction
      * Bloquea la lista y asigna las posiciones 1..n según el orden de $itemIds.
      * El Form Request ya ha comprobado que son todos los ítems de la lista, una vez cada uno.
      *
-     * @param  UserList  $list  Lista a reordenar.
-     * @param  array<int, string>  $itemIds  IDs de los ítems en el nuevo orden.
+     * @param  array<int, string>  $itemIds
      */
     public function execute(UserList $list, array $itemIds): void
     {
