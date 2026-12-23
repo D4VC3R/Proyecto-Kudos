@@ -26,6 +26,9 @@ class Proposal extends Model
 
     public const STATUS_CHANGES_REQUESTED = 'changes_requested';
 
+    /** Lo que muestra ProposalResource de la propuesta completa. */
+    public const DETAIL_RELATIONS = ['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'];
+
     protected $attributes = [
         'status' => self::STATUS_PENDING,
     ];

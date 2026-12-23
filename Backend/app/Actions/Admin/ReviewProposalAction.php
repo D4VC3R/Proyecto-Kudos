@@ -23,21 +23,11 @@ class ReviewProposalAction
     ) {}
 
     /**
-     * Revisa una propuesta, actualizando su estado y tomando las acciones correspondientes.
-     *
-     * @param  Proposal  $proposal  La propuesta a revisar.
-     * @param  User  $admin  El administrador que realiza la revisión.
-     * @param  string  $status  El nuevo estado de la propuesta (aceptada, rechazada, etc.).
-     * @param  string|null  $adminNotes  Notas adicionales del administrador.
-     * @return Proposal La propuesta actualizada con sus relaciones cargadas.
-     *
      * @throws ConflictHttpException si la propuesta ya no está pendiente.
-     * @throws \Throwable
      */
     public function execute(Proposal $proposal, User $admin, string $status, ?string $adminNotes): Proposal
     {
         return DB::transaction(function () use ($proposal, $admin, $status, $adminNotes) {
-
             $lockedProposal = Proposal::lockForUpdate()->find($proposal->id);
 
             // Otra revisión puede haberse colado entre la validación y el bloqueo: sin esto, dos aceptaciones crearían dos ítems.
@@ -52,84 +42,49 @@ class ReviewProposalAction
                 'admin_notes' => $adminNotes,
             ]);
 
-            // Auditoría
             $this->moderationAuditLogger->logProposalReview($lockedProposal, $admin, $status, $adminNotes);
 
-            // Consecuencias
             if ($status === Proposal::STATUS_ACCEPTED) {
                 $this->handleAcceptedProposal($lockedProposal);
-            }
-
-            if ($status === Proposal::STATUS_REJECTED) {
+            } elseif ($status === Proposal::STATUS_REJECTED) {
                 $this->handleRejectedProposal($lockedProposal);
             }
 
-            return $lockedProposal->fresh(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']);
+            return $lockedProposal->fresh(Proposal::DETAIL_RELATIONS);
         });
     }
 
     /**
-     * Maneja las acciones necesarias cuando una propuesta es aceptada, (mover imágenes y crear el ítem).
-     *
-     * @param  Proposal  $proposal  La propuesta que ha sido aceptada.
+     * Crea el ítem con las imágenes de la propuesta y da los kudos a quien la hizo.
      */
     private function handleAcceptedProposal(Proposal $proposal): void
     {
-        $categorySlug = $proposal->category()->value('slug') ?? 'general';
+        $directory = 'items/'.($proposal->category()->value('slug') ?? 'general').'/'.$proposal->id.'/';
         $images = [];
         $moves = [];
 
-        foreach ($proposal->images ?? [] as $image) {
-            $variants = is_array($image) ? ($image['variants'] ?? []) : [];
-            $meta = is_array($image) ? ($image['meta'] ?? []) : [];
-            $disk = is_array($image) ? ($image['disk'] ?? 'public') : 'public';
-            $alt = is_array($image) ? ($image['alt'] ?? null) : null;
-            $order = is_array($image) ? ($image['order'] ?? 0) : 0;
+        foreach ($this->publicImages($proposal) as $image) {
+            $variants = array_map(fn (string $path) => $directory.basename($path), $image['variants']);
+            $moves += array_combine($image['variants'], $variants);
 
-            if (empty($variants) || ! is_array($variants) || $disk !== 'public') {
-                continue;
-            }
-
-            $movedVariants = [];
-            foreach ($variants as $type => $path) {
-                if (! is_string($path) || $path === '') {
-                    continue;
-                }
-
-                $filename = basename($path);
-                $targetPath = 'items/'.$categorySlug.'/'.$proposal->id.'/'.$filename;
-
-                $movedVariants[$type] = $targetPath;
-                $moves[] = [$path, $targetPath];
-            }
-
-            if (! empty($movedVariants)) {
-                $images[] = [
-                    'variants' => $movedVariants,
-                    'meta' => $meta,
-                    'disk' => 'public',
-                    'alt' => $alt,
-                    'order' => $order,
-                ];
-            }
+            $images[] = [
+                'variants' => $variants,
+                'meta' => $image['meta'] ?? [],
+                'disk' => 'public',
+                'alt' => $image['alt'] ?? null,
+                'order' => $image['order'] ?? 0,
+            ];
         }
 
         // Los ficheros se mueven después del commit: si la transacción se deshace, siguen donde los espera
         // la propuesta. Un fallo al moverlos ya no puede deshacer la revisión, así que solo se reporta.
         DB::afterCommit(function () use ($moves) {
-            foreach ($moves as [$from, $to]) {
-                try {
-                    $this->mediaStorage->move('public', $from, 'public', $to, 'public');
-                } catch (\Throwable $e) {
-                    report($e);
-                }
+            foreach ($moves as $from => $to) {
+                rescue(fn () => $this->mediaStorage->move('public', $from, 'public', $to, 'public'));
             }
         });
 
-        Item::create(array_merge(
-            $proposal->only(['name', 'description', 'creator_id', 'category_id']),
-            ['images' => $images]
-        ));
+        Item::create([...$proposal->only(['name', 'description', 'creator_id', 'category_id']), 'images' => $images]);
 
         $creator = User::lockForUpdate()->findOrFail($proposal->creator_id);
         $this->kudosService->processProposalAccepted($creator, $proposal->id);
@@ -139,27 +94,14 @@ class ReviewProposalAction
     /**
      * Borra las imágenes de una propuesta rechazada: ya no se pueden editar ni convertir en ítem,
      * y si se quedaran en el disco entrarían en cada copia de seguridad.
-     *
-     * @param  Proposal  $proposal  La propuesta que ha sido rechazada.
      */
     private function handleRejectedProposal(Proposal $proposal): void
     {
-        $paths = [];
+        // Solo lo que guarda el pipeline de propuestas: nunca la imagen de un ítem.
+        $paths = collect($this->publicImages($proposal))->pluck('variants')->flatten()
+            ->filter(fn (string $path) => str_starts_with($path, 'proposals/'));
 
-        foreach ($proposal->images ?? [] as $image) {
-            if (! is_array($image) || ($image['disk'] ?? 'public') !== 'public' || ! is_array($image['variants'] ?? null)) {
-                continue;
-            }
-
-            foreach ($image['variants'] as $path) {
-                // Solo lo que guarda el pipeline de propuestas: nunca la imagen de un ítem.
-                if (is_string($path) && str_starts_with($path, 'proposals/')) {
-                    $paths[] = $path;
-                }
-            }
-        }
-
-        if ($paths === []) {
+        if ($paths->isEmpty()) {
             return;
         }
 
@@ -167,14 +109,32 @@ class ReviewProposalAction
         $proposal->update(['images' => []]);
 
         // Después del commit, como al aceptar: si la transacción se deshace, la propuesta conserva sus imágenes.
-        DB::afterCommit(function () use ($paths) {
-            foreach ($paths as $path) {
-                try {
-                    $this->mediaStorage->delete('public', $path);
-                } catch (\Throwable $e) {
-                    report($e);
-                }
+        DB::afterCommit(fn () => $paths->each(function (string $path) {
+            rescue(fn () => $this->mediaStorage->delete('public', $path));
+        }));
+    }
+
+    /**
+     * Las imágenes de la propuesta con archivos en el disco público, cada una solo con las variantes que tienen ruta.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function publicImages(Proposal $proposal): array
+    {
+        $images = [];
+
+        foreach ($proposal->images ?? [] as $image) {
+            if (! is_array($image) || ($image['disk'] ?? 'public') !== 'public' || ! is_array($image['variants'] ?? null)) {
+                continue;
             }
-        });
+
+            $image['variants'] = array_filter($image['variants'], fn ($path) => is_string($path) && $path !== '');
+
+            if ($image['variants'] !== []) {
+                $images[] = $image;
+            }
+        }
+
+        return $images;
     }
 }

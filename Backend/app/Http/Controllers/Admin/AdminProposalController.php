@@ -14,7 +14,7 @@ class AdminProposalController extends Controller
 {
     public function index(ListAdminProposalsRequest $request): JsonResponse
     {
-        $proposals = Proposal::with(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'])
+        $proposals = Proposal::with(Proposal::DETAIL_RELATIONS)
             ->adminApplyFilters($request->validated())
             ->latest()
             ->paginate($request->integer('per_page', 15));

@@ -47,7 +47,7 @@ class ProposalController extends Controller
     public function show(Proposal $proposal): JsonResponse
     {
         return $this->respondData(
-            new ProposalResource($proposal->load(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']))
+            new ProposalResource($proposal->load(Proposal::DETAIL_RELATIONS))
         );
     }
 
