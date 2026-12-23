@@ -21,6 +21,9 @@ class DeletedAccountConversationTest extends TestCase
 {
     use CreatesConversations, RefreshDatabase;
 
+    // Se busca en las respuestas: que no pueda salir en los datos aleatorios de Ana, como «berto» en «Alberto».
+    private const USERNAME = 'berto_borrado';
+
     private const DELETED = ['id' => null, 'name' => 'Cuenta borrada', 'username' => null, 'avatar' => null];
 
     private User $ana;
@@ -33,8 +36,8 @@ class DeletedAccountConversationTest extends TestCase
 
         $this->travelTo('2026-12-22 12:00:00');
         $this->ana = $this->person('ana');
-        $this->berto = $this->person('berto');
-        $this->berto->profile->update(['avatar' => 'avatars/berto.webp']);
+        $this->berto = $this->person(self::USERNAME);
+        $this->berto->profile->update(['avatar' => 'avatars/'.self::USERNAME.'.webp']);
         $this->connected($this->ana, $this->berto);
     }
 
@@ -67,7 +70,7 @@ class DeletedAccountConversationTest extends TestCase
         ];
         foreach ($responses as $response) {
             $this->assertStringNotContainsString($this->berto->id, $response->getContent());
-            $this->assertStringNotContainsString('berto', $response->getContent());
+            $this->assertStringNotContainsString(self::USERNAME, $response->getContent());
         }
 
         $this->getJson('/api/conversations/unread-count')->assertJsonPath('data.unread_count', 1);
