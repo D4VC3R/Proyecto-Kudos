@@ -11,10 +11,10 @@ use Illuminate\Console\Command;
  */
 class UsageMetricsCommand extends Command
 {
-    public const MAX_DAYS = 365;
+    private const MAX_DAYS = 365;
 
     protected $signature = 'kudos:metrics
-        {--days=7 : Días naturales del periodo, contando hoy (1-365)}';
+        {--days=7 : Días naturales del periodo, contando hoy (1-'.self::MAX_DAYS.')}';
 
     protected $description = 'Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones, listas y parte social)';
 
@@ -22,7 +22,7 @@ class UsageMetricsCommand extends Command
     {
         $raw = (string) $this->option('days');
         if (! ctype_digit($raw) || (int) $raw < 1 || (int) $raw > self::MAX_DAYS) {
-            $this->error('La opción --days debe ser un número entero entre 1 y 365.');
+            $this->error('La opción --days debe ser un número entero entre 1 y '.self::MAX_DAYS.'.');
 
             return self::FAILURE;
         }
