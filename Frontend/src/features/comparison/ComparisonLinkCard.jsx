@@ -5,8 +5,7 @@ import { copyText } from '../../lib/clipboard.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import ModalButtons from '../../components/ui/ModalButtons.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 // Hooks
 import { useCreateComparisonLink, useRevokeComparisonLink } from './useComparisonMutations.js';
 import { buildComparisonPath } from './comparison.js';
@@ -48,13 +47,12 @@ const ComparisonLinkCard = ({ code }) => {
   const headingRef = useRef(null);
   const lastCodeRef = useRef(code);
   const { mutate: createLink, isPending: isCreating } = useCreateComparisonLink();
-  const { mutate: revokeLink, isPending: isRevokePending } = useRevokeComparisonLink();
+  const revokeLink = useRevokeComparisonLink();
 
   // Al crear o anular el enlace desaparece el botón pulsado: el foco pasa al título de la tarjeta.
   useEffect(() => {
     if (lastCodeRef.current === code) return;
     lastCodeRef.current = code;
-    setIsRevoking(false);
     headingRef.current.focus();
   }, [code]);
 
@@ -74,24 +72,16 @@ const ComparisonLinkCard = ({ code }) => {
         </div>
       )}
 
-      <Modal
+      <ConfirmModal
         isOpen={isRevoking && Boolean(code)}
         onClose={() => setIsRevoking(false)}
         title="Anular el enlace"
-        isBusy={isRevokePending}
-        describeContent
-        footer={
-          <ModalButtons
-            onClose={() => setIsRevoking(false)}
-            onConfirm={() => revokeLink()}
-            isPending={isRevokePending}
-            confirmText="Anular enlace"
-            isDanger
-          />
-        }
+        confirmText="Anular enlace"
+        isDanger
+        mutation={revokeLink}
       >
-        <p className="text-ink">Quien lo tenga ya no podrá compararse contigo. Si creas otro, será distinto.</p>
-      </Modal>
+        <p>Quien lo tenga ya no podrá compararse contigo. Si creas otro, será distinto.</p>
+      </ConfirmModal>
     </Card>
   );
 };

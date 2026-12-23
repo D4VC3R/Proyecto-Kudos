@@ -12,7 +12,7 @@ import ModalButtons from './ModalButtons.jsx';
  * @param {React.RefObject<HTMLElement>} [props.returnFocusRef] Como en `Modal`.
  * @param {boolean} [props.describeContent] `false` si el contenido tiene campos.
  */
-const ConfirmModal = ({ isOpen, onClose, title, confirmText, isDanger, mutation, variables, onConfirmed, returnFocusRef, describeContent = true, children }) => {
+const ConfirmModal = ({ isOpen, onClose, title, confirmText, cancelText, isDanger, mutation, variables, onConfirmed, returnFocusRef, describeContent = true, children }) => {
   const [error, setError] = useState(null);
   // No basta con `mutation.isPending`, que llega un poco después del clic: un doble clic enviaría dos veces y un Escape
   // cerraría el modal con el envío en curso.
@@ -52,6 +52,7 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, isDanger, mutation,
           onConfirm={confirm}
           isPending={isSending}
           confirmText={confirmText}
+          cancelText={cancelText}
           isDanger={isDanger}
         />
       }
