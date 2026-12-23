@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Notifications\ContentRemovedNotification;
 use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
 
 /**
  * Moderación directa de un comentario desde el panel: ocultarlo, restaurarlo o borrarlo.
@@ -35,7 +34,15 @@ class ModerateCommentAction
     public function execute(ItemComment $comment, User $admin, string $action, ?string $reason = null): void
     {
         DB::transaction(function () use ($comment, $admin, $action, $reason) {
-            $this->apply($comment, $admin, $action, $reason);
+            match ($action) {
+                self::ACTION_HIDE => $comment->hideByModerator($admin->id, $reason),
+                self::ACTION_UNHIDE => $comment->update([
+                    'is_hidden' => false,
+                    'hidden_reason' => null,
+                    'hidden_by' => null,
+                ]),
+                self::ACTION_DELETE => $comment->delete(),
+            };
 
             $this->moderationAuditLogger->logCommentModeration($comment, $admin, $action, $reason);
 
@@ -44,24 +51,6 @@ class ModerateCommentAction
                 $this->notifyAuthor($comment, $admin, $action, $reason);
             }
         });
-    }
-
-    /**
-     * Solo cambia el estado del comentario, sin registro ni aviso. ResolveReportAction lo usa así
-     * porque registra la resolución del reporte y avisa al autor por su cuenta.
-     */
-    public function apply(ItemComment $comment, User $admin, string $action, ?string $reason = null): void
-    {
-        match ($action) {
-            self::ACTION_HIDE => $comment->hideByModerator($admin->id, $reason),
-            self::ACTION_UNHIDE => $comment->update([
-                'is_hidden' => false,
-                'hidden_reason' => null,
-                'hidden_by' => null,
-            ]),
-            self::ACTION_DELETE => $comment->delete(),
-            default => throw new InvalidArgumentException("Acción de moderación desconocida: {$action}."),
-        };
     }
 
     private function notifyAuthor(ItemComment $comment, User $admin, string $action, ?string $reason): void

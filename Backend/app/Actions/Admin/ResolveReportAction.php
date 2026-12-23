@@ -23,7 +23,6 @@ class ResolveReportAction
     public function __construct(
         protected ModerationAuditLogger $moderationAuditLogger,
         protected MediaStorageInterface $mediaStorage,
-        protected ModerateCommentAction $moderateComment,
     ) {}
 
     /**
@@ -41,129 +40,115 @@ class ResolveReportAction
                 throw new ConflictHttpException('Este reporte ya está resuelto.');
             }
 
-            if ($action === Report::ACTION_DISMISS) {
-                $locked->update([
-                    'status' => Report::STATUS_DISMISSED,
-                    'resolved_by' => $admin->id,
-                    'resolution_note' => $note,
-                    'resolved_at' => now(),
-                ]);
+            $dismissed = $action === Report::ACTION_DISMISS;
+            $outcome = $dismissed ? 'none' : $this->removeContent($locked, $admin, $action, $note);
 
-                $this->moderationAuditLogger->logReportResolution($locked, $admin, $action, $note, [
-                    'content_action' => 'none',
-                    'closed_report_ids' => [$locked->id],
-                ]);
-
-                return [
-                    'report' => $this->reloadForAdmin($locked),
-                    'content_action' => 'none',
-                    'closed_reports' => 1,
-                ];
-            }
-
-            // Lo que recibe el autor como motivo: la etiqueta del motivo y la nota (solo la nota con «otro»).
-            $authorReason = $locked->reason === 'otro' ? (string) $note : $locked->reasonLabel().'. '.$note;
-
-            $contentAction = 'none';
-            $author = null;
-            $contentType = null;
-            $excerpt = '';
-
-            $reportable = $locked->resolveReportable();
-
-            if ($reportable instanceof ItemComment) {
-                $contentType = 'comment';
-                $excerpt = (string) $reportable->content;
-                $author = $reportable->user;
-
-                $this->moderateComment->apply(
-                    $reportable,
-                    $admin,
-                    $action === Report::ACTION_HIDE ? ModerateCommentAction::ACTION_HIDE : ModerateCommentAction::ACTION_DELETE,
-                    $authorReason,
-                );
-                $contentAction = $action === Report::ACTION_HIDE ? 'hidden' : 'deleted';
-            } elseif ($reportable instanceof UserList) {
-                $contentType = 'list';
-                $excerpt = (string) $reportable->title;
-                $author = $reportable->user;
-
-                if ($action === Report::ACTION_HIDE) {
-                    // Se marca para que el dueño no pueda volver a publicarla.
-                    $reportable->forceFill([
-                        'visibility' => UserList::VISIBILITY_PRIVATE,
-                        'hidden_by_moderation_at' => now(),
-                    ])->save();
-                } else {
-                    $reportable->delete();
-                }
-                HomeFeedService::forgetCache();
-                $contentAction = $action === Report::ACTION_HIDE ? 'hidden' : 'deleted';
-            } elseif ($reportable instanceof User) {
-                // Un perfil no se oculta (lo rechaza el Form Request): borrar vacía su contenido público.
-                $contentType = 'profile';
-                $author = $reportable;
-                $profile = $reportable->profile;
-                $excerpt = (string) ($profile?->biography ?: $reportable->username);
-
-                if ($profile !== null) {
-                    $avatar = $profile->avatar;
-                    $profile->update(['biography' => null, 'social_links' => null, 'city' => null, 'avatar' => null]);
-
-                    if (! empty($avatar)) {
-                        // Después del commit: si la transacción se deshiciera, el perfil seguiría apuntando a este fichero.
-                        DB::afterCommit(fn () => $this->mediaStorage->delete('public', $avatar));
-                    }
-                }
-                $contentAction = 'deleted';
-            } elseif ($reportable instanceof Message) {
-                // Un mensaje no se oculta (lo rechaza el Form Request). El aviso lo identifica por la fecha, sin su texto.
-                $contentType = 'message';
-                $excerpt = $reportable->created_at->format('d/m/Y');
-                $author = $reportable->sender;
-                $reportable->delete();
-                $contentAction = 'deleted';
-            }
-
-            $ids = Report::query()
+            $closedIds = $dismissed ? collect([$locked->id]) : Report::query()
                 ->pending()
                 ->where('reportable_type', $locked->reportable_type)
                 ->where('reportable_id', $locked->reportable_id)
                 ->pluck('id');
 
-            Report::query()->whereIn('id', $ids)->update([
-                'status' => Report::STATUS_RESOLVED,
+            Report::query()->whereIn('id', $closedIds)->update([
+                'status' => $dismissed ? Report::STATUS_DISMISSED : Report::STATUS_RESOLVED,
                 'resolved_by' => $admin->id,
                 'resolution_note' => $note,
                 'resolved_at' => now(),
-                'updated_at' => now(),
             ]);
 
             $this->moderationAuditLogger->logReportResolution($locked, $admin, $action, $note, [
-                'content_action' => $contentAction,
-                'closed_report_ids' => $ids->all(),
+                'content_action' => $outcome,
+                'closed_report_ids' => $closedIds->all(),
             ]);
 
-            if ($contentAction !== 'none' && $author !== null) {
-                $author->notify(new ContentRemovedNotification(
-                    $contentType,
-                    $excerpt,
-                    $action === Report::ACTION_HIDE ? ContentRemovedNotification::ACTION_HIDDEN : ContentRemovedNotification::ACTION_DELETED,
-                    $authorReason,
-                    config('kudos.legal.contact_email'),
-                ));
-            }
-
             return [
-                'report' => $this->reloadForAdmin($locked),
-                'content_action' => $contentAction,
-                'closed_reports' => $ids->count(),
+                'report' => Report::query()->withAdminRelations()->findOrFail($locked->id),
+                'content_action' => $outcome,
+                'closed_reports' => $closedIds->count(),
             ];
         }, 3); // El borrado de la cuenta del autor bloquea lo mismo en otro orden.
     }
 
-    private function reloadForAdmin(Report $report): Report
+    /**
+     * Oculta o borra el contenido y avisa a su autor.
+     *
+     * @return string 'hidden', 'deleted' o, si el contenido ya no existe, 'none'.
+     */
+    private function removeContent(Report $report, User $admin, string $action, ?string $note): string
     {
-        return Report::query()->withAdminRelations()->findOrFail($report->id);
+        $content = $report->resolveReportable();
+
+        if ($content === null) {
+            return 'none';
+        }
+
+        $hide = $action === Report::ACTION_HIDE;
+        // Lo que recibe el autor como motivo: la etiqueta del motivo y la nota (solo la nota con «otro»).
+        $reason = $report->reason === 'otro' ? (string) $note : $report->reasonLabel().'. '.$note;
+
+        // Un perfil y un mensaje no se ocultan: lo rechaza el Form Request.
+        [$type, $author, $excerpt] = match (true) {
+            $content instanceof ItemComment => $this->removeComment($content, $admin, $hide, $reason),
+            $content instanceof UserList => $this->removeList($content, $hide),
+            $content instanceof User => $this->clearProfile($content),
+            $content instanceof Message => $this->deleteMessage($content),
+        };
+        $outcome = $hide ? ContentRemovedNotification::ACTION_HIDDEN : ContentRemovedNotification::ACTION_DELETED;
+
+        $author?->notify(new ContentRemovedNotification($type, $excerpt, $outcome, $reason, config('kudos.legal.contact_email')));
+
+        return $outcome;
+    }
+
+    /**
+     * @return array{string, User|null, string} Tipo, autor y extracto para el aviso, como en los otros tres métodos.
+     */
+    private function removeComment(ItemComment $comment, User $admin, bool $hide, string $reason): array
+    {
+        $hide ? $comment->hideByModerator($admin->id, $reason) : $comment->delete();
+
+        return ['comment', $comment->user, (string) $comment->content];
+    }
+
+    private function removeList(UserList $list, bool $hide): array
+    {
+        if ($hide) {
+            // Se marca para que el dueño no pueda volver a publicarla.
+            $list->forceFill(['visibility' => UserList::VISIBILITY_PRIVATE, 'hidden_by_moderation_at' => now()])->save();
+        } else {
+            $list->delete();
+        }
+        HomeFeedService::forgetCache();
+
+        return ['list', $list->user, (string) $list->title];
+    }
+
+    /**
+     * Borrar un perfil vacía su contenido público, no la cuenta.
+     */
+    private function clearProfile(User $user): array
+    {
+        $profile = $user->profile;
+        $excerpt = (string) ($profile?->biography ?: $user->username);
+        $avatar = $profile?->avatar;
+
+        $profile?->update(['biography' => null, 'social_links' => null, 'city' => null, 'avatar' => null]);
+
+        if (! empty($avatar)) {
+            // Después del commit: si la transacción se deshiciera, el perfil seguiría apuntando a este fichero.
+            DB::afterCommit(fn () => $this->mediaStorage->delete('public', $avatar));
+        }
+
+        return ['profile', $user, $excerpt];
+    }
+
+    /**
+     * El aviso identifica el mensaje por la fecha, sin su texto.
+     */
+    private function deleteMessage(Message $message): array
+    {
+        $message->delete();
+
+        return ['message', $message->sender, $message->created_at->format('d/m/Y')];
     }
 }
