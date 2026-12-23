@@ -8,7 +8,7 @@ import { buildItemUrl } from '../../lib/search.js';
 
 // Ranking de una categoría como banda (la de la portada). No es una caja con scroll interno, para no
 // anidar desplazamientos: se pagina como el ranking de usuarios.
-const Ranking = ({ title, items = [], categorySlug, meta, onPageChange, isChangingPage = false }) => {
+const Ranking = ({ title, items, categorySlug, meta, onPageChange, isChangingPage }) => {
   const sectionRef = useRef(null);
 
   // La paginación queda debajo de la lista: al cambiar de página se vuelve al principio de la banda.

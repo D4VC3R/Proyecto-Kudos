@@ -1,24 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useItemComments } from '../items/useItemQueries';
-import { useCreateComment, useDeleteComment } from './useItemMutations';
+import { useItemComments, useCreateComment, useDeleteComment } from './useItemComments.js';
 import { useAdminHideComment } from '../admin/useAdminMutations';
 import { useUnblockUser } from '../moderation/useBlockMutations.js';
-import { useSessionStore } from '../../store/useSessionStore';
+import { useSessionStore, selectUserId } from '../../store/useSessionStore';
 
-/**
- * Lógica del hilo de comentarios de un ítem: publicar, responder, moderar (ocultar o eliminar) y deshacer un bloqueo.
- *
- * @param {object} options
- * @param {number|string} options.itemId Ítem del que se listan los comentarios.
- * @param {object} [options.userVote] Voto del usuario en el ítem; solo con una nota puede publicar una reseña.
- * @returns {object} `state` (comentarios, reseña, respuesta, bloqueo y lo que piden los modales) y `actions`.
- */
+// Lógica del hilo de comentarios de un ítem: publicar, responder, moderar (ocultar o eliminar) y deshacer un bloqueo.
+// Con `userVote` (el voto del usuario en el ítem), y solo si es una nota, se puede publicar una reseña.
 export const useCommentThread = ({ itemId, userVote }) => {
   const { data: comments, isLoading } = useItemComments(itemId);
-  const createCommentMutation = useCreateComment();
+  const createCommentMutation = useCreateComment(itemId);
   const hideComment = useAdminHideComment();
-  const deleteComment = useDeleteComment();
+  const deleteComment = useDeleteComment(itemId);
 
   const { register, handleSubmit, reset } = useForm();
 
@@ -33,7 +26,7 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const { mutate: unblockUser, isPending: isUnblocking } = useUnblockUser();
   const sectionRef = useRef(null);
 
-  const userId = useSessionStore((state) => state.user?.id);
+  const userId = useSessionStore(selectUserId);
   // Reseña: solo con una nota (voto "vote") y si el usuario aún no tiene una reseña en la lista.
   const hasOwnReview = comments?.some((c) => c.is_review && c.user?.id === userId);
   const canReview = userVote?.type === 'vote' && !hasOwnReview;
@@ -41,7 +34,7 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const onSubmit = (data) => {
     if (!data.content.trim()) return;
     createCommentMutation.mutate(
-      { itemId, content: data.content, isReview: canReview && isReview },
+      { content: data.content, isReview: canReview && isReview },
       { onSuccess: () => { reset(); setIsReview(false); } }
     );
   };
@@ -49,7 +42,7 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const submitReply = (parentId) => {
     if (!replyContent.trim()) return;
     createCommentMutation.mutate(
-      { itemId, content: replyContent, parentId },
+      { content: replyContent, parentId },
       { onSuccess: () => { setReplyContent(''); setReplyingTo(null); } }
     );
   };

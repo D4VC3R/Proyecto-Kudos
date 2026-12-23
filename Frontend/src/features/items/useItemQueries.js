@@ -117,15 +117,6 @@ export const useItem = (id, {preview = false} = {}) => {
   });
 };
 
-export const useItemComments = (id) => {
-  return useQuery({
-    queryKey: [...ITEM_KEYS.detail(id), 'comments'],
-    queryFn: () => axiosClient.get(`/items/${id}/comments`),
-    enabled: !!id,
-    select: (response) => response.data || [],
-  });
-};
-
 // Similares de la ficha. El backend los cachea 24 h; aquí basta con 10 minutos.
 export const useSimilarItems = (id) => {
   return useQuery({

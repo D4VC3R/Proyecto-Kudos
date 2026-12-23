@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
-import Comment from './Comment';
+import Comment from './Comment.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
@@ -93,7 +93,6 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
                     key={reply.id}
                     itemId={itemId}
                     comment={reply}
-                    isReply
                     onRequestHide={() => actions.requestHide(reply.id)}
                     onRequestDelete={() => actions.setCommentToDelete(reply.id)}
                     onBlocked={actions.setBlockedUser}
@@ -136,7 +135,7 @@ const CommentBox = ({ itemId, userVote, className = "" }) => {
         confirmText="Eliminar"
         isDanger
         mutation={state.deleteComment}
-        variables={{ id: state.commentToDelete, itemId }}
+        variables={state.commentToDelete}
       >
         <p className="mb-2 text-ink-muted">¿Estás seguro de que deseas eliminar este comentario permanentemente?</p>
         <p className="text-sm text-ink-muted italic">Esta acción no se puede deshacer.</p>
