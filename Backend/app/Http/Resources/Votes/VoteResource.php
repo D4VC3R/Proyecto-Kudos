@@ -2,9 +2,11 @@
 
 namespace App\Http\Resources\Votes;
 
+use App\Models\Vote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin Vote */
 class VoteResource extends JsonResource
 {
     public function toArray(Request $request): array

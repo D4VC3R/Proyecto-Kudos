@@ -16,6 +16,8 @@ class HealthController extends Controller
     /**
      * 200 si todo responde y 503 si algo falla. La respuesta no dice qué ha fallado ni por qué, porque
      * la ruta es pública: el detalle queda en el log.
+     *
+     * @operationId health.health
      */
     public function __invoke(HealthCheckService $health): JsonResponse
     {

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Lists;
 
 use App\Http\Resources\Items\ItemListResource;
 use App\Models\ListItem;
+use App\Models\UserList;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Añade `author` (solo si se ha cargado `user`): el perfil público del autor, o `null` si es editorial
  * o el perfil no es público. También `is_hidden_by_moderation`,
  * `can_edit`, `liked_by_me` y `contains_item`.
+ *
+ * @mixin UserList
  */
 class UserListResource extends JsonResource
 {

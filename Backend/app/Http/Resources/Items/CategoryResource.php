@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Items;
 
 use App\Catalog\CatalogProviderRegistry;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,6 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Expone attribute_schema, icon y sort_order (la categoría anidada en un ítem puede llevarlos vacíos si se cargó con columnas limitadas).
  * Indica si la categoría admite la importación bajo demanda (`has_catalog_provider`).
  * Es false en las categorías sin importación bajo demanda (destinos).
+ *
+ * @mixin Category
  */
 class CategoryResource extends JsonResource
 {

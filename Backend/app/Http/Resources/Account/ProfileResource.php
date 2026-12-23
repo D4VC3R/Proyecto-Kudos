@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Account;
 
+use App\Models\Profile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,6 +11,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Incluye información detallada del perfil, como avatar, biografía, enlaces sociales, ciudad, fecha de nacimiento, intereses (slugs de categoría),
  * `username`, `email`, `is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled` y `ratings_visible_to_connections`. Solo se devuelve a su dueño: el perfil público es otro Resource.
  * Se utiliza en la vista de perfil para mostrar toda la información relevante del usuario en una sola respuesta.
+ *
+ * @mixin Profile
  */
 class ProfileResource extends JsonResource
 {

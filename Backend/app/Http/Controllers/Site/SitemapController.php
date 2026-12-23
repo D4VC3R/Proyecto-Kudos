@@ -12,6 +12,7 @@ use Illuminate\Http\Response;
  */
 class SitemapController extends Controller
 {
+    /** @operationId seo.sitemap */
     public function __invoke(Request $request, SitemapService $sitemap): Response
     {
         $page = $request->query('page');

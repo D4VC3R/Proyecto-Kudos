@@ -13,6 +13,8 @@ class LegalInfoController extends Controller
     /**
      * GET /api/legal: público. Devuelve el correo de contacto legal (LEGAL_CONTACT_EMAIL), el mismo que reciben
      * los autores como vía de reclamación. Null si no está configurado.
+     *
+     * @operationId legal.legalInfo
      */
     public function __invoke(): JsonResponse
     {
