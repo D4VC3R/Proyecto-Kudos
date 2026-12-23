@@ -36,7 +36,7 @@ app/
 routes/
   api.php                # middleware y orden de carga de las rutas de api/
   api/                   # públicas, de usuario, de administración y de sesión
-  console.php            # kudos:audit-consistency y tareas programadas
+  console.php            # tareas programadas
 ```
 
 ## Dominios
