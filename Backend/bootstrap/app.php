@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\RejectIfAuthenticated;
 use App\Providers\MediaServiceProvider;
+use App\Support\ApiError;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -13,7 +14,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -50,80 +50,48 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->expectsJson()) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'unauthenticated',
-                        'message' => 'Debes iniciar sesión para acceder a esta funcionalidad.',
-                    ],
-                ], 401);
-            }
-        });
-
-        $exceptions->render(function (AccessDeniedHttpException $e, $request) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'forbidden',
-                        'message' => 'No tienes permisos para realizar esta acción.',
-                    ],
-                ], 403);
+                return ApiError::response('unauthenticated', 'Debes iniciar sesión para acceder a esta funcionalidad.', 401);
             }
         });
 
         $exceptions->render(function (ValidationException $e, $request) {
             if ($request->expectsJson()) {
-                // Obtener el primer mensaje de error para mostrarlo directamente al usuario en lugar del mensaje genérico.
-                $firstError = collect($e->errors())->flatten()->first();
-                $message = $firstError ?: 'La solicitud contiene errores de validación.';
+                // El primer mensaje de error se muestra directamente al usuario en lugar del genérico.
+                $message = collect($e->errors())->flatten()->first() ?: 'La solicitud contiene errores de validación.';
 
-                return response()->json([
-                    'error' => [
-                        'code' => 'validation_error',
-                        'message' => $message,
-                        'details' => $e->errors(),
-                    ],
-                ], 422);
+                return ApiError::response('validation_error', $message, 422, $e->errors());
             }
         });
 
         // Laravel convierte ModelNotFoundException en NotFoundHttpException antes de llegar a estos
         // callbacks (Handler::prepareException), así que un 404 de modelo se reconoce por la excepción previa.
         $exceptions->render(function (NotFoundHttpException $e, $request) {
-            if ($request->expectsJson()) {
-                $previous = $e->getPrevious();
-
-                if ($previous instanceof ModelNotFoundException) {
-                    $messages = [
-                        'Category' => 'La categoría no existe.',
-                        'Conversation' => 'La conversación no existe.',
-                        'Item' => 'El ítem no existe.',
-                        'ItemComment' => 'El comentario no existe.',
-                        'ListItem' => 'El ítem no está en la lista.',
-                        'Message' => 'El mensaje no existe.',
-                        'Proposal' => 'La propuesta no existe.',
-                        'Report' => 'El reporte no existe.',
-                        'User' => 'El usuario no existe.',
-                        'UserList' => 'La lista no existe.',
-                        'Vote' => 'El voto no existe.',
-                        'VoteImport' => 'La importación no existe.',
-                        'DatabaseNotification' => 'La notificación no existe.',
-                    ];
-
-                    return response()->json([
-                        'error' => [
-                            'code' => 'not_found',
-                            'message' => $messages[class_basename($previous->getModel())] ?? 'El recurso no existe.',
-                        ],
-                    ], 404);
-                }
-
-                return response()->json([
-                    'error' => [
-                        'code' => 'route_not_found',
-                        'message' => 'La ruta solicitada no existe.',
-                    ],
-                ], 404);
+            if (! $request->expectsJson()) {
+                return null;
             }
+
+            $previous = $e->getPrevious();
+
+            if (! $previous instanceof ModelNotFoundException) {
+                return ApiError::response('route_not_found', 'La ruta solicitada no existe.', 404);
+            }
+
+            return ApiError::response('not_found', match (class_basename($previous->getModel())) {
+                'Category' => 'La categoría no existe.',
+                'Conversation' => 'La conversación no existe.',
+                'DatabaseNotification' => 'La notificación no existe.',
+                'Item' => 'El ítem no existe.',
+                'ItemComment' => 'El comentario no existe.',
+                'ListItem' => 'El ítem no está en la lista.',
+                'Message' => 'El mensaje no existe.',
+                'Proposal' => 'La propuesta no existe.',
+                'Report' => 'El reporte no existe.',
+                'User' => 'El usuario no existe.',
+                'UserList' => 'La lista no existe.',
+                'Vote' => 'El voto no existe.',
+                'VoteImport' => 'La importación no existe.',
+                default => 'El recurso no existe.',
+            }, 404);
         });
 
         $exceptions->render(function (HttpExceptionInterface $e, $request) {
@@ -131,73 +99,22 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
-            $status = $e->getStatusCode();
-
-            if ($status === 422) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'validation_error',
-                        'message' => $e->getMessage() !== ''
-                            ? $e->getMessage()
-                            : 'La solicitud contiene errores de validación.',
-                    ],
-                ], 422);
-            }
-
-            if ($status === 409) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'conflict',
-                        'message' => $e->getMessage() !== ''
-                            ? $e->getMessage()
-                            : 'La solicitud entra en conflicto con el estado actual del recurso.',
-                    ],
-                ], 409);
-            }
-
-            if ($status === 403) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'forbidden',
-                        'message' => 'No tienes permisos para realizar esta acción.',
-                    ],
-                ], 403);
-            }
-
-            if ($status === 429) {
+            return match ($e->getStatusCode()) {
+                403 => ApiError::response('forbidden', 'No tienes permisos para realizar esta acción.', 403),
+                // 404 de una policy (Response::denyAsNotFound): mismo formato que un 404 de modelo.
+                404 => ApiError::response('not_found', $e->getMessage() ?: 'El recurso no existe.', 404),
+                405 => ApiError::response('method_not_allowed', 'El método HTTP no está permitido en esta ruta.', 405, headers: $e->getHeaders()),
+                409 => ApiError::response('conflict', $e->getMessage() ?: 'La solicitud entra en conflicto con el estado actual del recurso.', 409),
+                422 => ApiError::response('validation_error', $e->getMessage() ?: 'La solicitud contiene errores de validación.', 422),
                 // El throttle sin nombre trae el texto en inglés del framework; los demás 429 traen el suyo.
-                $message = $e instanceof ThrottleRequestsException || $e->getMessage() === ''
-                    ? 'Has hecho demasiadas peticiones. Espera un momento y vuelve a intentarlo.'
-                    : $e->getMessage();
-
-                return response()->json([
-                    'error' => [
-                        'code' => 'too_many_requests',
-                        'message' => $message,
-                    ],
-                ], 429, $e->getHeaders());
-            }
-
-            if ($status === 405) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'method_not_allowed',
-                        'message' => 'El método HTTP no está permitido en esta ruta.',
-                    ],
-                ], 405, $e->getHeaders());
-            }
-
-            // 404 de una policy (Response::denyAsNotFound): mismo formato que un 404 de modelo.
-            if ($status === 404) {
-                return response()->json([
-                    'error' => [
-                        'code' => 'not_found',
-                        'message' => $e->getMessage() !== '' ? $e->getMessage() : 'El recurso no existe.',
-                    ],
-                ], 404);
-            }
-
-            return null;
+                429 => ApiError::response(
+                    'too_many_requests',
+                    ($e instanceof ThrottleRequestsException ? '' : $e->getMessage()) ?: 'Has hecho demasiadas peticiones. Espera un momento y vuelve a intentarlo.',
+                    429,
+                    headers: $e->getHeaders(),
+                ),
+                default => null,
+            };
         });
 
         // Último recurso: cualquier excepción sin respuesta propia sale como 500 con el formato de la API.
@@ -205,26 +122,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, $request) {
             if (! $request->expectsJson()
                 || $e instanceof HttpResponseException
-                || $e instanceof AuthenticationException
-                || $e instanceof ValidationException
                 || ($e instanceof HttpExceptionInterface && $e->getStatusCode() !== 500)) {
                 return null;
             }
 
-            $error = [
-                'code' => 'server_error',
-                'message' => 'Ha ocurrido un error inesperado. Inténtalo de nuevo más tarde.',
-            ];
+            $details = app()->environment('local', 'testing') ? [
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ] : null;
 
-            if (app()->environment('local', 'testing')) {
-                $error['details'] = [
-                    'exception' => get_class($e),
-                    'message' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine(),
-                ];
-            }
-
-            return response()->json(['error' => $error], 500);
+            return ApiError::response('server_error', 'Ha ocurrido un error inesperado. Inténtalo de nuevo más tarde.', 500, $details);
         });
     })->create();

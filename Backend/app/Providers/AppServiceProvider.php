@@ -20,6 +20,7 @@ use App\Policies\UserListPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VoteImportPolicy;
 use App\Policies\VotePolicy;
+use App\Support\ApiError;
 use Closure;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -144,9 +145,7 @@ class AppServiceProvider extends ServiceProvider
 
     private function tooManyRequests(string $message): Closure
     {
-        return fn (Request $request, array $headers) => response()->json([
-            'error' => ['code' => 'too_many_requests', 'message' => $message],
-        ], 429, $headers);
+        return fn (Request $request, array $headers) => ApiError::response('too_many_requests', $message, 429, headers: $headers);
     }
 
     /**

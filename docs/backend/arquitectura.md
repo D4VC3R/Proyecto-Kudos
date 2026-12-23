@@ -43,7 +43,7 @@ Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se di
 - Aparte van `app/Services/Media/` (imágenes) y `app/Catalog/`: en la raíz, la importación, la búsqueda y sus datos; `Clients/`, el HTTP de cada fuente; `Providers/`, el contrato y un proveedor por categoría; `Support/`, utilidades sin estado.
 - En `tests/Feature`, el dominio es el de la ruta o la clase que se prueba. `Site` reúne además lo transversal (errores, documentación, rendimiento, *seeders* y protecciones), y `Catalog/` y `Media/` siguen a `app/Catalog/` y `app/Services/Media/`. `tests/Unit` repite la ruta de `app/`.
 
-- **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
+- **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Todos se construyen con `App\Support\ApiError`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva (también al listar sus comentarios, comentarlo o votarlo) responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
 - **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones, «Conectar», los mensajes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
