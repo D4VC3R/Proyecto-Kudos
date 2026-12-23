@@ -119,6 +119,7 @@ export const useUnbanUser = () => {
 export const useRevokeUserSessions = () => {
   return useBaseMutation({
     mutationFn: (userId) => axiosClient.post(`/admin/users/${userId}/sessions/revoke`),
+    invalidateKeys: [ADMIN_USER_KEYS.all],
     successMessage: 'Sesiones revocadas correctamente',
   });
 };

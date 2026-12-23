@@ -30,9 +30,12 @@ test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desd
   await apiSession(request, user);
   await row.getByRole('link', { name: user.username }).click();
   await expect(page.getByRole('heading', { name: user.username })).toBeVisible();
+  const sessions = page.getByText('Sesiones activas').locator('..');
+  await expect(sessions).toContainText('1');
   await page.getByRole('button', { name: 'Cerrar sesiones' }).click();
   await expect(page.getByRole('dialog')).toContainText(user.username);
   await confirm(page, 'Revocar sesiones');
+  await expect(sessions).toContainText('0');
   await page.getByText('Volver a usuarios').click();
   await expect(page).toHaveURL(/\/admin\/users$/);
 });

@@ -3,7 +3,7 @@ const AdminCategoryDeleteBody = ({ categoryName }) => {
     <p className="text-ink-muted">
       ¿Estás seguro de que deseas eliminar la categoría <span className="font-bold text-ink">{categoryName}</span>?
       <br/><br/>
-      <span className="text-danger font-medium">Atención: Esta acción también eliminará todos los ítems y propuestas asociadas de forma permantente.</span>
+      <span className="text-danger font-medium">Atención: Esta acción también eliminará todos los ítems y propuestas asociadas de forma permanente.</span>
     </p>
   );
 };
