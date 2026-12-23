@@ -19,7 +19,7 @@ Route::get('/sitemap.xml', SitemapController::class);
 // Salud completa (base de datos, Redis y cola) para la vigilancia externa: sin sesión y sin detalles en la respuesta.
 Route::get('/health', HealthController::class);
 
-// Sesión opcional: con token, los Resources y las policies conocen al usuario; sin él, es un invitado.
+// Sesión opcional: si la hay, los Resources y las policies conocen al usuario; si no, es un invitado.
 Route::middleware('auth.optional')->group(function () {
     Route::prefix('categories')->group(function () {
         Route::get('/', [CategoryController::class, 'index']);

@@ -14,46 +14,7 @@ Cada petición sigue el mismo camino: `Controller` -> `Form Request` / `Policy` 
 - El **Form Request** valida y autoriza (con *policies*); el **Action** es una escritura transaccional y el **Service**, lógica reutilizable.
 - Toda respuesta JSON pasa por un **Resource**. No hay repositorios: Eloquent se usa directamente en Actions y Services.
 
-El detalle (capas, patrones y trampas conocidas) está en [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md).
-
-## Estructura
-
-```text
-app/
-  Actions/               # escrituras transaccionales (EmitVoteAction, ReviewProposalAction…), por dominio
-  Catalog/               # proveedores, enriquecimiento e importación del catálogo
-  Console/Commands/      # comandos de Artisan (con la subcarpeta Catalog/)
-  Contracts/             # interfaces (almacenamiento y procesado de imágenes)
-  Http/                  # Controllers, Requests y Resources (por dominio) y Middleware
-  Jobs/                  # trabajos en cola (con la subcarpeta Catalog/)
-  Models/                # entidades Eloquent
-  Notifications/         # avisos en la aplicación
-  Policies/              # autorización por modelo
-  Providers/             # configuración de servicios de Laravel
-  Rules/                 # reglas de validación propias
-  Services/              # lógica reutilizable, por dominio (Media/ para imágenes)
-  Support/               # utilidades sin estado
-routes/
-  api.php                # middleware y orden de carga de las rutas de api/
-  api/                   # públicas, de usuario, de administración y de sesión
-  console.php            # tareas programadas
-```
-
-## Dominios
-
-| Dominio | Piezas clave |
-|---|---|
-| Votos | `EmitVoteAction`, `ChangeVoteAction`, `DeleteVoteAction`, `VoteController`, `ItemStatsService` |
-| Kudos | `KudosService`, `config/kudos.php`, tabla `kudos_transactions` (*ledger*) |
-| Ítems y categorías | `Item`, `Category`, `ItemController`, `CategoryController`, `NextCategoryItemService`, `ItemQualityScorer` |
-| Catálogo | `app/Catalog/`, `ImportCatalogItemOnDemandAction`, `Jobs/Catalog/`, `Console/Commands/Catalog/` |
-| Listas | `UserList`, `AddItemToListAction`, `OwnListController`, `HomeFeedService` |
-| Comentarios y reportes | `CreateItemCommentAction`, `ModerateCommentAction`, `CreateReportAction`, `ResolveReportAction` |
-| Notificaciones | `InAppNotification`, `NotificationController`, `NotifyWishlistReleasesJob` |
-| Cuenta y perfil | `ProfileController`, `PublicProfileService`, `DeleteAccountAction`, `AuthenticatedSessionController` |
-| Administración | `Admin/*Controller`, `ReviewProposalAction`, `ModerationAuditLogger` |
-
-El mapa completo por dominio está en el §2 de [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md); el flujo del catálogo, en [../docs/integraciones/pipeline-catalogo.md](../docs/integraciones/pipeline-catalogo.md).
+El detalle (carpetas, dominios, patrones y trampas conocidas) está en [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md); el flujo del catálogo, en [../docs/integraciones/pipeline-catalogo.md](../docs/integraciones/pipeline-catalogo.md).
 
 ## Kudos
 
