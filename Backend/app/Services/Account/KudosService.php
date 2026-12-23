@@ -46,7 +46,7 @@ class KudosService
             $rewardData = $this->getDailyLoginReward($newStreak);
             $kudosAmount = $rewardData['amount'];
 
-            $reason = config('kudos.reasons.daily_login_streak');
+            $reason = KudosTransaction::REASON_DAILY_LOGIN;
             $actionKey = $this->buildActionKey($reason, $lockedUser->id, $todayYmd);
 
             $awarded = $this->awardIfFirst(
@@ -81,7 +81,7 @@ class KudosService
      */
     public function processFirstTimeVote(User $user, string $itemId): int
     {
-        $reason = config('kudos.reasons.vote_first_time_item');
+        $reason = KudosTransaction::REASON_VOTE;
         $actionKey = $this->buildActionKey($reason, $user->id, $itemId);
 
         // Un ítem que ya dio kudos (voto borrado y repetido) no gasta el cupo diario: el cupo cuenta recompensas nuevas.
@@ -114,7 +114,7 @@ class KudosService
      */
     public function processProposalAccepted(User $user, string $proposalId): bool
     {
-        $reason = config('kudos.reasons.proposal_accepted');
+        $reason = KudosTransaction::REASON_PROPOSAL;
         $amount = config('kudos.rewards.proposal_accepted');
         $actionKey = $this->buildActionKey($reason, $proposalId);
 
@@ -190,9 +190,8 @@ class KudosService
      */
     private function getDailyLoginReward(int $streak): array
     {
-        $cap = config('kudos.rules.daily_login_streak_cap');
-        $effectiveStreak = min($streak, $cap);
-        $config = config("kudos.rewards.daily_login_streak.{$effectiveStreak}");
+        $rewards = config('kudos.rewards.daily_login_streak');
+        $config = $rewards[min($streak, count($rewards))];
         $base = $config['base'];
         $reward = $base;
         $multiplier = 1;

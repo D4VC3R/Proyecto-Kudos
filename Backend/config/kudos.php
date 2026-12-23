@@ -1,8 +1,13 @@
 <?php
 
+// Entero positivo de una variable de entorno. Un valor vacío, no entero o menor que 1 vale lo que $default: con
+// (int) "seis" el límite sería 0 y sus rutas responderían siempre 429.
+$positiveInt = fn (string $name, int $default): int => filter_var(env($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: $default;
+
 return [
     'rewards' => [
         'proposal_accepted' => 1000,
+        // Por día de racha; a partir del último, se repite.
         'daily_login_streak' => [
             1 => ['base' => 10,  'bonus_chance' => 50,  'bonus_multiplier' => 2],
             2 => ['base' => 25,  'bonus_chance' => 45, 'bonus_multiplier' => 2],
@@ -134,12 +139,11 @@ return [
     // /api/recover (comparten el límite, y cuenta también los logins correctos). Frena probar contraseñas contra
     // muchas cuentas.
     // Se puede subir sin desplegar código (KUDOS_AUTH_PER_MINUTE) si muchos usuarios comparten IP, como en un aula.
-    // Un valor vacío, no entero o menor que 1 vale 6: con (int) "seis" daría 0 y todas esas rutas responderían siempre 429.
     'auth' => [
-        'per_minute' => filter_var(env('KUDOS_AUTH_PER_MINUTE'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 6,
+        'per_minute' => $positiveInt('KUDOS_AUTH_PER_MINUTE', 6),
         // Cuentas nuevas por IP y día (solo cuentan los registros completados). Sin correo que confirmar, es el
-        // freno a las altas masivas. Se sube con KUDOS_REGISTRATIONS_PER_DAY; un valor no válido vale 20.
-        'registrations_per_day' => filter_var(env('KUDOS_REGISTRATIONS_PER_DAY'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 20,
+        // freno a las altas masivas. Se sube con KUDOS_REGISTRATIONS_PER_DAY.
+        'registrations_per_day' => $positiveInt('KUDOS_REGISTRATIONS_PER_DAY', 20),
         // Intentos por cuenta y hora de recuperarla con su código (POST /api/recover), desde cualquier IP.
         'recoveries_per_hour' => 5,
     ],
@@ -164,16 +168,6 @@ return [
             'default' => 15,
             'catalog' => 720,
         ],
-    ],
-
-    'rules' => [
-        'daily_login_streak_cap' => 5,
-    ],
-
-    'reasons' => [
-        'vote_first_time_item' => 'vote_first_time_item',
-        'proposal_accepted' => 'proposal_accepted',
-        'daily_login_streak' => 'daily_login_streak',
     ],
 
     // Credenciales del administrador que crea UserSeeder. Se leen aquí (y no con env() en el seeder)

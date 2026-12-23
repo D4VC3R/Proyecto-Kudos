@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Jobs\RecalculateItemStatsJob;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\KudosTransaction;
 use App\Models\User;
 use App\Models\Vote;
 use App\Services\Items\ItemStatsService;
@@ -50,7 +51,7 @@ class VoteSeeder extends Seeder
 
         // Recompensa base por voto. El seeder no simula el rendimiento decreciente ni el tope diario.
         $reward = (int) config('kudos.voting.reward');
-        $reason = (string) config('kudos.reasons.vote_first_time_item');
+        $reason = KudosTransaction::REASON_VOTE;
 
         foreach ($itemIds as $itemId) {
             $numVotes = random_int(5, 20);

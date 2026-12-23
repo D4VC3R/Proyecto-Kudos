@@ -20,7 +20,7 @@ class DailyClaimTest extends TestCase
     /** Valores posibles de la recompensa de una racha: la base o la base con el bonus (azar con random_int). */
     private function possibleRewards(int $streak): array
     {
-        $effective = min($streak, (int) config('kudos.rules.daily_login_streak_cap'));
+        $effective = min($streak, 5);
         $config = config("kudos.rewards.daily_login_streak.{$effective}");
 
         return [$config['base'], $config['base'] * $config['bonus_multiplier']];
