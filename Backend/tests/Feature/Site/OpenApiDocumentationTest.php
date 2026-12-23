@@ -66,7 +66,7 @@ class OpenApiDocumentationTest extends TestCase
             $schema = $this->jsonSchema('/votes', 'post', $status);
 
             $this->assertSame(['message', 'data', 'meta'], $schema['required']);
-            $this->assertSame('#/components/schemas/VoteResource', $schema['properties']['data']['$ref']);
+            $this->assertSame('#/components/schemas/VoteResource', $schema['properties']['data']['allOf'][0]['$ref']);
         }
     }
 
