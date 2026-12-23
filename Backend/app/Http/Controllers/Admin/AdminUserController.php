@@ -6,14 +6,13 @@ use App\Actions\Admin\BanUserAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BanUserRequest;
 use App\Http\Requests\Admin\ListAdminUsersRequest;
-use App\Http\Requests\Admin\RevokeUserTokensRequest;
-use App\Http\Requests\Admin\ShowAdminUserRequest;
-use App\Http\Requests\Admin\UnbanUserRequest;
 use App\Http\Resources\Admin\AdminUserDetailResource;
 use App\Http\Resources\Admin\AdminUserListResource;
 use App\Models\User;
 use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /*
  * Controlador para manejar las peticiones de administración de usuarios.
@@ -47,7 +46,7 @@ class AdminUserController extends Controller
         );
     }
 
-    public function show(ShowAdminUserRequest $request, User $user): JsonResponse
+    public function show(User $user): JsonResponse
     {
         // Eloquent Route Model Binding ya nos garantiza que el usuario existe
         $user->loadAdminDetails();
@@ -66,7 +65,7 @@ class AdminUserController extends Controller
         return $this->respondMutation('Usuario baneado correctamente.', new AdminUserListResource($banned));
     }
 
-    public function unban(UnbanUserRequest $request, User $user): JsonResponse
+    public function unban(Request $request, User $user): JsonResponse
     {
         $admin = $request->user();
 
@@ -77,9 +76,13 @@ class AdminUserController extends Controller
         return $this->respondMutation('Usuario desbaneado correctamente.', new AdminUserListResource($user->fresh()));
     }
 
-    public function revokeTokens(RevokeUserTokensRequest $request, User $user): JsonResponse
+    public function revokeTokens(Request $request, User $user): JsonResponse
     {
         $admin = $request->user();
+
+        if ($user->is($admin)) {
+            throw ValidationException::withMessages(['user' => 'No puedes revocar tu propia sesión desde esta acción.']);
+        }
 
         $revoked = $user->revokeAllSessions();
 

@@ -18,11 +18,6 @@ class UpdateProfileRequest extends FormRequest
 {
     use ValidatesUsername;
 
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->lowercaseUsername();

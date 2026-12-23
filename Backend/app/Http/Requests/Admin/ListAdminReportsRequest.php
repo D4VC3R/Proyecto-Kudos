@@ -10,11 +10,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class ListAdminReportsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('viewAny', Report::class) ?? false;
-    }
-
     public function rules(): array
     {
         return [

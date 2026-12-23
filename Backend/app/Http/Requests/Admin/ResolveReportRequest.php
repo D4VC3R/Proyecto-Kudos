@@ -13,11 +13,6 @@ use Illuminate\Validation\Rule;
  */
 class ResolveReportRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('resolve', $this->route('report')) ?? false;
-    }
-
     public function rules(): array
     {
         return [

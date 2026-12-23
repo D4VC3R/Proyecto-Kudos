@@ -12,11 +12,6 @@ class RegisterRequest extends FormRequest
 {
     use ValidatesUsername;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->lowercaseUsername();

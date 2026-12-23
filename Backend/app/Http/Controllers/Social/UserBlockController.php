@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Social;
 
 use App\Actions\Social\BlockUserAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Social\BlockUserRequest;
 use App\Http\Resources\Social\BlockedUserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Personas bloqueadas por el usuario. A la otra persona no se le avisa, y ninguna respuesta le dice que la han bloqueado.
@@ -32,8 +32,16 @@ class UserBlockController extends Controller
     /**
      * POST /api/profile/blocks/{user}: bloquea. Idempotente. A uno mismo o a la administración: 422.
      */
-    public function store(BlockUserRequest $request, User $user, BlockUserAction $block): JsonResponse
+    public function store(Request $request, User $user, BlockUserAction $block): JsonResponse
     {
+        if ($user->is($request->user())) {
+            throw ValidationException::withMessages(['user' => 'No puedes bloquearte a ti mismo.']);
+        }
+
+        if ($user->hasRole('admin')) {
+            throw ValidationException::withMessages(['user' => 'No puedes bloquear a la administración.']);
+        }
+
         $block->execute($request->user(), $user);
 
         return $this->respondMutation('Has bloqueado a esta persona.');

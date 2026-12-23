@@ -10,6 +10,8 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Proposal;
+use App\Models\Report;
+use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Support\Facades\Route;
 
@@ -29,7 +31,7 @@ Route::prefix('admin')->group(function () {
         Route::patch('/{item}/moderate', [AdminItemController::class, 'moderate'])->can('update', 'item');
     });
 
-    Route::prefix('users')->group(function () {
+    Route::prefix('users')->middleware('can:manage,'.User::class)->group(function () {
         Route::get('/', [AdminUserController::class, 'index']);
         Route::get('/{user}', [AdminUserController::class, 'show']);
         Route::patch('/{user}/ban', [AdminUserController::class, 'ban']);
@@ -48,7 +50,7 @@ Route::prefix('admin')->group(function () {
     });
 
     // Cola de reportes.
-    Route::prefix('reports')->group(function () {
+    Route::prefix('reports')->middleware('can:manage,'.Report::class)->group(function () {
         Route::get('/', [AdminReportController::class, 'index']);
         Route::post('/{report}/resolve', [AdminReportController::class, 'resolve'])->whereUuid('report');
     });

@@ -17,11 +17,6 @@ use Illuminate\Validation\ValidationException;
  */
 class LoginRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         // La web anterior, que puede seguir abierta en una pestaña, manda el correo en `email`.

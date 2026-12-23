@@ -11,11 +11,6 @@ use Illuminate\Validation\Rule;
  */
 class ListAdminUsersRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('viewAny', User::class) ?? false;
-    }
-
     /**
      * Define las reglas de validación para los parámetros de consulta utilizados en el listado de usuarios.
      * Permite filtrar por búsqueda, estado de baneo, rol, paginación y ordenamiento.

@@ -9,11 +9,6 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class BanUserRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('ban', $this->route('user')) ?? false;
-    }
-
     public function rules(): array
     {
         return [

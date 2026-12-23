@@ -30,27 +30,18 @@ class AdminPolicyTest extends TestCase
     {
         $admin = $this->makeAdmin();
         $user = User::factory()->create();
-        $target = User::factory()->create();
 
-        foreach (['view', 'ban', 'unban', 'revokeTokens'] as $ability) {
-            $this->assertTrue(Gate::forUser($admin)->allows($ability, $target), "$ability admin");
-            $this->assertFalse(Gate::forUser($user)->allows($ability, $target), "$ability usuario");
-        }
-
-        $this->assertTrue(Gate::forUser($admin)->allows('viewAny', User::class));
-        $this->assertFalse(Gate::forUser($user)->allows('viewAny', User::class));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage', User::class));
+        $this->assertFalse(Gate::forUser($user)->allows('manage', User::class));
     }
 
     public function test_la_policy_de_reportes_solo_autoriza_al_admin(): void
     {
         $admin = $this->makeAdmin();
         $user = User::factory()->create();
-        $report = Report::factory()->create();
 
-        $this->assertTrue(Gate::forUser($admin)->allows('viewAny', Report::class));
-        $this->assertFalse(Gate::forUser($user)->allows('viewAny', Report::class));
-        $this->assertTrue(Gate::forUser($admin)->allows('resolve', $report));
-        $this->assertFalse(Gate::forUser($user)->allows('resolve', $report));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage', Report::class));
+        $this->assertFalse(Gate::forUser($user)->allows('manage', Report::class));
     }
 
     public function test_la_policy_solo_deja_borrar_su_propia_cuenta_a_quien_no_es_admin(): void
