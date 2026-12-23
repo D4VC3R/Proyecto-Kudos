@@ -7,9 +7,11 @@ use App\Http\Requests\Admin\DeleteItemRequest;
 use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Requests\Items\ShowItemRequest;
 use App\Http\Requests\Items\StoreItemRequest;
+use App\Http\Resources\CircleRatingsResource;
 use App\Http\Resources\ItemDetailResource;
 use App\Http\Resources\ItemListResource;
 use App\Models\Item;
+use App\Services\CircleRatingsService;
 use App\Services\ModerationAuditLogger;
 use App\Services\SimilarItemsService;
 use Illuminate\Http\JsonResponse;
@@ -84,6 +86,15 @@ class ItemController extends Controller
         $items = $similarItems->similarTo($item, $request->user());
 
         return $this->respondData(ItemListResource::collection($items));
+    }
+
+    /**
+     * GET /api/items/{item}/circle-ratings: «Qué opinan los tuyos». Va aparte de show() para no retrasar la ficha ni meter
+     * datos de cada usuario en su caché pública.
+     */
+    public function circleRatings(ShowItemRequest $request, Item $item, CircleRatingsService $circleRatings): JsonResponse
+    {
+        return $this->respondData(new CircleRatingsResource($circleRatings->for($request->user(), $item)));
     }
 
     public function destroy(DeleteItemRequest $request, Item $item, ModerationAuditLogger $moderationAuditLogger): JsonResponse
