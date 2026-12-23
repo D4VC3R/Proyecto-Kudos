@@ -6,6 +6,7 @@ import SectionHead from "../../components/ui/SectionHead.jsx";
 import {useProfileStatistics} from './useUserQueries.js';
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import {formatScore} from '../../lib/formatters.js';
+import {formatDays} from '../../lib/text.js';
 
 const MyStatsPage = () => {
   const {data: stats, isLoading, isError} = useProfileStatistics();
@@ -34,12 +35,12 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="Racha actual"
-              value={stats.current_login_streak > 1 ? `${stats.current_login_streak} días` : `${stats.current_login_streak} día`}
+              value={formatDays(stats.current_login_streak)}
               icon={Flame}
             />
             <ProfileStatCard
               title="Mayor racha"
-              value={stats.max_login_streak > 1 ? `${stats.max_login_streak} días` : `${stats.max_login_streak} día`}
+              value={formatDays(stats.max_login_streak)}
               icon={Flame}
             />
             <ProfileStatCard

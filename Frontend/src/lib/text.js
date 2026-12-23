@@ -4,3 +4,5 @@ import { formatCount } from './formatters.js';
 export const hasText = (value) => typeof value === 'string' && value.trim() !== '';
 
 export const formatTitles = (count) => (count === 1 ? '1 título' : `${formatCount(count)} títulos`);
+
+export const formatDays = (count) => (count === 1 ? '1 día' : `${formatCount(count)} días`);
