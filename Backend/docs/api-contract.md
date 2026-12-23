@@ -236,6 +236,8 @@ Las rutas de `routes/api.php` se agrupan por el acceso que exigen:
 
 El mismo recurso (`ItemDetailResource`) lo usan también `GET /api/categories/{category}/next-item`, la creación de un ítem, las respuestas de administración de ítems y las del catálogo, así que los dos repartos van en todas.
 
+Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha está activa y hay al menos una conexión con efecto.
+
 `rating_avg` es la media de 0 a 100 con un decimal, o `null` si el ítem no tiene votos.
 
 `rating_distribution` es el reparto de los votos con nota en diez tramos de la escala de 0 a 100: entradas `{min, max, count}` en orden ascendente (0–9, 10–19 … 90–100), con los tramos sin votos a 0.
@@ -302,7 +304,7 @@ Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, q
 | `GET /api/conversations/unread-count` | `data.unread_count`: mensajes sin leer entre todas |
 | `GET /api/conversations/{partner}/messages` | Los 50 últimos, en orden. `before=<position>`: los anteriores. `after=<position>`: solo los posteriores, para el sondeo |
 | `GET /api/conversations/{partner}/matches` | Hasta 3 títulos (`id` y `name`) a los que las dos personas han dado 80 o más, para proponer cómo empezar |
-| `POST /api/conversations/{partner}/messages` | Envía `body` (texto, hasta 1000 caracteres) con un `client_id` (uuid) |
+| `POST /api/conversations/{partner}/messages` | Envía `body` (texto, hasta 1000 caracteres) con un `client_id` (uuid). Con `item_id` recomienda un título, y `body` pasa a ser opcional |
 | `POST /api/conversations/{partner}/read` | Marca como leídos los mensajes hasta `position`, incluido. Nunca retrocede |
 | `DELETE /api/conversations/{partner}/messages/{message}` | Borra un mensaje propio, para las dos personas |
 | `DELETE /api/conversations/{conversation}` | Borra del todo la conversación de quien borró su cuenta. Con cualquier otra, `404` |
@@ -321,6 +323,7 @@ Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, q
 ```
 
 - `client_id` solo sale en los mensajes propios. Al reintentar un envío se repite el mismo: si ya se había guardado, la respuesta es `200` con ese mensaje en lugar de `201`.
+- `item` solo sale en los mensajes que recomiendan un título: es el ítem de los listados, con el `user_vote` de quien mira, o `null` si la ficha ya no está visible. Sin frase, `body` es `""`, también en `last_message`. Recomendar una ficha que no está visible da `422`.
 - `position` crece dentro de la conversación y tiene huecos si se borran mensajes. Con `has_more` a `true` se pide la página siguiente desde el primero (`before`) o el último (`after`) recibido.
 - `after=0` sirve para una conversación vacía. Con `after` no viene `meta.partner`.
 - `meta.conversation_id` es `null` hasta el primer mensaje. Con él se vuelve a pedir la conversación tras un `404`: si responde, la otra persona ha borrado su cuenta.
@@ -328,4 +331,4 @@ Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, q
 - Si dos personas rompen y vuelven a conectar, la conversación es otra y las posiciones empiezan de nuevo en 1: tras un `404` hay que cargarla desde el principio.
 - `partner.username` es `null` si su perfil no es público; el nombre visible es `name`.
 - Enviar tiene dos límites, por minuto y por día (`429`); cuentan también los reintentos.
-- Un mensaje recibido se reporta con `POST /api/reports` y `reportable_type: "message"`, también con la conexión rota. En `GET /api/admin/reports`, su `content` lleva `messages`: el reportado y los de alrededor (`body`, `sent_at`, `sent_by`: `author` o `reporter`, e `is_reported`). `content` es `null` cuando la copia se borra por su plazo. La acción `hide` no vale para un mensaje (`422`).
+- Un mensaje recibido se reporta con `POST /api/reports` y `reportable_type: "message"`, también con la conexión rota. En `GET /api/admin/reports`, su `content` lleva `messages`: el reportado y los de alrededor (`body`, `sent_at`, `sent_by`: `author` o `reporter`, `is_reported` y, si recomienda un título, `item_name`). `content` es `null` cuando la copia se borra por su plazo. La acción `hide` no vale para un mensaje (`422`).

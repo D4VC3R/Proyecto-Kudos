@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   announcement, appendMessages, draftWithPhrase, flattenMessages, formatMessageTime, lastPosition, MESSAGE_MAX_LENGTH,
-  messageExcerpt, messagesPage, openingPhrases, removeMessage, sendErrorText,
+  messageExcerpt, messagesPage, messageSummary, openingPhrases, removeMessage, sendErrorText, withItemVote,
 } from '../../src/lib/chat.js';
 
 const message = (position) => ({ id: `m${position}`, position });
@@ -53,8 +53,22 @@ test('hay una frase para empezar por cada coincidencia, tres como mucho', () => 
 });
 
 test('de un mensaje largo se da solo el principio', () => {
-  assert.equal(messageExcerpt('Hola'), 'Hola');
-  assert.equal(messageExcerpt('a'.repeat(60)), `${'a'.repeat(40)}…`);
+  assert.equal(messageExcerpt({ body: 'Hola' }), 'Hola');
+  assert.equal(messageExcerpt({ body: 'a'.repeat(60) }), `${'a'.repeat(40)}…`);
+});
+
+test('una recomendación se resume con su título, y sin él si la ficha ya no está', () => {
+  const item = { name: 'Dune' };
+  assert.equal(messageSummary({ body: '', item }), 'Te recomiendo «Dune»');
+  assert.equal(messageSummary({ body: 'Te va a gustar', item }), 'Te recomiendo «Dune». Te va a gustar');
+  assert.equal(messageSummary({ body: 'Te va a gustar', item: null }), 'Te va a gustar');
+  assert.equal(messageSummary({ body: '', item: null }), 'Un título recomendado');
+});
+
+test('el voto llega a todos los mensajes que recomiendan el título, y solo a ellos', () => {
+  const messages = [{ id: 'm1', item: { id: 'a' } }, { id: 'm2', item: null }, { id: 'm3', item: { id: 'b' } }, { id: 'm4', item: { id: 'a' } }];
+  const updated = withItemVote({ pages: [{ data: messages }] }, 'a', { type: 'want' });
+  assert.deepEqual(flattenMessages(updated.pages).map(({ item }) => item?.user_vote?.type), ['want', undefined, undefined, 'want']);
 });
 
 test('se leen los mensajes que llegan o, si son muchos, cuántos son', () => {

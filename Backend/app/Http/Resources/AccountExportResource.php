@@ -134,6 +134,8 @@ class AccountExportResource extends JsonResource
                 'recipient_id' => $message->recipient_id,
                 'recipient_username' => $message->recipient_username,
                 'body' => $message->body,
+                'item_id' => $message->item_id,
+                'item_name' => $message->item?->name,
                 'created_at' => $message->created_at->toIso8601String(),
             ])->values()->all(),
             'proposals' => $this->proposals->map(fn ($proposal) => [

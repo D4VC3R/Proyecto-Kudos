@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { UserCircle } from 'lucide-react';
 import clsx from 'clsx';
-import { formatMessageTime } from '../../lib/chat.js';
+import { formatMessageTime, messageSummary } from '../../lib/chat.js';
 import { formatUnreadCount } from '../../lib/notifications.js';
 import Button from '../ui/Button.jsx';
 import StorageImage from '../ui/StorageImage.jsx';
@@ -35,7 +35,7 @@ const ConversationList = ({ conversations, activeId, hasMore, isLoadingMore, onL
               </span>
               <span className="flex items-center justify-between gap-2">
                 <span className={clsx('truncate text-small', unreadCount > 0 ? 'font-semibold text-ink' : 'text-ink-muted')}>
-                  {lastMessage.is_mine && 'Tú: '}{lastMessage.body}
+                  {lastMessage.is_mine && 'Tú: '}{messageSummary(lastMessage)}
                 </span>
                 {unreadCount > 0 && (
                   <span className="h-5 min-w-5 shrink-0 rounded-full bg-accent px-1 text-center text-caption font-bold leading-5 text-on-accent">

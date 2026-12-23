@@ -1,31 +1,15 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
-import { BookmarkCheck, BookmarkPlus, ListPlus, Star } from 'lucide-react';
+import { ListPlus, Star } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
 import RateModal from '../votes/RateModal.jsx';
-import { ITEM_ACTION, ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';
+import RecommendButton from './RecommendButton.jsx';
+import WantContent from './WantContent.jsx';
+import { ITEM_ACTION, ITEM_ACTION_COMPACT, ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';
 import { useItemVote } from '../../hooks/votes/useItemVote.js';
-import { VOTE_TYPE_BADGES } from '../../lib/constants.js';
-
-// Icono y texto de «La quiero». Los dos estados ocupan la misma celda, para que el botón mida siempre lo que el más largo:
-// si cambiara de ancho al marcarlo, movería al de al lado. El que no toca lleva `invisible`, que también lo quita del
-// nombre accesible. Marcado, dice el estado y no la acción («Quitar»), que contradiría a `aria-pressed`.
-const WantContent = ({ isWanted = false }) => (
-  <span className="grid justify-items-center">
-    {[
-      { label: 'La quiero', icon: BookmarkPlus, isCurrent: !isWanted },
-      { label: VOTE_TYPE_BADGES.want.label, icon: BookmarkCheck, isCurrent: isWanted },
-    ].map(({ label, icon: Icon, isCurrent }) => (
-      <span key={label} className={clsx('col-start-1 row-start-1 inline-flex items-center gap-2', !isCurrent && 'invisible')}>
-        <Icon size={18} className="shrink-0" />
-        {label}
-      </span>
-    ))}
-  </span>
-);
 
 // Las tres acciones tal como se ven sin votar: con ellas se pintan los enlaces al login.
 const ACTIONS = [
@@ -34,15 +18,16 @@ const ACTIONS = [
   { id: 'list', content: 'Añadir a lista', icon: ListPlus, variant: 'secondary', className: ITEM_ACTION },
 ];
 
-// Barra de acciones de la ficha: valorar, wishlist y añadir a una lista. «No me interesa» solo se marca en la cola de
-// «Descubrir»; aquí, si ya lo está, se dice y se puede deshacer. Los botones no se desactivan mientras se envía el voto
-// (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
+// Barra de acciones de la ficha: valorar, wishlist, añadir a una lista y, con alguna conexión, recomendar. «No me
+// interesa» solo se marca en la cola de «Descubrir»; aquí, si ya lo está, se dice y se puede deshacer. Los botones no se
+// desactivan mientras se envía el voto (perderían el foco del teclado): es `useItemVote` quien ignora los clics repetidos.
 const ItemActionBar = ({ item, className }) => {
   const { state, actions, refs } = useItemVote(item);
   const hintId = useId();
   const dismissedId = useId();
   const isRated = state.rating !== null;
   const isWanted = state.voteType === 'want';
+  const actionClass = item.can_recommend ? ITEM_ACTION_COMPACT : ITEM_ACTION;
 
   if (!state.isAuthenticated) {
     return (
@@ -71,7 +56,7 @@ const ItemActionBar = ({ item, className }) => {
           aria-haspopup="dialog"
           variant={isRated ? 'secondary' : 'primary'}
           icon={Star}
-          className={ITEM_ACTION_MAIN}
+          className={item.can_recommend ? ITEM_ACTION_COMPACT : ITEM_ACTION_MAIN}
         >
           {isRated ? (
             <span><span>Tu nota: {state.rating}</span><span className="sr-only"> de 100. Cambiar o quitar</span></span>
@@ -85,11 +70,12 @@ const ItemActionBar = ({ item, className }) => {
           aria-pressed={isWanted}
           disabled={isRated}
           variant="secondary"
-          className={ITEM_ACTION}
+          className={actionClass}
         >
           <WantContent isWanted={isWanted} />
         </Button>
-        <AddToListButton item={item} variant="detail" className={ITEM_ACTION} />
+        <AddToListButton item={item} variant="detail" className={actionClass} />
+        {item.can_recommend && <RecommendButton item={item} className={actionClass} />}
       </div>
 
       {state.voteType === 'not_interested' && (

@@ -69,7 +69,7 @@ class ConversationController extends Controller
     }
 
     /**
-     * POST /api/conversations/{partner}/messages: envía un mensaje (201). Repetido con el mismo `client_id`, devuelve el ya guardado (200).
+     * POST /api/conversations/{partner}/messages: envía un mensaje o recomienda un título (201). Repetido con el mismo `client_id`, devuelve el ya guardado (200).
      */
     public function store(SendMessageRequest $request, string $partner): JsonResponse
     {
@@ -77,7 +77,8 @@ class ConversationController extends Controller
             $request->user(),
             $partner,
             $request->validated('client_id'),
-            $request->validated('body'),
+            $request->validated('body') ?? '',
+            $request->validated('item_id'),
         );
 
         return $this->respondMutation(

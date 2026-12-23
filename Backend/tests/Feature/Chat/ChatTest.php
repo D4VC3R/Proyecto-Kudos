@@ -358,6 +358,8 @@ class ChatTest extends TestCase
             'recipient_id' => $this->berto->id,
             'recipient_username' => 'berto',
             'body' => 'Enviado',
+            'item_id' => null,
+            'item_name' => null,
             'created_at' => now()->toIso8601String(),
         ]]);
         $this->assertStringNotContainsString('Recibido', $export->getContent());

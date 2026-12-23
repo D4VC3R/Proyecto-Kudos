@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -72,11 +73,11 @@ class CreateReportAction
     /**
      * El mensaje y los de alrededor tal como están ahora: así no se pierden si su autor los borra o la conversación se purga.
      *
-     * @return array{message_author_id: string|null, message_copy: list<array{body: string, sent_at: string, sent_by: string, is_reported: bool}>}
+     * @return array{message_author_id: string|null, message_copy: list<array{body: string, item_name?: string, sent_at: string, sent_by: string, is_reported: bool}>}
      */
     private function copyMessage(User $reporter, Message $message): array
     {
-        $around = fn () => Message::query()->where('conversation_id', $message->conversation_id);
+        $around = fn () => Message::query()->with(['item' => fn (BelongsTo $item) => $item->withTrashed()])->where('conversation_id', $message->conversation_id);
 
         try {
             // Con las filas bloqueadas ninguna de las dos cuentas se puede borrar a medias. La del autor puede no existir ya.
@@ -94,6 +95,7 @@ class CreateReportAction
             'message_copy' => $before->reverse()->push($reported)->concat($after)
                 ->map(fn (Message $copied) => [
                     'body' => $copied->body,
+                    ...($copied->item === null ? [] : ['item_name' => $copied->item->name]),
                     'sent_at' => $copied->created_at->toIso8601String(),
                     'sent_by' => $copied->sender_id === $reported->sender_id ? 'author' : 'reporter',
                     'is_reported' => $copied->is($reported),

@@ -11,6 +11,7 @@ export const CHAT_KEYS = {
   unread: ['chat', 'unread'],
   list: (userId) => ['chat', 'conversations', userId ?? 'guest'],
   unreadCount: (userId) => ['chat', 'unread', userId ?? 'guest'],
+  allMessages: ['chat', 'messages'],
   messages: (userId, partnerId) => ['chat', 'messages', userId ?? 'guest', partnerId],
   updates: (userId, partnerId) => ['chat', 'updates', userId ?? 'guest', partnerId],
   matches: (userId, partnerId) => ['chat', 'matches', userId ?? 'guest', partnerId],
