@@ -3,7 +3,7 @@
 namespace Tests\Feature\Items;
 
 use App\Actions\Admin\ReviewProposalAction;
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\KudosTransaction;
@@ -82,7 +82,7 @@ class ProposalReviewConcurrencyTest extends TestCase
         $this->actingAsAdmin();
 
         $levels = [];
-        $this->mock(MediaStorageInterface::class, function (MockInterface $mock) use (&$levels) {
+        $this->mock(MediaStorage::class, function (MockInterface $mock) use (&$levels) {
             $mock->shouldReceive('move')
                 ->once()
                 ->andReturnUsing(function ($fromDisk, $from, $toDisk, $to) use (&$levels) {

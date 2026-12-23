@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Catalog;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Item;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
@@ -46,7 +46,7 @@ class DownloadItemImagesJob implements ShouldQueue
         $this->onQueue('catalog');
     }
 
-    public function handle(RemoteImageDownloader $downloader, MediaManager $media, MediaStorageInterface $storage): void
+    public function handle(RemoteImageDownloader $downloader, MediaManager $media, MediaStorage $storage): void
     {
         $item = Item::query()->find($this->itemId);
 
@@ -175,7 +175,7 @@ class DownloadItemImagesJob implements ShouldQueue
      * @param  list<array<string, mixed>>  $current
      * @param  list<array<string, mixed>>  $new
      */
-    private function deleteStale(MediaStorageInterface $storage, string $directory, array $current, array $new): void
+    private function deleteStale(MediaStorage $storage, string $directory, array $current, array $new): void
     {
         $kept = [];
         foreach ($new as $entry) {

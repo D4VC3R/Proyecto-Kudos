@@ -2,8 +2,6 @@
 
 namespace App\Services\Media;
 
-use App\Contracts\Media\ImageProcessorInterface;
-use App\Contracts\Media\MediaStorageInterface;
 
 /**
  * MediaManager es el servicio central que orquesta el procesamiento y almacenamiento de imágenes.
@@ -13,8 +11,8 @@ use App\Contracts\Media\MediaStorageInterface;
 class MediaManager
 {
     public function __construct(
-        protected ImageProcessorInterface $processor,
-        protected MediaStorageInterface $storage
+        protected InterventionImageProcessor $processor,
+        protected MediaStorage $storage
     ) {}
 
     /**

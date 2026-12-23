@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,7 +31,7 @@ class ResolveReportAfterCommitTest extends TestCase
         $this->actingAsAdmin();
 
         $levels = [];
-        $this->mock(MediaStorageInterface::class, function (MockInterface $mock) use ($path, &$levels) {
+        $this->mock(MediaStorage::class, function (MockInterface $mock) use ($path, &$levels) {
             $mock->shouldReceive('delete')
                 ->once()
                 ->with('public', $path)

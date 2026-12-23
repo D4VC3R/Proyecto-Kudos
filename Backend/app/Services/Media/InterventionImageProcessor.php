@@ -2,7 +2,6 @@
 
 namespace App\Services\Media;
 
-use App\Contracts\Media\ImageProcessorInterface;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
@@ -10,10 +9,9 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Servicio que implementa ImageProcessorInterface usando Intervention Image.
- * Se encarga de convertir imágenes a WebP, extraer metadatos y manejar errores específicos.
+ * Convierte las imágenes a WebP con Intervention Image y extrae sus metadatos.
  */
-class InterventionImageProcessor implements ImageProcessorInterface
+class InterventionImageProcessor
 {
     public function __construct(
         private readonly ImageManager $imageManager = new ImageManager(new Driver)

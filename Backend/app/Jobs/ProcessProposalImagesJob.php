@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Proposal;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
@@ -40,7 +40,7 @@ class ProcessProposalImagesJob implements ShouldQueue
      * - Si ocurre algún error durante el procesamiento de una imagen, se registra una advertencia en los logs.
      */
     public function handle(
-        MediaStorageInterface $storage,
+        MediaStorage $storage,
         RemoteImageDownloader $downloader,
         MediaManager $mediaManager,
     ): void {
@@ -87,7 +87,7 @@ class ProcessProposalImagesJob implements ShouldQueue
      */
     private function processItem(
         mixed $rawItem, Proposal $proposal, string $categorySlug,
-        RemoteImageDownloader $downloader, MediaManager $mediaManager, MediaStorageInterface $storage
+        RemoteImageDownloader $downloader, MediaManager $mediaManager, MediaStorage $storage
     ): array {
         if (! is_string($rawItem) || trim($rawItem) === '') {
             return [];

@@ -2,15 +2,14 @@
 
 namespace App\Services\Media;
 
-use App\Contracts\Media\MediaStorageInterface;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Implementación de MediaStorageInterface utilizando el sistema de archivos de Laravel.
+ * Guarda, mueve y borra las imágenes en los discos de Laravel.
  */
-class LaravelMediaStorage implements MediaStorageInterface
+class MediaStorage
 {
     /**
      * Almacena desde una ruta local en el disco indicado y devuelve la ruta final.

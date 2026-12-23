@@ -4,7 +4,6 @@ use App\Http\Middleware\AuthenticateOptionally;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\RejectIfAuthenticated;
-use App\Providers\MediaServiceProvider;
 use App\Support\ApiError;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -44,9 +43,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
     })
-    ->withProviders([
-        MediaServiceProvider::class,
-    ])
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->expectsJson()) {

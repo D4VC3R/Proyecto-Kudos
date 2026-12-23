@@ -2,7 +2,7 @@
 
 namespace App\Actions\Admin;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\ItemComment;
 use App\Models\Message;
 use App\Models\Report;
@@ -22,7 +22,7 @@ class ResolveReportAction
 {
     public function __construct(
         protected ModerationAuditLogger $moderationAuditLogger,
-        protected MediaStorageInterface $mediaStorage,
+        protected MediaStorage $mediaStorage,
     ) {}
 
     /**

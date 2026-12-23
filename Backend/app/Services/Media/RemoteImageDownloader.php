@@ -3,7 +3,6 @@
 namespace App\Services\Media;
 
 use App\Catalog\Clients\UsesWikimediaQuota;
-use App\Contracts\Media\HostResolverInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +25,7 @@ class RemoteImageDownloader
     /** Special:FilePath de Commons necesita dos, y tres si la URL llega por http. */
     private const MAX_REDIRECTS = 3;
 
-    public function __construct(private readonly HostResolverInterface $hostResolver) {}
+    public function __construct(private readonly DnsHostResolver $hostResolver) {}
 
     /**
      * Descarga una imagen desde una URL remota a un almacenamiento temporal, validando su formato, su tamaño y sus píxeles.
@@ -209,7 +208,6 @@ class RemoteImageDownloader
 
     /**
      * Valida que una URL sea segura para su uso, verificando su esquema, host y dirección IP.
-     * La resolución del host la hace el HostResolverInterface inyectado (DnsHostResolver en producción).
      *
      * @param  string  $url  La URL a validar.
      *

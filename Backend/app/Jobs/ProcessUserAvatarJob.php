@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\User;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
@@ -40,7 +40,7 @@ class ProcessUserAvatarJob implements ShouldQueue
     public function handle(
         RemoteImageDownloader $downloader,
         MediaManager $mediaManager,
-        MediaStorageInterface $storage,
+        MediaStorage $storage,
     ): void {
         $user = $this->user->fresh(['profile']);
 

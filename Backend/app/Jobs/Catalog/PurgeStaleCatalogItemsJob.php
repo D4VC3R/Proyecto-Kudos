@@ -3,7 +3,7 @@
 namespace App\Jobs\Catalog;
 
 use App\Catalog\Providers\AbstractTmdbProvider;
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Item;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -34,7 +34,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         $this->onQueue('catalog');
     }
 
-    public function handle(MediaStorageInterface $storage): void
+    public function handle(MediaStorage $storage): void
     {
         $maxAge = config('catalog.tmdb_max_age_days');
         $cutoff = now()->subDays($maxAge);
@@ -54,7 +54,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         }
     }
 
-    private function purge(Item $item, MediaStorageInterface $storage, int $maxAge): void
+    private function purge(Item $item, MediaStorage $storage, int $maxAge): void
     {
         $directory = 'items/'.($item->category()->value('slug') ?? 'general').'/'.$item->id;
 

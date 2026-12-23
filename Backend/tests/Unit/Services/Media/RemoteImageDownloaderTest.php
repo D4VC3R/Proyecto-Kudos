@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\Media;
 
-use App\Contracts\Media\HostResolverInterface;
 use App\Services\Media\DnsHostResolver;
 use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\RemoteImageDownloader;
@@ -180,11 +179,8 @@ class RemoteImageDownloaderTest extends TestCase
 
     public function test_por_defecto_resuelve_con_dns(): void
     {
-        $resolver = app(HostResolverInterface::class);
-
-        $this->assertInstanceOf(DnsHostResolver::class, $resolver);
         // Una IP literal no hace consulta DNS.
-        $this->assertSame('127.0.0.1', $resolver->resolve('127.0.0.1'));
+        $this->assertSame('127.0.0.1', app(DnsHostResolver::class)->resolve('127.0.0.1'));
     }
 
     public function test_envia_el_user_agent_del_catalogo(): void

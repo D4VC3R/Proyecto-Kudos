@@ -2,7 +2,7 @@
 
 namespace App\Actions\Admin;
 
-use App\Contracts\Media\MediaStorageInterface;
+use App\Services\Media\MediaStorage;
 use App\Models\Item;
 use App\Models\Proposal;
 use App\Models\User;
@@ -19,7 +19,7 @@ class ReviewProposalAction
     public function __construct(
         protected KudosService $kudosService,
         protected ModerationAuditLogger $moderationAuditLogger,
-        protected MediaStorageInterface $mediaStorage,
+        protected MediaStorage $mediaStorage,
     ) {}
 
     /**
