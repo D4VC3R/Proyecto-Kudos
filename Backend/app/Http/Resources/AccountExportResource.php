@@ -42,6 +42,7 @@ class AccountExportResource extends JsonResource
                 'is_public' => (bool) $this->profile->is_public,
                 'show_dna' => (bool) $this->profile->show_dna,
                 'soulmates_enabled' => (bool) $this->profile->soulmates_enabled,
+                'wishlist_matches_enabled' => (bool) $this->profile->wishlist_matches_enabled,
                 'age_group_changed_at' => $this->profile->age_group_changed_at?->toIso8601String(),
                 'last_age_group' => $this->profile->last_age_group,
             ],

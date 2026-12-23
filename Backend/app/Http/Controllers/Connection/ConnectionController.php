@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Connection;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Connections\WatchTogetherRequest;
+use App\Http\Resources\ChatPartnerResource;
 use App\Http\Resources\ConnectionResource;
+use App\Http\Resources\ItemListResource;
 use App\Models\User;
 use App\Services\AffinityService;
 use App\Services\ComparisonService;
 use App\Services\ConnectionService;
+use App\Services\WatchTogetherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -70,6 +74,25 @@ class ConnectionController extends Controller
     public function destroyFromComparison(Request $request, string $code, ComparisonService $comparisonService): JsonResponse
     {
         return $this->disconnect($request->user(), $comparisonService->inviter($code, $request->user()));
+    }
+
+    /**
+     * GET /api/connections/{partner}/watch-together: «Qué vemos juntos». Si falta el ajuste en alguna de las dos personas,
+     * `meta.enabled` es false y no se dice en cuál. Sin conexión con efecto, siempre el mismo 404.
+     */
+    public function watchTogether(WatchTogetherRequest $request, string $partner, WatchTogetherService $watchTogetherService): JsonResponse
+    {
+        $user = $request->user();
+        $other = $this->connectionService->connectedTo($user)->with('profile')->findOrFail($partner);
+        $enabled = $watchTogetherService->isEnabledBetween($user, $other);
+        $titles = $enabled
+            ? $watchTogetherService->titlesFor($user, $other, $request->validated('category'))
+            : ['matches' => [], 'suggestions' => []];
+
+        return $this->respondData([
+            'matches' => ItemListResource::collection($titles['matches']),
+            'suggestions' => ItemListResource::collection($titles['suggestions']),
+        ], ['partner' => new ChatPartnerResource($other), 'enabled' => $enabled]);
     }
 
     private function connect(User $user, User $target): JsonResponse

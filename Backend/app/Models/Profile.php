@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * También guarda los intereses del usuario (slugs de categoría elegidos en el onboarding).
  * `is_public` decide si el perfil se ve en /u/{username} (privado por defecto), y `show_dna` si enseña el ADN cultural.
  * `soulmates_enabled` decide si aparece en «Almas gemelas»: solo ante personas de su mismo grupo de edad.
+ * `wishlist_matches_enabled` enseña a sus conexiones lo que coincide de las dos wishlist, si la otra persona también lo tiene.
  * Proporciona una relación de pertenencia con el modelo User para acceder al usuario asociado a este perfil.
  */
 class Profile extends Model
@@ -34,6 +35,7 @@ class Profile extends Model
         'is_public',
         'show_dna',
         'soulmates_enabled',
+        'wishlist_matches_enabled',
     ];
 
     // Privado por defecto: un perfil recién creado devuelve false sin recargarlo.
@@ -41,6 +43,7 @@ class Profile extends Model
         'is_public' => false,
         'show_dna' => false,
         'soulmates_enabled' => false,
+        'wishlist_matches_enabled' => false,
     ];
 
     protected $casts = [
@@ -50,6 +53,7 @@ class Profile extends Model
         'is_public' => 'boolean',
         'show_dna' => 'boolean',
         'soulmates_enabled' => 'boolean',
+        'wishlist_matches_enabled' => 'boolean',
         'age_group_changed_at' => 'datetime',
     ];
 
