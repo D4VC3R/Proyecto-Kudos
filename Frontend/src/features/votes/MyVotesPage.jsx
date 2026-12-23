@@ -1,11 +1,13 @@
-import {Loader2} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {Loader2, ThumbsUp} from 'lucide-react';
 // Componentes
 import MyVotesHeader from './MyVotesHeader.jsx';
-import MyVotesEmpty from './MyVotesEmpty.jsx';
 import MyVoteItemCard from './MyVoteItemCard.jsx';
 import RateModal from './RateModal.jsx';
 import MyVoteItemCardSkeleton from './MyVoteItemCardSkeleton.jsx';
+import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import FeedbackState from '../../components/ui/FeedbackState.jsx';
 // Hooks
 import {useMyVotesPage} from './useMyVotesPage.js';
 
@@ -16,31 +18,36 @@ const MyVotesPage = () => {
     <div className="flex w-full flex-col relative">
       <div className="relative flex flex-col gap-6">
 
-        <MyVotesHeader
-          meta={state.meta}
-          currentView={state.currentView}
-          currentCategory={state.currentCategory}
-          updateParams={actions.updateParams}
-        />
+        <MyVotesHeader total={state.total} filters={state.filters} onFilterChange={actions.changeFilter}/>
 
-        {state.showSkeletons ? (
+        {state.isLoading ? (
           <div className="grid gap-4">
             {Array.from({length: 4}).map((_, i) => (
               <MyVoteItemCardSkeleton key={i}/>
             ))}
           </div>
-        ) : state.allVotes.length === 0 ? (
-          <MyVotesEmpty/>
+        ) : state.votes.length === 0 ? (
+          <FeedbackState
+            icon={ThumbsUp}
+            titleAs="h3"
+            title="No tienes votos registrados"
+            description="Aún no has valorado ningún ítem."
+            customLayoutClass="rounded-md border border-line bg-surface p-12"
+          >
+            <Button as={Link} to="/descubrir" variant="primary" size="lg">
+              Comenzar a votar
+            </Button>
+          </FeedbackState>
         ) : (
           <>
             <ul className="grid gap-4">
-              {state.allVotes.map((vote) => (
+              {state.votes.map((vote) => (
                 <li key={vote.id}>
                   <MyVoteItemCard
                     vote={vote}
                     isDeleting={state.deleteVote.isPending && state.voteToDelete?.id === vote.id}
                     onDeleteClick={actions.setVoteToDelete}
-                    onRateClick={actions.handleOpenRate}
+                    onRateClick={actions.openRate}
                   />
                 </li>
               ))}
@@ -50,7 +57,7 @@ const MyVotesPage = () => {
               {state.isFetchingNextPage && <Loader2 aria-hidden="true" className="animate-spin text-accent" size={24}/>}
             </div>
 
-            {!state.hasNextPage && state.allVotes.length > 0 && (
+            {!state.hasNextPage && (
               <div className="py-4 text-center text-small text-ink-muted">
                 Has llegado al final de tu historial.
               </div>
@@ -72,15 +79,7 @@ const MyVotesPage = () => {
         No perderás kudos por esta acción, pero volver a votar este elemento tampoco te dará más puntos.
       </ConfirmModal>
 
-      <RateModal
-        isOpen={!!state.voteToRate}
-        onClose={actions.handleCloseRate}
-        itemName={state.voteToRate?.item?.name}
-        savedRating={state.voteToRate?.rating}
-        onRate={actions.handleRate}
-        isBusy={state.isUpdating}
-        error={state.rateError}
-      />
+      <RateModal {...state.rateModal}/>
     </div>
   );
 };
