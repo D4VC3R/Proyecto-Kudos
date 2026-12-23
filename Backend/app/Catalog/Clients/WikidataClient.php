@@ -83,22 +83,17 @@ final class WikidataClient
             return null;
         }
 
-        $response = $this->request()->get(self::API_URL, [
+        $data = $this->mediaWiki(self::API_URL, [
             'action' => 'query',
             'list' => 'search',
             'srsearch' => "haswbstatement:{$property}={$value}",
             'srnamespace' => 0,
             'srlimit' => 2,
             'srprop' => '',
-            'format' => 'json',
             'formatversion' => 2,
-        ])->throw();
+        ]) ?? throw new RuntimeException('La búsqueda de Wikidata no responde.'); // una búsqueda sin resultados no da 404
 
-        if ($response->json('error') !== null) {
-            throw new RuntimeException('Wikidata devolvió un error: '.$response->json('error.code'));
-        }
-
-        $hits = $response->json('query.search') ?? [];
+        $hits = $data['query']['search'] ?? [];
 
         if (! is_array($hits) || count($hits) !== 1) {
             return null;
@@ -131,7 +126,7 @@ final class WikidataClient
     /**
      * wbgetentities de un solo QID con las propiedades pedidas; null si no existe.
      *
-     * @param  array<string, mixed>  $extra  parámetros adicionales (van antes de `format`)
+     * @param  array<string, mixed>  $extra  parámetros adicionales
      * @return array<string, mixed>|null
      *
      * @throws InvalidArgumentException si el QID está mal formado
@@ -145,31 +140,16 @@ final class WikidataClient
             throw new InvalidArgumentException("QID de Wikidata no válido: '{$qid}'.");
         }
 
-        $response = $this->request()->get(self::API_URL, [
+        $data = $this->mediaWiki(self::API_URL, [
             'action' => 'wbgetentities',
             'ids' => $qid,
             'props' => $props,
             'languages' => 'es|mul|en',
             ...$extra,
-            'format' => 'json',
         ]);
 
-        if ($response->notFound()) {
-            return null;
-        }
-
-        $response->throw();
-
-        if ($response->json('error.code') === 'no-such-entity') {
-            return null;
-        }
-
-        if ($response->json('error') !== null) {
-            throw new RuntimeException('Wikidata devolvió un error: '.$response->json('error.code'));
-        }
-
         // Si el QID es una redirección, la entidad puede venir con la clave del destino.
-        $entities = (array) $response->json('entities', []);
+        $entities = (array) ($data['entities'] ?? []);
         $entity = $entities[$qid] ?? (reset($entities) ?: null);
 
         if (! is_array($entity) || array_key_exists('missing', $entity)) {
