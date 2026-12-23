@@ -5,7 +5,6 @@ namespace App\Services\Social;
 use App\Models\User;
 use App\Notifications\ConnectedNotification;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -76,7 +75,7 @@ class ConnectionService
     public function connect(User $user, User $target): string
     {
         return DB::transaction(function () use ($user, $target) {
-            [$user, $target] = $this->lockPair($user, $target);
+            [$user, $target] = User::lockPair($user, $target);
 
             // Pudo desactivarlo mientras esperaba.
             if (! $user->profile->soulmates_enabled) {
@@ -116,7 +115,7 @@ class ConnectionService
     public function disconnect(User $user, User $target): void
     {
         DB::transaction(function () use ($user, $target) {
-            $this->lockPair($user, $target);
+            User::lockPair($user, $target);
             $this->interest($user, $target)->delete();
 
             if (DB::table('connections')->where($this->pair($user, $target))->delete() === 0) {
@@ -156,21 +155,6 @@ class ConnectionService
             ->where('type', ConnectedNotification::class)
             ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
             ->delete();
-    }
-
-    /**
-     * Bloquea a las dos personas, siempre en el mismo orden, y las devuelve recién leídas: lo que una de las dos haga a la
-     * vez (conectar, romper, bloquear, desactivarlo o borrar su cuenta) va antes o después, nunca en medio.
-     *
-     * @return array{User, User}
-     *
-     * @throws ModelNotFoundException si una de las dos cuentas se acaba de borrar.
-     */
-    public function lockPair(User $user, User $other): array
-    {
-        $users = User::query()->whereKey([$user->id, $other->id])->orderBy('id')->lockForUpdate()->with('profile')->get()->keyBy('id');
-
-        return [$users->findOrFail($user->id), $users->findOrFail($other->id)];
     }
 
     /**

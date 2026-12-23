@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\Like;
 use App\Support\RecoveryCode;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -291,6 +292,21 @@ class User extends Authenticatable
     {
         return $this->load(['roles:uuid,name', 'profile'])
             ->loadCount(['proposals', 'votes', 'comments', 'items', 'reviewedProposals']);
+    }
+
+    /**
+     * Bloquea a las dos personas, siempre en el mismo orden, y las devuelve recién leídas: lo que una de las dos haga a la
+     * vez (conectar, romper, bloquear, desactivarlo o borrar su cuenta) va antes o después, nunca en medio.
+     *
+     * @return array{User, User}
+     *
+     * @throws ModelNotFoundException si una de las dos cuentas se acaba de borrar.
+     */
+    public static function lockPair(self $user, self $other): array
+    {
+        $users = self::query()->whereKey([$user->id, $other->id])->orderBy('id')->lockForUpdate()->with('profile')->get()->keyBy('id');
+
+        return [$users->findOrFail($user->id), $users->findOrFail($other->id)];
     }
 
     /**

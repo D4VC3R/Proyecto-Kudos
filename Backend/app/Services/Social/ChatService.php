@@ -139,7 +139,7 @@ class ChatService
 
         $message = DB::transaction(function () use ($user, $partner, $clientId, $body, $itemId) {
             try {
-                [$user, $partner] = $this->connectionService->lockPair($user, $partner);
+                [$user, $partner] = User::lockPair($user, $partner);
             } catch (ModelNotFoundException) {
                 throw $this->notFound();
             }
