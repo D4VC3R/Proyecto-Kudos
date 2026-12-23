@@ -193,6 +193,6 @@ class AccountExportResource extends JsonResource
             'user_id' => $person->id,
             'username' => $person->username,
             $dateKey => Carbon::parse($person->pivot->created_at)->toIso8601String(),
-        ])->all();
+        ])->values()->all();
     }
 }

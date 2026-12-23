@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Account;
 
 use App\Rules\FileOrUrl;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
