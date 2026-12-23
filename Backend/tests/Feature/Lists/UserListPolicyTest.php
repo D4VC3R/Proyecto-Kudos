@@ -84,6 +84,9 @@ class UserListPolicyTest extends TestCase
 
         $this->actingAsUser();
         $this->getJson("/api/lists/{$list->slug}")->assertNotFound();
+
+        $this->actingAsAdmin();
+        $this->getJson("/api/lists/{$list->slug}")->assertNotFound();
     }
 
     public function test_el_dueno_ve_su_lista_privada_por_slug(): void

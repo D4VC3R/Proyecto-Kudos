@@ -38,7 +38,7 @@ Route::middleware('auth.optional')->group(function () {
 
     // Portada y listas públicas por slug.
     Route::get('/home', [HomeController::class, 'index']);
-    Route::get('/lists/{list:slug}', [ListController::class, 'show']);
+    Route::get('/lists/{list:slug}', [ListController::class, 'show'])->can('view', 'list');
 
     // «Compara tus gustos»: con sesión compara las valoraciones, así que una cuenta suspendida no puede usarlo.
     Route::get('/comparisons/{code}', [ComparisonController::class, 'show'])->whereAlphaNumeric('code')->middleware('not_banned');

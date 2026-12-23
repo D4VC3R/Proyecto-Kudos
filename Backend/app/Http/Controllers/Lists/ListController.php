@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Listas públicas.
@@ -22,8 +21,6 @@ class ListController extends Controller
      */
     public function show(Request $request, UserList $list): JsonResponse
     {
-        Gate::authorize('view', $list);
-
         $viewer = $request->user();
 
         $list->setRelation('listItems', $list->visibleListItems()->with([
