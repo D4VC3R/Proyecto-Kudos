@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ApiError;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
@@ -30,18 +31,7 @@ abstract class Controller extends BaseController
      */
     protected function respondError(string $code, string $message, ?array $details = null, int $status = 400): JsonResponse
     {
-        $payload = [
-            'error' => [
-                'code' => $code,
-                'message' => $message,
-            ],
-        ];
-
-        if ($details !== null && $details !== []) {
-            $payload['error']['details'] = $details;
-        }
-
-        return response()->json($payload, $status);
+        return ApiError::response($code, $message, $status, $details);
     }
 
     /**

@@ -18,7 +18,7 @@ class StoreVoteImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'max:'.(int) config('kudos.imports.max_file_kb', 5120)],
+            'file' => ['required', 'file', 'max:'.config('kudos.imports.max_file_kb')],
             'columns' => ['nullable', 'array:title,year,category,rating'],
             'columns.title' => ['required_with:columns', 'integer', 'min:0'],
             'columns.rating' => ['required_with:columns', 'integer', 'min:0', 'different:columns.title'],
@@ -33,7 +33,7 @@ class StoreVoteImportRequest extends FormRequest
             'file.required' => 'Elige un archivo.',
             'file.file' => 'Elige un archivo.',
             'file.uploaded' => 'No se ha podido subir el archivo. Puede que sea demasiado grande.',
-            'file.max' => 'El archivo no puede superar los '.intdiv((int) config('kudos.imports.max_file_kb', 5120), 1024).' MB.',
+            'file.max' => 'El archivo no puede superar los '.intdiv(config('kudos.imports.max_file_kb'), 1024).' MB.',
             'columns.*' => 'Las columnas elegidas no son válidas.',
             'columns.title.required_with' => 'Elige la columna del título.',
             'columns.rating.required_with' => 'Elige la columna de la nota.',

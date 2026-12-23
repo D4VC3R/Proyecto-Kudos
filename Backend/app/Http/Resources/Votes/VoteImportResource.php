@@ -26,7 +26,7 @@ class VoteImportResource extends JsonResource
             'counts' => $this->counts(),
             // Títulos encontrados que no están en Kudos: por encima del máximo no se importan.
             'new_items' => $this->newItemsCount(),
-            'max_new_items' => (int) config('kudos.imports.max_new_items', 500),
+            'max_new_items' => (int) config('kudos.imports.max_new_items'),
             'created_items' => $this->created_items,
             'created_at' => $this->created_at?->toIso8601String(),
             'finished_at' => $this->finished_at?->toIso8601String(),

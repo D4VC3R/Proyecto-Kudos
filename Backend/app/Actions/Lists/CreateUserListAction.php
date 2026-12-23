@@ -26,7 +26,7 @@ class CreateUserListAction
         return DB::transaction(function () use ($user, $data) {
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
-            $max = (int) config('kudos.lists.max_per_user', 50);
+            $max = config('kudos.lists.max_per_user');
             $current = UserList::query()->where('user_id', $user->id)->where('is_editorial', false)->count();
 
             if ($current >= $max) {

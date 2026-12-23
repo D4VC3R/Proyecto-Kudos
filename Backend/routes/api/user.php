@@ -33,7 +33,7 @@ Route::prefix('catalog')->group(function () {
     Route::post('/import', [CatalogController::class, 'import'])->middleware('throttle:catalog-import');
 });
 
-Route::prefix('profile')->group(function () {
+Route::prefix('profile')->whereUuid('user')->group(function () {
     Route::get('/minimal', [ProfileController::class, 'minimal']);
     Route::get('/statistics', [ProfileController::class, 'statistics']);
     Route::get('/dna', [ProfileController::class, 'dna']);
@@ -50,10 +50,23 @@ Route::prefix('profile')->group(function () {
     Route::post('/comparison-link', [ComparisonController::class, 'createLink']);
     Route::delete('/comparison-link', [ComparisonController::class, 'revokeLink']);
     Route::get('/blocks', [UserBlockController::class, 'index']);
-    Route::post('/blocks/{user}', [UserBlockController::class, 'store'])->whereUuid('user');
-    Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy'])->whereUuid('user');
+    Route::post('/blocks/{user}', [UserBlockController::class, 'store']);
+    Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy']);
     Route::get('/followers', [FollowController::class, 'followers']);
-    Route::delete('/followers/{user}', [FollowController::class, 'removeFollower'])->whereUuid('user');
+    Route::delete('/followers/{user}', [FollowController::class, 'removeFollower']);
+
+    // Listas propias. Bajo /profile para no chocar con GET /lists/{slug}, que es pública.
+    Route::prefix('lists')->whereUuid(['list', 'itemId'])->group(function () {
+        Route::get('/', [OwnListController::class, 'index']);
+        Route::post('/', [OwnListController::class, 'store']);
+        Route::get('/{list}', [OwnListController::class, 'show']);
+        Route::put('/{list}', [OwnListController::class, 'update']);
+        Route::delete('/{list}', [OwnListController::class, 'destroy']);
+        Route::post('/{list}/items', [OwnListController::class, 'addItem']);
+        Route::put('/{list}/items/order', [OwnListController::class, 'reorder']);
+        Route::patch('/{list}/items/{itemId}', [OwnListController::class, 'updateItemNote']);
+        Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem']);
+    });
 });
 
 // Seguir perfiles públicos y ver lo que hacen.
@@ -91,31 +104,18 @@ Route::prefix('notifications')->group(function () {
     Route::post('/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
 });
 
-// Listas propias. Bajo /profile para no chocar con GET /lists/{slug}, que es pública.
-Route::prefix('profile/lists')->group(function () {
-    Route::get('/', [OwnListController::class, 'index']);
-    Route::post('/', [OwnListController::class, 'store']);
-    Route::get('/{list}', [OwnListController::class, 'show'])->whereUuid('list');
-    Route::put('/{list}', [OwnListController::class, 'update'])->whereUuid('list');
-    Route::delete('/{list}', [OwnListController::class, 'destroy'])->whereUuid('list');
-    Route::post('/{list}/items', [OwnListController::class, 'addItem'])->whereUuid('list');
-    Route::put('/{list}/items/order', [OwnListController::class, 'reorder'])->whereUuid('list');
-    Route::patch('/{list}/items/{itemId}', [OwnListController::class, 'updateItemNote'])->whereUuid(['list', 'itemId']);
-    Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem'])->whereUuid(['list', 'itemId']);
-});
-
 // Importación de valoraciones desde el archivo de otro servicio o una cuenta de TMDB: límite por usuario y día en
 // AppServiceProvider.
-Route::prefix('imports')->group(function () {
+Route::prefix('imports')->whereUuid('voteImport')->group(function () {
     Route::get('/', [VoteImportController::class, 'index']);
     Route::post('/', [VoteImportController::class, 'store'])->middleware('throttle:imports');
     Route::post('/tmdb', [TmdbImportController::class, 'store'])->middleware(['throttle:imports', 'throttle:account']);
     Route::post('/tmdb/complete', [TmdbImportController::class, 'complete'])->middleware('throttle:imports');
-    Route::get('/{voteImport}', [VoteImportController::class, 'show'])->whereUuid('voteImport');
-    Route::get('/{voteImport}/rows', [VoteImportController::class, 'rows'])->whereUuid('voteImport');
-    Route::patch('/{voteImport}', [VoteImportController::class, 'update'])->whereUuid('voteImport');
-    Route::post('/{voteImport}/confirm', [VoteImportController::class, 'confirm'])->whereUuid('voteImport');
-    Route::delete('/{voteImport}', [VoteImportController::class, 'destroy'])->whereUuid('voteImport');
+    Route::get('/{voteImport}', [VoteImportController::class, 'show']);
+    Route::get('/{voteImport}/rows', [VoteImportController::class, 'rows']);
+    Route::patch('/{voteImport}', [VoteImportController::class, 'update']);
+    Route::post('/{voteImport}/confirm', [VoteImportController::class, 'confirm']);
+    Route::delete('/{voteImport}', [VoteImportController::class, 'destroy']);
 });
 
 // "Me gusta" de listas.

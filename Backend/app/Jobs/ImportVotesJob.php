@@ -126,7 +126,7 @@ class ImportVotesJob implements ShouldQueue
             ->where('external_id', $row->external_id);
         $itemId = $source->value('item_id');
 
-        if ($itemId === null && $import->created_items < (int) config('kudos.imports.max_new_items', 500)) {
+        if ($itemId === null && $import->created_items < config('kudos.imports.max_new_items')) {
             ImportCatalogItemJob::dispatchSync($row->category, $row->external_id);
             $itemId = $source->value('item_id');
             $import->increment('created_items', $itemId === null ? 0 : 1);

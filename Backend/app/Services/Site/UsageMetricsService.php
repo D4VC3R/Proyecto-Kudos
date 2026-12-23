@@ -145,7 +145,7 @@ class UsageMetricsService
      */
     public function ratingCoverage(): array
     {
-        $minRatings = (int) config('kudos.metrics.min_ratings', 5);
+        $minRatings = config('kudos.metrics.min_ratings');
         $items = Item::query()->visible();
 
         $total = (clone $items)->count();

@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Items;
 
 use App\Models\Proposal;
-use App\Rules\FileOrUrlRule;
+use App\Rules\FileOrUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -26,7 +26,7 @@ class StoreProposalRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'min:20', 'max:2000'],
-            'image_path' => ['nullable', new FileOrUrlRule],
+            'image_path' => ['nullable', new FileOrUrl],
             'category_id' => ['required', 'uuid', 'exists:categories,id'],
         ];
     }
@@ -44,7 +44,7 @@ class StoreProposalRequest extends FormRequest
             'description.string' => 'El campo descripción debe ser texto.',
             'description.min' => 'El campo descripción debe tener al menos 20 caracteres/elementos.',
             'description.max' => 'El campo descripción no puede superar los 2000 caracteres/elementos.',
-            'image_path.App\Rules\FileOrUrlRule' => 'El archivo proporcionado no es válido.',
+            'image_path.App\Rules\FileOrUrl' => 'El archivo proporcionado no es válido.',
             'category_id.required' => 'El campo categoría es obligatorio.',
             'category_id.uuid' => 'El campo categoría debe ser un identificador válido.',
             'category_id.exists' => 'El categoría seleccionado no es válido o no existe.',

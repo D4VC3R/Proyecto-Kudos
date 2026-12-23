@@ -38,7 +38,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
 
     public function handle(MediaStorageInterface $storage): void
     {
-        $maxAge = (int) config('catalog.tmdb_max_age_days', 180);
+        $maxAge = config('catalog.tmdb_max_age_days');
         $cutoff = now()->subDays($maxAge);
 
         $items = Item::withTrashed()

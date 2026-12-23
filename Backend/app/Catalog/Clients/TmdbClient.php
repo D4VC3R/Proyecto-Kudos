@@ -123,7 +123,7 @@ final class TmdbClient
             ->withToken($token)
             ->beforeSending(fn () => $this->throttle(
                 'catalog:tmdb',
-                (int) config('catalog.providers.tmdb.rate_per_second', 20),
+                config('catalog.providers.tmdb.rate_per_second'),
                 1,
             ));
     }

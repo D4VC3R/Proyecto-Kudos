@@ -35,7 +35,7 @@ final class RetryPolicy
      */
     public static function backoffMilliseconds(int $attempt, ?Throwable $exception = null): int
     {
-        $linear = $attempt * (int) config('catalog.http.retry_sleep_ms', 500);
+        $linear = $attempt * config('catalog.http.retry_sleep_ms');
 
         if (! $exception instanceof RequestException || ! in_array($exception->response->status(), [429, 503], true)) {
             return $linear;
@@ -47,7 +47,7 @@ final class RetryPolicy
             return $linear;
         }
 
-        $seconds = min((int) $header, (int) config('catalog.http.retry_after_max_seconds', 10));
+        $seconds = min((int) $header, config('catalog.http.retry_after_max_seconds'));
 
         return max($linear, $seconds * 1000);
     }

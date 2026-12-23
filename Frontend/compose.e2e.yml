@@ -24,6 +24,8 @@ x-api-env: &api-env
   SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:4174
   QUEUE_CONNECTION: sync
   LOG_CHANNEL: stderr
+  # El mínimo, como en phpunit.xml: casi todos los tests crean una cuenta e inician sesión.
+  BCRYPT_ROUNDS: '4'
   # Cada test con sesión hace dos peticiones al limitador "auth" (alta e inicio de sesión) y la suite entera pasa
   # de 120 en un minuto; con 6 por minuto no caben ni tres tests.
   KUDOS_AUTH_PER_MINUTE: '240'

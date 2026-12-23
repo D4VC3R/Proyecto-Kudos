@@ -47,7 +47,7 @@ class CulturalDnaService
     {
         $dna = Cache::remember(
             self::cacheKey($user->id),
-            now()->addMinutes((int) config('dna.cache_minutes', 60)),
+            now()->addMinutes(config('dna.cache_minutes')),
             fn () => $this->calculate($user),
         );
 
@@ -66,9 +66,9 @@ class CulturalDnaService
     private function calculate(User $user): array
     {
         $items = $this->ratedItems($user);
-        $missing = max(0, (int) config('dna.min_titles', 10) - $items->count());
+        $missing = max(0, config('dna.min_titles') - $items->count());
         $enough = $missing === 0;
-        $withCommunity = $items->where('vote_count', '>=', (int) config('dna.community_min_votes', 5));
+        $withCommunity = $items->where('vote_count', '>=', config('dna.community_min_votes'));
 
         return [
             'rated' => $items->count(),
@@ -132,7 +132,7 @@ class CulturalDnaService
         }
 
         return $this->favorites($ratings)
-            ->take((int) config('dna.favorites.genres_limit', 5))
+            ->take(config('dna.favorites.genres_limit'))
             ->map(fn (array $group) => ['name' => (string) $group['key'], 'titles' => $group['titles'], 'average' => $group['average']])
             ->all();
     }
@@ -167,9 +167,9 @@ class CulturalDnaService
      */
     private function favorites(array $ratings): Collection
     {
-        $center = (int) config('affinity.center', 60);
-        $minTitles = (int) config('dna.favorites.min_titles', 2);
-        $shrinkage = (int) config('dna.favorites.shrinkage', 5);
+        $center = config('affinity.center');
+        $minTitles = config('dna.favorites.min_titles');
+        $shrinkage = config('dna.favorites.shrinkage');
 
         return collect($ratings)
             ->filter(fn (array $group) => count($group) >= $minTitles)
@@ -197,7 +197,7 @@ class CulturalDnaService
      */
     private function community(Collection $items): ?array
     {
-        if ($items->count() < (int) config('dna.comparison.min_titles', 5)) {
+        if ($items->count() < config('dna.comparison.min_titles')) {
             return null;
         }
 
@@ -210,7 +210,7 @@ class CulturalDnaService
             'community_average' => $communityAverage,
             'titles' => $items->count(),
             'verdict' => match (true) {
-                abs($difference) <= (int) config('dna.comparison.similar_margin', 3) => self::SIMILAR,
+                abs($difference) <= config('dna.comparison.similar_margin') => self::SIMILAR,
                 $difference < 0 => self::STRICTER,
                 default => self::MORE_GENEROUS,
             },

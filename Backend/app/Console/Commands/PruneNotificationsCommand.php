@@ -26,19 +26,19 @@ class PruneNotificationsCommand extends Command
 
         $removedNotices = DB::table('notifications')
             ->where('type', $contentRemoved)
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('content_removed_retention_days', 365)))
+            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('content_removed_retention_days')))
             ->delete();
 
         $read = DB::table('notifications')
             ->where('type', '<>', $contentRemoved)
             ->whereNotNull('read_at')
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('read_retention_days', 90)))
+            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('read_retention_days')))
             ->delete();
 
         $unread = DB::table('notifications')
             ->where('type', '<>', $contentRemoved)
             ->whereNull('read_at')
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('unread_retention_days', 180)))
+            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('unread_retention_days')))
             ->delete();
 
         $this->info("Notificaciones borradas: {$read} leídas, {$unread} sin leer y {$removedNotices} avisos de contenido retirado.");
@@ -49,10 +49,10 @@ class PruneNotificationsCommand extends Command
     /**
      * Plazo configurado, nunca por debajo de la ventana de la wishlist (un valor menor o inválido la toma).
      */
-    private function retentionDays(string $key, int $default): int
+    private function retentionDays(string $key): int
     {
-        $lookback = max(0, (int) config('kudos.wishlist.release_lookback_days', 7));
+        $lookback = max(0, config('kudos.wishlist.release_lookback_days'));
 
-        return max($lookback, (int) config("kudos.notifications.{$key}", $default));
+        return max($lookback, (int) config("kudos.notifications.{$key}"));
     }
 }

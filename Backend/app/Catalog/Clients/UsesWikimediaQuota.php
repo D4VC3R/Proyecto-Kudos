@@ -17,7 +17,7 @@ trait UsesWikimediaQuota
 
     protected function throttleWikimedia(): void
     {
-        $this->throttle('catalog:wikimedia', (int) config('catalog.providers.wikimedia.rate_per_minute', 150), 60);
+        $this->throttle('catalog:wikimedia', config('catalog.providers.wikimedia.rate_per_minute'), 60);
     }
 
     private function request(): PendingRequest

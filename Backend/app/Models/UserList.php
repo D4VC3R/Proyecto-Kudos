@@ -140,6 +140,6 @@ class UserList extends Model
         return $query->with(['listItems' => fn ($entries) => $entries
             ->whereHas('item', fn ($item) => $item->visible())
             ->with('item.category')
-            ->limit((int) config('kudos.lists.preview_items', 4))]);
+            ->limit(config('kudos.lists.preview_items'))]);
     }
 }

@@ -54,7 +54,7 @@ class AdminReportTest extends TestCase
     public function test_un_usuario_normal_no_accede_a_la_cola(): void
     {
         $report = $this->reportOf($this->commentBy(User::factory()->create()));
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
 
         $this->getJson('/api/admin/reports')->assertForbidden();

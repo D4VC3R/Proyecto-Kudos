@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Account;
 
-use App\Rules\FileOrUrlRule;
+use App\Rules\FileOrUrl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -40,7 +40,7 @@ class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'avatar' => ['sometimes', 'nullable', new FileOrUrlRule],
+            'avatar' => ['sometimes', 'nullable', new FileOrUrl],
             'biography' => ['nullable', 'string', 'max:500'],
             'social_links' => ['nullable', 'array', 'max:5'],
             'social_links.*' => ['required_with:social_links', 'url', 'max:255'],

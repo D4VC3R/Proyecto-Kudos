@@ -323,7 +323,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider, RecognizesExtern
     {
         return Cache::remember(
             "catalog:tmdb:genres:{$this->mediaType()}:".TmdbClient::LANGUAGE,
-            now()->addDays((int) config('catalog.providers.tmdb.genres_cache_days', 7)),
+            now()->addDays(config('catalog.providers.tmdb.genres_cache_days')),
             function () {
                 $genres = $this->client->get("genre/{$this->mediaType()}/list")->throw()->json('genres');
                 $map = [];

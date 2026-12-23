@@ -19,7 +19,7 @@
 ```
 Backend/tests/
 ├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
-├── Concerns/        # helpers: seedRolesAndPermissions, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
+├── Concerns/        # helpers: seedRoles, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
 ├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1); un helper que solo use una va dentro
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
 └── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
@@ -67,7 +67,7 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 `tests/Feature/Site/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
 
 **Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
-- `seedRolesAndPermissions()`: ejecuta `PermissionSeeder` y `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
+- `seedRoles()`: ejecuta `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
 - `actingAsUser(array $attrs = [])`: crea un usuario sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
 - `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
 
@@ -138,7 +138,6 @@ Http::fake([
   - PHP 8.5 con `shivammathur/setup-php`.
   - `DB_HOST=127.0.0.1`, `DB_USERNAME` y `DB_PASSWORD` van en el `env` del job y pisan los de `.env` (en local salen de `.env`, ver §1).
   - Sin Redis: `phpunit.xml` pone caché y sesión en array.
-  - No crea `storage/framework/*`: aunque no está versionado, `AppServiceProvider::ensureFrameworkDirectoriesExist()` lo crea al arrancar la app (ya lo hace el `package:discover` de `composer install`).
   - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
   - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
   - Ejecuta `php artisan test`.

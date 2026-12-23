@@ -96,7 +96,7 @@ class VoteFileReader
                 $this->reject('El ZIP no contiene el archivo ratings.csv de Letterboxd.');
             }
 
-            $maxBytes = (int) config('kudos.imports.max_file_kb', 5120) * 1024;
+            $maxBytes = config('kudos.imports.max_file_kb') * 1024;
             $contents = (string) @stream_get_contents($stream, $maxBytes + 1);
             fclose($stream);
         } finally {
@@ -187,7 +187,7 @@ class VoteFileReader
      */
     private function parse($stream, string $delimiter, string $source, array $columns): ParsedVoteFile
     {
-        $maxRows = (int) config('kudos.imports.max_rows', 10000);
+        $maxRows = config('kudos.imports.max_rows');
         $limit = match ($source) {
             VoteImport::SOURCE_LETTERBOXD => 5,
             VoteImport::SOURCE_IMDB => 10,

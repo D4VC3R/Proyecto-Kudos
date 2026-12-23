@@ -142,7 +142,7 @@ class CommentModerationTest extends TestCase
         $author = User::factory()->create();
         $visible = $this->commentBy($author);
         $hidden = $this->commentBy($author, ['is_hidden' => true]);
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
 
         $this->patchJson("/api/admin/comments/{$visible->id}/hide", ['reason' => 'Spam'])

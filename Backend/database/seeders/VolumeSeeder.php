@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\KudosTransaction;
 use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
@@ -241,7 +242,7 @@ class VolumeSeeder extends Seeder
     /** Un movimiento de kudos por cada voto con nota, con la clave de KudosService, y el total de cada usuario. */
     private function createKudos(): void
     {
-        $reason = (string) config('kudos.reasons.vote_first_time_item');
+        $reason = KudosTransaction::REASON_VOTE;
 
         DB::insert(<<<'SQL'
             INSERT INTO kudos_transactions (id, user_id, kudos_amount, reason, action_key, reference_type,

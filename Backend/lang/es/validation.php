@@ -155,12 +155,6 @@ return [
     'ulid' => 'El campo :attribute debe ser un ULID válido.',
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
 
-    'custom' => [
-        'attribute-name' => [
-            'rule-name' => 'custom-message',
-        ],
-    ],
-
     // Nombres legibles de los campos de la API para que los mensajes no muestren el nombre técnico.
     'attributes' => [
         'email' => 'correo electrónico',

@@ -114,7 +114,7 @@ final class WikidataClient
     public function sparql(string $query): array
     {
         $response = $this->request()
-            ->timeout((int) config('catalog.providers.wikimedia.sparql_timeout_seconds', 60))
+            ->timeout(config('catalog.providers.wikimedia.sparql_timeout_seconds'))
             ->accept('application/sparql-results+json')
             ->get(self::SPARQL_URL, ['query' => $query, 'format' => 'json']);
 

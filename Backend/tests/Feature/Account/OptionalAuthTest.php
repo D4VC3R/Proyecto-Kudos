@@ -20,7 +20,7 @@ class OptionalAuthTest extends TestCase
 
     public function test_un_admin_con_token_lista_los_comentarios_de_un_item_inactivo(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);

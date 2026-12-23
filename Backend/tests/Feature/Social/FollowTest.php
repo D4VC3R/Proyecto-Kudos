@@ -119,19 +119,20 @@ class FollowTest extends TestCase
 
     public function test_solo_el_dueno_ve_la_lista_de_seguidores_y_puede_quitar_a_alguien(): void
     {
-        $this->berto->followers()->attach([$this->ana->id, $this->publicUser('carla')->id]);
+        // Un nombre que no pueda salir en los datos aleatorios del perfil de Berto
+        $this->berto->followers()->attach([$this->ana->id, $this->publicUser('carla_seguidora')->id]);
         $dario = $this->publicUser('dario');
         $dario->following()->attach($this->berto);
         $this->berto->blockedUsers()->attach($dario);
 
         $this->app['auth']->forgetGuards();
-        $this->getJson('/api/users/berto')->assertJsonPath('data.followers_count', 2)->assertDontSee('carla');
+        $this->getJson('/api/users/berto')->assertJsonPath('data.followers_count', 2)->assertDontSee('carla_seguidora');
 
         Sanctum::actingAs($this->berto);
-        $this->assertEqualsCanonicalizing(['ana', 'carla'], $this->getJson('/api/profile/followers')->assertOk()->json('data.*.username'));
+        $this->assertEqualsCanonicalizing(['ana', 'carla_seguidora'], $this->getJson('/api/profile/followers')->assertOk()->json('data.*.username'));
 
         $this->deleteJson("/api/profile/followers/{$this->ana->id}")->assertOk();
-        $this->assertSame(['carla'], $this->getJson('/api/profile/followers')->json('data.*.username'));
+        $this->assertSame(['carla_seguidora'], $this->getJson('/api/profile/followers')->json('data.*.username'));
     }
 
     public function test_al_bloquear_se_borra_el_aviso_y_la_persona_bloqueada_no_lo_nota_en_su_exportacion(): void
@@ -148,14 +149,15 @@ class FollowTest extends TestCase
     public function test_la_exportacion_incluye_a_quien_sigues_y_no_quien_te_sigue(): void
     {
         $this->ana->following()->attach($this->berto);
-        $this->ana->followers()->attach($this->publicUser('carla'));
+        // Un nombre que no pueda salir en los datos aleatorios de Ana: su correo podría ser «carla.ruiz@…»
+        $this->ana->followers()->attach($this->publicUser('carla_seguidora'));
 
         $this->getJson('/api/profile/export')
             ->assertOk()
             ->assertJsonCount(1, 'data.following')
             ->assertJsonPath('data.following.0.user_id', $this->berto->id)
             ->assertJsonStructure(['data' => ['following' => [['username', 'followed_at']]]])
-            ->assertDontSee('carla');
+            ->assertDontSee('carla_seguidora');
     }
 
     public function test_al_borrar_la_cuenta_se_borran_lo_seguido_los_seguidores_y_los_avisos(): void

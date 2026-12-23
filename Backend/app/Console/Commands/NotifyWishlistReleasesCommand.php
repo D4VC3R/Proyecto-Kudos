@@ -70,6 +70,6 @@ class NotifyWishlistReleasesCommand extends Command
             return Carbon::parse($last)->startOfDay();
         }
 
-        return $until->copy()->subDays(max(0, (int) config('kudos.wishlist.release_lookback_days', 7)));
+        return $until->copy()->subDays(max(0, config('kudos.wishlist.release_lookback_days')));
     }
 }

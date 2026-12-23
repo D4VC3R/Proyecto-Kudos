@@ -291,6 +291,6 @@ class Item extends Model
      */
     public function scopeDiscoverable($query)
     {
-        return $query->where('quality_score', '>=', (int) config('catalog.min_quality_for_discovery', 40));
+        return $query->where('quality_score', '>=', config('catalog.min_quality_for_discovery'));
     }
 }

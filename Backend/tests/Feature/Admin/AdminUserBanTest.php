@@ -206,7 +206,7 @@ class AdminUserBanTest extends TestCase
     public function test_un_usuario_normal_recibe_403_en_las_rutas_de_usuarios_del_panel(): void
     {
         $target = User::factory()->create();
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
 
         foreach ($this->panelRoutes($target) as [$method, $uri, $payload]) {

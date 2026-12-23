@@ -124,7 +124,7 @@ dc() { docker compose -f compose.prod.yml --env-file .env.production "$@"; }
 
 # Parar worker y scheduler: que ningún job ni tarea programada se ejecute mientras se rehace el esquema
 dc stop worker scheduler
-# Esquema limpio: 4 categorías activas sin portada, permisos, roles y el admin.
+# Esquema limpio: 4 categorías activas sin portada, roles y el admin.
 # Sin usuarios de prueba, ítems, propuestas ni votos (esos solo se siembran en local)
 dc run --rm app php artisan migrate:fresh --seed --force
 # Vaciar las imágenes. categories/* incluye las portadas sembradas categories/{slug}/seed/ y las carpetas

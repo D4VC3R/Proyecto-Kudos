@@ -43,7 +43,7 @@ Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se di
 - Aparte van `app/Services/Media/` (imágenes) y `app/Catalog/`: en la raíz, la importación, la búsqueda y sus datos; `Clients/`, el HTTP de cada fuente; `Providers/`, el contrato y un proveedor por categoría; `Support/`, utilidades sin estado.
 - En `tests/Feature`, el dominio es el de la ruta o la clase que se prueba. `Site` reúne además lo transversal (errores, documentación, rendimiento, *seeders* y protecciones), y `Catalog/` y `Media/` siguen a `app/Catalog/` y `app/Services/Media/`. `tests/Unit` repite la ruta de `app/`.
 
-- **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
+- **Errores** (`bootstrap/app.php`): `{"error": {"code", "message", "details?"}}`. Todos se construyen con `App\Support\ApiError`. Los códigos están en [api-contract.md](../../Backend/docs/api-contract.md) §2 y en el propio *handler*.
 - **Lo que no debe saberse que existe da 404, no 403:** un perfil o una lista privados y un ítem de una categoría inactiva (también al listar sus comentarios, comentarlo o votarlo) responden igual que uno inexistente. Un ítem inactivo de una categoría activa da 403.
 - **Limitadores:** con nombre, en `AppServiceProvider::configureRateLimiting()`, y su valor en `config/kudos.php`. Los llevan la autenticación, el código de recuperación, la exportación y el borrado de la cuenta, los reportes, la subida de imágenes, las importaciones de valoraciones, «Conectar», los mensajes y la búsqueda e importación del catálogo.
 - **Idioma:** `APP_LOCALE=es`, con las traducciones en `lang/es/`.
@@ -231,8 +231,9 @@ Controllers, Form Requests, Resources, Actions, Services y `tests/Feature` se di
 ## 4. Patrones
 
 - **Escritura sobre un ítem:** dentro de `DB::transaction`, con `Item::lockForUpdate()` como **primera** consulta y transacciones cortas. Insertar antes una fila que lo referencie (como `votes`) toma un `KEY SHARE` sobre él, y dos escrituras simultáneas se bloquearían entre sí.
-- **Kudos:** siempre a través de `KudosService`, nunca escribiendo `users.total_kudos`. Cada recompensa nueva necesita un `reason` en `config/kudos.php` y un `action_key` determinista.
-- **Comandos:** los pequeños, como *closures* en `routes/console.php`; los grandes y todos los del catálogo, como clases en `app/Console/Commands/`.
+- **Kudos:** siempre a través de `KudosService`, nunca escribiendo `users.total_kudos`. Cada recompensa nueva necesita su constante `REASON_*` en `KudosTransaction` y un `action_key` determinista.
+- **Configuración:** Laravel mezcla sus valores por defecto con `config/`, así que ahí solo va lo que Kudos cambia. La mezcla llega hasta el nombre de cada conexión, disco, canal o *guard*: el que se redefine se escribe entero, y `database.redis` no se mezcla. Se lee con `config('clave')`, sin segundo argumento: el valor por defecto está en el archivo, no en cada uso.
+- **Comandos:** clases en `app/Console/Commands/`. En `routes/console.php` va el horario y, como `Schedule::call`, las purgas que son una sola consulta.
 - **Tareas programadas:** en `routes/console.php`, con `withoutOverlapping()`. Se ejecutan en el contenedor `scheduler` (128M): **solo encolan**, el trabajo pesado va en jobs ([../infra/produccion.md](../infra/produccion.md) §2). La excepción son las purgas con `DELETE` directos.
 - **Carga ansiosa:** `Model::preventLazyLoading()` está activo fuera de producción. Toda relación que lea un Resource en un listado va en `with()` con las columnas mínimas, y los recuentos con `withCount`/`loadCount`, nunca en un *accessor*.
 - **Contrato JSON:** si cambia la columna que hay detrás de un campo, el Resource sigue devolviendo los mismos campos (R7).

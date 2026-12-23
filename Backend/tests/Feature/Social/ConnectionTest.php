@@ -345,7 +345,8 @@ class ConnectionTest extends TestCase
     {
         $this->connected();
         $this->connect($this->ana, $this->person('carla'));
-        $this->connect($this->person('diego'), $this->ana);
+        // Un nombre que no pueda salir en los datos aleatorios de Ana: su correo podría ser «diego.ruiz@…»
+        $this->connect($this->person('diego_interesado'), $this->ana);
         $elena = $this->person('elena');
         $this->connect($this->ana, $elena);
         $this->connect($elena, $this->ana);
@@ -357,7 +358,7 @@ class ConnectionTest extends TestCase
             ])
             ->assertJsonPath('data.connection_interests.*.username', ['carla'])
             ->assertJsonPath('data.broken_connections.*.username', ['elena']);
-        $this->assertStringNotContainsString('diego', $export->getContent());
+        $this->assertStringNotContainsString('diego_interesado', $export->getContent());
 
         $this->deleteJson('/api/profile', ['password' => 'password'])->assertSuccessful();
         foreach (['connections', 'connection_interests', 'connection_breaks', 'notifications'] as $table) {

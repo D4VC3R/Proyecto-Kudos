@@ -70,6 +70,6 @@ final class SoftFail
 
     private static function ttl(): DateTimeInterface
     {
-        return now()->addDays((int) config('catalog.providers.wikimedia.cache_days', 7));
+        return now()->addDays(config('catalog.providers.wikimedia.cache_days'));
     }
 }
