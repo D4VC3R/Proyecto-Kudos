@@ -9,6 +9,8 @@ use App\Http\Controllers\Category\CategoryController;
 use App\Http\Controllers\Chat\ConversationController;
 use App\Http\Controllers\Comparison\ComparisonController;
 use App\Http\Controllers\Connection\ConnectionController;
+use App\Http\Controllers\Follow\ActivityController;
+use App\Http\Controllers\Follow\FollowController;
 use App\Http\Controllers\Health\HealthController;
 use App\Http\Controllers\Home\HomeController;
 use App\Http\Controllers\Import\TmdbImportController;
@@ -107,7 +109,15 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
         Route::get('/blocks', [UserBlockController::class, 'index']);
         Route::post('/blocks/{user}', [UserBlockController::class, 'store'])->whereUuid('user');
         Route::delete('/blocks/{user}', [UserBlockController::class, 'destroy'])->whereUuid('user');
+        Route::get('/followers', [FollowController::class, 'followers']);
+        Route::delete('/followers/{user}', [FollowController::class, 'removeFollower'])->whereUuid('user');
     });
+
+    // Seguir perfiles públicos y ver lo que hacen.
+    Route::post('/follows/{user}', [FollowController::class, 'store'])->whereUuid('user');
+    Route::delete('/follows/{user}', [FollowController::class, 'destroy'])->whereUuid('user');
+    Route::get('/activity', [ActivityController::class, 'index']);
+    Route::get('/activity/suggestions', [ActivityController::class, 'suggestions']);
 
     // «Almas gemelas». Se activa con soulmates_enabled en PUT /profile.
     Route::get('/soulmates', [SoulmateController::class, 'index']);

@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * La otra persona de una conversación, con los mismos datos que en «Conexiones». Si borró su cuenta (Conversation::partnerOf()),
- * solo queda el nombre «Cuenta borrada», y que `id` sea null dice que la conversación es de solo lectura.
+ * Otra persona, con lo justo para enseñarla y enlazar a su perfil. De quien borró su cuenta (Conversation::partnerOf()) solo
+ * queda el nombre «Cuenta borrada», y que `id` sea null dice que la conversación es de solo lectura.
  *
  * @mixin User
  */

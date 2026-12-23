@@ -55,6 +55,7 @@ class UserList extends Model
         'items_count' => 'integer',
         'likes_count' => 'integer',
         'hidden_by_moderation_at' => 'datetime',
+        'published_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -63,6 +64,13 @@ class UserList extends Model
         static::creating(function (UserList $list) {
             if (empty($list->slug)) {
                 $list->slug = static::generateUniqueSlug((string) $list->title);
+            }
+        });
+
+        // Solo la primera vez: ocultarla y volver a publicarla no la convierte en nueva para quien sigue a su autor.
+        static::saving(function (UserList $list) {
+            if ($list->isDirty('visibility') && $list->visibility === self::VISIBILITY_PUBLIC) {
+                $list->published_at ??= now();
             }
         });
     }

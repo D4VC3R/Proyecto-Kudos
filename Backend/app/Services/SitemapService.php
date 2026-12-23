@@ -79,7 +79,7 @@ class SitemapService
             yield [$base.'/listas/'.rawurlencode($list->slug), $list->updated_at];
         }
 
-        foreach ($this->profilesQuery()->select(['id', 'username', 'updated_at'])->lazyById(1000) as $user) {
+        foreach (User::query()->withPublicProfile()->select(['id', 'username', 'updated_at'])->lazyById(1000) as $user) {
             yield [$base.'/u/'.rawurlencode($user->username), $user->updated_at];
         }
     }
@@ -95,7 +95,7 @@ class SitemapService
             + Category::query()->active()->count()
             + $this->itemsQuery()->count()
             + $this->listsQuery()->count()
-            + $this->profilesQuery()->count();
+            + User::query()->withPublicProfile()->count();
     }
 
     /**
@@ -109,16 +109,6 @@ class SitemapService
     private function listsQuery(): Builder
     {
         return UserList::query()->publiclyVisible()->whereNull('hidden_by_moderation_at');
-    }
-
-    /**
-     * Mismo criterio que User::hasPublicProfile(): con nombre de usuario y perfil público.
-     */
-    private function profilesQuery(): Builder
-    {
-        return User::query()
-            ->whereNotNull('username')
-            ->whereHas('profile', fn ($q) => $q->where('is_public', true));
     }
 
     private function renderUrlset(int $offset, int $limit): string

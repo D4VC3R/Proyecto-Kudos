@@ -22,6 +22,9 @@ class PublicProfileResource extends JsonResource
         private readonly Collection $reviews,
         private readonly ?array $dna,
         private readonly bool $isOwner,
+        private readonly int $followersCount,
+        private readonly bool $isFollowing,
+        private readonly bool $canFollow,
     ) {
         parent::__construct($resource);
     }
@@ -36,6 +39,9 @@ class PublicProfileResource extends JsonResource
             'biography' => $this->profile?->biography,
             'is_public' => (bool) ($this->profile?->is_public ?? false),
             'is_owner' => $this->isOwner,
+            'followers_count' => $this->followersCount,
+            'is_following' => $this->isFollowing,
+            'can_follow' => $this->canFollow,
             'member_since' => $this->created_at?->toIso8601String(),
             'top_by_category' => $this->topByCategory->map(fn (array $group) => [
                 'category' => [

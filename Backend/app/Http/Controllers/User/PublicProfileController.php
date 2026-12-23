@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PublicProfileResource;
 use App\Models\User;
 use App\Services\CulturalDnaService;
+use App\Services\FollowService;
 use App\Services\PublicProfileService;
 use App\Services\UserBlockService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -22,6 +23,7 @@ class PublicProfileController extends Controller
         protected PublicProfileService $publicProfileService,
         protected CulturalDnaService $culturalDnaService,
         protected UserBlockService $userBlockService,
+        protected FollowService $followService,
     ) {}
 
     public function show(Request $request, string $username): JsonResponse
@@ -42,6 +44,9 @@ class PublicProfileController extends Controller
             $this->publicProfileService->recentReviews($user),
             $user->profile?->show_dna ? $this->culturalDnaService->forUser($user, $viewer) : null,
             $isOwner,
+            $this->followService->followersOf($user)->count(),
+            $viewer !== null && $viewer->following()->whereKey($user->id)->exists(),
+            $viewer !== null && $this->followService->canFollow($viewer, $user),
         ));
     }
 }

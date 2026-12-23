@@ -84,6 +84,15 @@ return [
         'reviews_limit' => 10,
     ],
 
+    // Seguir perfiles públicos: máximo de personas que sigue cada usuario, tamaño de las páginas de seguidores y de actividad
+    // (GET /api/activity) y personas afines que se proponen cuando no hay actividad.
+    'follows' => [
+        'max_following' => 1000,
+        'followers_per_page' => 24,
+        'activity_per_page' => 20,
+        'suggestions' => 6,
+    ],
+
     // Correo de contacto legal (aviso legal, DSA): es la vía de reclamación que reciben los autores
     // cuando se oculta o borra su contenido. Vacío = la notificación no incluye la vía de reclamación.
     'legal' => [

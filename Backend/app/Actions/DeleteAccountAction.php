@@ -13,6 +13,7 @@ use App\Models\VoteImport;
 use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ConnectedNotification;
 use App\Notifications\ListLikedNotification;
+use App\Notifications\NewFollowerNotification;
 use App\Services\ChatService;
 use App\Services\ItemStatsService;
 use Illuminate\Support\Facades\DB;
@@ -106,7 +107,7 @@ class DeleteAccountAction
             Profile::query()->where('user_id', $userId)->delete();
 
             // 11. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
-            //     y, hechos y recibidos, sus bloqueos, sus descartes de «Almas gemelas», sus intereses en conectar y sus
+            //     y, hechos y recibidos, sus bloqueos, a quién sigue, sus descartes de «Almas gemelas», sus intereses en conectar y sus
             //     rupturas, además de las conversaciones que ya había dejado la otra persona, y deja en null
             //     reports.reporter_id, reports.message_author_id, items.creator_id y el resto de referencias de moderación.
             $user->delete();
@@ -137,6 +138,11 @@ class DeleteAccountAction
         DB::table('notifications')
             ->where('type', ConnectedNotification::class)
             ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
+            ->delete();
+
+        DB::table('notifications')
+            ->where('type', NewFollowerNotification::class)
+            ->whereRaw("data::jsonb ->> 'follower_id' = ?", [$user->id])
             ->delete();
 
         if ($replyIds !== []) {
