@@ -1,4 +1,3 @@
-import React from 'react';
 import { m, useMotionValue, useTransform } from 'motion/react';
 import MotionScope from '../../components/ui/MotionScope.jsx';
 

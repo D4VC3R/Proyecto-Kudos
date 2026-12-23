@@ -1,4 +1,3 @@
-import React from 'react';
 import { Star } from 'lucide-react';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
 import { buildComparisonContent } from '../../lib/share/shareImageContent.js';

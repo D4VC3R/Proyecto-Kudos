@@ -1,4 +1,3 @@
-import React from 'react';
 import { hasText } from '../../lib/text.js';
 import { hasAttribution } from './attribution.js';
 import { FOCUS_RING } from '../../components/layout/headerStyles.js';

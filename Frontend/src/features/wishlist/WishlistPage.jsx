@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, Dices, Filter, Loader2 } from 'lucide-react';
 // Componentes

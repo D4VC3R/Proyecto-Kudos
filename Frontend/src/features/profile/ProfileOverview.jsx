@@ -1,4 +1,3 @@
-import React from 'react';
 import {Link} from 'react-router-dom';
 import {useSessionStore} from '../../store/useSessionStore.js';
 import {getProfileTabPath} from './profileTabs.js';

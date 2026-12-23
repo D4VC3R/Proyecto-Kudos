@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';

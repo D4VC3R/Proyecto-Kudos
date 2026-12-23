@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircleOff } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';

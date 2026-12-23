@@ -1,4 +1,3 @@
-import React from 'react';
 import Button from '../../../components/ui/Button.jsx';
 import DataTable from '../../../components/ui/DataTable.jsx';
 import ScoreStamp from '../../items/ScoreStamp.jsx';

@@ -1,5 +1,3 @@
-import React from 'react';
-
 // Una nota con su nombre delante. Va dentro de un `dl`.
 const ComparisonRating = ({ label, value }) => (
   <div className="flex items-baseline gap-1.5">

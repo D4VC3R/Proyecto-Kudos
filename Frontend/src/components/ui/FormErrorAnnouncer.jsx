@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatErrorAnnouncement, getFieldErrorMessages, getNewErrorFields } from './formErrors.js';
 
 // Etiqueta visible del campo del error: react-hook-form guarda su elemento en `ref`.

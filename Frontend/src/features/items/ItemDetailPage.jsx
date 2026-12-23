@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import {useState} from 'react';
 import {Loader2, AlertTriangle} from 'lucide-react';
 // Componentes
 import FeedbackState from "../../components/ui/FeedbackState.jsx";

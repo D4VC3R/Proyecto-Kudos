@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Bookmark, Dices, Filter, Loader2 } from 'lucide-react';
 import { WISHLIST_MATCHES_LABEL, WISHLIST_MATCHES_NOTICE } from './watchTogether.js';

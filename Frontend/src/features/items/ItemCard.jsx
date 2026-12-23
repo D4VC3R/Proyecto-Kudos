@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useViewTransitionState } from 'react-router-dom';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from './ItemPlaceholder.jsx';

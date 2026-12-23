@@ -1,4 +1,3 @@
-import React from 'react';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Type, AlignLeft, Image as ImageIcon} from 'lucide-react';
 import {proposalSchema} from '../../lib/schemas';

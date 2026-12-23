@@ -1,4 +1,3 @@
-import React from 'react';
 import { Compass, ShieldAlert } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';

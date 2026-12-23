@@ -1,4 +1,3 @@
-import React from "react";
 import Skeleton from "./Skeleton.jsx";
 
 // Esqueleto de una sección con una fila de tarjetas (HomeRowSection): filete y título arriba y pósters con su

@@ -1,4 +1,3 @@
-import React from 'react';
 import Card from '../../../components/ui/Card.jsx';
 
 const AdminStatCard = ({ icon: Icon, value, label, children }) => {

@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserMinus, UserPlus } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import { useFollow, useUnfollow } from './useFollowMutations.js';

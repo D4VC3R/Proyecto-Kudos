@@ -1,4 +1,3 @@
-import React from 'react';
 import {Link, useLocation} from 'react-router-dom';
 import Button from '../ui/Button.jsx';
 import {buildAuthLinkState} from '../../lib/authRedirect.js';

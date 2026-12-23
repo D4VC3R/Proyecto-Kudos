@@ -1,4 +1,3 @@
-import React from 'react';
 import ItemDetailPoster from '../items/ItemDetailPoster.jsx';
 import AnimatedItem from '../../components/ui/AnimatedItem.jsx';
 import RatingInput from '../votes/RatingInput.jsx';

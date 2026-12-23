@@ -1,4 +1,3 @@
-import React from 'react';
 import { getCommonsImageCredit } from './attribution.js';
 import { SourceLink } from './ItemAttribution.jsx';
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';

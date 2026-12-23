@@ -1,4 +1,3 @@
-import React from 'react';
 import Textarea from '../../../components/ui/Textarea.jsx';
 
 const AdminProposalReviewBody = ({actionType, proposalName, adminNotes, setAdminNotes}) => {

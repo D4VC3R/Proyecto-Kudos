@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import StorageImage from '../../ui/StorageImage.jsx';

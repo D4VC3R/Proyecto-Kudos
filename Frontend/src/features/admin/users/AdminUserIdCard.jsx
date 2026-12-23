@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserSquare, Ban, Unlock, Key } from 'lucide-react';
 import BanInfoAlert from './BanInfoAlert';
 import AdminStatusChip from '../AdminStatusChip.jsx';

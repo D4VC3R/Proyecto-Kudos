@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { FileText, Trash2, Edit3, Clock } from 'lucide-react';
 import { PROPOSAL_STATUS_CONFIG } from '../../lib/constants';

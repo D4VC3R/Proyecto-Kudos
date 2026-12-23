@@ -1,4 +1,3 @@
-import React from "react";
 import Skeleton from "../../components/ui/Skeleton";
 
 // Copia la estructura del ranking real (Ranking, PodiumItem y Pagination): filas con el mismo relleno y el mismo

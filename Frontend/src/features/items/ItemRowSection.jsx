@@ -1,4 +1,3 @@
-import React from 'react';
 import HomeSection from '../../components/ui/PageSection.jsx';
 import HomeItemRow from './ItemRow.jsx';
 import RowArrows from './RowArrows.jsx';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowLeft, BookmarkPlus, EyeOff } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';

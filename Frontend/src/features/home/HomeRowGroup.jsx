@@ -1,4 +1,3 @@
-import React from 'react';
 import HomeItemRow from '../items/ItemRow.jsx';
 import RowArrows from '../items/RowArrows.jsx';
 import { useScrollRow } from '../../hooks/useScrollRow.js';

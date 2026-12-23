@@ -1,4 +1,3 @@
-import React from 'react';
 import SectionHead from './SectionHead.jsx';
 
 // Sección de la portada: título accesible, herramientas opcionales junto a él (las flechas de su fila) y contenido.

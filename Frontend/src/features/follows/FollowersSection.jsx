@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { UserCircle } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';

@@ -1,5 +1,3 @@
-import React from 'react';
-
 const AdminCategoryDeleteBody = ({ categoryName }) => {
   return (
     <p className="text-ink-muted">

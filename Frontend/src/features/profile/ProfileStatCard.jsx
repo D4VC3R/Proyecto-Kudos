@@ -1,5 +1,3 @@
-import React from 'react';
-
 // Una cifra del resumen de estadísticas. Va dentro de un `ul`.
 const ProfileStatCard = ({ title, value, icon: Icon }) => {
   return (

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Info } from 'lucide-react';
 import AttributeChips from './AttributeChips.jsx';
 import CircleRatings from './CircleRatings.jsx';

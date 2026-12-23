@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import toast from 'react-hot-toast';
 import {Copy, Download} from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';

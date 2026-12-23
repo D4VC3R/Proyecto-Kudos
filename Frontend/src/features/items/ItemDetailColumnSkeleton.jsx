@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { ITEM_ACTION_MAIN, ITEM_ACTIONS_ROW } from './itemActionStyles.js';

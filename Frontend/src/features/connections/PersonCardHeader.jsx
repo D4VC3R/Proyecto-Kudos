@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserCircle } from 'lucide-react';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 import ReportMenu from '../moderation/ReportMenu.jsx';

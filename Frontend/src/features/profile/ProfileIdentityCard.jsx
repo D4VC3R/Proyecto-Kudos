@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { User as UserIcon } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';

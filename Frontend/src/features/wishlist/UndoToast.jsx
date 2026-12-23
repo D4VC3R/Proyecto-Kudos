@@ -1,4 +1,3 @@
-import React from 'react';
 import Button from '../../components/ui/Button.jsx';
 
 // Contenido de un toast que se puede deshacer. react-hot-toast lo pinta dentro de un `role="status"`, que lo anuncia.

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CircleUser, Compass, House, Trophy } from 'lucide-react';
 import BottomNavSearch from './search/BottomNavSearch.jsx';

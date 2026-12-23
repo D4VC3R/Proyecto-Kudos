@@ -1,4 +1,3 @@
-import React from "react";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 
 // Cabecera de la categoría mientras carga: copia la de CategoryPage (PageHeader con antetítulo, título y descripción,

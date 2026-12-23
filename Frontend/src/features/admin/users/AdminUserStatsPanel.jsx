@@ -1,4 +1,3 @@
-import React from 'react';
 import SectionHead from '../../../components/ui/SectionHead.jsx';
 import KudosBadge from '../../../components/ui/KudosBadge.jsx';
 import AdminStatCard from './AdminStatCard.jsx';

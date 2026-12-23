@@ -1,4 +1,3 @@
-import React from 'react';
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 
 const UserRankingMyPositionCard = ({ position }) => {

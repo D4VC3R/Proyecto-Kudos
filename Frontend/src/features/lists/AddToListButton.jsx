@@ -1,4 +1,3 @@
-import React from 'react';
 import { ListPlus } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import { FOCUS_RING } from '../../components/layout/headerStyles.js';

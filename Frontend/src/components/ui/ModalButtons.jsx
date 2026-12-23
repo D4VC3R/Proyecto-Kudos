@@ -1,4 +1,3 @@
-import React from 'react';
 import Button from './Button.jsx';
 
 // El sistema solo tiene una acción principal y otra destructiva: `warning`, `success` e `info` pasan a la principal.

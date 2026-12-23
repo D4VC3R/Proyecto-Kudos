@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 import { Check } from 'lucide-react';

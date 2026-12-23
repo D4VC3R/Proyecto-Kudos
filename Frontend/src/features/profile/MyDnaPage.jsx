@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Compass, Dna, FileUp, Loader2 } from 'lucide-react';
 // Componentes

@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Loader2, Star, X } from 'lucide-react';

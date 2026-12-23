@@ -1,5 +1,3 @@
-import React from 'react';
-
 const AdminUserRevokeBody = ({ userName }) => {
   return (
     <p className="text-ink-muted">

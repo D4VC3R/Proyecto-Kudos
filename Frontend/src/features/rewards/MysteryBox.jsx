@@ -1,4 +1,3 @@
-import React from 'react';
 import { m } from 'motion/react';
 import { Gift, Sparkles } from 'lucide-react';
 import { gamifiedEntryVariants, floatingLoopVariants, pulseLoopVariants } from './animations';

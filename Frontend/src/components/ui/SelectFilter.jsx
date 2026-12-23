@@ -1,4 +1,3 @@
-import React from 'react';
 import Select from './Select.jsx';
 
 const SelectFilter = ({value, onChange, options, defaultOption = "Todos", icon, label}) => (

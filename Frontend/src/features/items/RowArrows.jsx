@@ -1,4 +1,3 @@
-import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ICON_BUTTON } from '../../components/layout/headerStyles.js';
 

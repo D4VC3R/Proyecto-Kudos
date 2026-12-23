@@ -1,4 +1,4 @@
-import React, {Fragment, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import {Fragment, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {X} from 'lucide-react';
 import Button from './Button.jsx';
 

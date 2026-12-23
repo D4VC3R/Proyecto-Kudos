@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import {useState} from 'react';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Save, MapPin, Calendar, AtSign, Lock, Mail, Image as ImageIcon} from 'lucide-react';
 import {getAgeGroup} from './ageGroup.js';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { ListOrdered, Plus, Search, ShieldAlert } from 'lucide-react';
 // Componentes
 import SectionHead from '../../../components/ui/SectionHead.jsx';

@@ -1,4 +1,3 @@
-import React from 'react';
 import Pagination from '../../components/ui/Pagination.jsx';
 import UserRankingMyPositionCard from './UserRankingMyPositionCard.jsx';
 import UserRankingRow from './UserRankingRow.jsx';

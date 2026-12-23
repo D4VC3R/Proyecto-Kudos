@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { Rss, UserCircle } from 'lucide-react';
 import EditorialListCard from '../lists/EditorialListCard.jsx';

@@ -1,4 +1,3 @@
-import React from 'react';
 import {useLegalPage} from './useLegalPage';
 import LegalPageLayout from './LegalPageLayout.jsx';
 import {LEGAL_H2, LEGAL_LINK} from './legalStyles.js';

@@ -1,5 +1,3 @@
-import React from 'react';
-
 const AdminListDeleteBody = ({ listTitle }) => {
   return (
     <p className="text-ink-muted">

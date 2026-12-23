@@ -1,4 +1,3 @@
-import React from 'react';
 import { X } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';

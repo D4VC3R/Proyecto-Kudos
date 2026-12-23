@@ -1,4 +1,3 @@
-import React from 'react';
 import { Download, Trash2 } from 'lucide-react';
 // Componentes
 import FadeUp from '../../components/ui/FadeUp.jsx';

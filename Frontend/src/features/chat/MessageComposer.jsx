@@ -1,4 +1,3 @@
-import React from 'react';
 import { SendHorizontal } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 import { MESSAGE_MAX_LENGTH } from './chat.js';

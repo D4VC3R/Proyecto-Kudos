@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { twMerge } from '../../lib/twMerge.js';
 
 // Pregunta de cada paso de la votación. El botón pulsado desaparece al cambiar de paso: con `autoFocus` el foco pasa

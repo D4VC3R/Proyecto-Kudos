@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Loader2, MessageCircle } from 'lucide-react';
 import clsx from 'clsx';

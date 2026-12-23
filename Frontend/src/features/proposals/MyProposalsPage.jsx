@@ -1,4 +1,3 @@
-import React from 'react';
 import {SearchX} from 'lucide-react';
 // Componentes
 import MyProposalsHeader from './MyProposalsHeader.jsx';

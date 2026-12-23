@@ -1,4 +1,3 @@
-import React from 'react';
 import { PROPOSAL_STATUS_CONFIG } from '../../lib/constants.js';
 import { Filter, Search } from 'lucide-react';
 // Componentes

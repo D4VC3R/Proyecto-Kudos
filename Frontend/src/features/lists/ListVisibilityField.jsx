@@ -1,4 +1,3 @@
-import React from 'react';
 import Radio from '../../components/ui/Radio.jsx';
 import { FIELD_LABEL } from '../../components/ui/fieldStyles.js';
 import { LIST_VISIBILITY_OPTIONS } from './lists.js';

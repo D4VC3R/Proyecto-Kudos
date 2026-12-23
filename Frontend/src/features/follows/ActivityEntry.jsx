@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserCircle } from 'lucide-react';
 import { formatDate } from '../../lib/formatters.js';
 import RatedItemsRow from '../items/RatedItemsRow.jsx';

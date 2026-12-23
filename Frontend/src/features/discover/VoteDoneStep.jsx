@@ -1,4 +1,3 @@
-import React from 'react';
 import { Check } from 'lucide-react';
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';

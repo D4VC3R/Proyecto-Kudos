@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import GlobalSearch from './GlobalSearch.jsx';
 import { BOTTOM_NAV_ITEM } from '../headerStyles.js';

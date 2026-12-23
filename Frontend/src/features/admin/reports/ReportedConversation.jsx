@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import Chip from '../../../components/ui/Chip.jsx';
 import { formatMessageTime } from '../../chat/chat.js';

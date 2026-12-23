@@ -1,4 +1,3 @@
-import React from 'react';
 import { formatScore, resolveCategoryIcon } from '../../lib/formatters.js';
 import { formatDecade, formatTitles, getVerdictText } from '../../lib/share/culturalDna.js';
 import ComparisonItemRow from '../comparison/ComparisonItemRow.jsx';

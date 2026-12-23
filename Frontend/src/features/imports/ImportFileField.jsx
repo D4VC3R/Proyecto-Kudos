@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import clsx from 'clsx';
 import { FileUp, Loader2 } from 'lucide-react';
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { LogOut, UserCircle } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';

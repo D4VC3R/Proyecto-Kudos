@@ -1,4 +1,3 @@
-import React from 'react';
 import Modal from '../../components/ui/Modal.jsx';
 import ModalButtons from '../../components/ui/ModalButtons.jsx';
 import Radio from '../../components/ui/Radio.jsx';

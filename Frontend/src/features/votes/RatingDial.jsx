@@ -1,4 +1,3 @@
-import React from 'react';
 import { RATING_ZONES } from '../../lib/constants.js';
 import { angleToRating, dragToRating, getRatingWord, getRatingZone, pointToAngle, ratingToAngle } from './ratingDial.js';
 

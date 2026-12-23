@@ -1,4 +1,3 @@
-import React from 'react';
 import InputField from '../../components/ui/InputField.jsx';
 
 const CommentHideBody = ({ hideReason, setHideReason }) => (

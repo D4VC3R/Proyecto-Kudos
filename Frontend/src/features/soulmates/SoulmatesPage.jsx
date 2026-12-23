@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, Filter, Loader2 } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';

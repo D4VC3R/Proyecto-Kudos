@@ -1,4 +1,3 @@
-import React from 'react';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 
 // Estructura común de las páginas legales: el `h1` de PageHeader y el texto a 65 caracteres por línea; el ancho

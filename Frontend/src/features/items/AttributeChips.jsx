@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import Chip from '../../components/ui/Chip.jsx';
 import { buildExplorePath, getAttributeEntries, getFilterableAttributes, joinRegionWithCountry } from './attributes.js';

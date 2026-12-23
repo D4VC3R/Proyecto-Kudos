@@ -1,4 +1,3 @@
-import React from 'react';
 import { m, AnimatePresence } from 'motion/react';
 import { Trophy, Sparkles, Zap, Star } from 'lucide-react';
 import {rewardRevealVariants, popInVariants, fadeUpVariants, springPopVariants} from './animations';

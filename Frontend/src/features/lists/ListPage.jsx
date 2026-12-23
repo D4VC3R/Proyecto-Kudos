@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Edit2, Heart, ListX, ShieldAlert } from 'lucide-react';

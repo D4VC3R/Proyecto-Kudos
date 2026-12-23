@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Send } from 'lucide-react';
 import { useConnections } from '../connections/useConnectionQueries.js';
 import { useCircleRatings } from '../items/useItemQueries.js';

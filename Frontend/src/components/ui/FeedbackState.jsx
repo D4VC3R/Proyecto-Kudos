@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import StaggerGrid from './StaggerGrid.jsx';
 import StaggerItem from "./StaggerItem.jsx";

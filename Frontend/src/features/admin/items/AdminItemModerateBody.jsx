@@ -1,4 +1,3 @@
-import React from 'react';
 import Select from '../../../components/ui/Select.jsx';
 import Textarea from '../../../components/ui/Textarea.jsx';
 

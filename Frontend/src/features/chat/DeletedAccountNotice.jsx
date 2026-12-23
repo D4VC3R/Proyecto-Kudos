@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useDeleteConversation } from './useConversationMutations.js';
 import Button from '../../components/ui/Button.jsx';

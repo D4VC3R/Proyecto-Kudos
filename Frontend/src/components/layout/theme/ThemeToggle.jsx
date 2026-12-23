@@ -1,4 +1,3 @@
-import React from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import { useTheme } from './useTheme.js';

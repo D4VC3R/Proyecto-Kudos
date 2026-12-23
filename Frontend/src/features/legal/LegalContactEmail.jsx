@@ -1,4 +1,3 @@
-import React from 'react';
 import LegalPending from './LegalPending.jsx';
 import { LEGAL_LINK } from './legalStyles.js';
 

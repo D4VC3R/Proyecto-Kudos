@@ -1,4 +1,3 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { CircleUser, LogOut } from 'lucide-react';
 import { twMerge } from '../../lib/twMerge.js';

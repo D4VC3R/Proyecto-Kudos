@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { Loader2, Send, X } from 'lucide-react';
 // Componentes

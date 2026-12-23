@@ -1,4 +1,3 @@
-import React from 'react';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { useToggleSoulmates } from './useSoulmateMutations.js';
 

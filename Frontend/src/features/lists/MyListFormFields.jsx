@@ -1,4 +1,3 @@
-import React from 'react';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';

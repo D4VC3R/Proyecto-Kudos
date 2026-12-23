@@ -1,4 +1,3 @@
-import React from 'react';
 import { MapContainer, TileLayer, CircleMarker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useReducedMotion } from '../../hooks/useReducedMotion.js';

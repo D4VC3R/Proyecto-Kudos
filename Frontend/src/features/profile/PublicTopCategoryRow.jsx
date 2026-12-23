@@ -1,4 +1,3 @@
-import React from 'react';
 import RatedItemsRow from '../items/RatedItemsRow.jsx';
 
 // Fila de los mejores ítems de un usuario en una categoría. `priority` marca la primera fila del perfil.

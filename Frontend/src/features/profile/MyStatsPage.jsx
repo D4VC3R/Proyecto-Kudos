@@ -1,4 +1,3 @@
-import React from 'react';
 import {Loader2, AlertCircle, BarChart3, Star, Award, MessageSquare, ThumbsUp, EyeOff, BookmarkPlus, Flame} from 'lucide-react';
 // Componentes
 import ProfileStatCard from './ProfileStatCard.jsx';

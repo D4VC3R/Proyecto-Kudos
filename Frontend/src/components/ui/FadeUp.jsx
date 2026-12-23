@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 
 // Componente que envuelve cualquier contenido para crear una animación de entrada para algunas páginas: aparece y sube.

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Compass, Telescope, Flame, Search } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';

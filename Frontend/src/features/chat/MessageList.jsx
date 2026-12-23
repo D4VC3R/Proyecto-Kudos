@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Flag, ShieldAlert, Trash2 } from 'lucide-react';
 import { useMessageScroll } from './useMessageScroll.js';
 import { formatMessageTime, messageExcerpt } from './chat.js';

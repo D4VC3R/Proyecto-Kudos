@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from './ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
 import { getProfileTabPath } from '../profile/profileTabs.js';

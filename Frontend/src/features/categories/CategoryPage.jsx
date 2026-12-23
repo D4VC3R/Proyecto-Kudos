@@ -1,4 +1,3 @@
-import React from 'react';
 // Componentes
 import Ranking from '../ranking/Ranking.jsx';
 import SliderSkeleton from "../../components/ui/SliderSkeleton.jsx";

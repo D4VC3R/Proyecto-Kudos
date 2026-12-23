@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Ban, MoreHorizontal, Unlink } from 'lucide-react';
 import clsx from 'clsx';
 import { usePopover } from '../../components/ui/popover/usePopover.js';

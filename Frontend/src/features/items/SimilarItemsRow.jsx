@@ -1,4 +1,3 @@
-import React from 'react';
 import HomeRowSection from './ItemRowSection.jsx';
 
 // Fila "Similares" de la ficha, con la misma fila desplazable y flechas de la portada. Sin ítems no pinta nada.

@@ -1,4 +1,3 @@
-import React from 'react';
 import clsx from 'clsx';
 import { BookmarkCheck, BookmarkPlus } from 'lucide-react';
 import { VOTE_TYPE_BADGES } from '../../lib/constants.js';

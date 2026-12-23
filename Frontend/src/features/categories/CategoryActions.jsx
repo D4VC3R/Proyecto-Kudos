@@ -1,4 +1,3 @@
-import React from "react";
 import ActionButton from "./ActionButton.jsx";
 import { PlayCircle, PlusCircle, Telescope } from 'lucide-react';
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import ComparisonItemRow from './ComparisonItemRow.jsx';
 import ComparisonRating from './ComparisonRating.jsx';

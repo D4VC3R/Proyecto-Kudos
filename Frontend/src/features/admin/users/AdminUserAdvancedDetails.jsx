@@ -1,4 +1,3 @@
-import React from 'react';
 import SectionHead from '../../../components/ui/SectionHead.jsx';
 import Card from '../../../components/ui/Card.jsx';
 import { formatDate } from '../../../lib/formatters.js';

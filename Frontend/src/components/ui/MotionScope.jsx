@@ -1,4 +1,3 @@
-import React from 'react';
 import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 
 // Ámbito de lo que se sigue animando con motion: el arrastre (la votación y el orden de las listas) y la recompensa

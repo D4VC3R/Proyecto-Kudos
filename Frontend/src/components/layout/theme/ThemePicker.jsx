@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import { useId } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import { useTheme } from './useTheme.js';

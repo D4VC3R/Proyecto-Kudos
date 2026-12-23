@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ListOrdered, Plus, Search, ShieldAlert } from 'lucide-react';
 // Componentes

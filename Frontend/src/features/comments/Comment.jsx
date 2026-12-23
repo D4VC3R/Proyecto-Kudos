@@ -1,4 +1,3 @@
-import React from 'react';
 import { UserCircle, EyeOff, Eye, Trash2, Edit2, Check, X, Star, Reply } from 'lucide-react';
 import { formatDate } from '../../lib/formatters';
 // Componentes

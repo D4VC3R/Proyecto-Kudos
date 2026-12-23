@@ -1,4 +1,3 @@
-import React from 'react';
 import { resolveCategoryIcon } from '../../lib/formatters.js';
 import { getInitials, getPlaceholderColors } from './placeholder.js';
 

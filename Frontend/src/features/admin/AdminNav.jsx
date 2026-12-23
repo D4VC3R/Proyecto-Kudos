@@ -1,4 +1,3 @@
-import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { adminTabs } from '../../lib/constants.js';
 import Tabs from '../../components/ui/Tabs.jsx';

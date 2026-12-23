@@ -1,5 +1,3 @@
-import React from 'react';
-
 // Datos de la ficha (duración, país, fecha…) en una cuadrícula de etiqueta y valor.
 const ItemFacts = ({ entries = [] }) => {
   if (entries.length === 0) return null;

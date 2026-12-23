@@ -1,4 +1,3 @@
-import React from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeft, KeyRound, Lock, ShieldCheck, User} from 'lucide-react';
 // Componentes

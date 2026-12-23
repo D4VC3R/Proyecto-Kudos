@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Download, Share2 } from 'lucide-react';
 import { downloadBlob } from '../../lib/download.js';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { loginSchema } from '../../lib/schemas';
 import { Lock, User } from 'lucide-react';

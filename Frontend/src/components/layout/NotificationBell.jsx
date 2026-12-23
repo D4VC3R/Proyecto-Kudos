@@ -1,4 +1,3 @@
-import React from 'react';
 import { Bell } from 'lucide-react';
 import clsx from 'clsx';
 import { FOCUS_RING, ICON_BUTTON } from './headerStyles.js';

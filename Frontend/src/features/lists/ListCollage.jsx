@@ -1,4 +1,3 @@
-import React from 'react';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
 

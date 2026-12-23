@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import { useId } from 'react';
 import clsx from 'clsx';
 import { twMerge } from '../../lib/twMerge.js';
 

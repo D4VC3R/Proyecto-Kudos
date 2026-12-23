@@ -1,4 +1,3 @@
-import React from 'react';
 import { ListPlus, Plus, ShieldAlert } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';

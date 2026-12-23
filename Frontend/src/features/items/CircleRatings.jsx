@@ -1,4 +1,3 @@
-import React from 'react';
 import { usePopover } from '../../components/ui/popover/usePopover.js';
 import { useCircleRatings } from './useItemQueries.js';
 import { FOCUS_RING } from '../../components/layout/headerStyles.js';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Link2Off, Loader2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';

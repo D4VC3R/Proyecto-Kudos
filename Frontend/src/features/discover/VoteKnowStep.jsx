@@ -1,4 +1,3 @@
-import React from 'react';
 import { Check, X } from 'lucide-react';
 import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';

@@ -1,4 +1,4 @@
-import React, {useRef, useState} from 'react';
+import {useRef, useState} from 'react';
 import {KeyRound} from 'lucide-react';
 // Componentes
 import RecoveryCode from '../auth/RecoveryCode.jsx';

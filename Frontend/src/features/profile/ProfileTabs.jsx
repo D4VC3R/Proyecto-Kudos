@@ -1,4 +1,3 @@
-import React from 'react';
 import Tabs from '../../components/ui/Tabs.jsx';
 
 const ProfileTabs = ({ tabs, activeTab, setActiveTab }) => (
