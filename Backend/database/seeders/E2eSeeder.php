@@ -79,11 +79,12 @@ class E2eSeeder extends Seeder
             $this->createItem($id, 'peliculas', 'Drama E2E '.($index + 1), '1994-03-0'.($index + 1), ['genres' => ['Drama']]);
         }
 
-        $user = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
+        [$user] = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
         $user->update(['email' => self::EMAIL_USER['email']]);
         $user->notify(new UsernameAssignedNotification);
 
-        app(RegisterUserAction::class)->execute(self::ADMIN_USER)->syncRoles('admin');
+        [$admin] = app(RegisterUserAction::class)->execute(self::ADMIN_USER);
+        $admin->syncRoles('admin');
     }
 
     /**

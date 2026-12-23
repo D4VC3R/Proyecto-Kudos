@@ -18,11 +18,11 @@ class RegisteredUserController extends Controller
      */
     public function store(RegisterRequest $request, RegisterUserAction $action): JsonResponse
     {
-        $user = $action->execute($request->validated());
+        [$user, $recoveryCode] = $action->execute($request->validated());
 
         return $this->respondMutation(
             message: 'Usuario creado correctamente.',
-            data: new RegisteredUserResource($user, $user->issueRecoveryCode()),
+            data: new RegisteredUserResource($user, $recoveryCode),
             status: 201,
         );
     }
