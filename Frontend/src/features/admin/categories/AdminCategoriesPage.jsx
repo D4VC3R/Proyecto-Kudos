@@ -62,7 +62,7 @@ const AdminCategoriesPage = () => {
         <p className="text-ink-muted">
           ¿Estás seguro de que deseas eliminar la categoría <span className="font-bold text-ink">{categoryToDelete?.name}</span>?
           <br/><br/>
-          <span className="text-danger font-medium">Atención: Esta acción también eliminará todos los ítems y propuestas asociadas de forma permanente.</span>
+          <span className="text-danger font-medium">Solo se puede eliminar si no tiene ítems. Sus propuestas se borrarán con ella de forma permanente.</span>
         </p>
       </ConfirmModal>
     </div>
