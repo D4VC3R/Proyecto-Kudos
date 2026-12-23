@@ -1,8 +1,7 @@
 import { Check, X } from 'lucide-react';
-import clsx from 'clsx';
 import Button from '../../components/ui/Button.jsx';
+import Kbd from '../../components/ui/Kbd.jsx';
 import VoteStepTitle from './VoteStepTitle.jsx';
-import { KBD } from '../votes/voteStyles.js';
 
 // Paso 1 de la votación: "¿Lo conoces?". Sí lleva a valorar; No, a preguntar por el interés.
 const VoteKnowStep = ({ onYes, onNo, isPending, autoFocus = false }) => {
@@ -13,11 +12,11 @@ const VoteKnowStep = ({ onYes, onNo, isPending, autoFocus = false }) => {
       <div className="grid grid-cols-2 gap-2.5">
         <Button onClick={onNo} disabled={isPending} variant="secondary" size="lg" icon={X}>
           No
-          <kbd className={clsx(KBD, 'hidden sm:inline-block')}>N</kbd>
+          <Kbd>N</Kbd>
         </Button>
         <Button onClick={onYes} disabled={isPending} variant="primary" size="lg" icon={Check}>
           Sí
-          <kbd className={clsx(KBD, 'hidden sm:inline-block')}>S</kbd>
+          <Kbd>S</Kbd>
         </Button>
       </div>
 

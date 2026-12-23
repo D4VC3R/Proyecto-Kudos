@@ -5,12 +5,16 @@ import ActionButton from '../categories/ActionButton.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 // Hooks
-import { useDiscoverPage } from './useDiscoverPage.js';
+import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
+import { useCategories } from '../categories/useCategoryQueries.js';
 
 const DiscoverPage = () => {
-  const { state } = useDiscoverPage();
+  const { data: categories = [], isLoading, isError } = useCategories();
 
-  if (state.isLoading) {
+  // Es una página de sesión, sin nada que indexar.
+  useDocumentMeta({ title: 'Descubrir · Kudos', robots: 'noindex' });
+
+  if (isLoading) {
     return (
       <div className="min-h-loading">
         <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading" />
@@ -25,20 +29,10 @@ const DiscoverPage = () => {
         subtitle="Elige una categoría y te enseñamos fichas que aún no has valorado."
       />
 
-      {state.isError ? (
-        <FeedbackState
-          icon={ShieldAlert}
-          titleAs="h2"
-          title="Error"
-          description="Servicio no disponible. Prueba de nuevo en unos minutos."
-          iconColorClass="bg-danger text-canvas"
-        />
-      ) : state.isEmpty ? (
-        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" />
-      ) : (
+      {categories.length > 0 ? (
         <nav aria-label="Categorías">
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-            {state.categories.map((category) => (
+            {categories.map((category) => (
               <li key={category.id}>
                 <ActionButton
                   title={category.name}
@@ -50,6 +44,16 @@ const DiscoverPage = () => {
             ))}
           </ul>
         </nav>
+      ) : isError ? (
+        <FeedbackState
+          icon={ShieldAlert}
+          titleAs="h2"
+          title="Error"
+          description="Servicio no disponible. Prueba de nuevo en unos minutos."
+          iconColorClass="bg-danger text-canvas"
+        />
+      ) : (
+        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" />
       )}
     </div>
   );
