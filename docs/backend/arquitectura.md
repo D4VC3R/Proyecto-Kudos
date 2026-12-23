@@ -71,7 +71,7 @@ Decisiones, reglas y trampas de la API. No es un inventario: qué campos acepta 
 - En las recomendaciones, la *wishlist* ocupa sitio dentro del máximo de filas, y un ítem no se repite entre filas.
 - **«A tus almas gemelas les encanta…»** sale de las personas afines guardadas (`user_affinities`), tengan o no activado «Almas gemelas»: la fila no enseña a nadie. Como los votos pueden ser privados, un título necesita que les guste a 3 personas o más, contadas sin las bloqueadas ni las suspendidas, y la respuesta no dice quiénes ni cuántas son: no se añade ese dato ni se baja el mínimo.
   - Cada persona pesa lo que su afinidad pasa del 50 %, que es la neutra. Con el porcentaje entero, muchas personas poco afines ganarían a pocas muy afines.
-  - No se cachea: con 100 personas afines la consulta tarda unos 7 ms, y así los votos, los bloqueos y las suspensiones se notan al momento.
+  - No se cachea: así los votos, los bloqueos y las suspensiones se notan al momento. El tiempo depende de cuántos votos tengan las 100 personas afines: unos 7 ms con 40 votos cada una, 20 ms con 450, 45 ms con 1.000 y 95 ms con 2.250.
 - La parte anónima de la portada también se cachea como IDs, porque cada tarjeta lleva el voto del usuario. Quien escriba en una lista editorial llama a `HomeFeedService::forgetCache()`.
 - Novedades y populares se reparten por turnos entre categorías: cada fuente mide la popularidad en su propia escala y no se pueden ordenar juntas.
 - Los pesos y los límites, en `config/discovery.php`.
