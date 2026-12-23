@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\DailyRewardController;
 use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Admin\AdminCommentController;
 use App\Http\Controllers\Items\CatalogController;
 use App\Http\Controllers\Items\CategoryController;
 use App\Http\Controllers\Items\ItemCommentController;
@@ -59,13 +60,15 @@ Route::prefix('profile')->whereUuid('user')->group(function () {
     Route::prefix('lists')->whereUuid(['list', 'itemId'])->group(function () {
         Route::get('/', [OwnListController::class, 'index']);
         Route::post('/', [OwnListController::class, 'store']);
-        Route::get('/{list}', [OwnListController::class, 'show']);
-        Route::put('/{list}', [OwnListController::class, 'update']);
-        Route::delete('/{list}', [OwnListController::class, 'destroy']);
-        Route::post('/{list}/items', [OwnListController::class, 'addItem']);
-        Route::put('/{list}/items/order', [OwnListController::class, 'reorder']);
-        Route::patch('/{list}/items/{itemId}', [OwnListController::class, 'updateItemNote']);
-        Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem']);
+        Route::middleware('can:manage,list')->group(function () {
+            Route::get('/{list}', [OwnListController::class, 'show']);
+            Route::put('/{list}', [OwnListController::class, 'update']);
+            Route::delete('/{list}', [OwnListController::class, 'destroy']);
+            Route::post('/{list}/items', [OwnListController::class, 'addItem']);
+            Route::put('/{list}/items/order', [OwnListController::class, 'reorder']);
+            Route::patch('/{list}/items/{itemId}', [OwnListController::class, 'updateItemNote']);
+            Route::delete('/{list}/items/{itemId}', [OwnListController::class, 'removeItem']);
+        });
     });
 });
 
@@ -111,16 +114,18 @@ Route::prefix('imports')->whereUuid('voteImport')->group(function () {
     Route::post('/', [VoteImportController::class, 'store'])->middleware('throttle:imports');
     Route::post('/tmdb', [TmdbImportController::class, 'store'])->middleware(['throttle:imports', 'throttle:account']);
     Route::post('/tmdb/complete', [TmdbImportController::class, 'complete'])->middleware('throttle:imports');
-    Route::get('/{voteImport}', [VoteImportController::class, 'show']);
-    Route::get('/{voteImport}/rows', [VoteImportController::class, 'rows']);
-    Route::patch('/{voteImport}', [VoteImportController::class, 'update']);
-    Route::post('/{voteImport}/confirm', [VoteImportController::class, 'confirm']);
-    Route::delete('/{voteImport}', [VoteImportController::class, 'destroy']);
+    Route::middleware('can:manage,voteImport')->group(function () {
+        Route::get('/{voteImport}', [VoteImportController::class, 'show']);
+        Route::get('/{voteImport}/rows', [VoteImportController::class, 'rows']);
+        Route::patch('/{voteImport}', [VoteImportController::class, 'update']);
+        Route::post('/{voteImport}/confirm', [VoteImportController::class, 'confirm']);
+        Route::delete('/{voteImport}', [VoteImportController::class, 'destroy']);
+    });
 });
 
 // "Me gusta" de listas.
-Route::post('/lists/{list}/like', [ListLikeController::class, 'store'])->whereUuid('list');
-Route::delete('/lists/{list}/like', [ListLikeController::class, 'destroy'])->whereUuid('list');
+Route::post('/lists/{list}/like', [ListLikeController::class, 'store'])->whereUuid('list')->can('like', 'list');
+Route::delete('/lists/{list}/like', [ListLikeController::class, 'destroy'])->whereUuid('list')->can('like', 'list');
 
 // Reportes de contenido (DSA): límite por usuario y hora en AppServiceProvider.
 Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:reports');
@@ -135,23 +140,24 @@ Route::get('/recommendations', [RecommendationController::class, 'index']);
 Route::prefix('proposals')->group(function () {
     Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:image-uploads');
     Route::get('/my-proposals', [ProposalController::class, 'myProposals']);
-    Route::get('/{proposal}', [ProposalController::class, 'show']);
-    Route::put('/{proposal}', [ProposalController::class, 'update']);
-    Route::delete('/{proposal}', [ProposalController::class, 'destroy']);
+    Route::get('/{proposal}', [ProposalController::class, 'show'])->can('view', 'proposal');
+    Route::put('/{proposal}', [ProposalController::class, 'update'])->can('update', 'proposal');
+    Route::delete('/{proposal}', [ProposalController::class, 'destroy'])->can('delete', 'proposal');
 });
 
 // Items accesibles a usuario autenticado
 Route::prefix('items')->group(function () {
-    Route::post('/{item}/comments', [ItemCommentController::class, 'store']);
-    Route::get('/{item}/circle-ratings', [ItemController::class, 'circleRatings']);
+    Route::post('/{item}/comments', [ItemCommentController::class, 'store'])->can('interact', 'item');
+    Route::get('/{item}/circle-ratings', [ItemController::class, 'circleRatings'])->can('view', 'item');
 });
 
-Route::put('/comments/{comment}', [ItemCommentController::class, 'update']);
-Route::delete('/comments/{comment}', [ItemCommentController::class, 'destroy']);
+Route::put('/comments/{comment}', [ItemCommentController::class, 'update'])->can('update', 'comment');
+// Solo la administración, pero fuera de su grupo: la ruta no lleva /admin y la policy responde con su propio mensaje.
+Route::delete('/comments/{comment}', [AdminCommentController::class, 'destroy'])->can('delete', 'comment');
 
 Route::prefix('votes')->group(function () {
     Route::post('/', [VoteController::class, 'store']);
     Route::get('/my-votes', [VoteController::class, 'myVotes']);
-    Route::put('/{vote}', [VoteController::class, 'update']);
-    Route::delete('/{vote}', [VoteController::class, 'destroy']);
+    Route::put('/{vote}', [VoteController::class, 'update'])->can('update', 'vote');
+    Route::delete('/{vote}', [VoteController::class, 'destroy'])->can('delete', 'vote');
 });

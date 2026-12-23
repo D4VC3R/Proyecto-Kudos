@@ -15,8 +15,6 @@ class LikeListAction
     /**
      * Bloquea la lista, registra el "me gusta" (si no existía) y recalcula el contador.
      *
-     * @param  UserList  $list  Lista que gusta.
-     * @param  User  $liker  Usuario que da "me gusta".
      * @return array{liked: bool, likes_count: int}
      */
     public function execute(UserList $list, User $liker): array

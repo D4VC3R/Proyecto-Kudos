@@ -266,7 +266,7 @@ class CulturalDnaService
         $item = Item::query()
             ->visible()
             ->with('category')
-            ->when($viewer, fn ($query) => $query->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]))
+            ->withUserVote($viewer)
             ->find($contrarian['item_id']);
 
         return $item === null ? null : ['item' => $item, 'rating' => $contrarian['rating']];

@@ -26,6 +26,9 @@ class Proposal extends Model
 
     public const STATUS_CHANGES_REQUESTED = 'changes_requested';
 
+    /** Lo que muestra ProposalResource de la propuesta completa. */
+    public const DETAIL_RELATIONS = ['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'];
+
     protected $attributes = [
         'status' => self::STATUS_PENDING,
     ];
@@ -45,15 +48,8 @@ class Proposal extends Model
     protected $casts = [
         'images' => 'array',
         'reviewed_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime',
     ];
 
-    /*
-     * Aplica filtros a la consulta de propuestas según los parámetros proporcionados.
-     * Permite filtrar por estado, creador, revisor, categoría y búsqueda por nombre o descripción.
-     */
     public function scopeAdminApplyFilters($query, array $filters)
     {
         return $query
@@ -81,15 +77,5 @@ class Proposal extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
-    }
-
-    public function scopePending($query)
-    {
-        return $query->where('status', self::STATUS_PENDING);
-    }
-
-    public function scopeAccepted($query)
-    {
-        return $query->where('status', self::STATUS_ACCEPTED);
     }
 }

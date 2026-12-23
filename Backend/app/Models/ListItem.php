@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,8 +15,6 @@ class ListItem extends Model
 {
     use HasFactory, HasUuids;
 
-    protected $table = 'list_items';
-
     protected $fillable = ['list_id', 'item_id', 'position', 'note'];
 
     protected $casts = [
@@ -25,5 +24,11 @@ class ListItem extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    /** Las de ítems que se pueden mostrar: activos, sin borrar y de una categoría activa. */
+    public function scopeVisible(Builder $query): Builder
+    {
+        return $query->whereHas('item', fn ($item) => $item->visible());
     }
 }

@@ -48,8 +48,7 @@ class PublicProfileService
             ->orderBy('category_sort_order')
             ->orderBy('category_name')
             ->orderBy('category_rank')
-            ->with(['item' => fn ($query) => $query->with('category')
-                ->when($viewer, fn ($q) => $q->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]))])
+            ->with(['item' => fn ($query) => $query->with('category')->withUserVote($viewer)])
             ->get()
             ->groupBy(fn (Vote $vote) => $vote->item->category_id)
             ->map(fn (Collection $votes) => ['category' => $votes->first()->item->category, 'votes' => $votes->values()])
@@ -69,7 +68,7 @@ class PublicProfileService
     {
         return UserList::query()
             ->where('user_id', $user->id)
-            ->where('is_editorial', false)
+            ->personal()
             ->publiclyVisible()
             ->withPreviewItems()
             ->orderByDesc('updated_at')

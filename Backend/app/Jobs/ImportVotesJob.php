@@ -11,11 +11,9 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use App\Services\Social\UserAffinityService;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -29,7 +27,7 @@ use Throwable;
  */
 class ImportVotesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SkipsFailingRows;
+    use Queueable, SkipsFailingRows;
 
     private const CHUNK = 100;
 
@@ -94,13 +92,15 @@ class ImportVotesJob implements ShouldQueue
             $votable = Item::query()->visible()->whereKey($rows->pluck('item_id'))->orderBy('id')->lockForUpdate()->pluck('id')->flip();
             $votes = Vote::query()->where('user_id', $import->user_id)->whereIn('item_id', $rows->pluck('item_id'))->get()->keyBy('item_id');
 
+            $idsByStatus = [];
+
             foreach ($rows as $row) {
                 $vote = $votes[$row->item_id] ?? new Vote(['user_id' => $import->user_id, 'item_id' => $row->item_id]);
 
                 if (! $votable->has($row->item_id)) {
-                    $row->update(['status' => VoteImportRow::STATUS_NOT_IMPORTED]);
+                    $status = VoteImportRow::STATUS_NOT_IMPORTED;
                 } elseif ($row->rating === null ? $vote->exists : in_array($vote->type, Vote::RATED_TYPES, true)) {
-                    $row->update(['status' => VoteImportRow::STATUS_ALREADY_RATED]);
+                    $status = VoteImportRow::STATUS_ALREADY_RATED;
                 } else {
                     $vote->fill($row->rating === null
                         ? ['type' => Vote::TYPE_WANT, 'imported_at' => now()]
@@ -110,8 +110,14 @@ class ImportVotesJob implements ShouldQueue
                             'imported_at' => now(),
                         ])->save();
                     $votes->put($row->item_id, $vote);
-                    $row->update(['status' => VoteImportRow::STATUS_IMPORTED]);
+                    $status = VoteImportRow::STATUS_IMPORTED;
                 }
+
+                $idsByStatus[$status][] = $row->id;
+            }
+
+            foreach ($idsByStatus as $status => $ids) {
+                $import->rows()->whereKey($ids)->update(['status' => $status]);
             }
         }, 3);
     }

@@ -39,7 +39,7 @@ class SoulmateService
     {
         $candidateIds = $this->candidateIds($viewer);
         $affinities = $this->affinityService->withMany($viewer, $candidateIds);
-        $categories = Category::query()->active()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'slug', 'icon']);
+        $categories = Category::query()->listed()->get(['id', 'name', 'slug', 'icon']);
         $categoryId = $categorySlug === null ? null : $categories->firstWhere('slug', $categorySlug)->id;
 
         $ranked = collect($affinities)

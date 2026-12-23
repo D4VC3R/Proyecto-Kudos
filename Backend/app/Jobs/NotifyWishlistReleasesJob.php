@@ -6,10 +6,8 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\WishlistReleasedNotification;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -19,7 +17,7 @@ use Illuminate\Support\Facades\Notification;
  */
 class NotifyWishlistReleasesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     // Usuarios por bloque al enviar (cada aviso es un INSERT síncrono en notifications).
     public const USER_CHUNK = 500;

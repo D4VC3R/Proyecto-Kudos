@@ -8,21 +8,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Resource para representar una categoría sin incluir sus ítems.
- * Se utiliza principalmente para listar categorías, mostrando solo la información básica y el conteo de ítems.
- * Expone attribute_schema, icon y sort_order (la categoría anidada en un ítem puede llevarlos vacíos si se cargó con columnas limitadas).
- * Indica si la categoría admite la importación bajo demanda (`has_catalog_provider`).
- * Es false en las categorías sin importación bajo demanda (destinos).
+ * Categoría. Anidada en un ítem puede llevar campos vacíos, si se cargó con columnas limitadas, y no lleva el recuento.
  *
  * @mixin Category
  */
 class CategoryResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -31,11 +22,15 @@ class CategoryResource extends JsonResource
             'description' => $this->description,
             'slug' => $this->slug,
             'image' => $this->image,
+            /** @var int|null */
             'items_count' => $this->items_count,
             'attribute_schema' => $this->attribute_schema ?? [],
             'icon' => $this->icon,
             'sort_order' => $this->sort_order,
+            // Si se pueden importar títulos bajo demanda.
             'has_catalog_provider' => app(CatalogProviderRegistry::class)->supportsOnDemand((string) $this->slug),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

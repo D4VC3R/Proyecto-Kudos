@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Items;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Items\DeleteItemRequest;
 use App\Http\Requests\Items\ListItemsRequest;
-use App\Http\Requests\Items\ShowItemRequest;
-use App\Http\Requests\Items\StoreItemRequest;
 use App\Http\Resources\Items\CircleRatingsResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Http\Resources\Items\ItemListResource;
 use App\Models\Item;
-use App\Services\Admin\ModerationAuditLogger;
 use App\Services\Items\CircleRatingsService;
 use App\Services\Items\SimilarItemsService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
@@ -34,8 +31,8 @@ class ItemController extends Controller
 
         $items = Item::query()
             ->visible()
-            ->with(['category:id,name,slug,image,description,attribute_schema,icon,sort_order,created_at,updated_at', 'creator:id,username'])
-            ->when($user, fn ($q) => $q->with(['userVote' => fn ($vQ) => $vQ->where('user_id', $user->id)]))
+            ->with(['category', 'creator:id,username'])
+            ->withUserVote($user)
             ->applyFilters($filters)
             ->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc')
             ->simplePaginate((int) ($validated['per_page'] ?? 15));
@@ -55,18 +52,7 @@ class ItemController extends Controller
         );
     }
 
-    public function store(StoreItemRequest $request): JsonResponse
-    {
-        $user = $request->user();
-
-        $data = array_merge($request->validated(), ['creator_id' => $user->id]);
-
-        $item = Item::create($data)->load(['category', 'creator.profile:id,user_id,is_public']);
-
-        return $this->respondMutation('Item creado correctamente.', new ItemDetailResource($item), status: 201);
-    }
-
-    public function show(ShowItemRequest $request, Item $item): JsonResponse
+    public function show(Request $request, Item $item): JsonResponse
     {
         $item->load(['category', 'creator.profile:id,user_id,is_public']);
 
@@ -79,9 +65,9 @@ class ItemController extends Controller
 
     /**
      * GET /api/items/{item}/similar: hasta discovery.similar.limit ítems de la misma categoría por similitud de contenido.
-     * Misma autorización que show() (un ítem inactivo solo lo ve un admin). Con sesión, cada ítem lleva user_vote.
+     * Con sesión, cada ítem lleva user_vote.
      */
-    public function similar(ShowItemRequest $request, Item $item, SimilarItemsService $similarItems): JsonResponse
+    public function similar(Request $request, Item $item, SimilarItemsService $similarItems): JsonResponse
     {
         $items = $similarItems->similarTo($item, $request->user());
 
@@ -92,17 +78,8 @@ class ItemController extends Controller
      * GET /api/items/{item}/circle-ratings: «Qué opinan los tuyos». Va aparte de show() para no retrasar la ficha ni meter
      * datos de cada usuario en su caché pública.
      */
-    public function circleRatings(ShowItemRequest $request, Item $item, CircleRatingsService $circleRatings): JsonResponse
+    public function circleRatings(Request $request, Item $item, CircleRatingsService $circleRatings): JsonResponse
     {
         return $this->respondData(new CircleRatingsResource($circleRatings->for($request->user(), $item)));
-    }
-
-    public function destroy(DeleteItemRequest $request, Item $item, ModerationAuditLogger $moderationAuditLogger): JsonResponse
-    {
-        $item->delete();
-
-        $moderationAuditLogger->logItemModeration($item, $request->user(), 'admin_delete_item');
-
-        return $this->respondMutation('Item eliminado correctamente.');
     }
 }

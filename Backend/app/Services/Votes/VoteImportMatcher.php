@@ -260,7 +260,7 @@ class VoteImportMatcher
             'external_id' => $data?->externalId,
             'item_id' => $item->id,
             'name' => $item->name,
-            'year' => $item->released_at?->year ?? $item->getAttribute('attributes')['year'] ?? null,
+            'year' => $item->releaseYear(),
             'thumb' => $item->images[0]['variants']['thumb'] ?? null,
             'titles' => array_filter([$item->name, $item->original_title, $data?->name, $data?->originalTitle]),
         ];
@@ -326,9 +326,9 @@ class VoteImportMatcher
         return str_replace(['/'.AbstractTmdbProvider::POSTER_SIZE.'/', '/t_1080p/'], ['/w185/', '/t_cover_big/'], $url);
     }
 
-    /** Sin mayúsculas, tildes ni signos. Un título sin letras latinas que transliterar se compara tal cual. */
+    /** Un título sin letras latinas que transliterar se compara tal cual. */
     private function normalize(string $title): string
     {
-        return Str::squish(preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($title)))) ?: Str::lower(Str::squish($title));
+        return VoteFileReader::normalize($title) ?: Str::lower(Str::squish($title));
     }
 }

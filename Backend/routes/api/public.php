@@ -29,16 +29,16 @@ Route::middleware('auth.optional')->group(function () {
     });
 
     Route::get('/items', [ItemController::class, 'index']);
-    Route::get('/items/{item}', [ItemController::class, 'show']);
-    Route::get('/items/{item}/similar', [ItemController::class, 'similar']);
-    Route::get('/items/{item}/comments', [ItemCommentController::class, 'index']);
+    Route::get('/items/{item}', [ItemController::class, 'show'])->can('view', 'item');
+    Route::get('/items/{item}/similar', [ItemController::class, 'similar'])->can('view', 'item');
+    Route::get('/items/{item}/comments', [ItemCommentController::class, 'index'])->can('view', 'item');
     Route::get('/users/ranking', [UserRankingController::class, 'index']);
     // Perfil público por nombre de usuario. Va después de /users/ranking ("ranking" además está reservado).
     Route::get('/users/{username}', [PublicProfileController::class, 'show'])->where('username', '[A-Za-z0-9_]{1,30}');
 
     // Portada y listas públicas por slug.
     Route::get('/home', [HomeController::class, 'index']);
-    Route::get('/lists/{list:slug}', [ListController::class, 'show']);
+    Route::get('/lists/{list:slug}', [ListController::class, 'show'])->can('view', 'list');
 
     // «Compara tus gustos»: con sesión compara las valoraciones, así que una cuenta suspendida no puede usarlo.
     Route::get('/comparisons/{code}', [ComparisonController::class, 'show'])->whereAlphaNumeric('code')->middleware('not_banned');

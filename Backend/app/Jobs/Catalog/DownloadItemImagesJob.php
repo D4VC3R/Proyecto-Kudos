@@ -7,10 +7,8 @@ use App\Models\Item;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageRateLimitedException;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -25,7 +23,7 @@ use Throwable;
  */
 class DownloadItemImagesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Varias imágenes, cada una con descarga y dos variantes WebP. */
     public int $tries = 3;

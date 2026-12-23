@@ -11,26 +11,14 @@ use Illuminate\Validation\Rule;
  */
 class StoreOwnListRequest extends StoreEditorialListRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user()?->can('createOwn', UserList::class) ?? false;
-    }
-
     public function rules(): array
     {
         return [
             ...parent::rules(),
-            'visibility' => ['sometimes', Rule::in([
-                UserList::VISIBILITY_PUBLIC,
-                UserList::VISIBILITY_UNLISTED,
-                UserList::VISIBILITY_PRIVATE,
-            ])],
+            'visibility' => ['sometimes', Rule::in(UserList::VISIBILITIES)],
         ];
     }
 
-    /**
-     * Mensajes de validación personalizados para las reglas.
-     */
     public function messages(): array
     {
         return [

@@ -99,6 +99,8 @@ Códigos usados:
   - si se crea nueva, responde `201`.
 - Un ítem borrado (*soft delete*) responde `422` `validation_error` con `details.item_id` ("El ítem no existe o ya no está disponible."), aunque ya hubiera una interacción. Un ítem inactivo responde `403` `forbidden`, y uno de una categoría inactiva, `404` `not_found`.
 
+`data` lleva el ítem en `item`, igual que en `GET /api/votes/my-votes` pero sin su `category`. También en `PUT /api/votes/{vote}`.
+
 `meta` trae `total_kudos`, `kudos_awarded`, `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested` y `skip`; `null` si se crea).
 
 Ejemplo `200` idempotente (con `skip` heredado):
@@ -108,10 +110,12 @@ Ejemplo `200` idempotente (con `skip` heredado):
   "message": "La interacción ya estaba registrada para este item.",
   "data": {
     "id": "...",
-    "item_id": "...",
     "type": "not_interested",
     "score": null,
-    "rating": null
+    "rating": null,
+    "item_id": "...",
+    "voted_at": "2026-03-17T12:00:00Z",
+    "item": { "id": "...", "name": "...", "images": [], "category_id": "...", "released_at": "2024-05-10" }
   },
   "meta": {
     "total_kudos": 0,
@@ -138,8 +142,9 @@ Ejemplo `200` idempotente (con `skip` heredado):
 
 - Requiere autenticación.
 - Lista las interacciones del usuario autenticado con paginación.
-- Filtros soportados: `type` (`vote`, `want`, `not_interested` o `skip`), `category_slug`, `search` y `per_page` (de 1 a 100, 15 por defecto).
-- Orden: `created_at` descendente y, en empate, `id` descendente.
+- Filtros soportados: `type` (`vote`, `want`, `not_interested` o `skip`), `category_slug`, `search`, `available_on`, `exclude_item_id` y `per_page` (de 1 a 100, 15 por defecto).
+- `available_on` (`AAAA-MM-DD`) deja solo los ítems que se pueden abrir y ya han salido en esa fecha; los que no tienen fecha de lanzamiento cuentan como disponibles.
+- Orden: `created_at` descendente y, en empate, `id` descendente. Con `random=1` se baraja en cada petición: sirve para sacar una muestra de la primera página, no para paginar.
 
 Respuesta `200`:
 
@@ -155,7 +160,11 @@ Respuesta `200`:
       "voted_at": "2026-03-17T12:00:00Z",
       "item": {
         "id": "...",
-        "name": "..."
+        "name": "...",
+        "images": [],
+        "category_id": "...",
+        "released_at": "2024-05-10",
+        "category": { "id": "...", "name": "...", "slug": "..." }
       }
     }
   ],
@@ -180,7 +189,7 @@ Respuesta `200`:
 
 - Requiere autenticación.
 - Excluye los ítems con los que el usuario ya ha interactuado (cualquier tipo: `vote`, `want`, `not_interested` o `skip`).
-- Usa una cola aleatoria cacheada por usuario y categoría para mantener rotación estable.
+- Los ítems salen de un lote cacheado por usuario y categoría, ordenado por popularidad, novedad, calidad de la ficha y algo de azar.
 - Si no quedan candidatos, responde `204`.
 - `meta.remaining` es lo que queda del lote cacheado tras servir este ítem (máximo 49), no lo que le queda al usuario.
 - `meta.remaining_total` es el total real que le queda por votar en la categoría, **incluido el ítem servido** (activos, descubribles, sin borrar y sin voto ni `skip` suyo). No se cachea: se cuenta en cada petición.
@@ -212,28 +221,13 @@ Respuesta `200`:
 
 `routes/api.php` agrupa las rutas por el acceso que exigen, con un archivo de `routes/api/` para cada grupo:
 
-- **Públicas** (`public.php`, `auth.optional`): con token, los recursos conocen al usuario; sin él, es un invitado. Por ejemplo, `categories`, `items` y `home`.
+- **Públicas** (`public.php`, `auth.optional`): con la cookie de sesión, los recursos conocen al usuario; sin ella, es un invitado. Por ejemplo, `categories`, `items` y `home`.
 - **Autenticadas** (`user.php`; `auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
 - **Administración** (`admin.php`, las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
 
 `routes/api/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.
 
-## 7) Cambios respecto a la API anterior
-
-- El 404 de un modelo que no existe pasa de `route_not_found` a `not_found`.
-- 429, 405 y 500 responden con el formato `{"error"}`.
-- Se han quitado `POST /api/forgot-password`, `POST /api/reset-password`, `GET /api/verify-email/{id}/{hash}` y `POST /api/email/verification-notification`.
-- La administración de usuarios ya no devuelve `is_verified` ni `email_verified_at`, ni filtra por `is_verified`.
-- Se ha quitado `GET /api/items/my-items`.
-- Se ha quitado `GET /api/admin/proposals/pending`: usa `GET /api/admin/proposals?status=pending`.
-- Los ítems ya no devuelven `can_vote`, `can_edit` ni `can_delete`, y los comentarios, `can_edit` ni `can_delete`.
-- `images` ya no se acepta en las peticiones de escritura de ítems (creación, edición de administración) ni en la edición de propuestas.
-- `POST /api/proposals` puede traer `meta.images_failed: true` si no se pudieron procesar las imágenes.
-- La ficha de un ítem añade `vote_distribution` y `rating_distribution` (ver §8).
-- Las notas y las medias llevan al lado su valor de 0 a 100: `rating` junto a `score`, `rating_avg` junto a `vote_avg` y `average_rating` junto a `average_score`.
-- Los listados de ítems añaden `images[].variants.banner` (ver §9).
-
-## 8) Ficha de un ítem
+## 7) Ficha de un ítem
 
 ### `GET /api/items/{item}`
 
@@ -273,9 +267,11 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 - En `vote_distribution`, cada nota va al nivel más cercano y, si queda en medio, al de arriba: 0–2,9 → 2, 3–4,9 → 4, 5–6,9 → 6, 7–8,9 → 8 y 9–10 → 10.
 - Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::distributions()`); no hay caché que invalidar.
 
-## 9) Imágenes en los listados de ítems
+## 8) Imágenes de los ítems
 
-Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*, las listas y los perfiles públicos) usan `ItemListResource`, que solo devuelve la primera imagen del ítem, con sus dos variantes:
+Las imágenes salen del catálogo o de una propuesta: `images` no se acepta al crear o editar un ítem ni al editar una propuesta.
+
+Los listados (`GET /api/items`, la portada, las recomendaciones, los parecidos, el *onboarding*, las listas, los perfiles públicos, la comparación, la actividad y el chat) usan `ItemListResource`, que solo devuelve la primera imagen del ítem, con sus dos variantes:
 
 ```json
 {
@@ -295,7 +291,7 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, el *onboarding*
 - `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` del póster de la ficha. Las tarjetas pintan solo `thumb` y usan `banner` para precargar el póster antes de abrir la ficha.
 - Si la imagen no tiene alguna de las variantes, su clave va a `null`.
 
-## 10) Chat entre conexiones
+## 9) Chat entre conexiones
 
 `{partner}` es el id de la otra persona. Si no hay conexión con efecto con ella, todas las rutas dan el mismo `404` («La conversación no existe.»), sin decir el motivo.
 

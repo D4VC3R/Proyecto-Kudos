@@ -13,9 +13,6 @@ class RemoveItemFromListAction
 {
     /**
      * Bloquea la lista, borra la entrada y deja las posiciones en 1..n sin huecos.
-     *
-     * @param  UserList  $list  Lista de la que se quita.
-     * @param  ListItem  $entry  Entrada a borrar.
      */
     public function execute(UserList $list, ListItem $entry): void
     {

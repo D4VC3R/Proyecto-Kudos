@@ -3,12 +3,13 @@
 namespace App\Http\Requests\Votes;
 
 use App\Models\VoteImportRow;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
  * Valida el listado de las filas de una importación propia, por estado.
  */
-class ListVoteImportRowsRequest extends ManageVoteImportRequest
+class ListVoteImportRowsRequest extends FormRequest
 {
     public function rules(): array
     {

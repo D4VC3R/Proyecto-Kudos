@@ -59,7 +59,8 @@ class ComparisonService
 
         $items = Item::query()
             ->whereKey(array_column([...$affinity['matches'], ...$affinity['disagreements']], 'item_id'))
-            ->with(['category', 'userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)])
+            ->with('category')
+            ->withUserVote($viewer)
             ->get()
             ->keyBy('id');
 

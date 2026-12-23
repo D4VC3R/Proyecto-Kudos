@@ -16,8 +16,7 @@ class CreateUserListAction
      * Bloquea al usuario (serializa dos altas simultáneas), cuenta sus listas vivas y crea la lista.
      * Las borradas y las editoriales no cuentan para el límite. Privada por defecto.
      *
-     * @param  User  $user  Dueño de la lista.
-     * @param  array<string, mixed>  $data  Datos validados (título, descripción, visibilidad, numeración, portada).
+     * @param  array<string, mixed>  $data
      *
      * @throws ValidationException Si el usuario ya tiene el máximo de listas.
      */
@@ -27,7 +26,7 @@ class CreateUserListAction
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             $max = config('kudos.lists.max_per_user');
-            $current = UserList::query()->where('user_id', $user->id)->where('is_editorial', false)->count();
+            $current = UserList::query()->where('user_id', $user->id)->personal()->count();
 
             if ($current >= $max) {
                 throw ValidationException::withMessages([
@@ -38,8 +37,6 @@ class CreateUserListAction
             $list = UserList::create([
                 ...$data,
                 'user_id' => $user->id,
-                'is_editorial' => false,
-                'visibility' => $data['visibility'] ?? UserList::VISIBILITY_PRIVATE,
             ]);
 
             return $list->fresh();

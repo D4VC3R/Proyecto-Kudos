@@ -60,7 +60,7 @@ class VoteFileReader
             $header = array_map(trim(...), array_map(strval(...), fgetcsv($stream, null, $delimiter, escape: '') ?: []));
 
             [$source, $columns] = $columns === null
-                ? $this->detect(array_map($this->normalize(...), $header))
+                ? $this->detect(array_map(self::normalize(...), $header))
                 : [VoteImport::SOURCE_GENERIC, $columns];
 
             if (! isset($columns['title'], $columns['rating'])) {
@@ -206,7 +206,7 @@ class VoteFileReader
             }
 
             $cell = fn (string $field) => trim((string) ($cells[$columns[$field] ?? -1] ?? ''));
-            $type = $this->normalize($cell('category'));
+            $type = self::normalize($cell('category'));
             $rating = $this->rating($cell('rating'), $limit);
 
             if (in_array($type, self::EPISODE_TYPES, true)) {
@@ -273,7 +273,8 @@ class VoteFileReader
         return null;
     }
 
-    private function normalize(string $value): string
+    /** Sin mayúsculas, tildes ni signos. */
+    public static function normalize(string $value): string
     {
         return Str::squish(preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($value))));
     }

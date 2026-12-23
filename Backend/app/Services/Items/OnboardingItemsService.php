@@ -36,9 +36,7 @@ class OnboardingItemsService
 
         $categories = Category::query()
             ->whereIn('slug', $categorySlugs)
-            ->active()
-            ->orderBy('sort_order')
-            ->orderBy('name')
+            ->listed()
             ->get(['id']);
 
         if ($categories->isEmpty()) {
@@ -48,7 +46,7 @@ class OnboardingItemsService
         // Una consulta por categoría (son pocas).
         $perCategory = $categories->map(fn (Category $category) => Item::query()
             ->where('category_id', $category->id)
-            ->where('status', Item::STATUS_ACTIVE)
+            ->active()
             ->discoverable()
             ->when($user, fn ($query) => $query->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $user->id)))
             ->when($excludeIds !== [], fn ($query) => $query->whereNotIn('id', $excludeIds))
@@ -56,9 +54,8 @@ class OnboardingItemsService
             ->orderByDesc('popularity')
             ->orderBy('id')
             ->limit($limit)
-            ->with(['category'])
-            ->get()
-            ->values());
+            ->with('category')
+            ->get());
 
         // Reparto por turnos: el 1.º de cada categoría, después el 2.º…
         $result = collect();

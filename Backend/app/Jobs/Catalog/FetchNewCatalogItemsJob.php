@@ -6,10 +6,8 @@ use App\Catalog\CatalogProviderRegistry;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Pide al proveedor de una categoría sus novedades y populares (fetchNew) y encola un ImportCatalogItemJob
@@ -21,7 +19,7 @@ use Illuminate\Queue\InteractsWithQueue;
  */
 class FetchNewCatalogItemsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Valores explícitos para no depender de las opciones del worker (--tries, --backoff, --timeout). */
     public int $tries = 3;

@@ -13,11 +13,6 @@ use Illuminate\Validation\Rule;
  */
 class OnboardingItemsRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     protected function prepareForValidation(): void
     {
         $value = $this->input('categories');

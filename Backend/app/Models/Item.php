@@ -14,11 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/*
- * Representa un ítem dentro de una categoría.
- * Cada ítem tiene un creador (usuario), pertenece a una categoría y puede tener múltiples votos y comentarios.
- * Proporciona métodos para aplicar filtros y ordenamientos en las consultas, así como relaciones con otros modelos.
- */
 class Item extends Model
 {
     use HasFactory, HasUniqueSlug, HasUuids, SoftDeletes;
@@ -66,9 +61,6 @@ class Item extends Model
         'released_at' => 'date',
         'last_synced_at' => 'datetime',
         'popularity' => 'float',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'deleted_at' => 'datetime',
     ];
 
     /*
@@ -131,14 +123,9 @@ class Item extends Model
         );
     }
 
-    // Filtrado y ordenamiento
-
     /*
-     * Aplica filtros a la consulta de ítems según los parámetros proporcionados.
-     * Permite filtrar por categoría (ID o slug), búsqueda por nombre o título original y exclusión de ítems votados por un usuario específico.
      * 'attributes' es el fragmento JSON que tiene que contener la columna attributes ({"genres": ["Drama"]}): con varias
      * claves se exigen todas, y la contención (@>) es lo que puede usar el índice GIN items_attributes_gin_idx.
-     * Con 'discoverable' excluye además los ítems con ficha pobre (quality_score por debajo del umbral).
      */
     public function scopeApplyFilters($query, array $filters)
     {
@@ -147,20 +134,12 @@ class Item extends Model
             // El slug se resuelve antes a su id: con whereHas el planificador no conoce category_id y no puede
             // recorrer el índice (category_id, status, bayes_score) ya ordenado; un slug inexistente no devuelve nada.
             ->when(! empty($filters['category_slug']), fn ($q) => $q->whereIn('category_id', Category::where('slug', $filters['category_slug'])->pluck('id')))
-            ->when(! empty($filters['search']), function ($q) use ($filters) {
-                $pattern = Like::contains($filters['search']);
-                $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
-                    ->orWhere('original_title', 'ilike', $pattern));
-            })
+            ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search']))
             ->when(! empty($filters['attributes']), fn ($q) => $q->whereJsonContains('attributes', $filters['attributes']))
             ->when(! empty($filters['exclude_voted_by']), fn ($q) => $q->whereDoesntHave('votes', fn ($v) => $v->where('user_id', $filters['exclude_voted_by'])))
             ->when(! empty($filters['discoverable']), fn ($q) => $q->discoverable());
     }
 
-    /*
-     * Para ordenar la consulta de ítems según los parámetros proporcionados.
-     * Permite ordenar por fecha de creación, nombre, puntuación bayesiana o de forma aleatoria.
-     */
     public function scopeApplySorting($query, string $sortBy = 'vote_avg', string $sortOrder = 'desc')
     {
         return match ($sortBy) {
@@ -172,27 +151,15 @@ class Item extends Model
         };
     }
 
-    /*
-     * Aplica filtros específicos para el panel de administración.
-     * Permite filtrar por estado, categoría, creador y búsqueda por nombre o título original.
-     */
     public function scopeAdminApplyFilters($query, array $filters)
     {
         return $query
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->when(! empty($filters['category_id']), fn ($q) => $q->where('category_id', $filters['category_id']))
             ->when(! empty($filters['creator_id']), fn ($q) => $q->where('creator_id', $filters['creator_id']))
-            ->when(! empty($filters['search']), function ($q) use ($filters) {
-                $pattern = Like::contains($filters['search']);
-                $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
-                    ->orWhere('original_title', 'ilike', $pattern));
-            });
+            ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search']));
     }
 
-    /*
-     * Aplica ordenamientos específicos para el panel de administración.
-     * Permite ordenar por fecha de creación, nombre o estado.
-     */
     public function scopeAdminApplySorting($query, string $sortBy = 'created_at', string $sortDirection = 'desc')
     {
         $direction = strtolower($sortDirection) === 'asc' ? 'asc' : 'desc';
@@ -212,65 +179,52 @@ class Item extends Model
         return $query->orderBy('id');
     }
 
-    // Relaciones
-
-    /*
-     * Relación de pertenencia con el modelo User, representando al creador del ítem.
-     * Permite acceder a los detalles del usuario que creó el ítem.
-     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
     }
 
-    /*
-     * Relación de pertenencia con el modelo Category, representando la categoría a la que pertenece el ítem.
-     * Permite acceder a los detalles de la categoría asociada al ítem.
-     */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    /*
-     * Relación uno a muchos con el modelo Vote, representando los votos asociados al ítem.
-     * Permite acceder a todos los votos realizados sobre el ítem.
-     */
     public function votes(): HasMany
     {
         return $this->hasMany(Vote::class);
     }
 
-    /*
-     * Relación uno a uno con el modelo Vote, representando el voto específico de un usuario sobre el ítem.
-     * Permite acceder al voto realizado por un usuario específico sobre el ítem.
-     */
+    /** El voto de una sola persona: hay que limitarla al cargarla (scopeWithUserVote). */
     public function userVote(): HasOne
     {
         return $this->hasOne(Vote::class);
     }
 
-    /*
-     * Relación uno a muchos con el modelo ItemComment, representando los comentarios asociados al ítem.
-     * Permite acceder a todos los comentarios realizados sobre el ítem.
-     */
     public function comments(): HasMany
     {
         return $this->hasMany(ItemComment::class);
     }
 
-    /*
-     * Fuentes externas del ítem (TMDB, Wikidata…).
-     */
+    /** Fuentes externas del ítem (TMDB, Wikidata…). */
     public function sources(): HasMany
     {
         return $this->hasMany(ItemSource::class);
     }
 
-    /*
-     * Scope para filtrar ítems activos.
-     * Permite obtener solo los ítems que están en estado activo.
-     */
+    /** El voto de quien mira. Sin sesión no se carga y los recursos omiten `user_vote`. */
+    public function scopeWithUserVote($query, ?User $viewer)
+    {
+        return $query->when($viewer, fn ($items) => $items->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]));
+    }
+
+    /** Por el nombre o el título original. */
+    public function scopeSearch($query, string $text)
+    {
+        $pattern = Like::contains($text);
+
+        return $query->where(fn ($item) => $item->where('name', 'ilike', $pattern)->orWhere('original_title', 'ilike', $pattern));
+    }
+
     public function scopeActive($query)
     {
         return $query->where('status', self::STATUS_ACTIVE);
@@ -285,10 +239,7 @@ class Item extends Model
         return $query->active()->whereHas('category', fn ($category) => $category->active());
     }
 
-    /*
-     * Scope para filtrar los ítems con ficha suficientemente completa.
-     * Excluye los que tienen quality_score por debajo de config('catalog.min_quality_for_discovery').
-     */
+    /** Los de ficha suficientemente completa (quality_score). */
     public function scopeDiscoverable($query)
     {
         return $query->where('quality_score', '>=', config('catalog.min_quality_for_discovery'));

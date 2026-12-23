@@ -5,9 +5,7 @@ namespace App\Http\Requests\Items;
 use App\Models\ItemComment;
 use App\Models\Vote;
 use App\Services\Social\UserBlockService;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 /**
@@ -19,19 +17,6 @@ class StoreItemCommentRequest extends FormRequest
 
     private ?Vote $reviewVote = null;
 
-    /** Verifica que el usuario tenga permiso para crear un comentario en el ítem específico.
-     * - El permiso se verifica utilizando la política de autorización 'create' para el modelo de comentario, pasando el ítem como contexto.
-     * - Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
-     */
-    public function authorize(): Response
-    {
-        return Gate::inspect('create', [ItemComment::class, $this->route('item')]);
-    }
-
-    /** Define las reglas de validación para crear un comentario en un ítem.
-     * - El campo 'content' es obligatorio y debe tener una longitud mínima de 2 caracteres, (máxima de 2000).
-     * - Estas reglas aseguran que el contenido del comentario sea adecuado y no demasiado corto ni excesivamente largo.
-     */
     public function rules(): array
     {
         return [
@@ -47,12 +32,7 @@ class StoreItemCommentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'content.required' => 'El campo contenido es obligatorio.',
-            'content.string' => 'El campo contenido debe ser texto.',
-            'content.min' => 'El campo contenido debe tener al menos 2 caracteres/elementos.',
-            'content.max' => 'El campo contenido no puede superar los 2000 caracteres/elementos.',
             'parent_id.uuid' => 'El comentario al que respondes no es válido.',
-            'is_review.boolean' => 'El campo reseña debe ser verdadero o falso.',
         ];
     }
 

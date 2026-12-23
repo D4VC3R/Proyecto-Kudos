@@ -7,17 +7,13 @@ use App\Actions\Lists\CreateUserListAction;
 use App\Actions\Lists\RemoveItemFromListAction;
 use App\Actions\Lists\ReorderListItemsAction;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Lists\AddOwnListItemRequest;
-use App\Http\Requests\Lists\DeleteOwnListRequest;
+use App\Http\Requests\Lists\AddListItemRequest;
 use App\Http\Requests\Lists\ListOwnListsRequest;
-use App\Http\Requests\Lists\RemoveOwnListItemRequest;
-use App\Http\Requests\Lists\ReorderOwnListItemsRequest;
-use App\Http\Requests\Lists\ShowOwnListRequest;
+use App\Http\Requests\Lists\ReorderListItemsRequest;
 use App\Http\Requests\Lists\StoreOwnListRequest;
 use App\Http\Requests\Lists\UpdateOwnListItemNoteRequest;
 use App\Http\Requests\Lists\UpdateOwnListRequest;
 use App\Http\Resources\Lists\UserListResource;
-use App\Models\ListItem;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
 
@@ -45,7 +41,7 @@ class OwnListController extends Controller
 
         $lists = UserList::query()
             ->where('user_id', $request->user()->id)
-            ->where('is_editorial', false)
+            ->personal()
             ->when($itemId, fn ($q) => $q->withExists(['listItems as contains_item' => fn ($e) => $e->where('item_id', $itemId)]))
             ->withPreviewItems()
             ->orderByDesc('updated_at')->orderByDesc('id')
@@ -53,8 +49,8 @@ class OwnListController extends Controller
 
         return $this->respondData(UserListResource::collection($lists), [
             'total' => $lists->count(),
-            'max_lists' => (int) config('kudos.lists.max_per_user'),
-            'max_items' => (int) config('kudos.lists.max_items'),
+            'max_lists' => config('kudos.lists.max_per_user'),
+            'max_items' => config('kudos.lists.max_items'),
         ]);
     }
 
@@ -71,9 +67,9 @@ class OwnListController extends Controller
     /**
      * GET /api/profile/lists/{list}: la lista con todas sus entradas, también las de ítems inactivos o borrados.
      */
-    public function show(ShowOwnListRequest $request, UserList $list): JsonResponse
+    public function show(UserList $list): JsonResponse
     {
-        return $this->respondData(new UserListResource($this->loadForOwner($list)));
+        return $this->respondData(new UserListResource($list->loadEntries()));
     }
 
     /**
@@ -83,13 +79,13 @@ class OwnListController extends Controller
     {
         $list->update($request->validated());
 
-        return $this->respondMutation('Lista actualizada correctamente.', new UserListResource($this->loadForOwner($list->fresh())));
+        return $this->respondMutation('Lista actualizada correctamente.', new UserListResource($list->fresh()->loadEntries()));
     }
 
     /**
      * DELETE /api/profile/lists/{list}: borrado suave.
      */
-    public function destroy(DeleteOwnListRequest $request, UserList $list): JsonResponse
+    public function destroy(UserList $list): JsonResponse
     {
         $list->delete();
 
@@ -99,13 +95,13 @@ class OwnListController extends Controller
     /**
      * POST /api/profile/lists/{list}/items: añade un ítem activo al final.
      */
-    public function addItem(AddOwnListItemRequest $request, UserList $list): JsonResponse
+    public function addItem(AddListItemRequest $request, UserList $list): JsonResponse
     {
         $validated = $request->validated();
 
         $this->addItem->execute($list, $validated['item_id'], $validated['note'] ?? null);
 
-        return $this->respondMutation('Ítem añadido a la lista.', new UserListResource($this->loadForOwner($list->fresh())), status: 201);
+        return $this->respondMutation('Ítem añadido a la lista.', new UserListResource($list->fresh()->loadEntries()), status: 201);
     }
 
     /**
@@ -113,42 +109,33 @@ class OwnListController extends Controller
      */
     public function updateItemNote(UpdateOwnListItemNoteRequest $request, UserList $list, string $itemId): JsonResponse
     {
-        $entry = ListItem::query()->where('list_id', $list->id)->where('item_id', $itemId)->firstOrFail();
+        $entry = $list->listItems()->where('item_id', $itemId)->firstOrFail();
 
         $entry->update(['note' => $request->validated('note')]);
         $list->touch();
 
-        return $this->respondMutation('Nota guardada.', new UserListResource($this->loadForOwner($list->fresh())));
+        return $this->respondMutation('Nota guardada.', new UserListResource($list->fresh()->loadEntries()));
     }
 
     /**
      * DELETE /api/profile/lists/{list}/items/{itemId}: quita un ítem y renumera las posiciones.
      */
-    public function removeItem(RemoveOwnListItemRequest $request, UserList $list, string $itemId): JsonResponse
+    public function removeItem(UserList $list, string $itemId): JsonResponse
     {
-        $entry = ListItem::query()->where('list_id', $list->id)->where('item_id', $itemId)->firstOrFail();
+        $entry = $list->listItems()->where('item_id', $itemId)->firstOrFail();
 
         $this->removeItem->execute($list, $entry);
 
-        return $this->respondMutation('Ítem quitado de la lista.', new UserListResource($this->loadForOwner($list->fresh())));
+        return $this->respondMutation('Ítem quitado de la lista.', new UserListResource($list->fresh()->loadEntries()));
     }
 
     /**
      * PUT /api/profile/lists/{list}/items/order: reordena. Hay que enviar todos los ítems de la lista.
      */
-    public function reorder(ReorderOwnListItemsRequest $request, UserList $list): JsonResponse
+    public function reorder(ReorderListItemsRequest $request, UserList $list): JsonResponse
     {
         $this->reorderItems->execute($list, $request->validated('item_ids'));
 
-        return $this->respondMutation('Orden actualizado.', new UserListResource($this->loadForOwner($list->fresh())));
-    }
-
-    /**
-     * Carga las entradas con su ítem. El dueño ve también los inactivos y los borrados para poder quitarlos
-     * y para que el reordenado cuadre con todas las filas.
-     */
-    private function loadForOwner(UserList $list): UserList
-    {
-        return $list->load(['listItems.item' => fn ($query) => $query->withTrashed()->with('category')]);
+        return $this->respondMutation('Orden actualizado.', new UserListResource($list->fresh()->loadEntries()));
     }
 }

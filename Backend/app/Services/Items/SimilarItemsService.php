@@ -71,8 +71,8 @@ class SimilarItemsService
             ->active()
             ->discoverable()
             ->when($excludeVotedByViewer && $viewer, fn ($query) => $query->whereDoesntHave('votes', fn ($votes) => $votes->where('user_id', $viewer->id)))
-            ->with(['category'])
-            ->when($viewer, fn ($query) => $query->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]))
+            ->with('category')
+            ->withUserVote($viewer)
             ->get()
             ->keyBy('id');
 
@@ -185,12 +185,12 @@ class SimilarItemsService
             $this->stringList($attributes['directors'] ?? null),
             $this->stringList($attributes['creators'] ?? null)
         )));
-        $decade = $this->decade($item);
+        $year = $item->releaseYear();
 
         $weights = config('discovery.similar.weights');
-        $genreWeight = (int) ($weights['genre'] ?? 1);
-        $peopleWeight = (int) ($weights['people'] ?? 2);
-        $decadeWeight = (int) ($weights['decade'] ?? 1);
+        $genreWeight = $weights['genre'];
+        $peopleWeight = $weights['people'];
+        $decadeWeight = $weights['decade'];
 
         $terms = [];
         $bindings = [];
@@ -209,9 +209,9 @@ class SimilarItemsService
             $bindings[] = json_encode($people, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         }
 
-        if ($decade !== null) {
+        if ($year !== null) {
             $terms[] = 'CASE WHEN '.self::DECADE_SQL.' = CAST(? AS integer) THEN '.$decadeWeight.' ELSE 0 END';
-            $bindings[] = $decade;
+            $bindings[] = intdiv($year, 10);
         }
 
         if ($terms === []) {
@@ -263,26 +263,5 @@ class SimilarItemsService
         }
 
         return array_values(array_unique($strings));
-    }
-
-    /**
-     * Década del ítem (año / 10): la de released_at o, si no hay, la de attributes.year. Null si no tiene año.
-     */
-    private function decade(Item $item): ?int
-    {
-        $year = $item->released_at?->year;
-
-        if ($year === null) {
-            $attributes = $item->getAttribute('attributes');
-            $attributeYear = is_array($attributes) ? ($attributes['year'] ?? null) : null;
-
-            if (is_int($attributeYear)) {
-                $year = $attributeYear;
-            } elseif (is_string($attributeYear) && ctype_digit($attributeYear)) {
-                $year = (int) $attributeYear;
-            }
-        }
-
-        return $year === null ? null : intdiv($year, 10);
     }
 }

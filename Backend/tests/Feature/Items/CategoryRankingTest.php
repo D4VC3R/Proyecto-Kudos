@@ -86,9 +86,11 @@ class CategoryRankingTest extends TestCase
     {
         $this->createCategory('peliculas', 'Películas');
 
-        $this->getJson('/api/categories/peliculas/ranking')
-            ->assertOk()
-            ->assertJsonPath('meta.per_page', 10);
+        foreach (['', '?per_page='] as $query) {
+            $this->getJson("/api/categories/peliculas/ranking{$query}")
+                ->assertOk()
+                ->assertJsonPath('meta.per_page', 10);
+        }
     }
 
     public function test_el_ranking_incluye_el_recuento_de_items_activos_de_la_categoria(): void

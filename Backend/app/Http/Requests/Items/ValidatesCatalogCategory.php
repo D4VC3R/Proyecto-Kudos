@@ -5,7 +5,7 @@ namespace App\Http\Requests\Items;
 use App\Catalog\CatalogProviderRegistry;
 use Illuminate\Validation\Rule;
 
-/** Reglas de la categoría compartidas por la búsqueda y la importación bajo demanda. */
+/** Reglas y mensajes de la categoría, compartidos por la búsqueda y la importación bajo demanda. */
 trait ValidatesCatalogCategory
 {
     /**
@@ -24,5 +24,14 @@ trait ValidatesCatalogCategory
     protected function catalogCategoryRules(): array
     {
         return ['required', 'string', Rule::in($this->catalogCategorySlugs()), Rule::exists('categories', 'slug')->where('is_active', true)];
+    }
+
+    protected function catalogCategoryMessages(): array
+    {
+        return [
+            'category.required' => 'Elige una categoría.',
+            'category.in' => 'Esta categoría no admite añadir títulos desde el catálogo externo.',
+            'category.exists' => 'Esta categoría no admite añadir títulos desde el catálogo externo.',
+        ];
     }
 }

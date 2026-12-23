@@ -61,7 +61,7 @@ class SitemapService
         yield [$base.'/', null];
 
         $slugs = [];
-        $categories = Category::query()->active()->orderBy('sort_order')->get(['id', 'slug', 'updated_at']);
+        $categories = Category::query()->listed()->get(['id', 'slug', 'updated_at']);
         foreach ($categories as $category) {
             $slugs[$category->id] = $category->slug;
             yield [$base.'/'.rawurlencode($category->slug), $category->updated_at];

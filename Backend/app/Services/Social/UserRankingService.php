@@ -28,22 +28,11 @@ class UserRankingService
      */
     public function rankOf(User $user): int
     {
-        $usersAhead = User::query()
-            ->where(function ($query) use ($user) {
-                $query->where('total_kudos', '>', $user->total_kudos)
-                    ->orWhere(function ($tieBreaker) use ($user) {
-                        $tieBreaker->where('total_kudos', $user->total_kudos)
-                            ->where(function ($sameKudos) use ($user) {
-                                $sameKudos->where('created_at', '<', $user->created_at)
-                                    ->orWhere(function ($sameTimestamp) use ($user) {
-                                        $sameTimestamp->where('created_at', $user->created_at)
-                                            ->where('id', '<', $user->id);
-                                    });
-                            });
-                    });
-            })
+        return 1 + User::query()
+            ->where('total_kudos', '>', $user->total_kudos)
+            ->orWhere(fn ($tied) => $tied
+                ->where('total_kudos', $user->total_kudos)
+                ->whereRaw('(created_at, id) < (?, ?)', [$user->created_at, $user->id]))
             ->count();
-
-        return $usersAhead + 1;
     }
 }

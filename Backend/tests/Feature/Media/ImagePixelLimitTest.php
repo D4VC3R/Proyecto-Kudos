@@ -137,8 +137,7 @@ class ImagePixelLimitTest extends TestCase
         ))
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'validation_error')
-            // StoreProposalRequest sustituye todos los mensajes de FileOrUrl por uno genérico.
-            ->assertJsonPath('error.details.image_path.0', 'El archivo proporcionado no es válido.');
+            ->assertJsonPath('error.details.image_path.0', self::MESSAGE);
 
         $this->assertSame(0, Proposal::count());
     }

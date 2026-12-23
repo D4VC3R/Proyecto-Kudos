@@ -3,17 +3,15 @@
 namespace App\Jobs;
 
 use App\Services\Social\UserAffinityService;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Recalcula las personas afines de un bloque de usuarios. Va en la cola 'catalog'.
  */
 class RecalculateUserAffinitiesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     public int $timeout = 170;
 

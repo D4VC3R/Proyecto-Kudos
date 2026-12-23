@@ -52,7 +52,7 @@ class ActivityService
         $lists = UserList::query()
             ->selectRaw("id, user_id, COALESCE(published_at, created_at) AS happened_at, '".self::TYPE_LIST."' AS type")
             ->whereIn('user_id', $followedIds)
-            ->where('is_editorial', false)
+            ->personal()
             ->publiclyVisible();
 
         $page = DB::query()
@@ -71,17 +71,14 @@ class ActivityService
     {
         $entries = $page->getCollection();
         $ids = fn (string $type) => $entries->where('type', $type)->pluck('id');
-        $withItem = fn ($item) => $item->with([
-            'category',
-            'userVote' => fn ($vote) => $vote->where('user_id', $viewer->id),
-        ]);
+        $withItem = fn ($item) => $item->with('category')->withUserVote($viewer);
 
         $subjects = collect()
             ->concat(Vote::query()->whereKey($ids(self::TYPE_RATING))->with(['item' => $withItem])->get())
             ->concat(ItemComment::query()->whereKey($ids(self::TYPE_REVIEW))->with(['vote:id,type,score', 'item' => $withItem])->get())
             ->concat(UserList::query()->whereKey($ids(self::TYPE_LIST))->withPreviewItems()->get())
             ->keyBy('id');
-        $users = User::query()->whereKey($entries->pluck('user_id')->unique())->with('profile:id,user_id,avatar,is_public')->get()->keyBy('id');
+        $users = User::query()->whereKey($entries->pluck('user_id')->unique())->with(User::PUBLIC_CARD)->get()->keyBy('id');
 
         foreach ($entries as $entry) {
             $entry->user = $users->get($entry->user_id);

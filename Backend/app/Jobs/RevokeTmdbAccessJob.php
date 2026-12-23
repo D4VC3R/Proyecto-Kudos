@@ -3,11 +3,9 @@
 namespace App\Jobs;
 
 use App\Catalog\Clients\TmdbClient;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Foundation\Queue\Queueable;
 use SensitiveParameter;
 
 /**
@@ -16,7 +14,7 @@ use SensitiveParameter;
  */
 class RevokeTmdbAccessJob implements ShouldBeEncrypted, ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Más de tres días de intentos: si TMDB está caído mucho tiempo, el permiso no puede quedarse activo. */
     public int $tries = 8;

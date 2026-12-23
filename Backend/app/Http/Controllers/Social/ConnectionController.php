@@ -30,7 +30,7 @@ class ConnectionController extends Controller
     {
         $user = $request->user();
         $connections = $this->connectionService->connectedTo($user)
-            ->with('profile:id,user_id,avatar,is_public')
+            ->with(User::PUBLIC_CARD)
             ->orderByDesc('connected_at')
             ->orderBy('users.id')
             ->paginate(config('affinity.connections.per_page'));
