@@ -118,8 +118,7 @@ class DeleteAccountAction
     }
 
     /**
-     * Borra las notificaciones del usuario y las de otros que lo nombran: "me gusta" a sus listas
-     * (data.liker_id) y respuestas suyas (data.comment_id). `data` es text, de ahí el ::jsonb.
+     * Borra las notificaciones del usuario y las de otras personas que lo nombran. `data` es text, de ahí el ::jsonb.
      *
      * @param  array<int, string>  $replyIds  Respuestas escritas por el usuario.
      */
@@ -130,20 +129,14 @@ class DeleteAccountAction
             ->where('notifiable_id', $user->id)
             ->delete();
 
-        DB::table('notifications')
-            ->where('type', ListLikedNotification::class)
-            ->whereRaw("data::jsonb ->> 'liker_id' = ?", [$user->id])
-            ->delete();
-
-        DB::table('notifications')
-            ->where('type', ConnectedNotification::class)
-            ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
-            ->delete();
-
-        DB::table('notifications')
-            ->where('type', NewFollowerNotification::class)
-            ->whereRaw("data::jsonb ->> 'follower_id' = ?", [$user->id])
-            ->delete();
+        $namedIn = [
+            ListLikedNotification::class => 'liker_id',
+            ConnectedNotification::class => 'connected_user_id',
+            NewFollowerNotification::class => 'follower_id',
+        ];
+        foreach ($namedIn as $type => $key) {
+            DB::table('notifications')->where('type', $type)->whereRaw('data::jsonb ->> ? = ?', [$key, $user->id])->delete();
+        }
 
         if ($replyIds !== []) {
             DB::table('notifications')
