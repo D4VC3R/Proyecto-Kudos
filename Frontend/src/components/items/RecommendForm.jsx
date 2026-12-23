@@ -7,6 +7,8 @@ import Button from '../ui/Button.jsx';
 import Pagination from '../ui/Pagination.jsx';
 import Textarea from '../ui/Textarea.jsx';
 
+const OLD_PHRASE_NOTICE = 'Ya le había llegado antes de cambiar la frase.';
+
 /**
  * A quién recomendar un título y con qué frase. Aparte del modal porque se monta cada vez que se abre: ni la frase ni a
  * quién se ha enviado pasan de una vez a otra.
@@ -29,14 +31,24 @@ const RecommendForm = ({ itemId, onSend, isSending }) => {
   if (response.data.length === 0) return <p className="text-small text-ink-muted">Ya no tienes conexiones.</p>;
 
   const ratedBy = new Set(circleRatings?.connections.map(({ person }) => person.id));
-  const wasSentTo = (id) => sentTo.some((person) => person.id === id);
+  const sentToPerson = (id) => sentTo.find((person) => person.id === id);
+  const lastSent = sentTo.at(-1);
 
   const handleSend = (person) => {
-    if (isSending || wasSentTo(person.id)) return;
+    if (isSending || sentToPerson(person.id)) return;
+    const isRetry = person.id in clientIds.current;
     clientIds.current[person.id] ??= crypto.randomUUID();
+    const phrase = body.trim();
     onSend(
-      { partnerId: person.id, clientId: clientIds.current[person.id], body: body.trim() },
-      { onSuccess: () => setSentTo((current) => [...current, person]) },
+      { partnerId: person.id, clientId: clientIds.current[person.id], body: phrase },
+      {
+        // Si un intento anterior sí llegó, la API devuelve ese mensaje, con la frase que tenía entonces.
+        // En el primero no se compara: la API quita de los extremos caracteres invisibles que `trim()` deja.
+        onSuccess: ({ data: message }) => setSentTo((current) => [
+          ...current,
+          { ...person, hasOldPhrase: isRetry && message.body !== phrase },
+        ]),
+      },
     );
   };
 
@@ -51,12 +63,14 @@ const RecommendForm = ({ itemId, onSend, isSending }) => {
       />
       <ul aria-label="Tus conexiones" className="flex max-h-60 flex-col gap-2 overflow-y-auto py-px">
         {response.data.map((person) => {
-          const isSent = wasSentTo(person.id);
+          const sent = sentToPerson(person.id);
+          const isSent = Boolean(sent);
           return (
             <li key={person.id} className="flex items-center justify-between gap-3 rounded-md border border-line px-4 py-2">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-ink">{person.name}</p>
                 {ratedBy.has(person.id) && <p className="text-caption text-ink-muted">Ya lo ha valorado</p>}
+                {sent?.hasOldPhrase && <p className="text-caption font-semibold text-warning">{OLD_PHRASE_NOTICE}</p>}
               </div>
               {/* Con `aria-disabled` y no `disabled`, conserva el foco al enviar. */}
               <Button
@@ -73,7 +87,9 @@ const RecommendForm = ({ itemId, onSend, isSending }) => {
           );
         })}
       </ul>
-      <p role="status" className="sr-only">{sentTo.length > 0 && `Enviado a ${sentTo.at(-1).name}`}</p>
+      <p role="status" className="sr-only">
+        {lastSent && `Enviado a ${lastSent.name}${lastSent.hasOldPhrase ? `. ${OLD_PHRASE_NOTICE}` : ''}`}
+      </p>
       <Pagination meta={response.meta} onPageChange={setPage} />
     </div>
   );

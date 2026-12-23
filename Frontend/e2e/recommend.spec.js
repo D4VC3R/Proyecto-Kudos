@@ -14,18 +14,21 @@ const actions = (page) => page.getByRole('group', { name: 'Acciones' });
 const recommendButton = (page) => page.getByRole('button', { name: 'Recomiéndaselo' });
 const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
 
+const messagesUrl = (person) => `${API_URL}/api/conversations/${person.id}/messages`;
+// El envío llega a la API, pero se pierde la respuesta.
+const loseSendResponse = (page, person) => page.route(messagesUrl(person), async (route) => {
+  if (route.request().method() !== 'POST') return route.fallback();
+  await route.fetch();
+  return route.abort();
+});
+
 test('una conexión recibe un título con una frase, lo guarda en su wishlist y lo valora desde el mensaje', async ({ page, browser, request }) => {
   const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
   await bertoPage.goto(`/mensajes/${ana.id}`);
   await expect(messages(bertoPage)).toBeVisible();
 
-  // El primer envío llega a la API, pero se pierde la respuesta: al repetirlo no llega dos veces.
-  const url = `${API_URL}/api/conversations/${berto.id}/messages`;
-  await page.route(url, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    await route.fetch();
-    return route.abort();
-  });
+  // Al repetir el envío con la misma frase, no llega dos veces.
+  await loseSendResponse(page, berto);
   await page.goto(ITEM_PATH);
   await recommendButton(page).press('Enter');
   const dialog = page.getByRole('dialog', { name: `Recomendar «${LIST_ITEM.name}»` });
@@ -35,7 +38,7 @@ test('una conexión recibe un título con una frase, lo guarda en su wishlist y 
   const send = dialog.getByRole('button', { name: `Enviar a ${berto.username}` });
   await send.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText('No se ha podido enviar');
-  await page.unroute(url);
+  await page.unroute(messagesUrl(berto));
   await send.press('Enter');
   const sent = dialog.getByRole('button', { name: `Enviado a ${berto.username}` });
   await expect(sent).toBeFocused();
@@ -78,6 +81,40 @@ test('una conexión recibe un título con una frase, lo guarda en su wishlist y 
 
   await own.getByRole('link', { name: LIST_ITEM.name }).click();
   await expect(page).toHaveURL(new RegExp(`${ITEM_PATH}$`));
+});
+
+test('si la recomendación ya había llegado, cambiar la frase y repetir el envío avisa de que llegó con la anterior', async ({ page, browser, request }) => {
+  const { berto } = await connectPeople({ page, browser, request });
+  await loseSendResponse(page, berto);
+  await page.goto(ITEM_PATH);
+  await recommendButton(page).click();
+  const dialog = page.getByRole('dialog');
+  const phrase = dialog.getByLabel('Añade una frase (opcional)');
+  const send = dialog.getByRole('button', { name: `Enviar a ${berto.username}` });
+  await phrase.fill('La primera frase');
+  await send.click();
+  await expect(dialog.getByRole('alert')).toContainText('No se ha podido enviar');
+  await page.unroute(messagesUrl(berto));
+  await phrase.fill('Otra frase');
+  await send.click();
+
+  const notice = 'Ya le había llegado antes de cambiar la frase.';
+  await expect(dialog.getByRole('listitem')).toContainText(notice);
+  await expect(dialog.getByRole('status')).toHaveText(`Enviado a ${berto.username}. ${notice}`);
+  await page.goto(`/mensajes/${berto.id}`);
+  const own = messages(page).getByRole('listitem').filter({ hasText: LIST_ITEM.name });
+  await expect(own).toHaveCount(1);
+  await expect(own).toContainText('La primera frase');
+});
+
+test('un primer envío no avisa de otra frase aunque la API le quite caracteres invisibles', async ({ page, browser, request }) => {
+  const { berto } = await connectPeople({ page, browser, request });
+  await page.goto(ITEM_PATH);
+  await recommendButton(page).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Añade una frase (opcional)').fill('Te va a encantar\u200B');
+  await dialog.getByRole('button', { name: `Enviar a ${berto.username}` }).click();
+  await expect(dialog.getByRole('status')).toHaveText(`Enviado a ${berto.username}`);
 });
 
 test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si comparte sus notas', async ({ page, browser, request }) => {
