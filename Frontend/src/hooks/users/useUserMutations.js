@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../core/axiosClient.js';
 import { downloadJson } from '../../lib/download.js';
 import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
+import { CONNECTION_KEYS } from '../connections/useConnectionQueries.js';
 import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
 import { USER_KEYS } from './useUserQueries';
 import { useSessionStore } from './../../store/useSessionStore';
@@ -15,8 +16,8 @@ export const useUpdateProfile = ({ setError } = {}) => {
   return useBaseMutation({
     mutationFn: (data) => axiosClient.put('/profile', data),
     setError,
-    // Cambiar la fecha de nacimiento puede romper las conexiones y borrar sus avisos.
-    invalidateKeys: [USER_KEYS.profile, ['users', 'public'], COMPARISON_KEYS.all, NOTIFICATION_KEYS.all],
+    // Cambiar la fecha de nacimiento puede romper las conexiones y borrar sus avisos. «Qué vemos juntos» depende del ajuste.
+    invalidateKeys: [USER_KEYS.profile, ['users', 'public'], COMPARISON_KEYS.all, CONNECTION_KEYS.all, NOTIFICATION_KEYS.all],
     successMessage: 'Perfil actualizado correctamente',
     onSuccessExtra: (response) => {
       if (response.data) patchUser({ avatar: response.data.avatar });

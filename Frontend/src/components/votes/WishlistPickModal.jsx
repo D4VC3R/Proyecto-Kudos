@@ -52,24 +52,23 @@ const PickActions = ({ item, hasAnother, isPicking, onAnother }) => {
   );
 };
 
-// Propuesta de «Elige por mí». La primera la lee el lector de pantalla como descripción del diálogo; las siguientes,
-// la región `aria-live`, que por eso no se vuelve a montar: solo cambia lo de dentro.
-const WishlistPickModal = ({ vote, hasAnother, isPicking, error, onAnother, onClose }) => {
-  const item = vote?.item;
+// Propuesta de «Elige por mí» o de «Elige por los dos». La primera la lee el lector de pantalla como descripción del
+// diálogo; las siguientes, la región `aria-live`, que por eso no se vuelve a montar: solo cambia lo de dentro.
+const WishlistPickModal = ({ title, item, hasAnother, isPicking, error, onAnother, onClose }) => {
   const CategoryIcon = resolveCategoryIcon(item?.category);
 
   return (
     <Modal
-      isOpen={!!vote}
+      isOpen={!!item}
       onClose={onClose}
-      title="Elige por mí"
+      title={title}
       describeContent
       error={error}
       footer={item && <PickActions item={item} hasAnother={hasAnother} isPicking={isPicking} onAnother={onAnother} />}
     >
       {item && (
         <div aria-live="polite" aria-atomic="true">
-          <div key={vote.id} data-wishlist-pick className="flex flex-col items-center gap-4 text-center motion-safe:animate-rise">
+          <div key={item.id} data-wishlist-pick className="flex flex-col items-center gap-4 text-center motion-safe:animate-rise">
             <PickPoster item={item} />
             <div>
               <h2 className="font-display text-h2 text-ink">{item.name}</h2>

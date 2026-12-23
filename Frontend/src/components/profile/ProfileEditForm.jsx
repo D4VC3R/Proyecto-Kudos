@@ -3,6 +3,7 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {Save, MapPin, Calendar, AtSign, Lock, Mail, Image as ImageIcon} from 'lucide-react';
 import {getAgeGroup} from '../../lib/ageGroup.js';
 import {profileSchema, USERNAME_FORMAT} from '../../lib/schemas';
+import {WISHLIST_MATCHES_LABEL, WISHLIST_MATCHES_NOTICE} from '../../lib/watchTogether.js';
 //  Componentes
 import Card from '../ui/Card.jsx';
 import Input from '../ui/Input.jsx';
@@ -35,6 +36,7 @@ const ProfileEditForm = ({profile}) => {
       username: profile?.username || '',
       is_public: Boolean(profile?.is_public),
       show_dna: Boolean(profile?.show_dna),
+      wishlist_matches_enabled: Boolean(profile?.wishlist_matches_enabled),
     }
   });
 
@@ -170,6 +172,16 @@ const ProfileEditForm = ({profile}) => {
           description="Si tu perfil es público, enseñará también tu reparto por categoría, tus géneros favoritos, tu década preferida, tu nota media frente a la de la comunidad y tu opinión más a contracorriente."
           registration={register('show_dna')}
           error={errors.show_dna}
+          disabled={isPending}
+        />
+
+        <h3 className="font-display text-h3 text-ink">Conexiones</h3>
+
+        <Checkbox
+          label={WISHLIST_MATCHES_LABEL}
+          description={WISHLIST_MATCHES_NOTICE}
+          registration={register('wishlist_matches_enabled')}
+          error={errors.wishlist_matches_enabled}
           disabled={isPending}
         />
 
