@@ -5,10 +5,8 @@ namespace App\Jobs\Catalog;
 use App\Catalog\Providers\AbstractTmdbProvider;
 use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -21,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  */
 class PurgeStaleCatalogItemsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Solo base de datos y disco, pero en lotes de ítems. */
     public int $tries = 3;

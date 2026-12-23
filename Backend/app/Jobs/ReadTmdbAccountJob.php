@@ -5,11 +5,9 @@ namespace App\Jobs;
 use App\Catalog\Clients\TmdbClient;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use SensitiveParameter;
@@ -21,7 +19,7 @@ use Throwable;
  */
 class ReadTmdbAccountJob implements ShouldBeEncrypted, ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Las valoradas van primero: si un título está también en pendientes, cuenta la nota. */
     private const LISTS = [

@@ -6,11 +6,8 @@ use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Proposal;
 use App\Services\Media\MediaManager;
 use App\Services\Media\RemoteImageDownloader;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -22,7 +19,7 @@ use Throwable;
  */
 class ProcessProposalImagesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;
 
     private const TEMP_DIR = 'temp_uploads';
 

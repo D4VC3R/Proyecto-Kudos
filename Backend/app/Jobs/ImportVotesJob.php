@@ -11,11 +11,9 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use App\Services\Social\UserAffinityService;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -29,7 +27,7 @@ use Throwable;
  */
 class ImportVotesJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SkipsFailingRows;
+    use Queueable, SkipsFailingRows;
 
     private const CHUNK = 100;
 

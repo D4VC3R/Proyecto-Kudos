@@ -7,10 +7,8 @@ use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use App\Services\Votes\VoteImportMatcher;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Throwable;
 
 /**
@@ -20,7 +18,7 @@ use Throwable;
  */
 class MatchVoteImportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SkipsFailingRows;
+    use Queueable, SkipsFailingRows;
 
     public const SLICE_SECONDS = 30;
 

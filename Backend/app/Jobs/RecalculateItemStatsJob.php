@@ -4,10 +4,8 @@ namespace App\Jobs;
 
 use App\Models\Item;
 use App\Services\Items\ItemStatsService;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RecalculateItemStatsJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /**
      * @param  array<int, string>  $itemIds  IDs de los ítems del bloque.

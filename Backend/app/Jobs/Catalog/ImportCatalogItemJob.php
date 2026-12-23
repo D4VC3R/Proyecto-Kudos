@@ -5,11 +5,9 @@ namespace App\Jobs\Catalog;
 use App\Catalog\CatalogImporter;
 use App\Catalog\CatalogProviderRegistry;
 use App\Catalog\DescriptionResolver;
-use Illuminate\Bus\Queueable;
+use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -20,7 +18,7 @@ use UnexpectedValueException;
  */
 class ImportCatalogItemJob implements ShouldBeUnique, ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable;
+    use Queueable;
 
     /** Intentos en total; solo los fallos transitorios (red, 5xx) llegan a reintentarse. */
     public int $tries = 3;
