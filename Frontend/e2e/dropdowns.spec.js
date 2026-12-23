@@ -203,6 +203,21 @@ test.describe('en el móvil', () => {
     await clickOutside(page);
     await expect(list).toBeHidden();
   });
+
+  test('Mi Kudos se cierra aunque el foco salga antes de que la página sepa que se ha abierto', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Mi Kudos', exact: true });
+    const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+
+    // Todo en la misma tarea: el evento `toggle` del popover llega después, como con un Tab muy rápido.
+    const wasOpen = await trigger.evaluate((button) => {
+      button.focus();
+      button.click();
+      document.querySelector('[data-bottom-nav] a[href="/ranking"]').focus();
+      return document.getElementById(button.getAttribute('aria-controls')).matches(':popover-open');
+    });
+    expect(wasOpen).toBe(true);
+    await expect(panel).toBeHidden();
+  });
 });
 
 // Popover y los invoker commands son mejora progresiva: sin ellos, los desplegables siguen funcionando.

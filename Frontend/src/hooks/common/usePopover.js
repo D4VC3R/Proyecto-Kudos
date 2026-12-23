@@ -97,23 +97,14 @@ export const usePopover = ({ placement = 'menu', gap = 8 } = {}) => {
   }, [isOpen, placement, gap]);
 
   // Con Tab el foco sale del panel sin cerrarlo, y no debe quedar abierto tapando la página. No se atrapa el foco: un
-  // desplegable no es modal. Se cierra después del cambio de foco para no devolverlo al botón.
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!isOpen || !container) return undefined;
-
-    let timeout;
-    const handleFocusOut = (event) => {
-      // Sin destino (un clic en una zona que no se enfoca, otra ventana) no cuenta: de eso se ocupa el clic fuera.
-      if (!event.relatedTarget || container.contains(event.relatedTarget)) return;
-      timeout = setTimeout(close);
-    };
-    container.addEventListener('focusout', handleFocusOut);
-    return () => {
-      container.removeEventListener('focusout', handleFocusOut);
-      clearTimeout(timeout);
-    };
-  }, [isOpen, close]);
+  // desplegable no es modal. Escucha siempre, no solo con `isOpen`: `toggle` llega después de pintar el panel, y un Tab
+  // que se adelantara lo dejaría abierto.
+  const handleBlur = ({ relatedTarget }) => {
+    // Sin destino (un clic en una zona que no se enfoca, otra ventana) no cuenta: de eso se ocupa el clic fuera.
+    if (!relatedTarget || containerRef.current?.contains(relatedTarget)) return;
+    // Después del cambio de foco, para no devolverlo al botón.
+    setTimeout(close);
+  };
 
   const isPanelMounted = HAS_POPOVER || isOpen;
 
@@ -134,10 +125,11 @@ export const usePopover = ({ placement = 'menu', gap = 8 } = {}) => {
       ref: triggerRef,
       'aria-expanded': isOpen,
       'aria-controls': isPanelMounted ? id : undefined,
+      onBlur: handleBlur,
       ...invokerProps,
     },
     panelProps: HAS_POPOVER
-      ? { id, ref: panelRef, popover: 'auto', onBeforeToggle: handleBeforeToggle, onToggle: handleToggle }
-      : { id, ref: panelRef },
+      ? { id, ref: panelRef, popover: 'auto', onBlur: handleBlur, onBeforeToggle: handleBeforeToggle, onToggle: handleToggle }
+      : { id, ref: panelRef, onBlur: handleBlur },
   };
 };
