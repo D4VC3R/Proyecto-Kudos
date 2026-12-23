@@ -14,9 +14,6 @@ import ModalButtons from './ModalButtons.jsx';
  */
 const ConfirmModal = ({ isOpen, onClose, title, confirmText, cancelText, isDanger, mutation, variables, onConfirmed, returnFocusRef, describeContent = true, children }) => {
   const [error, setError] = useState(null);
-  // No basta con `mutation.isPending`, que llega un poco después del clic: un doble clic enviaría dos veces y un Escape
-  // cerraría el modal con el envío en curso.
-  const [isSending, setIsSending] = useState(false);
 
   const close = () => {
     setError(null);
@@ -24,7 +21,6 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, cancelText, isDange
   };
 
   const confirm = () => {
-    setIsSending(true);
     setError(null);
     mutation.mutate(variables, {
       onSuccess: () => {
@@ -33,7 +29,6 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, cancelText, isDange
       },
       // El toast queda detrás del fondo del modal, en una zona inerte: el error se repite dentro.
       onError: (requestError) => setError(requestError.message),
-      onSettled: () => setIsSending(false),
     });
   };
 
@@ -43,14 +38,14 @@ const ConfirmModal = ({ isOpen, onClose, title, confirmText, cancelText, isDange
       onClose={close}
       returnFocusRef={returnFocusRef}
       title={title}
-      isBusy={isSending}
+      isBusy={mutation.isPending}
       error={error}
       describeContent={describeContent}
       footer={
         <ModalButtons
           onClose={close}
           onConfirm={confirm}
-          isPending={isSending}
+          isPending={mutation.isPending}
           confirmText={confirmText}
           cancelText={cancelText}
           isDanger={isDanger}

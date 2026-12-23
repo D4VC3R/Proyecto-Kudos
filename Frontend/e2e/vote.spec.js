@@ -296,6 +296,23 @@ test('cambiar una nota en «Mis votos», también a 0', async ({ page, request }
   expect(voteWrites).toEqual(['PUT']);
 });
 
+test('un doble clic al confirmar la nota en «Mis votos» la envía una vez', async ({ page, request }) => {
+  const user = await registerUser(request);
+  const response = await (await apiSession(request, user)).post('/votes', { item_id: LIST_ITEM.id, type: 'vote', rating: 72 });
+  expect(response.status(), await response.text()).toBe(201);
+  await login(page, user);
+  await page.goto('/profile/votes');
+  const voteWrites = recordVoteWrites(page);
+
+  await page.getByRole('button', { name: `Cambiar la nota de «${LIST_ITEM.name}»` }).click();
+  await dial(page).fill('40');
+  await ratingDialog(page).getByRole('button', { name: 'Confirmar 40' }).dblclick();
+
+  await expect(page.getByText('Tu nota: 40 de 100')).toBeVisible();
+  await expect(ratingDialog(page)).toBeHidden();
+  expect(voteWrites).toEqual(['PUT']);
+});
+
 test('en el historial, volver a «Todos» lo deja marcado', async ({ page, request }) => {
   await login(page, await registerUser(request));
   await page.goto('/profile/votes');

@@ -1,4 +1,4 @@
-import { test, expect, registerUser, submitLogin } from './support/fixtures.js';
+import { test, expect, login, registerUser, submitLogin } from './support/fixtures.js';
 import { API_URL, LIST_ITEM } from './support/env.js';
 
 const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
@@ -126,4 +126,27 @@ test('sin sesión, los comentarios invitan a entrar y se vuelve a la ficha para 
   await submitLogin(page, user);
   await expect(page).toHaveURL(ITEM_PATH);
   await expect(comments.getByLabel('Escribe un comentario')).toBeVisible();
+});
+
+test('un doble clic publica un solo comentario y una sola respuesta', async ({ page, request }) => {
+  const user = await registerUser(request);
+  await login(page, user);
+  await page.goto(ITEM_PATH);
+  let posts = 0;
+  page.on('request', (sent) => {
+    if (sent.method() === 'POST' && sent.url().includes('/comments')) posts += 1;
+  });
+
+  const comments = page.getByRole('region', { name: /^Comentarios/ });
+  const comment = comments.getByRole('listitem').filter({ hasText: `Comentario de ${user.username}` });
+  await comments.getByLabel('Escribe un comentario').fill(`Comentario de ${user.username}`);
+  await comments.getByRole('button', { name: 'Publicar' }).dblclick();
+  await expect(comment).toBeVisible();
+  expect(posts).toBe(1);
+
+  await comment.getByRole('button', { name: 'Responder' }).click();
+  await comment.getByRole('textbox').fill('Una respuesta E2E');
+  await comment.getByRole('button', { name: 'Enviar respuesta' }).dblclick();
+  await expect(comment.getByText('Una respuesta E2E')).toBeVisible();
+  expect(posts).toBe(2);
 });
