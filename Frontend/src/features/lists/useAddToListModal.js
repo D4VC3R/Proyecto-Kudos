@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAddToListStore } from '../../store/useAddToListStore.js';
 import { useMyLists } from './useListQueries';
 import { useAddMyListItem, useCreateMyList, useRemoveMyListItem } from './useListMutations';
+import { DEFAULT_MAX_LISTS } from './lists.js';
 
-/**
- * Lógica del modal "Añadir a una lista": lista las listas propias marcando cuáles contienen el ítem,
- * añade o quita con un clic y permite crear una lista nueva y añadir el ítem a la vez.
- *
- * @returns {object} `state` y `actions`.
- */
+// Modal "Añadir a una lista": las listas propias, marcando cuáles contienen el ítem; añade o quita con un clic y crea
+// una lista nueva con el ítem dentro.
 export const useAddToListModal = () => {
   const { pathname } = useLocation();
   const openItem = useAddToListStore((state) => state.item);
@@ -21,7 +18,7 @@ export const useAddToListModal = () => {
 
   const { data: response, isLoading, isError } = useMyLists({ itemId: item?.id, enabled: Boolean(item) });
   const lists = response?.data ?? [];
-  const meta = response?.meta ?? {};
+  const { total = 0, max_lists: maxLists = DEFAULT_MAX_LISTS } = response?.meta ?? {};
 
   const [title, setTitle] = useState('');
   const [visibility, setVisibility] = useState('private');
@@ -32,27 +29,22 @@ export const useAddToListModal = () => {
   const { mutate: createList, isPending: isCreating } = useCreateMyList();
 
   const isBusy = isAdding || isRemoving || isCreating;
-  const canCreate = (meta.total ?? lists.length) < (meta.max_lists ?? 50);
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
     setTitle('');
     setVisibility('private');
-  };
-
-  const handleClose = () => {
     setActionError(null);
+  }, []);
+
+  const handleClose = useCallback(() => {
     resetForm();
     closeAddToList();
-  };
+  }, [resetForm, closeAddToList]);
 
   // Y se vacía, para que no se vuelva a abrir al regresar a la página.
   useEffect(() => {
-    if (!openItem || item) return;
-    setActionError(null);
-    setTitle('');
-    setVisibility('private');
-    closeAddToList();
-  }, [openItem, item, closeAddToList]);
+    if (openItem && !item) handleClose();
+  }, [openItem, item, handleClose]);
 
   const handleToggle = (list) => {
     if (!item) return;
@@ -78,7 +70,7 @@ export const useAddToListModal = () => {
   };
 
   return {
-    state: { item, lists, meta, title, visibility, isLoading, isError, isBusy, isCreating, canCreate, actionError },
+    state: { item, lists, maxLists, canCreate: total < maxLists, title, visibility, isLoading, isError, isBusy, actionError },
     actions: { setTitle, setVisibility, handleToggle, handleCreateAndAdd, handleClose },
   };
 };

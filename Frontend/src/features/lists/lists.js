@@ -1,4 +1,6 @@
 // Listas de usuario. Los límites de longitud coinciden con los del backend.
+// El máximo de listas llega en el `meta` del listado; este vale mientras carga.
+export const DEFAULT_MAX_LISTS = 50;
 export const LIST_TITLE_MAX_LENGTH = 120;
 export const LIST_DESCRIPTION_MAX_LENGTH = 2000;
 export const LIST_NOTE_MAX_LENGTH = 280;

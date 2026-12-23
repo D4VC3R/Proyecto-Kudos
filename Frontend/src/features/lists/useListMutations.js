@@ -31,8 +31,7 @@ export const useDeleteMyList = () => {
 
 export const useAddMyListItem = () => {
   return useBaseMutation({
-    mutationFn: ({ listId, itemId, note }) =>
-      axiosClient.post(`/profile/lists/${listId}/items`, { item_id: itemId, note: note || null }),
+    mutationFn: ({ listId, itemId }) => axiosClient.post(`/profile/lists/${listId}/items`, { item_id: itemId }),
     invalidateKeys: INVALIDATE_KEYS,
     successMessage: 'Añadido a la lista',
   });

@@ -4,12 +4,7 @@ import { useList } from './useListQueries';
 import { useLikeList, useUnlikeList } from './useListMutations';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 
-/**
- * Hook para la página pública de una lista (/listas/:slug), con "me gusta" y dueño.
- *
- * @returns {object} `state` con la lista, sus entradas, `canReport` y los datos del "me gusta", y `actions`
- * con `handleGoHome` y `handleToggleLike`.
- */
+// Página pública de una lista (/listas/:slug).
 export const useListPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
