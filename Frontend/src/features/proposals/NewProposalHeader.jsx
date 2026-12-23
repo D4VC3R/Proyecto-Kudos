@@ -7,7 +7,7 @@ const NewProposalHeader = ({ categoryName }) => {
         kicker={categoryName}
         title="Crear"
         highlight="nueva propuesta"
-        subtitle={`Ayuda a expandir el universo de ${categoryName} proponiendo nuevos ítems. Un embajador revisará tu idea para validarla.`}
+        subtitle={`Ayuda a expandir el universo de ${categoryName} proponiendo nuevos ítems. Un administrador revisará tu idea para validarla.`}
       />
     </div>
   );
