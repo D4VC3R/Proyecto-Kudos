@@ -9,6 +9,7 @@ export const USER_KEYS = {
   statistics: ['profile', 'statistics'],
   dna: ['profile', 'dna'],
   blocks: ['profile', 'blocks'],
+  publicProfiles: ['users', 'public'],
   publicProfile: (username, viewerId) => ['users', 'public', username, viewerId ?? 'guest'],
 };
 

@@ -43,6 +43,7 @@ La especificación OpenAPI de cada ruta (parámetros, cuerpos y respuestas) se g
 ```
 
 - `meta` y `links` son opcionales según endpoint.
+- `GET /api/activity` pagina por cursor: su `meta` solo lleva `per_page` y `next_cursor`, que se manda en `?cursor=` para pedir la página siguiente y es `null` en la última.
 
 ### Sin contenido
 

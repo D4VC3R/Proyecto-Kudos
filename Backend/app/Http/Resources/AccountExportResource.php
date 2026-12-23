@@ -108,6 +108,12 @@ class AccountExportResource extends JsonResource
                 'username' => $blocked->username,
                 'blocked_at' => Carbon::parse($blocked->pivot->created_at)->toIso8601String(),
             ])->values()->all(),
+            // Solo a quién sigue: quién lo sigue es dato de la otra persona.
+            'following' => $this->following->map(fn ($followed) => [
+                'user_id' => $followed->id,
+                'username' => $followed->username,
+                'followed_at' => Carbon::parse($followed->pivot->created_at)->toIso8601String(),
+            ])->values()->all(),
             'dismissed_soulmates' => $this->dismissedSoulmates->map(fn ($dismissed) => [
                 'user_id' => $dismissed->id,
                 'username' => $dismissed->username,

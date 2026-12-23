@@ -40,6 +40,7 @@ class BlockUserAction
         $recipient->notifications()
             ->where(fn ($query) => $query
                 ->whereRaw("data::jsonb ->> 'liker_id' = ?", [$author->id])
+                ->orWhereRaw("data::jsonb ->> 'follower_id' = ?", [$author->id])
                 ->orWhereRaw("data::jsonb ->> 'comment_id' IN (SELECT id::text FROM item_comments WHERE user_id = ?)", [$author->id]))
             ->delete();
     }

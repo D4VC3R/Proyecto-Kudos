@@ -12,6 +12,7 @@ Disallow: /importar
 Disallow: /almas-gemelas
 Disallow: /conexiones
 Disallow: /mensajes
+Disallow: /siguiendo
 Disallow: /my-proposals
 Disallow: /admin
 Disallow: /forbidden

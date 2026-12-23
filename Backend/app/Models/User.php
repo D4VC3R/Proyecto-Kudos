@@ -192,6 +192,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Usuarios con el perfil público abierto: el mismo criterio que hasPublicProfile().
+     */
+    public function scopeWithPublicProfile($query)
+    {
+        return $query->whereNotNull('username')->whereHas('profile', fn ($profile) => $profile->where('is_public', true));
+    }
+
+    /**
      * Usuarios que no están suspendidos, incluidos los que tienen una suspensión ya vencida (como isCurrentlyBanned()).
      */
     public function scopeNotCurrentlyBanned($query)
@@ -341,6 +349,22 @@ class User extends Authenticatable
     public function blockedUsers(): BelongsToMany
     {
         return $this->belongsToMany(self::class, 'user_blocks', 'blocker_id', 'blocked_id')->withPivot('created_at');
+    }
+
+    /**
+     * Personas a las que sigue este usuario, aunque ahora su perfil no se vea: para leer su actividad, ActivityService.
+     */
+    public function following(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'follows', 'follower_id', 'followed_id')->withPivot('created_at');
+    }
+
+    /**
+     * Personas que siguen a este usuario. Para enseñarlas o contarlas, FollowService::followersOf().
+     */
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'follows', 'followed_id', 'follower_id')->withPivot('created_at');
     }
 
     /**

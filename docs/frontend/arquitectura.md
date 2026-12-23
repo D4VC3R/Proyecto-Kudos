@@ -90,6 +90,8 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 | Notas | Enteros sobre 100 ([ADR 0008](../adr/0008-escala-0-100.md)), también las medias, que la API da con un decimal. Se vota siempre con el dial y con confirmación. Los textos accesibles dicen «de 100» |
 | Enlace al perfil de un usuario | Siempre con `UserLink`: enlaza si la API manda `username` y, si no (perfil privado), deja el nombre como texto |
 | Bloquear a una persona | Desde el «⋯» de su perfil, de sus comentarios y de su tarjeta en «Almas gemelas» y en «Conexiones» (ahí su perfil puede ser privado). El perfil de alguien bloqueado da un 404; que el bloqueo es propio se sabe por la lista de quien mira (`useBlockedUsers`), y entonces se ofrece deshacerlo. Uno recibido se ve como un perfil que no existe |
+| Seguir a una persona | Solo desde su perfil público; las sugerencias de `/siguiendo` llevan a él, para ver a quién se sigue antes de hacerlo. El botón cambia de texto («Seguir» / «Dejar de seguir») y no lleva además `aria-pressed`, que lo diría dos veces. La lista de seguidores está en el propio perfil público y solo la ve su dueño |
+| Actividad (`/siguiendo`) | Las valoraciones seguidas de la misma persona se agrupan en el navegador, con todas las páginas cargadas juntas (`groupActivity`): si lo hiciera la API, un grupo se partiría entre dos páginas. Solo se juntan las del mismo día, porque el grupo lleva una sola fecha |
 | `item.creator` puede ser `null` | Los ítems importados no tienen creador |
 | Aplazado | «Cara a cara» y «Trivia» ([../producto/vision.md](../producto/vision.md) §3) |
 

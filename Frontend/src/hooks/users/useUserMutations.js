@@ -17,7 +17,7 @@ export const useUpdateProfile = ({ setError } = {}) => {
     mutationFn: (data) => axiosClient.put('/profile', data),
     setError,
     // Cambiar la fecha de nacimiento puede romper las conexiones y borrar sus avisos. «Qué vemos juntos» depende del ajuste.
-    invalidateKeys: [USER_KEYS.profile, ['users', 'public'], COMPARISON_KEYS.all, CONNECTION_KEYS.all, NOTIFICATION_KEYS.all],
+    invalidateKeys: [USER_KEYS.profile, USER_KEYS.publicProfiles, COMPARISON_KEYS.all, CONNECTION_KEYS.all, NOTIFICATION_KEYS.all],
     successMessage: 'Perfil actualizado correctamente',
     onSuccessExtra: (response) => {
       if (response.data) patchUser({ avatar: response.data.avatar });

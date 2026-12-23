@@ -77,6 +77,7 @@ class ProfileController extends Controller
             'lists.listItems.item' => $withTrashed,
             'likedLists' => fn ($query) => $query->withTrashed()->orderBy('list_likes.created_at'),
             'blockedUsers' => fn ($query) => $query->orderBy('user_blocks.created_at'),
+            'following' => fn ($query) => $query->orderBy('follows.created_at'),
             'dismissedSoulmates' => fn ($query) => $query->orderBy('soulmate_dismissals.created_at'),
             'connectionInterests' => fn ($query) => $query->orderBy('connection_interests.created_at'),
             'brokenConnections' => fn ($query) => $query->orderBy('connection_breaks.created_at'),

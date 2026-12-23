@@ -16,6 +16,7 @@ const cases = {
   '/almas-gemelas': 'my-kudos',
   '/conexiones': 'my-kudos',
   '/mensajes/7': 'my-kudos',
+  '/siguiendo': 'my-kudos',
   '/admin/users': 'my-kudos',
 };
 

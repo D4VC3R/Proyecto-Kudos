@@ -8,12 +8,12 @@ import Card from '../ui/Card.jsx';
 import Chip from '../ui/Chip.jsx';
 import { FOCUS_RING } from '../layout/headerStyles.js';
 
-// Reseña reciente de un usuario en su perfil público.
-const PublicReviewCard = ({ review }) => {
+// Reseña de un usuario en su perfil público o en la actividad de quienes sigues, donde la fecha ya va en la entrada.
+const PublicReviewCard = ({ review, as = 'li' }) => {
   const itemUrl = buildItemUrl(review.item);
 
   return (
-    <Card as="li" className="flex flex-col gap-2">
+    <Card as={as} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="wrap-break-word font-display text-h3 text-ink">
           {itemUrl ? (
@@ -30,7 +30,9 @@ const PublicReviewCard = ({ review }) => {
         </Chip>
       </div>
       <p className="whitespace-pre-line text-small text-ink">{review.content}</p>
-      <time dateTime={review.created_at} className="text-caption text-ink-muted">{formatDate(review.created_at)}</time>
+      {review.created_at && (
+        <time dateTime={review.created_at} className="text-caption text-ink-muted">{formatDate(review.created_at)}</time>
+      )}
     </Card>
   );
 };

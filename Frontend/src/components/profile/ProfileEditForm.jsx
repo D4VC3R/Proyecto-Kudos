@@ -162,7 +162,7 @@ const ProfileEditForm = ({profile}) => {
 
         <Checkbox
           label="Hacer público mi perfil"
-          description="Cualquiera podrá ver en /u/tu_nombre tu avatar, tu biografía, tus mejores notas por categoría, tus listas públicas y tus reseñas. Tu correo, tu ciudad y tu fecha de nacimiento nunca se muestran."
+          description="Cualquiera podrá ver en /u/tu_nombre tu avatar, tu biografía, tus mejores notas por categoría, tus listas públicas, tus reseñas y cuántos seguidores tienes. Quien te siga verá también tus valoraciones nuevas. Tu correo, tu ciudad y tu fecha de nacimiento nunca se muestran."
           registration={register('is_public')}
           error={errors.is_public}
           disabled={isPending}

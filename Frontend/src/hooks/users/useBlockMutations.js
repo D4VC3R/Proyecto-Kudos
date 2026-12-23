@@ -4,6 +4,7 @@ import { useBaseMutation } from '../common/useBaseMutation.js';
 import { CHAT_KEYS } from '../chat/useUnreadMessages.js';
 import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
 import { CONNECTION_KEYS } from '../connections/useConnectionQueries.js';
+import { FOLLOW_KEYS } from '../follows/useFollowQueries.js';
 import { HOME_KEYS } from '../home/useHomeQueries.js';
 import { ITEM_KEYS } from '../items/useItemQueries.js';
 import { LIST_KEYS } from '../lists/useListQueries.js';
@@ -22,10 +23,11 @@ const useBlockChange = (mutationFn) => {
       CHAT_KEYS.unread, HOME_KEYS.all,
     ],
     successMessage: (response) => response.message,
-    // Los perfiles, las almas gemelas, las conexiones y las conversaciones se piden desde cero: con solo invalidarlos, el
-    // bloqueado seguiría en pantalla hasta que llegara la respuesta.
+    // Los perfiles, los seguidores y su actividad, las almas gemelas, las conexiones y las conversaciones se piden desde
+    // cero: con solo invalidarlos, el bloqueado seguiría en pantalla hasta que llegara la respuesta.
     onSuccessExtra: () => {
-      queryClient.resetQueries({ queryKey: ['users', 'public'] });
+      queryClient.resetQueries({ queryKey: USER_KEYS.publicProfiles });
+      queryClient.resetQueries({ queryKey: FOLLOW_KEYS.all });
       queryClient.resetQueries({ queryKey: SOULMATE_KEYS.all });
       queryClient.resetQueries({ queryKey: CONNECTION_KEYS.all });
       queryClient.resetQueries({ queryKey: CHAT_KEYS.conversations });
