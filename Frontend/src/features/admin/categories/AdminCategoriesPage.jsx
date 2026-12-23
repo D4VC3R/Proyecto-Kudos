@@ -15,7 +15,7 @@ import { useAdminCategoriesPage } from './useAdminCategoriesPage.js';
 
 const CONFIRM_TEXTS = { create: 'Crear categoría', edit: 'Guardar cambios', delete: 'Eliminar' };
 
-const AdminCategories = () => {
+const AdminCategoriesPage = () => {
   const { state, actions } = useAdminCategoriesPage();
 
   return (
@@ -81,4 +81,4 @@ const AdminCategories = () => {
   );
 };
 
-export default AdminCategories;
+export default AdminCategoriesPage;

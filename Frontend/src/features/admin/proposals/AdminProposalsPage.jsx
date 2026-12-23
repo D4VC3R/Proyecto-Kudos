@@ -13,7 +13,7 @@ import AdminProposalReviewBody from "./AdminProposalReviewBody.jsx";
 // Hooks
 import { useAdminProposalsPage } from './useAdminProposalsPage.js';
 
-const AdminProposals = () => {
+const AdminProposalsPage = () => {
   const { state, actions } = useAdminProposalsPage();
 
   return (
@@ -100,4 +100,4 @@ const AdminProposals = () => {
   );
 };
 
-export default AdminProposals;
+export default AdminProposalsPage;

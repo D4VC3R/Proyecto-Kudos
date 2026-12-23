@@ -14,7 +14,7 @@ import AdminUserRevokeBody from "./AdminUserRevokeBody.jsx";
 // Hooks
 import { useAdminUsersPage } from './useAdminUsersPage.js';
 
-const AdminUsers = () => {
+const AdminUsersPage = () => {
   const { state, actions } = useAdminUsersPage();
 
   return (
@@ -108,4 +108,4 @@ const AdminUsers = () => {
   );
 };
 
-export default AdminUsers;
+export default AdminUsersPage;

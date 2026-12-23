@@ -19,7 +19,7 @@ const MODAL_TITLES = {
   dismiss: 'Descartar reporte',
 };
 const CONFIRM_TEXTS = { hide: 'Ocultar', delete: 'Eliminar', dismiss: 'Descartar' };
-const AdminReports = () => {
+const AdminReportsPage = () => {
   const { state, actions } = useAdminReportsPage();
 
   const confirmText = state.actionType === 'delete' && state.selectedReport?.reportable_type === 'user'
@@ -97,4 +97,4 @@ const AdminReports = () => {
   );
 };
 
-export default AdminReports;
+export default AdminReportsPage;

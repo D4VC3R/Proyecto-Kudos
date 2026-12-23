@@ -13,7 +13,7 @@ import AdminUserAdvancedDetails from './AdminUserAdvancedDetails';
 // Hooks
 import { useAdminUserDetailPage } from './useAdminUserDetailPage.js';
 
-const AdminUserDetail = () => {
+const AdminUserDetailPage = () => {
   const { state, actions } = useAdminUserDetailPage();
 
   if (state.isLoading) return <FeedbackState icon={UserSquare} isLoading titleAs="h2" title="Cargando perfil de usuario..."/>;
@@ -73,4 +73,4 @@ const AdminUserDetail = () => {
   );
 };
 
-export default AdminUserDetail;
+export default AdminUserDetailPage;

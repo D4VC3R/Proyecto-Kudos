@@ -9,7 +9,7 @@ import AdminListEntriesTable from './AdminListEntriesTable.jsx';
 // Hooks
 import { useAdminListDetailPage } from './useAdminListDetailPage.js';
 
-const AdminListDetail = () => {
+const AdminListDetailPage = () => {
   const { state, actions } = useAdminListDetailPage();
 
   if (state.isLoading) return <FeedbackState icon={ListOrdered} isLoading titleAs="h2" title="Cargando lista..."/>;
@@ -84,4 +84,4 @@ const AdminListDetail = () => {
   );
 };
 
-export default AdminListDetail;
+export default AdminListDetailPage;

@@ -16,7 +16,7 @@ import { useAdminListsPage } from './useAdminListsPage.js';
 const MODAL_TITLES = { create: 'Nueva lista', edit: 'Editar lista', delete: 'Eliminar lista' };
 const CONFIRM_TEXTS = { create: 'Crear lista', edit: 'Guardar cambios', delete: 'Eliminar' };
 
-const AdminLists = () => {
+const AdminListsPage = () => {
   const { state, actions } = useAdminListsPage();
 
   return (
@@ -82,4 +82,4 @@ const AdminLists = () => {
   );
 };
 
-export default AdminLists;
+export default AdminListsPage;

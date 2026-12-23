@@ -14,7 +14,7 @@ import AdminItemDeleteBody from "./AdminItemDeleteBody.jsx";
 // Hooks
 import { useAdminItemsPage } from './useAdminItemsPage.js';
 
-const AdminItems = () => {
+const AdminItemsPage = () => {
   const { state, actions } = useAdminItemsPage();
 
   return (
@@ -105,4 +105,4 @@ const AdminItems = () => {
   );
 };
 
-export default AdminItems;
+export default AdminItemsPage;
