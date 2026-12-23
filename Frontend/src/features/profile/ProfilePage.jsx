@@ -10,14 +10,26 @@ import ComparisonLinkPage from '../comparison/ComparisonLinkPage.jsx';
 import ProfilePrivacyPage from './ProfilePrivacyPage.jsx';
 import ProfileInfoFormSkeleton from './ProfileInfoFormSkeleton.jsx';
 import PageHeader from "../../components/ui/PageHeader.jsx";
-import ProfileTabs from "./ProfileTabs.jsx";
+import Tabs from '../../components/ui/Tabs.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 // Hooks
 import {useProfilePage} from './useProfilePage.js';
+import {profileTabs} from './profileTabs.js';
 
-export const ProfilePage = () => {
+// «Información» no está: usa el perfil que pide la página.
+const PANELS = {
+  proposals: MyProposalsPage,
+  votes: MyVotesPage,
+  stats: MyStatsPage,
+  dna: MyDnaPage,
+  compare: ComparisonLinkPage,
+  privacy: ProfilePrivacyPage,
+};
+
+const ProfilePage = () => {
   const {state, actions} = useProfilePage();
   const {activeTab, profile, isLoading, isError} = state;
+  const Panel = PANELS[activeTab];
 
   if (state.redirectTo) return <Navigate to={state.redirectTo} replace/>;
 
@@ -30,10 +42,13 @@ export const ProfilePage = () => {
           subtitle="Gestiona tu identidad, revisa tus contribuciones y analiza tus estadísticas."
         />
       </div>
-      <ProfileTabs
-        tabs={state.tabs}
-        activeTab={state.activeTab}
-        setActiveTab={actions.changeTab}
+      <Tabs
+        items={profileTabs}
+        activeId={activeTab}
+        onChange={actions.changeTab}
+        label="Secciones del perfil"
+        idPrefix="profile"
+        className="mb-6"
       />
       <div
         role="tabpanel"
@@ -48,31 +63,7 @@ export const ProfilePage = () => {
             title="Error al cargar perfil"
             description="No se pudo obtener la información de tu perfil. Intenta iniciar sesión de nuevo."
           />
-        ) : (
-          <>
-            {activeTab === 'info' && (
-              isLoading ? <ProfileInfoFormSkeleton/> : <ProfileOverview profile={profile}/>
-            )}
-            {activeTab === 'proposals' && (
-              <MyProposalsPage/>
-            )}
-            {activeTab === 'votes' && (
-              <MyVotesPage/>
-            )}
-            {activeTab === 'stats' && (
-              <MyStatsPage/>
-            )}
-            {activeTab === 'dna' && (
-              <MyDnaPage/>
-            )}
-            {activeTab === 'compare' && (
-              <ComparisonLinkPage/>
-            )}
-            {activeTab === 'privacy' && (
-              <ProfilePrivacyPage/>
-            )}
-          </>
-        )}
+        ) : Panel ? <Panel/> : isLoading ? <ProfileInfoFormSkeleton/> : <ProfileOverview profile={profile}/>}
       </div>
     </div>
   );

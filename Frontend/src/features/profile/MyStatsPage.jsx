@@ -49,12 +49,12 @@ const MyStatsPage = () => {
             />
             <ProfileStatCard
               title="No me interesan"
-              value={stats.total_not_interested ?? stats.total_skips}
+              value={stats.total_not_interested}
               icon={EyeOff}
             />
             <ProfileStatCard
               title="En tu wishlist"
-              value={stats.total_want ?? 0}
+              value={stats.total_want}
               icon={BookmarkPlus}
             />
             <ProfileStatCard

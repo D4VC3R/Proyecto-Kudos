@@ -61,7 +61,6 @@ const ProfileEditForm = ({profile}) => {
       city: data.city || null,
       birthdate: data.birthdate || null,
       email: data.email || null,
-      is_public: data.is_public,
     };
 
     // La API desactiva «Almas gemelas» en los dos casos. Con menos de 14 años no guarda nada: no hay qué confirmar.

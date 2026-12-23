@@ -16,7 +16,6 @@ const PROFILE_DEFAULT_TAB = 'info';
 export const getProfileTabPath = (tabId) => (tabId === PROFILE_DEFAULT_TAB ? '/profile' : `/profile/${tabId}`);
 
 // Sin segmento se abre la pestaña por defecto; una pestaña desconocida devuelve null.
-export const resolveProfileTab = (param, validIds) => {
-  if (param === undefined || param === '') return PROFILE_DEFAULT_TAB;
-  return validIds.includes(param) ? param : null;
-};
+export const resolveProfileTab = (param = PROFILE_DEFAULT_TAB) => (
+  profileTabs.some(({ id }) => id === param) ? param : null
+);
