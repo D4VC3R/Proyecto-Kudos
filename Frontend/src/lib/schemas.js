@@ -26,6 +26,7 @@ const username = z.string().check(
  * - is_public: Perfil público.
  * - show_dna: El ADN cultural en el perfil público.
  * - wishlist_matches_enabled: «Qué vemos juntos» con las conexiones.
+ * - ratings_visible_to_connections: sus notas, con su nombre, ante sus conexiones.
  * */
 export const profileSchema = z.object({
   avatar: z.nullable(z.union([z.string().check(z.url('Debe ser una URL válida')), z.literal('')])),
@@ -39,6 +40,7 @@ export const profileSchema = z.object({
   is_public: z.boolean(),
   show_dna: z.boolean(),
   wishlist_matches_enabled: z.boolean(),
+  ratings_visible_to_connections: z.boolean(),
 });
 
 /**

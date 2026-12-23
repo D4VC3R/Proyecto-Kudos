@@ -1,6 +1,7 @@
 import {useCallback} from 'react';
 import {useQuery, useInfiniteQuery, useQueryClient, keepPreviousData} from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
+import {selectIsAuthenticated, useSessionStore} from '../../store/useSessionStore.js';
 import {getStorageUrl} from '../../lib/formatters.js';
 import {preloadImage} from '../../lib/imagePreload.js';
 import {buildItemSrcSet, POSTER_IMAGE_SIZES} from '../../lib/imageSources.js';
@@ -15,6 +16,7 @@ export const ITEM_KEYS = {
   details: () => [...ITEM_KEYS.all, 'detail'],
   detail: (id) => [...ITEM_KEYS.details(), id],
   similar: (id) => [...ITEM_KEYS.detail(id), 'similar'],
+  circleRatings: (id) => [...ITEM_KEYS.detail(id), 'circle-ratings'],
   // El ítem tal como venía en un listado: fuera de `detail` para no tomarlo nunca por la ficha completa.
   preview: (id) => [...ITEM_KEYS.all, 'preview', id],
 };
@@ -134,5 +136,21 @@ export const useSimilarItems = (id) => {
     enabled: !!id,
     select: (response) => response.data ?? [],
     staleTime: 1000 * 60 * 10,
+  });
+};
+
+// «Qué opinan los tuyos»: solo con sesión y aparte de la ficha, para no retrasarla.
+export const useCircleRatings = (id) => {
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
+  return useQuery({
+    queryKey: ITEM_KEYS.circleRatings(id),
+    queryFn: () => axiosClient.get(`/items/${id}/circle-ratings`),
+    enabled: isAuthenticated,
+    select: (response) => response.data,
+    // Una conexión puede ocultar sus notas en cualquier momento: no se guardan al salir de la ficha y se comprueban al
+    // volver a la pestaña.
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
   });
 };

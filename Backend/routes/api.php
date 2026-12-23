@@ -190,6 +190,7 @@ Route::middleware(['auth:sanctum', 'not_banned'])->group(function () {
     // Items accesibles a usuario autenticado
     Route::prefix('items')->group(function () {
         Route::post('/{item}/comments', [ItemCommentController::class, 'store']);
+        Route::get('/{item}/circle-ratings', [ItemController::class, 'circleRatings']);
     });
 
     Route::put('/comments/{comment}', [ItemCommentController::class, 'update']);

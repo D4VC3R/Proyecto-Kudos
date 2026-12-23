@@ -61,4 +61,9 @@ return [
         'seeds' => 6,
     ],
 
+    // «Qué opinan los tuyos»: personas afines que tienen que haber valorado el título para dar su nota media.
+    'circle' => [
+        'min_people' => 3,
+    ],
+
 ];
