@@ -16,7 +16,7 @@ class UsageMetricsCommand extends Command
     protected $signature = 'kudos:metrics
         {--days=7 : Días naturales del periodo, contando hoy (1-365)}';
 
-    protected $description = 'Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones y listas)';
+    protected $description = 'Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones, listas y parte social)';
 
     public function handle(UsageMetricsService $metrics): int
     {
@@ -31,6 +31,7 @@ class UsageMetricsCommand extends Command
         $summary = $metrics->summary($days);
         $coverage = $summary['rating_coverage'];
         $lists = $summary['lists'];
+        $soulmates = $summary['soulmates'];
 
         $this->info(sprintf(
             'Métricas de uso: últimos %d días (del %s al %s)',
@@ -43,11 +44,27 @@ class UsageMetricsCommand extends Command
             ['Usuarios activos (votan o comentan)', $summary['active_users']],
             ['Ítems visibles', $coverage['items']],
             [sprintf('Ítems con al menos %d valoraciones', $coverage['min_ratings']), $coverage['rated_items']],
-            [sprintf('Porcentaje de ítems con al menos %d valoraciones', $coverage['min_ratings']), number_format($coverage['percentage'], 1, ',', '.').' %'],
+            [sprintf('Porcentaje de ítems con al menos %d valoraciones', $coverage['min_ratings']), $this->percent($coverage['percentage'])],
             ['Listas de usuario creadas', $lists['user_created']],
             ['Listas editoriales creadas', $lists['editorial_created']],
             ['Listas con al menos un "me gusta"', $lists['liked']],
+            ['Personas con «Almas gemelas» activado', $soulmates['enabled']],
+            ['Porcentaje de usuarios activos con alguna persona afín', $this->percent($soulmates['active_with_affine'])],
         ]);
+
+        $this->newLine();
+        $this->line('Parte social por semana (tramos de 7 días que terminan hoy):');
+        $this->table(
+            ['Semana', 'Conexiones nuevas', 'Conversaciones con respuesta', 'Enlaces de comparación usados', 'Importaciones terminadas', 'Títulos importados'],
+            array_map(fn (array $week) => [
+                "{$week['from']} a {$week['until']}",
+                $week['connections'],
+                $week['answered_conversations'],
+                $week['comparisons'],
+                $week['imports'],
+                $week['imported_titles'],
+            ], $summary['weeks'])
+        );
 
         $this->newLine();
         $this->line('Votos por día (por fecha del voto y tipo actual):');
@@ -65,5 +82,10 @@ class UsageMetricsCommand extends Command
         $this->table(['Día', 'vote', 'want', 'not_interested', 'Total'], $rows);
 
         return self::SUCCESS;
+    }
+
+    private function percent(float $value): string
+    {
+        return number_format($value, 1, ',', '.').' %';
     }
 }
