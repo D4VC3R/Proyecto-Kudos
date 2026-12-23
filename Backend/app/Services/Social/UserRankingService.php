@@ -17,6 +17,7 @@ class UserRankingService
     {
         return User::query()
             ->select(['id', 'username', 'total_kudos', 'created_at'])
+            ->with(User::PUBLIC_CARD)
             ->orderByDesc('total_kudos')
             ->orderBy('created_at')
             ->orderBy('id')
