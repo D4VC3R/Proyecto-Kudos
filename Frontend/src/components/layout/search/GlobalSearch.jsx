@@ -1,7 +1,6 @@
 import { Search } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
-import StorageImage from '../../ui/StorageImage.jsx';
-import ItemPlaceholder from '../../../features/items/ItemPlaceholder.jsx';
+import ItemThumb from '../../../features/items/ItemThumb.jsx';
 import { useGlobalSearch } from './useGlobalSearch.js';
 import { getOptionId } from './combobox.js';
 import { FOCUS_RING } from '../headerStyles.js';
@@ -67,22 +66,7 @@ const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) 
                       isActive && 'bg-line/60 ring-2 ring-inset ring-accent'
                     )}
                   >
-                    <div aria-hidden="true" className="h-12 w-8 shrink-0 overflow-hidden rounded-sm border border-line">
-                      <StorageImage
-                        src={item.images?.[0]?.variants?.thumb}
-                        alt={item.name}
-                        className="h-full w-full object-cover"
-                        fallback={
-                          <ItemPlaceholder
-                            name={item.name}
-                            categorySlug={item.category?.slug}
-                            categoryIcon={item.category?.icon}
-                            variant="thumb"
-                            className="h-full w-full"
-                          />
-                        }
-                      />
-                    </div>
+                    <ItemThumb item={item} className="h-12 w-8 rounded-sm" />
                     <div className="min-w-0">
                       <p className="truncate text-small font-semibold text-ink">{item.name}</p>
                       {item.category?.name && (

@@ -2,11 +2,11 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { Loader2, Star, X } from 'lucide-react';
-import { formatDate, resolveCategoryIcon } from '../../lib/formatters';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
+import { formatDate } from '../../lib/formatters.js';
 import { buildItemUrl } from '../../lib/search.js';
 import Button from '../../components/ui/Button.jsx';
-import StorageImage from "../../components/ui/StorageImage.jsx";
-import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
+import ItemThumb from '../items/ItemThumb.jsx';
 import { FOCUS_RING } from '../../components/layout/headerStyles.js';
 
 const RemovingIcon = (props) => <Loader2 {...props} className="shrink-0 animate-spin" />;
@@ -15,7 +15,6 @@ const RemovingIcon = (props) => <Loader2 {...props} className="shrink-0 animate-
 // Los botones usan `aria-disabled`: con `disabled`, el pulsado perdería el foco del teclado mientras se envía.
 const WishlistItemCard = ({ vote, onRateClick, onRemoveClick, isRemoving, isBusy }) => {
   const item = vote.item;
-  const imageUrl = item.images?.[0]?.variants?.thumb || item.images?.[0]?.variants?.banner;
   const itemUrl = buildItemUrl(item);
   const CategoryIcon = resolveCategoryIcon(item.category);
   const titleId = useId();
@@ -29,25 +28,7 @@ const WishlistItemCard = ({ vote, onRateClick, onRemoveClick, isRemoving, isBusy
       className={clsx('flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:flex-row sm:items-center', FOCUS_RING)}
     >
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <span className="block w-12 shrink-0 overflow-hidden rounded-sm border border-line bg-surface aspect-poster">
-          <StorageImage
-            src={imageUrl}
-            alt=""
-            width={200}
-            height={300}
-            className="h-full w-full object-cover"
-            fallback={
-              <ItemPlaceholder
-                name={item.name}
-                categorySlug={item.category?.slug}
-                categoryIcon={item.category?.icon}
-                variant="thumb"
-                decorative
-                className="h-full w-full"
-              />
-            }
-          />
-        </span>
+        <ItemThumb item={item} />
 
         <div className="min-w-0 flex-1">
           <h3 id={titleId} className="font-display text-h3 text-ink line-clamp-2">

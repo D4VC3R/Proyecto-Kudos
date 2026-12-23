@@ -16,7 +16,7 @@ const CandidateButton = ({ candidate, categoryName, isChosen, onClick }) => (
         width={200}
         height={300}
         className="h-full w-full"
-        fallback={<ItemPlaceholder name={candidate.name} categorySlug={candidate.category} variant="thumb" decorative className="h-full w-full" />}
+        fallback={<ItemPlaceholder name={candidate.name} category={{ slug: candidate.category }} variant="thumb" decorative className="h-full w-full" />}
       />
     </span>
     <span className="flex min-w-0 flex-col gap-1">

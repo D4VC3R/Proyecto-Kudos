@@ -40,8 +40,7 @@ const ItemCardBody = ({ item, imagePriority, posterName }) => {
           fallback={
             <ItemPlaceholder
               name={item.name}
-              categorySlug={item.category?.slug}
-              categoryIcon={item.category?.icon}
+              category={item.category}
               variant="card"
               decorative
               className="h-full w-full"
