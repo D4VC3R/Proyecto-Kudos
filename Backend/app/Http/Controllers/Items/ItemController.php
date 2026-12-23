@@ -32,7 +32,7 @@ class ItemController extends Controller
         $items = Item::query()
             ->visible()
             ->with(['category', 'creator:id,username'])
-            ->when($user, fn ($q) => $q->with(['userVote' => fn ($vQ) => $vQ->where('user_id', $user->id)]))
+            ->withUserVote($user)
             ->applyFilters($filters)
             ->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc')
             ->simplePaginate((int) ($validated['per_page'] ?? 15));

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,10 +37,6 @@ class Category extends Model
         'sort_order' => 'integer',
     ];
 
-    /**
-     * Define la relación uno a muchos con los ítems.
-     * Permite acceder a todos los ítems asociados a esta categoría.
-     */
     public function items(): HasMany
     {
         return $this->hasMany(Item::class);
@@ -61,22 +56,15 @@ class Category extends Model
             ->all();
     }
 
-    /**
-     * Solo devuelve el recuento si la consulta lo trae (withItemCount() o loadItemCount()).
-     * Calcularlo aquí lanzaría una consulta por cada categoría anidada en los listados de ítems.
-     */
-    protected function itemsCount(): Attribute
-    {
-        return Attribute::make(
-            get: fn () => $this->attributes['items_count'] ?? null
-        );
-    }
-
+    /** Sin él (o loadItemCount()), items_count es null: calcularlo en el modelo sería una consulta por categoría. */
     public function scopeWithItemCount($query)
     {
-        return $query->withCount(['items as items_count' => function ($query) {
-            $query->where('status', Item::STATUS_ACTIVE);
-        }]);
+        return $query->withCount(['items' => fn ($items) => $items->active()]);
+    }
+
+    public function loadItemCount(): static
+    {
+        return $this->loadCount(['items' => fn ($items) => $items->active()]);
     }
 
     /**
@@ -87,30 +75,17 @@ class Category extends Model
         return $query->where('is_active', true);
     }
 
-    /**
-     * Carga en una categoría ya obtenida el mismo recuento de ítems activos que withItemCount().
-     */
-    public function loadItemCount(): static
+    /** Las activas, en el orden en el que se muestran. */
+    public function scopeListed($query)
     {
-        return $this->loadCount(['items as items_count' => function ($query) {
-            $query->where('status', Item::STATUS_ACTIVE);
-        }]);
+        return $query->active()->orderBy('sort_order')->orderBy('name');
     }
 
-    /**
-     * Obtiene el ranking paginado de los ítems de esta categoría, ordenado por bayes_score, vote_count y nombre.
-     */
     public function getRankingPaginator(int $perPage = 10): LengthAwarePaginator
     {
         return $this->items()
-            ->select([
-                'id',
-                'category_id',
-                'name',
-                'vote_avg',
-                'vote_count',
-            ])
-            ->where('status', Item::STATUS_ACTIVE)
+            ->select(['id', 'category_id', 'name', 'vote_avg', 'vote_count'])
+            ->active()
             ->orderByDesc('bayes_score')
             ->orderByDesc('vote_count')
             ->orderBy('name')

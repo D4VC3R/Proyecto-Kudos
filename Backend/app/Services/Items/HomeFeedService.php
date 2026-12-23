@@ -7,7 +7,6 @@ use App\Models\Item;
 use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -72,11 +71,7 @@ class HomeFeedService
             'editorial_lists' => $this->hydrateEditorialLists($ids['editorial_lists'], $viewer),
             'top_rated' => $this->hydrateItems($ids['top_rated'], $viewer),
             // Sin caché: es una consulta barata y así el recuento coincide con GET /categories.
-            'categories' => Category::withItemCount()
-                ->active()
-                ->orderBy('sort_order')
-                ->orderBy('name')
-                ->get(),
+            'categories' => Category::withItemCount()->listed()->get(),
         ];
     }
 
@@ -114,7 +109,7 @@ class HomeFeedService
                         config('discovery.recommendations.popular_limit'),
                     )->pluck('id')->all(),
                     'new_releases' => $this->newReleaseIds($limit, $past, $future),
-                    'top_rated' => $this->discoverableItems()
+                    'top_rated' => Item::query()->visible()->discoverable()
                         ->where('vote_count', '>=', $minVotes)
                         ->orderByDesc('bayes_score')
                         ->orderByDesc('vote_count')
@@ -132,18 +127,6 @@ class HomeFeedService
     }
 
     /**
-     * Ítems activos, descubribles y de una categoría activa.
-     *
-     * @return Builder<Item>
-     */
-    private function discoverableItems(): Builder
-    {
-        return Item::query()
-            ->visible()
-            ->discoverable();
-    }
-
-    /**
      * Novedades: lanzamientos entre hoy - $past días y hoy + $future días, repartidos por turnos entre las
      * categorías (el 1.º de cada una, después el 2.º…; categorías por sort_order y name). Dentro de cada
      * categoría se ordena por su popularity: cada fuente la mide en una escala distinta, y ordenar todas juntas
@@ -153,7 +136,7 @@ class HomeFeedService
      */
     private function newReleaseIds(int $limit, int $past, int $future): array
     {
-        $ranked = $this->discoverableItems()
+        $ranked = Item::query()->visible()->discoverable()
             ->whereBetween('released_at', [today()->subDays($past)->toDateString(), today()->addDays($future)->toDateString()])
             ->select(['items.id', 'items.category_id'])
             ->selectRaw('ROW_NUMBER() OVER (PARTITION BY items.category_id ORDER BY items.popularity DESC, items.released_at DESC, items.id) AS turn');
@@ -184,8 +167,8 @@ class HomeFeedService
         }
 
         $byId = Item::query()->whereIn('id', $ids)->visible()
-            ->with(['category'])
-            ->when($viewer, fn ($query) => $query->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]))
+            ->with('category')
+            ->withUserVote($viewer)
             ->get()->keyBy('id');
 
         return collect($ids)->map(fn (string $id) => $byId->get($id))->filter()->values();

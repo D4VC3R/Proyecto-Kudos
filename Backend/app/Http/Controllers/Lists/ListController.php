@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Lists;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Lists\UserListResource;
+use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,15 +27,14 @@ class ListController extends Controller
         $viewer = $request->user();
 
         $list->setRelation('listItems', $list->visibleListItems()->with([
-            'item' => fn ($query) => $query->with('category')
-                ->when($viewer, fn ($q) => $q->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)])),
+            'item' => fn ($query) => $query->with('category')->withUserVote($viewer),
         ])->get());
 
         if ($viewer) {
             $list->loadExists(['likes as liked_by_me' => fn ($q) => $q->where('users.id', $viewer->id)]);
         }
 
-        $list->loadMissing(['user:id,username', 'user.profile:id,user_id,avatar,is_public']);
+        $list->loadMissing(['user:id,username', 'user.'.User::PUBLIC_CARD]);
 
         return $this->respondData(new UserListResource($list));
     }

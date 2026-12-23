@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
@@ -274,8 +273,7 @@ class ChatService
      */
     private function itemFor(User $user): array
     {
-        return ['item' => fn (BelongsTo $item) => $item->visible()
-            ->with(['category', 'userVote' => fn (HasOne $vote) => $vote->where('user_id', $user->id)])];
+        return ['item' => fn (BelongsTo $item) => $item->visible()->with('category')->withUserVote($user)];
     }
 
     /**
@@ -283,7 +281,7 @@ class ChatService
      */
     private function connectedPartner(User $user, string $partnerId): User
     {
-        return $this->connectionService->connectedTo($user)->with('profile:id,user_id,avatar,is_public')->find($partnerId)
+        return $this->connectionService->connectedTo($user)->with(User::PUBLIC_CARD)->find($partnerId)
             ?? throw $this->notFound();
     }
 

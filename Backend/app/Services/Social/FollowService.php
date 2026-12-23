@@ -57,7 +57,7 @@ class FollowService
             ->where('user_affinities.user_id', $viewer->id)
             ->whereNotIn('users.id', DB::table('follows')->where('follower_id', $viewer->id)->select('followed_id'))
             ->whereNotIn('users.id', DB::table('soulmate_dismissals')->where('user_id', $viewer->id)->select('dismissed_user_id'))
-            ->with('profile:id,user_id,avatar,is_public')
+            ->with(User::PUBLIC_CARD)
             ->orderByDesc('user_affinities.percentage')
             ->orderBy('users.id')
             ->limit(config('kudos.follows.suggestions'))

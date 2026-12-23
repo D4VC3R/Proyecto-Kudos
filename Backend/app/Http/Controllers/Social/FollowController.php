@@ -41,7 +41,7 @@ class FollowController extends Controller
     public function followers(Request $request, FollowService $followService): JsonResponse
     {
         $followers = $followService->followersOf($request->user())
-            ->with('profile:id,user_id,avatar,is_public')
+            ->with(User::PUBLIC_CARD)
             ->orderByDesc('follows.created_at')
             ->orderBy('users.id')
             ->paginate(config('kudos.follows.followers_per_page'));

@@ -9,6 +9,7 @@ use App\Http\Requests\Social\SendMessageRequest;
 use App\Http\Resources\Social\ChatPartnerResource;
 use App\Http\Resources\Social\ConversationResource;
 use App\Http\Resources\Social\MessageResource;
+use App\Models\User;
 use App\Services\Social\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class ConversationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $conversations = $this->chatService->conversationsOf($request->user())
-            ->with(['userA.profile:id,user_id,avatar,is_public', 'userB.profile:id,user_id,avatar,is_public'])
+            ->with(['userA.'.User::PUBLIC_CARD, 'userB.'.User::PUBLIC_CARD])
             ->paginate(config('kudos.chat.conversations_per_page'));
 
         return $this->respondList(ConversationResource::collection($conversations->getCollection()), $this->paginationMeta($conversations));

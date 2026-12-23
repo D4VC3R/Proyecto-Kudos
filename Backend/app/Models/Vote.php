@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Services\Account\CulturalDnaService;
-use App\Support\Like;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -109,11 +108,7 @@ class Vote extends Model
             ->when(! empty($filters['category_slug']), function ($q) use ($filters) {
                 $q->whereHas('item.category', fn ($catQuery) => $catQuery->where('slug', $filters['category_slug']));
             })
-            ->when(! empty($filters['search']), function ($q) use ($filters) {
-                $pattern = Like::contains($filters['search']);
-                $q->whereHas('item', fn ($itemQuery) => $itemQuery->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
-                    ->orWhere('original_title', 'ilike', $pattern)));
-            })
+            ->when(! empty($filters['search']), fn ($q) => $q->whereHas('item', fn ($itemQuery) => $itemQuery->search($filters['search'])))
             // Lo que se puede abrir y ya ha salido en esa fecha: sin fecha de lanzamiento cuenta como disponible
             ->when(! empty($filters['available_on']), function ($q) use ($filters) {
                 $q->whereHas('item', fn ($itemQuery) => $itemQuery->visible()->where(fn ($sub) => $sub->whereNull('released_at')

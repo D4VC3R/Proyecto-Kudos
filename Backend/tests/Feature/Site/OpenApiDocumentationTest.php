@@ -46,7 +46,8 @@ class OpenApiDocumentationTest extends TestCase
         $schema = $this->jsonSchema('/items', 'get', 200);
 
         $this->assertSame(['data', 'meta', 'links'], $schema['required']);
-        $this->assertSame('#/components/schemas/ItemListResource', $schema['properties']['data']['items']['$ref']);
+        // allOf: además del recurso, las relaciones que el listado carga siempre.
+        $this->assertSame('#/components/schemas/ItemListResource', $schema['properties']['data']['items']['allOf'][0]['$ref']);
         $this->assertSame(['current_page', 'per_page', 'has_more'], $schema['properties']['meta']['required']);
     }
 

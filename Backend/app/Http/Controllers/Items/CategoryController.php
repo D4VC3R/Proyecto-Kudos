@@ -7,7 +7,6 @@ use App\Http\Requests\Items\ListCategoryRankingRequest;
 use App\Http\Resources\Items\CategoryFilterResource;
 use App\Http\Resources\Items\CategoryRankingResource;
 use App\Http\Resources\Items\CategoryResource;
-use App\Http\Resources\Items\CategoryWithItemsResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Models\Category;
 use App\Services\Items\CategoryFiltersService;
@@ -21,24 +20,14 @@ class CategoryController extends Controller
 {
     public function index(): JsonResponse
     {
-        // Usamos withItemCount() a nivel de BD para evitar el problema N+1 al iterar sobre las categorías.
-        // Solo las categorías activas, por sort_order y después por nombre.
-        $categories = Category::withItemCount()
-            ->active()
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
-
-        return $this->respondData(CategoryResource::collection($categories));
+        return $this->respondData(CategoryResource::collection(Category::withItemCount()->listed()->get()));
     }
 
     public function show(Category $category): JsonResponse
     {
         $this->ensureActive($category);
 
-        $category->loadItemCount();
-
-        return $this->respondData(new CategoryWithItemsResource($category));
+        return $this->respondData(new CategoryResource($category->loadItemCount()));
     }
 
     public function ranking(ListCategoryRankingRequest $request, Category $category): JsonResponse

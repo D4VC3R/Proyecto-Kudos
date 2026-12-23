@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Social;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\ListUserRankingRequest;
 use App\Http\Resources\Social\UserRankingDataResource;
+use App\Models\User;
 use App\Services\Social\UserBlockService;
 use App\Services\Social\UserRankingService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class UserRankingController extends Controller
         $perPage = 10;
 
         $topPaginator = $ranking->paginate($perPage, $page);
-        $topPaginator->getCollection()->load('profile:id,user_id,avatar,is_public');
+        $topPaginator->getCollection()->load(User::PUBLIC_CARD);
 
         // Preparar los datos del usuario autenticado (si existe)
         $myRank = null;
@@ -30,7 +31,7 @@ class UserRankingController extends Controller
             $myRank = $ranking->rankOf($authenticatedUser);
             $myPage = (int) ceil($myRank / $perPage);
             $myPagePaginator = $ranking->paginate($perPage, $myPage);
-            $myPagePaginator->getCollection()->load('profile:id,user_id,avatar,is_public');
+            $myPagePaginator->getCollection()->load(User::PUBLIC_CARD);
         }
 
         return $this->respondList(

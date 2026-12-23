@@ -47,7 +47,7 @@ class CircleRatingsService
             ->where('item_id', $item->id)
             ->where('type', Vote::TYPE_VOTE)
             ->whereIn('user_id', $sharing->select('users.id'))
-            ->with('user.profile:id,user_id,avatar,is_public')
+            ->with('user.'.User::PUBLIC_CARD)
             ->orderByDesc('score')
             ->orderBy('id')
             ->get();
