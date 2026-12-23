@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\BanUserAction;
+use App\Actions\Admin\BanUserAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BanUserRequest;
 use App\Http\Requests\Admin\ListAdminUsersRequest;
@@ -12,7 +12,7 @@ use App\Http\Requests\Admin\UnbanUserRequest;
 use App\Http\Resources\Admin\AdminUserDetailResource;
 use App\Http\Resources\Admin\AdminUserListResource;
 use App\Models\User;
-use App\Services\ModerationAuditLogger;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Http\JsonResponse;
 
 /*

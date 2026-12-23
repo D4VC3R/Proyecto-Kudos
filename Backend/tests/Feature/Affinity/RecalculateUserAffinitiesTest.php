@@ -7,7 +7,7 @@ use App\Jobs\RecalculateUserAffinitiesJob;
 use App\Models\User;
 use App\Models\Vote;
 use App\Models\VoteImport;
-use App\Services\UserAffinityService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;

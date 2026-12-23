@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\RegisterUserAction;
+use App\Actions\Account\RegisterUserAction;
 use App\Models\Category;
 use App\Models\Item;
 use App\Notifications\UsernameAssignedNotification;

@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUniqueSlug;
-use App\Services\ItemQualityScorer;
+use App\Services\Items\ItemQualityScorer;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

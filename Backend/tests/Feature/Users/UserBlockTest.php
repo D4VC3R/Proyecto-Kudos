@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Users;
 
-use App\Actions\LikeListAction;
+use App\Actions\Lists\LikeListAction;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;

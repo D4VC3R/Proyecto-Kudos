@@ -6,7 +6,7 @@ use App\Jobs\Concerns\SkipsFailingRows;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
-use App\Services\Imports\VoteImportMatcher;
+use App\Services\Votes\VoteImportMatcher;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

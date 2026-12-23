@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\CulturalDnaService;
+use App\Services\Account\CulturalDnaService;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;

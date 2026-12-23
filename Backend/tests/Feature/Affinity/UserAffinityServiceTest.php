@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Affinity;
 
-use App\Actions\DeleteAccountAction;
+use App\Actions\Account\DeleteAccountAction;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\AffinityService;
-use App\Services\UserAffinityService;
+use App\Services\Social\AffinityService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

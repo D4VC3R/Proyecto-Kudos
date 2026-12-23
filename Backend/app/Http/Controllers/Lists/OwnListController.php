@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Lists;
 
-use App\Actions\AddItemToListAction;
-use App\Actions\CreateUserListAction;
-use App\Actions\RemoveItemFromListAction;
-use App\Actions\ReorderListItemsAction;
+use App\Actions\Lists\AddItemToListAction;
+use App\Actions\Lists\CreateUserListAction;
+use App\Actions\Lists\RemoveItemFromListAction;
+use App\Actions\Lists\ReorderListItemsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lists\AddOwnListItemRequest;
 use App\Http\Requests\Lists\DeleteOwnListRequest;
@@ -16,7 +16,7 @@ use App\Http\Requests\Lists\ShowOwnListRequest;
 use App\Http\Requests\Lists\StoreOwnListRequest;
 use App\Http\Requests\Lists\UpdateOwnListItemNoteRequest;
 use App\Http\Requests\Lists\UpdateOwnListRequest;
-use App\Http\Resources\UserListResource;
+use App\Http\Resources\Lists\UserListResource;
 use App\Models\ListItem;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;

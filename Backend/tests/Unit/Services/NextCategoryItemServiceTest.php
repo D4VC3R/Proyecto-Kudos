@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Services\NextCategoryItemService;
+use App\Services\Items\NextCategoryItemService;
 use Carbon\CarbonImmutable;
 use Tests\TestCase;
 

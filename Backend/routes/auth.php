@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
-use App\Http\Controllers\Auth\RecoverAccountController;
-use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Account\AuthenticatedSessionController;
+use App\Http\Controllers\Account\RecoverAccountController;
+use App\Http\Controllers\Account\RegisteredUserController;
 use Illuminate\Support\Facades\Route;
 
 /**

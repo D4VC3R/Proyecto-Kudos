@@ -3,7 +3,7 @@
 namespace Tests\Concerns;
 
 use App\Models\User;
-use App\Services\ConnectionService;
+use App\Services\Social\ConnectionService;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;

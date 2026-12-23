@@ -6,7 +6,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\AffinityService;
+use App\Services\Social\AffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;

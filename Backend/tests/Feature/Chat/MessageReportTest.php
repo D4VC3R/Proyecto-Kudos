@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Chat;
 
-use App\Actions\DeleteAccountAction;
+use App\Actions\Account\DeleteAccountAction;
 use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use App\Notifications\ContentRemovedNotification;
-use App\Services\ConnectionService;
+use App\Services\Social\ConnectionService;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;

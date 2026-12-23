@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Item;
-use App\Services\ItemStatsService;
+use App\Services\Items\ItemStatsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

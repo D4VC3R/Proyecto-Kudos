@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Lists;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\UserListResource;
+use App\Http\Resources\Lists\UserListResource;
 use App\Models\UserList;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;

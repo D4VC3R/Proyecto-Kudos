@@ -8,7 +8,7 @@ use App\Models\Profile;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
-use App\Services\ModerationAuditLogger;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;

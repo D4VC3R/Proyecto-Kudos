@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Chat;
 
-use App\Actions\DeleteAccountAction;
+use App\Actions\Account\DeleteAccountAction;
 use App\Models\Category;
 use App\Models\Conversation;
 use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\ConnectionService;
+use App\Services\Social\ConnectionService;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;

@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\UsageMetricsService;
+use App\Services\Site\UsageMetricsService;
 use Illuminate\Console\Command;
 
 /**

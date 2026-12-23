@@ -5,7 +5,7 @@ namespace Tests\Concerns;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
-use App\Services\ItemStatsService;
+use App\Services\Items\ItemStatsService;
 
 /**
  * Helpers para crear categorías e ítems en los tests.

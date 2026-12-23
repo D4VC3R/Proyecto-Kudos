@@ -6,7 +6,7 @@ use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\Report;
 use App\Models\User;
-use App\Services\ModerationAuditLogger;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;

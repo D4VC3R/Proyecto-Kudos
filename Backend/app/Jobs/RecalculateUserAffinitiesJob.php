@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Services\UserAffinityService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;

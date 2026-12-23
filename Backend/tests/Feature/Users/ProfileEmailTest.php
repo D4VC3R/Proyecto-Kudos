@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Users;
 
-use App\Actions\UpdateProfileAction;
+use App\Actions\Account\UpdateProfileAction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;

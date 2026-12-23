@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
-use App\Http\Resources\ReportResource;
+use App\Http\Resources\Social\ReportResource;
 use App\Models\ItemComment;
 use App\Models\Message;
 use App\Models\Report;

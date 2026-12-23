@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Lists;
 
-use App\Actions\LikeListAction;
-use App\Actions\UnlikeListAction;
+use App\Actions\Lists\LikeListAction;
+use App\Actions\Lists\UnlikeListAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lists\LikeListRequest;
 use App\Models\User;

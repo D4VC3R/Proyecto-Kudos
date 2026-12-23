@@ -6,7 +6,7 @@ use App\Models\ItemComment;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\UserStatisticsService;
+use App\Services\Account\UserStatisticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;

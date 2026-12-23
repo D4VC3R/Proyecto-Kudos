@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Users;
 
-use App\Actions\LikeListAction;
+use App\Actions\Lists\LikeListAction;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\KudosTransaction;
@@ -14,7 +14,7 @@ use App\Models\UserList;
 use App\Models\Vote;
 use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ListLikedNotification;
-use App\Services\ItemStatsService;
+use App\Services\Items\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

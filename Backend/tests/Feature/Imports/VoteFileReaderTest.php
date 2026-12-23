@@ -3,8 +3,8 @@
 namespace Tests\Feature\Imports;
 
 use App\Data\ParsedVoteFile;
-use App\Services\Imports\UnrecognizedColumnsException;
-use App\Services\Imports\VoteFileReader;
+use App\Services\Votes\UnrecognizedColumnsException;
+use App\Services\Votes\VoteFileReader;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;

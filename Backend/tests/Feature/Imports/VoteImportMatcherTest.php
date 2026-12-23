@@ -4,7 +4,7 @@ namespace Tests\Feature\Imports;
 
 use App\Models\Item;
 use App\Models\VoteImportRow;
-use App\Services\Imports\VoteImportMatcher;
+use App\Services\Votes\VoteImportMatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;

@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\ModerateItemAction;
+use App\Actions\Admin\ModerateItemAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminUpdateItemRequest;
 use App\Http\Requests\Admin\ListAdminItemsRequest;
 use App\Http\Requests\Admin\ModerateItemRequest;
-use App\Http\Resources\ItemDetailResource;
-use App\Http\Resources\ItemListResource;
+use App\Http\Resources\Items\ItemDetailResource;
+use App\Http\Resources\Items\ItemListResource;
 use App\Models\Item;
-use App\Services\ModerationAuditLogger;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Http\JsonResponse;
 
 /*

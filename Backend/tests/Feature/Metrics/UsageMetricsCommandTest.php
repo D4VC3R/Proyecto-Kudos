@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Metrics;
 
-use App\Actions\DeleteAccountAction;
+use App\Actions\Account\DeleteAccountAction;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
 use App\Models\VoteImport;
-use App\Services\UsageMetricsService;
+use App\Services\Site\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;

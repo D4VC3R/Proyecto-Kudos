@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\RecalculateUserAffinitiesJob;
 use App\Models\User;
-use App\Services\UserAffinityService;
+use App\Services\Social\UserAffinityService;
 use Illuminate\Console\Command;
 
 /**
