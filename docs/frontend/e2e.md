@@ -44,7 +44,7 @@ docker compose -f compose.e2e.yml run --rm playwright
 docker compose -f compose.e2e.yml down
 ```
 
-La primera orden levanta la base de datos y la API, instala las dependencias en un volumen propio y ejecuta los tests; acepta los argumentos de `playwright test` (por ejemplo, `… run --rm playwright e2e/auth.spec.js` o `--repeat-each=3`). La segunda para la API y borra la base de datos. Si un test falla, su traza (`trace.zip`) queda en `Frontend/test-results/`; se abre arrastrándola a [trace.playwright.dev](https://trace.playwright.dev), que la lee en el navegador sin subirla a ningún sitio.
+La primera orden levanta la base de datos y la API, instala las dependencias en un volumen propio y ejecuta los tests; acepta los argumentos de `playwright test` (por ejemplo, `… run --rm playwright e2e/auth.spec.js` o `--repeat-each=3`). La segunda para la API y borra la base de datos. Para repetir la suite entera, ejecútala también entre pasada y pasada (el CI empieza siempre con una base de datos nueva): con las cuentas de la anterior, los tests de «Almas gemelas» no encuentran a la suya en la primera página. Si un test falla, su traza (`trace.zip`) queda en `Frontend/test-results/`; se abre arrastrándola a [trace.playwright.dev](https://trace.playwright.dev), que la lee en el navegador sin subirla a ningún sitio.
 
 `compose.e2e.yml` es un proyecto aparte (`kudos-e2e`), con su propia red, y no publica puertos:
 
