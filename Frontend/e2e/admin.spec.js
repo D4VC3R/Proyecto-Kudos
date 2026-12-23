@@ -127,7 +127,8 @@ test('propuestas y reportes: rechazar una propuesta y eliminar un comentario rep
   const proposed = await authorApi.post('/proposals', {
     name: proposalName,
     description: 'Una propuesta inventada para probar la revisión.',
-    category_id: categories[0].id,
+    // Por slug: la primera de la lista puede ser la que otro test crea y borra a la vez.
+    category_id: categories.find(({ slug }) => slug === LIST_ITEM.category).id,
   });
   expect(proposed.status(), await proposed.text()).toBe(201);
   const commented = await authorApi.post(`/items/${LIST_ITEM.id}/comments`, { content: comment });
