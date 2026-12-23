@@ -338,7 +338,8 @@ class UserBlockTest extends TestCase
 
     public function test_la_exportacion_solo_incluye_los_bloqueos_que_hace_la_persona(): void
     {
-        $this->publicUser('carla')->blockedUsers()->attach($this->ana);
+        // Un nombre que no pueda salir en los datos aleatorios de Ana: su correo podría ser «carla.ruiz@…»
+        $this->publicUser('carla_bloquea')->blockedUsers()->attach($this->ana);
         $this->block(viewerBlocks: true);
 
         $this->getJson('/api/profile/export')
@@ -347,7 +348,7 @@ class UserBlockTest extends TestCase
             ->assertJsonPath('data.blocked_users.0.user_id', $this->berto->id)
             ->assertJsonPath('data.blocked_users.0.username', 'berto')
             ->assertJsonStructure(['data' => ['blocked_users' => [['blocked_at']]]])
-            ->assertDontSee('carla');
+            ->assertDontSee('carla_bloquea');
     }
 
     public function test_al_borrar_la_cuenta_se_borran_los_bloqueos_hechos_y_recibidos(): void
