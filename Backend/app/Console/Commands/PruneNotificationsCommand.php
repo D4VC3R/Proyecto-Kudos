@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Notifications\ContentRemovedNotification;
 use Illuminate\Console\Command;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,25 +21,12 @@ class PruneNotificationsCommand extends Command
 
     public function handle(): int
     {
-        $now = Carbon::now();
         $contentRemoved = ContentRemovedNotification::class;
+        $others = DB::table('notifications')->where('type', '<>', $contentRemoved);
 
-        $removedNotices = DB::table('notifications')
-            ->where('type', $contentRemoved)
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('content_removed_retention_days')))
-            ->delete();
-
-        $read = DB::table('notifications')
-            ->where('type', '<>', $contentRemoved)
-            ->whereNotNull('read_at')
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('read_retention_days')))
-            ->delete();
-
-        $unread = DB::table('notifications')
-            ->where('type', '<>', $contentRemoved)
-            ->whereNull('read_at')
-            ->where('created_at', '<', $now->copy()->subDays($this->retentionDays('unread_retention_days')))
-            ->delete();
+        $removedNotices = $this->prune(DB::table('notifications')->where('type', $contentRemoved), 'content_removed_retention_days');
+        $read = $this->prune($others->clone()->whereNotNull('read_at'), 'read_retention_days');
+        $unread = $this->prune($others->whereNull('read_at'), 'unread_retention_days');
 
         $this->info("Notificaciones borradas: {$read} leídas, {$unread} sin leer y {$removedNotices} avisos de contenido retirado.");
 
@@ -47,12 +34,12 @@ class PruneNotificationsCommand extends Command
     }
 
     /**
-     * Plazo configurado, nunca por debajo de la ventana de la wishlist (un valor menor o inválido la toma).
+     * El plazo nunca baja de la ventana de la wishlist: un valor menor o inválido la toma.
      */
-    private function retentionDays(string $key): int
+    private function prune(Builder $notifications, string $retentionKey): int
     {
-        $lookback = max(0, config('kudos.wishlist.release_lookback_days'));
+        $days = max(0, config('kudos.wishlist.release_lookback_days'), (int) config("kudos.notifications.{$retentionKey}"));
 
-        return max($lookback, (int) config("kudos.notifications.{$key}"));
+        return $notifications->where('created_at', '<', now()->subDays($days))->delete();
     }
 }
