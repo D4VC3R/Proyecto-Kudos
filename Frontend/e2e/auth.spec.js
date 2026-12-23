@@ -61,6 +61,8 @@ test('recuperar la cuenta con el código cambia la contraseña y da otro código
 
   await page.goto('/login');
   await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
+  // La página se carga bajo demanda y, mientras, sigue la del login, que también tiene «Nombre de usuario».
+  await expect(page.getByRole('heading', { name: 'Recuperar contraseña' })).toBeVisible();
   await page.getByLabel('Nombre de usuario').fill(user.username);
   await page.getByLabel('Nueva contraseña').fill(password);
   await page.getByLabel('Confirmar contraseña').fill(password);
