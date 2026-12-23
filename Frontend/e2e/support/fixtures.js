@@ -94,9 +94,9 @@ export const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/dail
   json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
 }));
 
-// Inicia sesión con el formulario. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta.
-export const login = async (page, { username, password }, { remember = false } = {}) => {
-  await page.goto('/login');
+// Rellena y envía el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y eso
+// devuelve a la página desde la que se fue a entrar.
+export const submitLogin = async (page, { username, password }, { remember = false } = {}) => {
   await page.getByLabel('Nombre de usuario').fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   if (remember) await page.getByLabel('Recordarme').check();
@@ -104,6 +104,11 @@ export const login = async (page, { username, password }, { remember = false } =
 
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByRole('button', { name: 'Saltar' }).click();
+};
+
+export const login = async (page, user, options) => {
+  await page.goto('/login');
+  await submitLogin(page, user, options);
   await expect(page).toHaveURL(`${APP_URL}/`);
   await expect(userPill(page)).toBeVisible();
 };

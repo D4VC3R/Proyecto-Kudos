@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useItemComments, useCreateComment, useDeleteComment } from './useItemComments.js';
 import { useAdminHideComment } from '../admin/useAdminMutations';
 import { useUnblockUser } from '../moderation/useBlockMutations.js';
-import { useSessionStore, selectUserId } from '../../store/useSessionStore';
+import { useSessionStore, selectIsAuthenticated, selectUserId } from '../../store/useSessionStore';
+import { buildAuthLinkState } from '../../lib/authRedirect.js';
 
 // Lógica del hilo de comentarios de un ítem: publicar, responder, moderar (ocultar o eliminar) y deshacer un bloqueo.
 // Con `userVote` (el voto del usuario en el ítem), y solo si es una nota, se puede publicar una reseña.
@@ -26,6 +28,8 @@ export const useCommentThread = ({ itemId, userVote }) => {
   const { mutate: unblockUser, isPending: isUnblocking } = useUnblockUser();
   const sectionRef = useRef(null);
 
+  const location = useLocation();
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const userId = useSessionStore(selectUserId);
   // Reseña: solo con una nota (voto "vote") y si el usuario aún no tiene una reseña en la lista.
   const hasOwnReview = comments?.some((c) => c.is_review && c.user?.id === userId);
@@ -75,6 +79,8 @@ export const useCommentThread = ({ itemId, userVote }) => {
 
   return {
     state: {
+      isAuthenticated,
+      loginLinkState: buildAuthLinkState(location),
       comments,
       isLoading,
       canReview,

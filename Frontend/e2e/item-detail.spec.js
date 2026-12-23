@@ -1,4 +1,4 @@
-import { test, expect } from './support/fixtures.js';
+import { test, expect, registerUser, submitLogin } from './support/fixtures.js';
 import { API_URL, LIST_ITEM } from './support/env.js';
 
 const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
@@ -111,4 +111,19 @@ test.describe('en un móvil', () => {
     await expect(page).toHaveURL(ITEM_PATH);
     await expect(page.getByText('Nota de la comunidad')).toBeVisible();
   });
+});
+
+test('sin sesión, los comentarios invitan a entrar y se vuelve a la ficha para escribir', async ({ page, request }) => {
+  const user = await registerUser(request);
+  await page.goto(ITEM_PATH);
+
+  const comments = page.getByRole('region', { name: /^Comentarios/ });
+  const invitation = comments.getByRole('link', { name: 'Entra para comentar' });
+  await expect(invitation).toBeVisible();
+  await expect(comments.getByRole('textbox')).toHaveCount(0);
+
+  await invitation.click();
+  await submitLogin(page, user);
+  await expect(page).toHaveURL(ITEM_PATH);
+  await expect(comments.getByLabel('Escribe un comentario')).toBeVisible();
 });
