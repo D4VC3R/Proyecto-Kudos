@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Items;
 
-use App\Services\Media\MediaStorage;
 use App\Models\Category;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Services\Media\MediaStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

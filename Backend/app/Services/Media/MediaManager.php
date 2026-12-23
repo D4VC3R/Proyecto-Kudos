@@ -2,81 +2,42 @@
 
 namespace App\Services\Media;
 
-
 /**
- * MediaManager es el servicio central que orquesta el procesamiento y almacenamiento de imágenes.
- * Se encarga de generar variantes específicas para ítems y avatares, utilizando
- * el ImageProcessor para transformar las imágenes y el MediaStorage para guardarlas.
+ * Genera las variantes de las imágenes de ítems y los avatares, y las guarda en el disco público.
  */
 class MediaManager
 {
     public function __construct(
-        protected InterventionImageProcessor $processor,
-        protected MediaStorage $storage
+        private readonly InterventionImageProcessor $processor,
+        private readonly MediaStorage $storage,
     ) {}
 
     /**
-     * Procesa una imagen de ítem para generar variantes de thumbnail y banner, y las almacena.
-     * Devuelve las rutas de las variantes junto con los metadatos del thumbnail.
-     *
-     * @param  string  $absoluteTempPath  Ruta absoluta del archivo temporal a procesar.
-     * @param  string  $targetDirectory  Directorio dentro del disco donde se almacenarán las variantes.
-     * @param  string|null  $filename  Nombre base opcional para las variantes (sin extensión).
-     * @return array Contiene 'variants' => rutas de las variantes y 'meta' => metadatos del thumbnail.
+     * @param  string  $sourcePath  Ruta absoluta de la imagen original.
+     * @param  string|null  $filename  Nombre base de las variantes, sin extensión; si falta, uno único.
+     * @return array{variants: array{thumb: string, banner: string}, meta: array<string, mixed>} Los metadatos son los de la original.
      */
-    public function processItemVariants(string $absoluteTempPath, string $targetDirectory, ?string $filename = null): array
+    public function processItemVariants(string $sourcePath, string $directory, ?string $filename = null): array
     {
-        $base = $filename ?: uniqid('', true);
+        $base = "{$directory}/".($filename ?? uniqid('', true));
+        $variants = ['thumb' => "{$base}-thumb.webp", 'banner' => "{$base}-banner.webp"];
 
-        $thumb = $this->processAndStore($absoluteTempPath, "$targetDirectory/{$base}-thumb.webp", 400);
-        $banner = $this->processAndStore($absoluteTempPath, "$targetDirectory/{$base}-banner.webp", 1280);
+        ['images' => $images, 'meta' => $meta] = $this->processor->toWebp($sourcePath, ['banner' => 1280, 'thumb' => 400]);
 
-        return [
-            'variants' => [
-                'thumb' => $thumb['path'],
-                'banner' => $banner['path'],
-            ],
-            // Usamos los metadatos del thumbnail original para guardar la proporción real
-            'meta' => $thumb['meta'],
-        ];
+        foreach ($variants as $name => $path) {
+            $this->storage->put($path, $images[$name]);
+        }
+
+        return ['variants' => $variants, 'meta' => $meta];
     }
 
-    /**
-     * Procesa una imagen de avatar, recortándola a un cuadrado y redimensionándola a 256x256, luego la almacena.
-     * Devuelve la ruta del avatar junto con sus metadatos.
-     *
-     * @param  string  $absoluteTempPath  Ruta absoluta del archivo temporal a procesar.
-     * @param  string  $targetDirectory  Directorio dentro del disco donde se almacenará el avatar.
-     * @param  string|null  $filename  Nombre base opcional para el avatar (sin extensión).
-     * @return array Contiene 'path' => ruta del avatar almacenado y 'meta' => metadatos del avatar.
-     */
-    public function processAvatar(string $absoluteTempPath, string $targetDirectory, ?string $filename = null): array
+    /** Recorta el avatar a un cuadrado de 256 px y devuelve su ruta en el disco público. */
+    public function processAvatar(string $sourcePath, string $directory): string
     {
-        $base = $filename ?: uniqid('', true);
+        $path = "{$directory}/avatar-".uniqid('', true).'.webp';
 
-        return $this->processAndStore($absoluteTempPath, "$targetDirectory/avatar-{$base}.webp", 256, true);
-    }
+        $this->storage->put($path, $this->processor->toWebp($sourcePath, ['avatar' => 256], square: true)['images']['avatar']);
 
-    /**
-     * Función privada que centraliza el proceso de conversión a WebP y almacenamiento.
-     * Permite configurar el ancho deseado y si se debe recortar a un cuadrado.
-     *
-     * @param  string  $sourcePath  Ruta absoluta del archivo fuente a procesar.
-     * @param  string  $targetPath  Ruta dentro del disco donde se almacenará el archivo procesado.
-     * @param  int  $width  Ancho deseado para la imagen procesada.
-     * @param  bool  $cropToSquare  Si es true, recorta la imagen a un cuadrado basado en el ancho.
-     * @return array Contiene 'path' => ruta del archivo almacenado y 'meta' => metadatos extraídos.
-     */
-    private function processAndStore(string $sourcePath, string $targetPath, int $width, bool $cropToSquare = false): array
-    {
-        $processed = $this->processor->convertToWebp($sourcePath, 80, $width, null, $cropToSquare);
-        $finalPath = $this->storage->storeFromPath('public', $targetPath, $processed['path'], 'public');
-
-        @unlink($processed['path']);
-
-        return [
-            'path' => $finalPath,
-            'meta' => $processed['meta'],
-        ];
+        return $path;
     }
 }

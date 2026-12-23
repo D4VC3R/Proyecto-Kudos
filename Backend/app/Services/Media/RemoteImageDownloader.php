@@ -33,15 +33,13 @@ class RemoteImageDownloader
      * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
      *
      * @param  string  $url  La URL de la imagen remota a descargar.
-     * @param  string  $tempDisk  El disco de almacenamiento temporal donde se guardará la imagen descargada.
-     * @param  string  $tempDir  El directorio dentro del disco temporal donde se guardará la imagen descargada.
-     * @return string La ruta relativa dentro del disco temporal donde se guardó la imagen descargada.
+     * @return string La ruta de la imagen en el disco temporal.
      *
      * @throws RemoteImageRateLimitedException Si el servidor responde 429 (es una RuntimeException con el Retry-After).
      * @throws ImageTooLargeException Si la imagen supera el tope de píxeles de `media.max_pixels`.
      * @throws RuntimeException Si la URL es inválida, el recurso no es una imagen permitida, o si ocurre un error durante la descarga o validación.
      */
-    public function downloadToTemp(string $url, string $tempDisk = 'local', string $tempDir = 'temp_uploads'): string
+    public function downloadToTemp(string $url): string
     {
         $this->assertSafeUrl($url);
         $maxBytes = config('media.max_upload_size');
@@ -64,9 +62,10 @@ class RemoteImageDownloader
 
         $this->assertImageHeaders($response, $maxBytes);
 
-        Storage::disk($tempDisk)->makeDirectory($tempDir);
-        $tempPath = $tempDir.'/'.Str::uuid()->toString().'.tmp';
-        $absolutePath = Storage::disk($tempDisk)->path($tempPath);
+        $disk = Storage::disk(TemporaryUploadStore::DISK);
+        $disk->makeDirectory(TemporaryUploadStore::DIR);
+        $tempPath = TemporaryUploadStore::DIR.'/'.Str::uuid()->toString().'.tmp';
+        $absolutePath = $disk->path($tempPath);
 
         $body = $response->getBody();
         $handle = fopen($absolutePath, 'wb');

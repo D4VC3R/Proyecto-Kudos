@@ -41,7 +41,7 @@ class TemporaryUploadStore
         }
 
         return $this->downloader->isRemoteUrl($input)
-            ? $this->downloader->downloadToTemp($input, self::DISK, self::DIR)
+            ? $this->downloader->downloadToTemp($input)
             : $input;
     }
 

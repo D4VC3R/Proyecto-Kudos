@@ -13,8 +13,6 @@ class InterventionImageProcessorTest extends TestCase
 {
     private string $source;
 
-    private ?string $target = null;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,33 +26,38 @@ class InterventionImageProcessorTest extends TestCase
     protected function tearDown(): void
     {
         @unlink($this->source);
-        if ($this->target !== null) {
-            @unlink($this->target);
-        }
 
         parent::tearDown();
     }
 
     public function test_reduce_la_imagen_y_guarda_las_dimensiones_originales_y_el_color(): void
     {
-        $result = (new InterventionImageProcessor)->convertToWebp($this->source, 80, 200);
-        $this->target = $result['path'];
+        $result = (new InterventionImageProcessor)->toWebp($this->source, ['banner' => 400, 'thumb' => 200]);
 
         $this->assertSame(
             ['width' => 600, 'height' => 300, 'orientation' => 'landscape', 'aspect_ratio' => 2.0],
             array_diff_key($result['meta'], ['color' => true]),
         );
         $this->assertColorClose($result['meta']['color']);
-        $this->assertSame([200, 100], array_slice(getimagesize($this->target), 0, 2));
+        $this->assertSame([400, 200], $this->webpSize($result['images']['banner']));
+        $this->assertSame([200, 100], $this->webpSize($result['images']['thumb']));
     }
 
     public function test_recorta_a_cuadrado_y_mantiene_el_color(): void
     {
-        $result = (new InterventionImageProcessor)->convertToWebp($this->source, 80, 64, null, true);
-        $this->target = $result['path'];
+        $result = (new InterventionImageProcessor)->toWebp($this->source, ['avatar' => 64], square: true);
 
         $this->assertColorClose($result['meta']['color']);
-        $this->assertSame([64, 64], array_slice(getimagesize($this->target), 0, 2));
+        $this->assertSame([64, 64], $this->webpSize($result['images']['avatar']));
+    }
+
+    /** @return array{int, int} */
+    private function webpSize(string $webp): array
+    {
+        [$width, $height, $type] = getimagesizefromstring($webp);
+        $this->assertSame(IMAGETYPE_WEBP, $type);
+
+        return [$width, $height];
     }
 
     /**
