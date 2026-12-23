@@ -2,23 +2,22 @@
 
 namespace App\Http\Resources\Items;
 
+use App\Http\Resources\Items\Concerns\FormatsImages;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Resource para representar un ítem en listados.
- * Incluye información básica del ítem, su categoría y el voto del usuario.
- * Se utiliza para mostrar ítems en vistas de listado.
- * Incluye original_title, released_at, los atributos de tarjeta (show_in_card) y las variantes thumb y banner de la primera imagen.
+ * Ítem en un listado: con la primera imagen y los atributos de tarjeta (show_in_card).
  */
 class ItemListResource extends JsonResource
 {
+    use FormatsImages;
+
     public function toArray(Request $request): array
     {
         /** @var Item $item */
         $item = $this->resource;
-        $user = $request->user();
 
         return [
             'id' => $item->id,
@@ -26,15 +25,8 @@ class ItemListResource extends JsonResource
             'description' => $item->description,
             'images' => collect($item->images ?? [])
                 ->take(1)
-                ->map(fn ($img) => [
-                    // Las dos variantes, para que el frontend elija con srcset según el ancho y la densidad.
-                    'variants' => [
-                        'thumb' => $img['variants']['thumb'] ?? null,
-                        'banner' => $img['variants']['banner'] ?? null,
-                    ],
-                    'meta' => $img['meta'] ?? null,
-                    'alt' => $img['alt'] ?? null,
-                ])->toArray(),
+                ->map(fn ($image) => $this->imageFields($image))
+                ->toArray(),
             'status' => $item->status,
             'vote_avg' => (float) $item->vote_avg,
             /** @var float|null */
@@ -44,7 +36,7 @@ class ItemListResource extends JsonResource
             'released_at' => $item->released_at?->toDateString(),
             'attributes' => (object) $this->cardAttributes($item),
             'user_vote' => $this->when(
-                $user && $item->relationLoaded('userVote') && $item->userVote,
+                $item->relationLoaded('userVote') && $item->userVote,
                 fn () => [
                     'id' => $item->userVote->id,
                     'type' => $item->userVote->type,
@@ -68,7 +60,7 @@ class ItemListResource extends JsonResource
      * en el orden del esquema. Si la categoría no está cargada o no tiene esquema, ninguno.
      * Se lee con getAttribute() porque $item->attributes es la propiedad interna de Eloquent.
      */
-    protected function cardAttributes(Item $item): array
+    private function cardAttributes(Item $item): array
     {
         $attributes = $item->getAttribute('attributes');
         $schema = $item->relationLoaded('category') ? $item->category?->attribute_schema : null;

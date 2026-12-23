@@ -22,6 +22,7 @@ class CategoryResource extends JsonResource
             'description' => $this->description,
             'slug' => $this->slug,
             'image' => $this->image,
+            /** @var int|null */
             'items_count' => $this->items_count,
             'attribute_schema' => $this->attribute_schema ?? [],
             'icon' => $this->icon,

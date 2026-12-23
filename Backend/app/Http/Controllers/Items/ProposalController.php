@@ -6,8 +6,7 @@ use App\Actions\Items\CreateProposalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\StoreProposalRequest;
 use App\Http\Requests\Items\UpdateProposalRequest;
-use App\Http\Resources\Items\ProposalDetailResource;
-use App\Http\Resources\Items\ProposalListResource;
+use App\Http\Resources\Items\ProposalResource;
 use App\Models\Proposal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +19,7 @@ class ProposalController extends Controller
 
         return $this->respondMutation(
             'Propuesta creada correctamente.',
-            new ProposalDetailResource($result->proposal),
+            new ProposalResource($result->proposal),
             meta: $result->imagesFailed ? ['images_failed' => true] : [],
             status: 201,
         );
@@ -34,7 +33,7 @@ class ProposalController extends Controller
             ->get();
 
         return $this->respondList(
-            data: ProposalListResource::collection($proposals),
+            data: ProposalResource::collection($proposals),
             meta: [
                 'total' => $proposals->count(),
                 'pending' => $proposals->where('status', Proposal::STATUS_PENDING)->count(),
@@ -48,7 +47,7 @@ class ProposalController extends Controller
     public function show(Proposal $proposal): JsonResponse
     {
         return $this->respondData(
-            new ProposalDetailResource($proposal->load(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']))
+            new ProposalResource($proposal->load(['creator:id,username', 'category:id,name,slug', 'reviewer:id,username']))
         );
     }
 
@@ -56,7 +55,7 @@ class ProposalController extends Controller
     {
         $proposal->update([...$request->validated(), 'status' => Proposal::STATUS_PENDING]);
 
-        return $this->respondMutation('Propuesta actualizada y reenviada a revisión.', new ProposalDetailResource($proposal->fresh()));
+        return $this->respondMutation('Propuesta actualizada y reenviada a revisión.', new ProposalResource($proposal->fresh()));
     }
 
     public function destroy(Proposal $proposal): JsonResponse
