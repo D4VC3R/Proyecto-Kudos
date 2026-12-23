@@ -19,7 +19,7 @@
 ```
 Backend/tests/
 ├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
-├── Concerns/        # helpers: seedRolesAndPermissions, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
+├── Concerns/        # helpers: seedRoles, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
 ├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1); un helper que solo use una va dentro
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
 └── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
@@ -67,7 +67,7 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 `tests/Feature/Site/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
 
 **Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
-- `seedRolesAndPermissions()`: ejecuta `PermissionSeeder` y `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
+- `seedRoles()`: ejecuta `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
 - `actingAsUser(array $attrs = [])`: crea un usuario sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
 - `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
 

@@ -101,7 +101,7 @@ class LoginLogoutTest extends TestCase
 
     public function test_login_de_un_admin_devuelve_el_rol_admin(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $admin = User::factory()->create(['email' => 'admin@kudos.test']);
         $admin->assignRole('admin');
 

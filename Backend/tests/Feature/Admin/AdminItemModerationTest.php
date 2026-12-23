@@ -102,7 +102,7 @@ class AdminItemModerationTest extends TestCase
 
     public function test_un_usuario_normal_recibe_403_al_editar_o_moderar_items(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory(), ['creator_id' => $user->id]); // ni siquiera el suyo
 

@@ -75,7 +75,7 @@ class ItemCrudTest extends TestCase
 
     public function test_un_usuario_normal_recibe_403_al_crear_o_borrar_items(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $user = $this->actingAsUser();
         $category = $this->createCategory();
         $item = $this->createItem($category, ['creator_id' => $user->id]); // ni siquiera el suyo

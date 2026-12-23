@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Models\Vote;
+use Database\Seeders\RoleSeeder;
 use Database\Seeders\VoteSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -82,8 +83,9 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(0, Item::query()->count());
         $this->assertSame(0, Proposal::query()->count());
         $this->assertSame(0, Vote::query()->count());
-        $this->assertTrue(Role::query()->where('name', 'admin')->exists());
-        $this->assertTrue(Role::query()->where('name', 'user')->exists());
+        // Repetir los roles no falla ni los duplica.
+        $this->seed(RoleSeeder::class);
+        $this->assertEqualsCanonicalizing(['admin', 'user'], Role::query()->pluck('name')->all());
         $this->assertSame(1, User::query()->count());
         $this->assertTrue(User::query()->where('email', 'admin@kudos.test')->firstOrFail()->hasRole('admin'));
         Http::assertNothingSent();

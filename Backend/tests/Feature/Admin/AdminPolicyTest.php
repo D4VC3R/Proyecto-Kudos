@@ -19,7 +19,7 @@ class AdminPolicyTest extends TestCase
 
     private function makeAdmin(): User
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');
 
@@ -68,7 +68,7 @@ class AdminPolicyTest extends TestCase
     {
         // Se quita el middleware admin para comprobar que la policy también lo deniega por sí sola.
         $this->withoutMiddleware(EnsureUserIsAdmin::class);
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
         $target = User::factory()->create(['is_banned' => false]);
 
@@ -86,7 +86,7 @@ class AdminPolicyTest extends TestCase
     {
         // Se quita el middleware admin para comprobar que la policy también lo deniega por sí sola.
         $this->withoutMiddleware(EnsureUserIsAdmin::class);
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
         $report = Report::factory()->create();
 

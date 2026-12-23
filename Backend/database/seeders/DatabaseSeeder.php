@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Seeder principal que orquesta la ejecución de los seeders específicos.
- * Orden: categorías, permisos, roles, usuarios y, solo en local, votos de prueba. No siembra ítems ni
+ * Orden: categorías, roles, usuarios y, solo en local, votos de prueba. No siembra ítems ni
  * propuestas: el catálogo lo importa catalog:fetch-new.
  */
 class DatabaseSeeder extends Seeder
@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Ejecuta los seeders en el orden correcto: categorías, permisos, roles, usuarios y votos (solo en local).
+     * Ejecuta los seeders en el orden correcto: categorías, roles, usuarios y votos (solo en local).
      * No crea ítems ni propuestas; la secuencia de desarrollo está en docs/infra/entorno-local.md §3.
      * Al finalizar, muestra un mensaje indicando que el seeding ha sido completado.
      */
@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
     {
         $seeders = [
             CategorySeeder::class,  // Primero las categorías
-            PermissionSeeder::class,
             RoleSeeder::class,
             UserSeeder::class,      // Luego los usuarios
         ];

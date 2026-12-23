@@ -4,20 +4,19 @@ namespace Tests\Concerns;
 
 use App\Models\Role;
 use App\Models\User;
-use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Helpers para crear usuarios autenticados y sembrar roles y permisos en los tests.
+ * Helpers para crear usuarios autenticados y sembrar los roles en los tests.
  */
 trait InteractsWithUsers
 {
     /**
-     * Siembra los permisos y los roles 'admin' y 'user' (las rutas de admin y algunas policies los necesitan).
+     * Siembra los roles 'admin' y 'user' (las rutas de admin y algunas policies los necesitan).
      */
-    protected function seedRolesAndPermissions(): void
+    protected function seedRoles(): void
     {
         if (Role::query()->exists()) {
             return;
@@ -29,7 +28,7 @@ trait InteractsWithUsers
         config(['auth.defaults.guard' => 'web']);
 
         try {
-            $this->seed([PermissionSeeder::class, RoleSeeder::class]);
+            $this->seed(RoleSeeder::class);
         } finally {
             config(['auth.defaults.guard' => $guard]);
         }
@@ -57,7 +56,7 @@ trait InteractsWithUsers
      */
     protected function actingAsAdmin(array $attrs = []): User
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
 
         $admin = $this->actingAsUser($attrs);
         $admin->assignRole('admin');

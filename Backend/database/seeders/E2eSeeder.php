@@ -49,7 +49,7 @@ class E2eSeeder extends Seeder
     public const ADMIN_USER = ['username' => 'administradora_e2e', 'password' => 'contrasena-e2e-1234'];
 
     /**
-     * Siembra las categorías, los permisos, los roles, los ítems y las cuentas de los tests E2E.
+     * Siembra las categorías, los roles, los ítems y las cuentas de los tests E2E.
      *
      * @throws RuntimeException Si se ejecuta en producción.
      */
@@ -62,7 +62,6 @@ class E2eSeeder extends Seeder
 
         $this->call([
             CategorySeeder::class,
-            PermissionSeeder::class,
             RoleSeeder::class,
         ]);
 

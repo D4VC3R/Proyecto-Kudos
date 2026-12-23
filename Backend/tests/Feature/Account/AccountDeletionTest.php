@@ -76,7 +76,7 @@ class AccountDeletionTest extends TestCase
 
     public function test_borrar_la_cuenta_no_deja_filas_del_usuario(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $category = $this->createCategory();
         $a = User::factory()->create();
         $a->assignRole('user');

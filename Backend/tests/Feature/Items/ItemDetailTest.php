@@ -59,7 +59,7 @@ class ItemDetailTest extends TestCase
     {
         // Token Bearer real (sin Sanctum::actingAs): la ruta es pública y el guard por defecto es 'web',
         // como en producción. Comprueba que authorize() resuelve el usuario con el guard 'sanctum'.
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $admin = User::factory()->create(['is_banned' => false]);
         $admin->assignRole('admin');
         $token = $admin->createToken('test')->plainTextToken;

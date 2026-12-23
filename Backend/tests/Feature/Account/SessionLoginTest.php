@@ -218,7 +218,7 @@ class SessionLoginTest extends TestCase
 
     public function test_un_admin_con_sesion_ve_el_detalle_de_un_item_inactivo(): void
     {
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $admin = User::factory()->create(['email' => 'admin@kudos.test']);
         $admin->assignRole('admin');
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);

@@ -279,7 +279,7 @@ class ProposalFlowTest extends TestCase
     public function test_un_usuario_normal_recibe_403_en_el_panel_de_propuestas(): void
     {
         $proposal = $this->proposalBy(User::factory()->create());
-        $this->seedRolesAndPermissions();
+        $this->seedRoles();
         $this->actingAsUser();
 
         $routes = [
