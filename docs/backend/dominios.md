@@ -165,7 +165,7 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 
 ## Propuestas, moderación y reportes
 
-- Revisar una propuesta que ya no está pendiente da 409. Guardar una edición mientras la revisan, también.
+- Revisar una propuesta que ya no está pendiente da 409. Guardar una edición, también, si entretanto la han aceptado, rechazado o borrado; si solo han pedido cambios, vuelve a pendiente.
 - Al editar una propuesta, sin imagen nueva se conserva la guardada; una nueva la sustituye. Un fallo al descargarla o procesarla no impide crear ni editar la propuesta, que se queda con la que tuviera: la respuesta lo dice con `meta.images_failed`.
 - Ocultar o borrar contenido ajeno se registra con `ModerationAuditLogger` y avisa al autor con el motivo y el correo de reclamación (`LEGAL_CONTACT_EMAIL`). Los comentarios pasan por `ModerateCommentAction` y los reportes, por `ResolveReportAction`, que cierra también los demás reportes pendientes del mismo contenido.
 - Una lista ocultada por moderación lleva `hidden_by_moderation_at`, para que su dueño no pueda volver a publicarla. Un perfil no se oculta: se vacía. Un mensaje privado tampoco: se elimina.

@@ -171,6 +171,26 @@ class ProposalImagesTest extends TestCase
         Exceptions::assertReportedCount(1);
     }
 
+    public function test_editar_la_devuelve_a_pendiente_si_piden_cambios_mientras_se_descarga_la_imagen(): void
+    {
+        $proposal = $this->proposalWithImage();
+        $proposal->update(['status' => Proposal::STATUS_PENDING]);
+        $series = $this->createCategory('series', 'Series');
+        Http::fake(['image.tmdb.org/*' => function () use ($proposal) {
+            Proposal::whereKey($proposal->id)->update(['status' => Proposal::STATUS_CHANGES_REQUESTED]);
+
+            return Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']);
+        }]);
+
+        $this->putJson("/api/proposals/{$proposal->id}", $this->validPayload(['image_path' => self::IMAGE_URL, 'category_id' => $series->id]))
+            ->assertOk()
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.category_id', $series->id);
+
+        // La imagen va a la carpeta de la categoría nueva.
+        $this->assertStringStartsWith("proposals/series/{$proposal->id}/", $proposal->fresh()->ownImagePaths()[0]);
+    }
+
     public function test_editar_da_409_si_la_aceptan_mientras_se_descarga_la_imagen(): void
     {
         $proposal = $this->proposalWithImage();

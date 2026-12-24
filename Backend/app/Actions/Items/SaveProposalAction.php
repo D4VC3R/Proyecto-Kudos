@@ -7,7 +7,6 @@ use App\Jobs\ProcessProposalImagesJob;
 use App\Models\Proposal;
 use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\TemporaryUploadStore;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -26,7 +25,7 @@ class SaveProposalAction
      * @param  array  $data  Los datos validados; `image_path` puede ser un archivo subido o una URL.
      *
      * @throws ValidationException si la imagen de la URL tiene demasiados píxeles (no se guarda nada).
-     * @throws ConflictHttpException si la han revisado mientras se descargaba la imagen.
+     * @throws ConflictHttpException si la han aceptado, rechazado o borrado mientras se descargaba la imagen.
      */
     public function execute(Proposal $proposal, array $data): SavedProposal
     {
@@ -42,16 +41,15 @@ class SaveProposalAction
             $imagesFailed = true;
         }
         unset($data['image_path']);
+        $data['status'] = Proposal::STATUS_PENDING;
 
         try {
-            DB::transaction(function () use ($proposal, $data) {
+            if (! $proposal->exists) {
+                $proposal->fill($data)->save();
+            } elseif (! Proposal::whereKey($proposal->id)->whereIn('status', Proposal::OPEN_STATUSES)->update($data)) {
                 // La descarga puede tardar: si entretanto la han aceptado, guardarla la reabriría y se podría aceptar otra vez.
-                if ($proposal->exists && Proposal::whereIn('status', Proposal::OPEN_STATUSES)->lockForUpdate()->find($proposal->id) === null) {
-                    throw new ConflictHttpException('Esta propuesta ya está revisada.');
-                }
-
-                $proposal->fill([...$data, 'status' => Proposal::STATUS_PENDING])->save();
-            });
+                throw new ConflictHttpException('Esta propuesta ya está revisada.');
+            }
         } catch (\Throwable $e) {
             // Sin el job, nadie borraría el temporal.
             $this->uploads->discard($rawImage);
