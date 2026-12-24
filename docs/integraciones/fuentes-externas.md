@@ -120,7 +120,12 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P31 | Instancia de |
 | P131 | Situado en |
 | P144 | Basado en |
+| P941 | Inspirado en |
+| P840 | Ambientado en |
+| P179 | Saga (parte de la serie) |
 | P1435 | Protección patrimonial (Q9259: Patrimonio de la Humanidad) |
+
+**Relaciones entre ítems (P840, P144, P941 y P179):** por SPARQL, 50 ítems por consulta. `wbgetentities` no sabe devolver solo unas propiedades: el mismo lote ocupa 7 MB en lugar de 40 KB. Si WDQS agota su tiempo a mitad de la respuesta, ya ha enviado un 200: un JSON cortado es un error, no una lista vacía.
 
 **Destinos (Wikidata y Commons):**
 - Alcance: estados soberanos, ciudades de más de 300.000 habitantes y capitales de provincia españolas, todos con *sitelink* `eswiki` y foto (P18).

@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, que usa el ID de TMDB, las que relacionan a dos (`follows`, `user_blocks`, `list_likes`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
+PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, que usa el ID de TMDB, las que relacionan a dos (`follows`, `user_blocks`, `list_likes`, `item_relations`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
 
 ## 1. Principios
 
@@ -16,6 +16,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, qu
 | `users`, `profiles` | La cuenta y su perfil, 1:1 |
 | `categories`, `items`, `item_sources` | El catálogo, y de qué fuente viene cada ítem |
 | `people`, `item_credits` | Quién dirige, crea o actúa en las películas y series, y en cuáles |
+| `item_relations` | Con qué obras, lugares y sagas de Wikidata se relaciona cada ítem |
 | `proposals` | Ítems propuestos por usuarios: la misma forma que `items`, más la revisión |
 | `votes` | Notas, *wishlist* y descartados, una fila por usuario e ítem |
 | `vote_imports`, `vote_import_rows` | Las importaciones de valoraciones; las filas son temporales y se borran al cerrarla |
@@ -75,6 +76,12 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `photo_path`: la ruta en la CDN de TMDB. No se descarga ninguna foto.
 - `item_credits.role`: `director`, `creator` o `cast`. Una persona puede tener varios en el mismo ítem.
 - `item_credits.position`: el orden en la ficha del ítem. Con `null`, la relación solo se conoce por los créditos de la persona: cuenta para su filmografía y para el mínimo de títulos, pero no sale en la ficha del ítem.
+
+### Relaciones (`item_relations`)
+
+- `target_wikidata_id` es el QID de destino, no un ítem, y puede no estar en el catálogo. El cruce con `items.wikidata_id` se hace al consultar: la misma fila sirve en los dos sentidos, y la relación aparece sola cuando el otro ítem se importa.
+- `type`: `set_in` (ambientada en), `based_on` (basada en), `inspired_by` (inspirada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
+- La única fuente es Wikidata: `catalog:sync-relations` sustituye las filas de cada ítem, así que cualquier otra se perdería.
 
 ### Categorías
 
@@ -166,4 +173,4 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 | `item_stats` | Con este tráfico, el bloqueo de fila es breve |
 | `user_items` | Rompería unos 30 archivos; ampliar `votes.type` consigue lo mismo |
 | `tags`, `tag_provider_map`, `item_tag` | `attributes` jsonb con índice GIN; géneros traducidos con un mapa en `config/catalog.php` |
-| `item_relations`, `item_revisions`, `pairwise_votes`, `item_similarities`, `badges`, `sync_runs` | No existen por ahora; `item_relations` está prevista ([../producto/vision.md](../producto/vision.md) §3) y se diseñará con su issue. Para seguir las sincronizaciones bastan los logs y `failed_jobs` |
+| `item_revisions`, `pairwise_votes`, `item_similarities`, `badges`, `sync_runs` | No existen por ahora. Para seguir las sincronizaciones bastan los logs y `failed_jobs` |

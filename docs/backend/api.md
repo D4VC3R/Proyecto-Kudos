@@ -259,6 +259,20 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 - Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
 - Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::ratingDistribution()`); no hay caché que invalidar.
 
+### `GET /api/items/{item}/relations`
+
+Los ítems del catálogo relacionados con este según Wikidata, por grupos, con el formato de los listados. Cada grupo tiene como mucho `discovery.relations.limit` ítems, y va vacío si no hay ninguno.
+
+| Grupo | Qué contiene |
+|---|---|
+| `set_in` | Los destinos donde está ambientado |
+| `based_on`, `inspired_by` | Las obras en las que se basa o se inspira |
+| `adaptations` | Las obras que se basan o se inspiran en él |
+| `saga` | Los demás ítems de sus sagas, por orden de estreno |
+| `set_here` | Las obras ambientadas en él, si es un destino |
+
+Los grupos que no son la saga van de más a menos valorado. Un ítem no se repite dentro de un grupo, pero puede salir en varios.
+
 ### `GET /api/people/{slug}`
 
 Los datos de una persona, su atribución y su filmografía del catálogo (`filmography.director`, `.creator` y `.cast`), con el formato de los listados y del título más reciente al más antiguo.
