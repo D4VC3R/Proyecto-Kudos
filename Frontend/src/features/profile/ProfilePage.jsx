@@ -7,6 +7,7 @@ import MyVotesPage from '../votes/MyVotesPage.jsx';
 import MyStatsPage from './MyStatsPage.jsx';
 import MyDnaPage from './MyDnaPage.jsx';
 import ComparisonLinkPage from '../comparison/ComparisonLinkPage.jsx';
+import MyPlatformsPage from './MyPlatformsPage.jsx';
 import ProfilePrivacyPage from './ProfilePrivacyPage.jsx';
 import ProfileInfoFormSkeleton from './ProfileInfoFormSkeleton.jsx';
 import PageHeader from "../../components/ui/PageHeader.jsx";
@@ -23,6 +24,7 @@ const PANELS = {
   stats: MyStatsPage,
   dna: MyDnaPage,
   compare: ComparisonLinkPage,
+  platforms: MyPlatformsPage,
   privacy: ProfilePrivacyPage,
 };
 
@@ -48,7 +50,7 @@ const ProfilePage = () => {
         onChange={actions.changeTab}
         label="Secciones del perfil"
         idPrefix="profile"
-        className="mb-6"
+        className="mb-6 md:gap-4"
       />
       <div
         role="tabpanel"

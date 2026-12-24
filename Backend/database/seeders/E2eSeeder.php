@@ -76,7 +76,11 @@ class E2eSeeder extends Seeder
         ]);
         $this->createItem(self::PLACE_ITEM_ID, 'destinos', 'Destino de prueba E2E', '2018-06-01');
         foreach (self::DRAMA_ITEM_IDS as $index => $id) {
-            $this->createItem($id, 'peliculas', 'Drama E2E '.($index + 1), '1994-03-0'.($index + 1), ['genres' => ['Drama']]);
+            $this->createItem($id, 'peliculas', 'Drama E2E '.($index + 1), '1994-03-0'.($index + 1), ['genres' => ['Drama']], match ($index) {
+                0 => ['link' => 'https://www.themoviedb.org', 'subscription' => [['id' => 8, 'name' => 'Netflix', 'logo_url' => null]], 'free' => [], 'rent' => [], 'buy' => []],
+                1 => ['link' => 'https://www.themoviedb.org', 'subscription' => [], 'free' => [['id' => 541, 'name' => 'RTVE Play', 'logo_url' => null]], 'rent' => [], 'buy' => []],
+                default => null,
+            });
         }
 
         [$user] = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
@@ -93,7 +97,7 @@ class E2eSeeder extends Seeder
      *
      * @param  array<string, mixed>  $attributes
      */
-    private function createItem(string $id, string $categorySlug, string $name, string $releasedAt, array $attributes = []): void
+    private function createItem(string $id, string $categorySlug, string $name, string $releasedAt, array $attributes = [], ?array $watchProviders = null): void
     {
         $item = new Item([
             'name' => $name,
@@ -103,6 +107,7 @@ class E2eSeeder extends Seeder
             'category_id' => Category::query()->where('slug', $categorySlug)->firstOrFail()->id,
             'released_at' => $releasedAt,
             'attributes' => $attributes,
+            'watch_providers' => $watchProviders,
         ]);
         $item->id = $id;
         $item->save();
