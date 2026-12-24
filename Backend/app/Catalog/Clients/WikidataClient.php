@@ -14,6 +14,9 @@ final class WikidataClient
 {
     use UsesWikimediaQuota;
 
+    /** Máximo de entidades por petición de wbgetentities. */
+    private const ENTITIES_CHUNK = 50;
+
     public const API_URL = 'https://www.wikidata.org/w/api.php';
 
     public const SPARQL_URL = 'https://query.wikidata.org/sparql';
@@ -29,20 +32,31 @@ final class WikidataClient
      */
     public function getEntity(string $qid): ?array
     {
-        return $this->fetchEntity($qid, 'labels|descriptions|sitelinks|claims', ['sitefilter' => 'eswiki']);
+        $entities = $this->fetchEntities([strtoupper(trim($qid))], 'labels|descriptions|sitelinks|claims', ['sitefilter' => 'eswiki']);
+        $entity = reset($entities);
+
+        return is_array($entity) && ! array_key_exists('missing', $entity) ? $entity : null;
     }
 
     /**
-     * Etiqueta de una entidad (es, si no mul y si no en; fuentes-externas §2), o null si no existe o no tiene etiqueta.
+     * Etiquetas de varias entidades (es, si no mul y si no en; fuentes-externas §2), pedidas por lotes; null las que no
+     * existen o no tienen etiqueta.
      *
-     * @throws InvalidArgumentException si el QID está mal formado
+     * @param  list<string>  $qids
+     * @return array<string, ?string> QID => etiqueta
+     *
+     * @throws InvalidArgumentException si algún QID está mal formado
      * @throws RequestException ante un 429/5xx persistente
      */
-    public function label(string $qid): ?string
+    public function labels(array $qids): array
     {
-        $entity = $this->fetchEntity($qid, 'labels');
+        $labels = [];
 
-        return $entity === null ? null : self::labelOf($entity);
+        foreach (array_chunk($qids, self::ENTITIES_CHUNK) as $chunk) {
+            $labels += array_map(self::labelOf(...), $this->fetchEntities($chunk, 'labels'));
+        }
+
+        return $labels;
     }
 
     /**
@@ -124,38 +138,31 @@ final class WikidataClient
     }
 
     /**
-     * wbgetentities de un solo QID con las propiedades pedidas; null si no existe.
+     * wbgetentities de varios QID con las propiedades pedidas. La clave es siempre el QID pedido, también en una redirección.
      *
+     * @param  list<string>  $qids
      * @param  array<string, mixed>  $extra  parámetros adicionales
-     * @return array<string, mixed>|null
+     * @return array<string, array<string, mixed>>
      *
-     * @throws InvalidArgumentException si el QID está mal formado
+     * @throws InvalidArgumentException si algún QID está mal formado
      * @throws RequestException ante un 429/5xx persistente
      */
-    private function fetchEntity(string $qid, string $props, array $extra = []): ?array
+    private function fetchEntities(array $qids, string $props, array $extra = []): array
     {
-        $qid = strtoupper(trim($qid));
-
-        if (! Qid::isValid($qid)) {
-            throw new InvalidArgumentException("QID de Wikidata no válido: '{$qid}'.");
+        foreach ($qids as $qid) {
+            if (! Qid::isValid($qid)) {
+                throw new InvalidArgumentException("QID de Wikidata no válido: '{$qid}'.");
+            }
         }
 
         $data = $this->mediaWiki(self::API_URL, [
             'action' => 'wbgetentities',
-            'ids' => $qid,
+            'ids' => implode('|', $qids),
             'props' => $props,
             'languages' => 'es|mul|en',
             ...$extra,
         ]);
 
-        // Si el QID es una redirección, la entidad puede venir con la clave del destino.
-        $entities = (array) ($data['entities'] ?? []);
-        $entity = $entities[$qid] ?? (reset($entities) ?: null);
-
-        if (! is_array($entity) || array_key_exists('missing', $entity)) {
-            return null;
-        }
-
-        return $entity;
+        return (array) ($data['entities'] ?? []);
     }
 }
