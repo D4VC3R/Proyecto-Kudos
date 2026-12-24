@@ -120,6 +120,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P31 | Instancia de |
 | P131 | Situado en |
 | P144 | Basado en |
+| P1435 | Protección patrimonial (Q9259: Patrimonio de la Humanidad) |
 
 **Destinos (Wikidata y Commons):**
 - Alcance: estados soberanos, ciudades de más de 300.000 habitantes y capitales de provincia españolas, todos con *sitelink* `eswiki` y foto (P18).
@@ -135,6 +136,10 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
   - Las etiquetas del país, los idiomas, las monedas y los husos se piden juntas, hasta 50 por petición, y se cachean por QID.
 - **Commons** (`https://commons.wikimedia.org/w/api.php`, con la cuota y el User-Agent de Wikimedia): `action=query&prop=imageinfo`, con `extmetadata` para la licencia y el autor. **Sin licencia no se guarda la foto.** Sin autor, solo se guarda si Commons no exige atribución; si la exige, el autor es quien subió el archivo.
 - La foto se descarga de `https://commons.wikimedia.org/wiki/Special:FilePath/{archivo}?width=1280`, que redirige a `upload.wikimedia.org` y bloquea los User-Agent genéricos.
+- **Lugares de interés:** de una ciudad, los que tienen P1435 o son una atracción turística (P31 directo: con sus subclases se agotan los 60 s) y están en más de 9 Wikipedias; de un país, los que son Patrimonio de la Humanidad. Primero los que están en más Wikipedias.
+  - En una ciudad se descartan los que están a más de `catalog.places.landmarks.radius_km` y los que no tienen coordenadas: Tokio administra islas a 1000 km.
+  - Las fotos no se descargan. Commons da licencia, autor y miniatura de hasta 50 archivos por petición (`iiurlwidth`), y se les aplica la misma regla de licencia y autor que a la foto del destino.
+  - La CDN de Wikimedia solo sirve [ciertos anchos](https://www.mediawiki.org/wiki/Common_thumbnail_sizes) (…, 500, 960, 1280…); con otro responde 400. Las miniaturas vienen de `thumb.wikimedia.org`, y un original más estrecho que el ancho pedido, de `upload.wikimedia.org`.
 
 **Wikipedia ES:**
 - Principal: `https://es.wikipedia.org/api/rest_v1/page/summary/{título}` → `extract` y `content_urls.desktop.page`.

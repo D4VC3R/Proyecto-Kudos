@@ -103,6 +103,26 @@ class CommonsClientTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_thumbnails_pide_varios_archivos_a_la_vez_y_los_devuelve_por_nombre(): void
+    {
+        Http::fake([self::COMMONS => Http::response(['query' => ['pages' => [
+            ['title' => 'File:No existe.jpg', 'missing' => true],
+            ['title' => 'File:Prado.jpg', 'imageinfo' => [[
+                'thumburl' => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Prado.jpg/960px-Prado.jpg?utm_source=commons.wikimedia.org',
+                'extmetadata' => ['LicenseShortName' => ['value' => 'CC BY 4.0']],
+            ]]],
+        ]]])]);
+
+        $thumbnails = app(CommonsClient::class)->thumbnails(['Prado.jpg', 'No existe.jpg'], 960);
+
+        $this->assertSame(['Prado.jpg'], array_keys($thumbnails));
+        $this->assertSame('CC BY 4.0', $thumbnails['Prado.jpg']['license']);
+        $this->assertSame('https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Prado.jpg/960px-Prado.jpg', $thumbnails['Prado.jpg']['thumb_url']);
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => $request['titles'] === 'File:Prado.jpg|File:No existe.jpg'
+            && (int) $request['iiurlwidth'] === 960);
+    }
+
     public function test_file_path_url_codifica_el_nombre_y_fija_el_ancho(): void
     {
         $this->assertSame(

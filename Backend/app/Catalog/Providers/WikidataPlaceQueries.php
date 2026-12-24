@@ -111,6 +111,49 @@ SPARQL;
     }
 
     /**
+     * Lugares de interés de una ciudad: los que tienen alguna protección patrimonial (P1435) o son una atracción turística,
+     * hasta dos divisiones administrativas por debajo. No se miran las subclases de atracción turística (P279*) porque la
+     * consulta agota el tiempo de WDQS.
+     */
+    public static function cityLandmarks(string $qid): string
+    {
+        return self::landmarks("?place wdt:P131/wdt:P131? wd:{$qid} . { ?place wdt:P1435 [] } UNION { ?place wdt:P31 wd:Q570116 } FILTER(?links > 9)");
+    }
+
+    /**
+     * Lugares Patrimonio de la Humanidad de un país.
+     *
+     * @param  list<string>  $countryQids  el país y los otros ítems que lo representan en P17
+     */
+    public static function countryLandmarks(array $countryQids): string
+    {
+        return self::landmarks('VALUES ?country { '.self::values($countryQids).' } ?place wdt:P17 ?country ; wdt:P1435 wd:Q9259 .');
+    }
+
+    /** Los 50 lugares con foto y con más Wikipedias que cumplen $condition: caben en una sola petición a Commons. */
+    private static function landmarks(string $condition): string
+    {
+        return <<<SPARQL
+SELECT ?place ?placeLabel ?image ?coords ?isWorldHeritage ?article WHERE {
+  {
+    SELECT ?place ?links (SAMPLE(?photo) AS ?image) (SAMPLE(?coord) AS ?coords) WHERE {
+      ?place wdt:P18 ?photo ; wikibase:sitelinks ?links .
+      {$condition}
+      OPTIONAL { ?place wdt:P625 ?coord }
+    }
+    GROUP BY ?place ?links
+    ORDER BY DESC(?links)
+    LIMIT 50
+  }
+  BIND(EXISTS { ?place wdt:P1435 wd:Q9259 } AS ?isWorldHeritage)
+  OPTIONAL { ?article schema:about ?place ; schema:isPartOf <https://es.wikipedia.org/> }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,mul,en". }
+}
+ORDER BY DESC(?links)
+SPARQL;
+    }
+
+    /**
      * Si cada ítem está dentro del alcance y si es instancia directa de «ciudad».
      *
      * @param  list<string>  $qids

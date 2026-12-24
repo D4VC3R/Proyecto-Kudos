@@ -116,8 +116,8 @@ final class WikidataPlaceProvider implements CatalogProvider
     }
 
     /**
-     * Ficha completa. Las excepciones de Wikidata y de Commons no se capturan: el job falla y se reintenta,
-     * y no se pisan los datos ni las fotos actuales con datos parciales.
+     * Ficha completa. Las excepciones de Wikidata y de Commons no se capturan, salvo en los lugares de interés: el job
+     * falla y se reintenta, y no se pisan los datos ni las fotos actuales con datos parciales.
      */
     public function fetch(string $externalId): ?CatalogItemData
     {
@@ -179,12 +179,14 @@ final class WikidataPlaceProvider implements CatalogProvider
             $fileName = $this->capitalPhoto($entity, $externalId);
         }
 
+        $coordinates = $this->coordinates($entity);
+
         $attributes = $this->withoutEmpty([
             'kind' => $kind,
             'region' => $region,
             'country' => $labelsOf($countryIds)[0] ?? null,
             'population' => $population,
-            'coordinates' => $this->coordinates($entity),
+            'coordinates' => $coordinates,
             'area' => $area !== null ? round($area, 2) : null,
             'elevation' => $elevation !== null ? (int) round($elevation) : null,
             'languages' => $labelsOf($languageIds),
@@ -205,6 +207,13 @@ final class WikidataPlaceProvider implements CatalogProvider
             wikidataId: $externalId,
             sourceUrl: Sources::WIKIDATA_ENTITY_URL.$externalId,
             images: $this->images($externalId, $fileName),
+            landmarks: SoftFail::orNull(
+                fn () => $kind === self::KIND_COUNTRY
+                    ? $this->landmarks(WikidataPlaceQueries::countryLandmarks([$externalId, ...(self::CITY_COUNTRY_ALIASES[$externalId] ?? [])]))
+                    : $this->landmarks(WikidataPlaceQueries::cityLandmarks($externalId), $coordinates),
+                'Catálogo: fallaron los lugares de interés; el destino conserva los que tenía.',
+                ['qid' => $externalId],
+            ),
         );
     }
 
@@ -339,9 +348,7 @@ final class WikidataPlaceProvider implements CatalogProvider
             $label = $binding['itemLabel']['value'] ?? null;
             $name = is_string($label) && trim($label) !== '' && trim($label) !== $qid ? trim($label) : null;
             $value = $binding['maxPopulation']['value'] ?? null;
-            $point = $binding['coords']['value'] ?? null;
-            $hasPoint = is_string($point)
-                && preg_match('/^Point\(([-\d.eE+]+) ([-\d.eE+]+)\)$/', trim($point), $coords) === 1;
+            $point = self::point($binding['coords']['value'] ?? null);
 
             $rows[] = [
                 'qid' => $qid,
@@ -350,9 +357,8 @@ final class WikidataPlaceProvider implements CatalogProvider
                 'in_scope' => ($binding['hasImage']['value'] ?? 'true') !== 'false'
                     && ($binding['hasEswiki']['value'] ?? 'true') !== 'false',
                 'is_city' => ($binding['isCity']['value'] ?? 'false') === 'true',
-                // WKT: Point(longitud latitud).
-                'lat' => $hasPoint ? (float) $coords[2] : null,
-                'lng' => $hasPoint ? (float) $coords[1] : null,
+                'lat' => $point['lat'] ?? null,
+                'lng' => $point['lng'] ?? null,
                 // Cada consulta es de un solo país: los duplicados se buscan dentro de ella.
                 'country' => '',
             ];
@@ -431,6 +437,14 @@ final class WikidataPlaceProvider implements CatalogProvider
         }
 
         return $discard;
+    }
+
+    /** @return array{lat: float, lng: float}|null las coordenadas de un punto WKT de WDQS: Point(longitud latitud) */
+    private static function point(?string $wkt): ?array
+    {
+        return preg_match('/^Point\(([-\d.eE+]+) ([-\d.eE+]+)\)$/', trim($wkt ?? ''), $match) === 1
+            ? ['lat' => (float) $match[2], 'lng' => (float) $match[1]]
+            : null;
     }
 
     /** Distancia en km entre dos puntos (haversine). */
@@ -789,15 +803,9 @@ final class WikidataPlaceProvider implements CatalogProvider
             return [];
         }
 
-        if ($info['license'] === null) {
-            Log::warning('Catálogo: la foto de Commons no tiene licencia o autor; no se guarda.', ['qid' => $qid, 'file' => $fileName]);
+        $credit = $this->credit($info);
 
-            return [];
-        }
-
-        $author = $info['author'] ?? ($info['attribution_required'] ? $info['uploader'] : null);
-
-        if ($author === null && $info['attribution_required']) {
+        if ($credit === null) {
             Log::warning('Catálogo: la foto de Commons no tiene licencia o autor; no se guarda.', ['qid' => $qid, 'file' => $fileName]);
 
             return [];
@@ -806,9 +814,75 @@ final class WikidataPlaceProvider implements CatalogProvider
         return [$this->image(
             CommonsClient::filePathUrl($fileName, config('catalog.places.image_width')),
             self::IMAGE_ROLE,
-            $info['license'],
-            $author,
-            $info['source_url'],
+            $credit['license'],
+            $credit['author'],
+            $credit['source_url'],
         )];
+    }
+
+    /**
+     * Crédito con el que se puede publicar una foto de Commons, o null si le falta la licencia o un autor obligatorio.
+     *
+     * @param  array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string}  $info
+     * @return array{license: string, author: ?string, source_url: string}|null
+     */
+    private function credit(array $info): ?array
+    {
+        $author = $info['author'] ?? ($info['attribution_required'] ? $info['uploader'] : null);
+
+        if ($info['license'] === null || ($author === null && $info['attribution_required'])) {
+            return null;
+        }
+
+        return ['license' => $info['license'], 'author' => $author, 'source_url' => $info['source_url']];
+    }
+
+    /**
+     * Lugares de una consulta de WikidataPlaceQueries que tienen nombre y una foto publicable, en su orden. Con $near se
+     * descartan los lejanos (Tokio administra islas a 1000 km) y los que no tienen coordenadas con las que comprobarlo.
+     *
+     * @param  array{lat: float, lng: float}|null  $near
+     * @return list<array{name: string, is_world_heritage: bool, wikipedia_url: ?string, image_url: string, license: string, author: ?string, source_url: string}>
+     */
+    private function landmarks(string $query, ?array $near = null): array
+    {
+        $candidates = [];
+
+        foreach ($this->wikidata->sparql($query, config('catalog.places.landmarks.timeout_seconds')) as $binding) {
+            $name = $this->text($binding['placeLabel']['value'] ?? null);
+
+            // Sin etiqueta en ninguno de los idiomas pedidos, WDQS devuelve el QID.
+            if ($name === null || Qid::isValid($name)) {
+                continue;
+            }
+
+            $point = self::point($binding['coords']['value'] ?? null);
+
+            if ($near !== null && ($point === null
+                || self::distanceKm($near['lat'], $near['lng'], $point['lat'], $point['lng']) > config('catalog.places.landmarks.radius_km'))) {
+                continue;
+            }
+
+            // Un monumento y el conjunto del que forma parte pueden tener la misma foto: se queda el más conocido.
+            $candidates[CommonsClient::fileNameFromUrl($binding['image']['value'])] ??= [
+                'name' => $name,
+                'is_world_heritage' => $binding['isWorldHeritage']['value'] === 'true',
+                'wikipedia_url' => $binding['article']['value'] ?? null,
+            ];
+        }
+
+        $photos = $this->commons->thumbnails(array_keys($candidates), config('catalog.places.landmarks.image_width'));
+        $landmarks = [];
+
+        foreach ($candidates as $file => $candidate) {
+            $photo = $photos[$file] ?? null;
+            $credit = $photo !== null ? $this->credit($photo) : null;
+
+            if ($credit !== null) {
+                $landmarks[] = [...$candidate, 'image_url' => $photo['thumb_url'], ...$credit];
+            }
+        }
+
+        return array_slice($landmarks, 0, config('catalog.places.landmarks.max'));
     }
 }

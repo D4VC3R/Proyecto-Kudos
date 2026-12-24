@@ -143,7 +143,7 @@ class WikidataPlaceImportTest extends TestCase
             && str_contains($request['props'] ?? '', 'claims'));
 
         $this->assertCount(1, $entityRequests);
-        // Entidad, etiqueta del país, región (SPARQL), foto de Commons y resumen de Wikipedia.
-        Http::assertSentCount(5);
+        // Entidad, etiqueta del país, región y lugares de interés (SPARQL), foto de Commons y resumen de Wikipedia.
+        Http::assertSentCount(6);
     }
 }

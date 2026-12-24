@@ -197,6 +197,10 @@ final class CatalogImporter
             // Sin 'status': un ítem desactivado a mano (o por un 404) sigue inactivo al refrescar.
         ];
 
+        if ($data->landmarks !== null) {
+            $attributes['landmarks'] = $data->landmarks;
+        }
+
         // Si el proveedor ya no trae descripción, se conserva una de otra fuente (Wikipedia, Wikidata, manual)
         // en lugar de borrarla por un fallo temporal; la del propio proveedor sí se borra (términos de TMDB).
         $keep = $data->description === null && $item->exists

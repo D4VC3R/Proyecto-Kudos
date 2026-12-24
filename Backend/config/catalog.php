@@ -129,6 +129,18 @@ return [
         // Dos candidatos del mismo país y con el mismo nombre a menos de estos kilómetros son el mismo lugar
         // (una ciudad y su municipio se listan como dos ítems de Wikidata); más lejos son homónimos distintos.
         'duplicate_radius_km' => 25,
+        // Lugares de interés de la ficha: monumentos de una ciudad o lugares Patrimonio de la Humanidad de un país.
+        'landmarks' => [
+            'max' => 12,
+            // Distancia máxima a la ciudad.
+            'radius_km' => 100,
+            // La CDN de Wikimedia solo sirve los anchos de https://www.mediawiki.org/wiki/Common_thumbnail_sizes
+            // (…, 500, 960, 1280…); con cualquier otro responde 400.
+            'image_width' => 960,
+            // Por debajo de sparql_timeout_seconds: con sus reintentos tiene que caber en los 120 s de
+            // ImportCatalogItemJob, para que un WDQS lento no impida guardar el destino.
+            'timeout_seconds' => 20,
+        ],
     ],
 
     // Importación bajo demanda desde /buscar (pipeline-catalogo §7). La petición del usuario
