@@ -171,19 +171,18 @@ class BadgesTest extends TestCase
         $this->ratings($this->createCategory(), 12);
         $this->createCategory('series', 'Series');
         app(BadgeService::class)->award($this->user, [UserBadge::CONSTANT]);
-        $constant = [
-            'key' => 'constant', 'name' => 'Constante', 'description' => 'Entra 30 días seguidos.', 'earned_at' => '2026-12-24T12:00:00+00:00',
-        ];
+        $constant = ['key' => 'constant', 'name' => 'Constante', 'description' => 'Entra 30 días seguidos.'];
 
         $badges = $this->getJson('/api/profile')->assertOk()->json('data.badges');
 
         $this->assertSame(array_keys(config('kudos.badges')), array_column($badges, 'key'));
         $badges = array_column($badges, null, 'key');
-        $this->assertSame([...$constant, 'progress' => null], $badges['constant']);
+        $this->assertSame([...$constant, 'earned_at' => '2026-12-24T12:00:00+00:00', 'progress' => null], $badges['constant']);
         $this->assertNull($badges['treasure_hunter']['earned_at']);
         $this->assertSame(['current' => 2, 'goal' => 3], $badges['treasure_hunter']['progress']);
         $this->assertSame(['current' => 10, 'goal' => 20], $badges['all_rounder']['progress']);
 
+        // Sin la fecha, que diría quién ha conectado con quién.
         $this->getJson("/api/users/{$this->user->username}")->assertOk()->assertJsonPath('data.badges', [$constant]);
     }
 
