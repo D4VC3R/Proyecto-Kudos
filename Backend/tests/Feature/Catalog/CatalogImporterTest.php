@@ -127,6 +127,21 @@ class CatalogImporterTest extends TestCase
         $this->assertNull($item->trailer);
     }
 
+    public function test_reimportar_sustituye_las_plataformas_salvo_si_no_se_saben(): void
+    {
+        $platforms = ['link' => 'https://www.themoviedb.org/movie/603/watch?locale=ES', 'rent' => [['id' => 2, 'name' => 'Apple TV', 'logo_url' => null]]];
+
+        $this->importer()->import($this->data(['watchProviders' => $platforms]));
+        $this->travel(1)->days();
+        $item = $this->importer()->import($this->data())->fresh();
+        $this->assertEquals($platforms, $item->watch_providers);
+        $this->assertTrue($item->watch_providers_synced_at->isYesterday());
+
+        $item = $this->importer()->import($this->data(['watchProviders' => []]))->fresh();
+        $this->assertSame([], $item->watch_providers);
+        $this->assertTrue($item->watch_providers_synced_at->isToday());
+    }
+
     public function test_reimportar_sustituye_los_lugares_de_interes_salvo_si_no_se_saben(): void
     {
         $landmarks = [['name' => 'Museo del Prado', 'is_world_heritage' => true]];

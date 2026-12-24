@@ -23,6 +23,7 @@ class ScheduleTest extends TestCase
         'catalog:refresh' => '0 5 * * *',
         'catalog:purge-stale' => '30 5 * * 0',
         'wishlist:notify-releases' => '0 6 * * *',
+        'catalog:sync-watch-providers' => '30 6 * * *',
     ];
 
     public function test_cada_tarea_esta_programada_a_su_hora_y_sin_solaparse(): void

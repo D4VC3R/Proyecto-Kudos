@@ -121,7 +121,7 @@ class TmdbMovieProviderTest extends TestCase
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
             && $request['language'] === 'es-ES'
-            && $request['append_to_response'] === 'external_ids,credits,images,videos'
+            && $request['append_to_response'] === 'external_ids,credits,images,videos,watch/providers'
             && $request['include_image_language'] === 'null'
             && str_starts_with($request['include_video_language'], 'es,en,ja,'));
         Http::assertSentCount(1); // el detalle no pide la lista de géneros
@@ -159,6 +159,38 @@ class TmdbMovieProviderTest extends TestCase
 
         $this->assertSame([], $data->gallery);
         $this->assertNull($data->trailer);
+    }
+
+    public function test_agrupa_las_plataformas_de_espana(): void
+    {
+        $platform = fn (int $id, int $priority = 0) => [
+            'provider_id' => $id, 'provider_name' => "Plataforma {$id}", 'logo_path' => "/{$id}.jpg", 'display_priority' => $priority,
+        ];
+        $expected = fn (int $id) => ['id' => $id, 'name' => "Plataforma {$id}", 'logo_url' => "https://image.tmdb.org/t/p/w92/{$id}.jpg"];
+
+        $platforms = $this->fetchMovie(['watch/providers' => ['results' => [
+            'US' => ['link' => 'https://www.themoviedb.org/movie/603-matrix/watch?locale=US', 'buy' => [$platform(9)]],
+            'ES' => [
+                'link' => 'https://www.themoviedb.org/movie/603-matrix/watch?locale=ES',
+                'flatrate' => [$platform(1, 5), $platform(2, 1)],
+                'free' => [$platform(3)],
+                'ads' => [$platform(3), $platform(4)],
+                'rent' => [['provider_name' => 'Sin id'], [...$platform(5), 'logo_path' => null]],
+            ],
+        ]]])->watchProviders;
+
+        $this->assertSame([
+            'link' => 'https://www.themoviedb.org/movie/603-matrix/watch?locale=ES',
+            'subscription' => [$expected(2), $expected(1)],
+            'free' => [$expected(3), $expected(4)],
+            'rent' => [[...$expected(5), 'logo_url' => null]],
+            'buy' => [],
+        ], $platforms);
+    }
+
+    public function test_sin_plataformas_en_la_respuesta_no_se_sabe_donde_verla(): void
+    {
+        $this->assertNull($this->fetchMovie([])->watchProviders);
     }
 
     /** @param  list<array<int, mixed>>  $videos */

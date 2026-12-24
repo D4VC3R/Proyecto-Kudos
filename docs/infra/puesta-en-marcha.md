@@ -175,7 +175,7 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 
 Rehace producción con el esquema limpio y el catálogo importado de nuevo. **Borra todos los datos:** `migrate:fresh` vacía la base de datos y, con ella, cierra todas las sesiones. Solo tiene sentido si los datos son de prueba o hay una copia que se va a restaurar.
 
-**Ventana:** fuera de 02:00–06:00 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
+**Ventana:** fuera de 02:00–06:30 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
 
 1. **Variables.** Repasa las del paso 3, con su `diff`, y las de Vercel (paso 8).
 2. **Pausar Vercel (solo si hay usuarios)**, para que nadie vea el frontend nuevo contra la API antigua. El ajuste «Auto-assign Custom Production Domains» no está en Settings → Environments → Production: búscalo en Settings → Git o en el menú ⋯ del despliegue. Desactivado, el despliegue se construye, pero no se asigna a `kudos.dcerdan.es` hasta que lo promuevas. No sirve el «Ignored Build Step» del panel, porque lo anula el `ignoreCommand` de `Frontend/vercel.json`. Para comprobarlo, anota el *bundle* servido, que no debe cambiar al publicar:

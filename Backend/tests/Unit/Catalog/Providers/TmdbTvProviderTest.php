@@ -97,7 +97,7 @@ class TmdbTvProviderTest extends TestCase
         $this->provider()->fetch('tv:1399');
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/tv/1399?')
-            && $request['append_to_response'] === 'external_ids,aggregate_credits,images,videos'
+            && $request['append_to_response'] === 'external_ids,aggregate_credits,images,videos,watch/providers'
             && $request['language'] === 'es-ES');
     }
 

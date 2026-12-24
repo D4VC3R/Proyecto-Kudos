@@ -44,6 +44,9 @@ class ItemDetailResource extends ItemListResource
                 fn (array $landmark) => [...$landmark, 'license_url' => ItemAttribution::imageLicenseUrl($landmark['license'])],
                 $item->landmarks ?? [],
             ),
+            // Dónde verla en España: JustWatch, a través de TMDB.
+            /** @var array{link: string, subscription: list<array{id: int, name: string, logo_url: string|null}>, free: list<array{id: int, name: string, logo_url: string|null}>, rent: list<array{id: int, name: string, logo_url: string|null}>, buy: list<array{id: int, name: string, logo_url: string|null}>}|null */
+            'watch_providers' => $item->watch_providers ?: null,
             'people' => ItemCreditResource::collection($this->whenLoaded('credits')),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [

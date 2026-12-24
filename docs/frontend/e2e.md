@@ -10,7 +10,7 @@ Un archivo por flujo en `Frontend/e2e/`, en carpetas por función. El detalle es
 |---|---|
 | `auth/` | Registro, inicio y cierre de sesión, «Recordarme», recuperar la cuenta, cookie CSRF, formularios de cuenta y onboarding |
 | `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist* e importar notas |
-| `catalog/` | Portada, «Explorar» y sus filtros, la ficha con su galería y su tráiler (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
+| `catalog/` | Portada, «Explorar» y sus filtros, la ficha con su galería, su tráiler y dónde verla (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
 | `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, listas, perfil público, seguir y bloquear |
 | `ui/` | Lo común a todas las páginas: navegación, scroll y foco, `Modal`, desplegables, movimiento reducido y modo oscuro |
 
