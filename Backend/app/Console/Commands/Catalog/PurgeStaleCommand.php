@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Catalog;
 
-use App\Catalog\Providers\AbstractTmdbProvider;
+use App\Catalog\Support\Sources;
 use App\Jobs\Catalog\PurgeStaleCatalogItemsJob;
 use App\Models\Item;
 use Illuminate\Console\Command;
@@ -29,7 +29,7 @@ class PurgeStaleCommand extends Command
 
         Item::withTrashed()
             ->select('id')
-            ->whereHas('sources', fn ($q) => $q->where('provider', AbstractTmdbProvider::PROVIDER_KEY))
+            ->whereHas('sources', fn ($q) => $q->where('provider', Sources::TMDB))
             ->where(fn ($q) => $q->whereNull('last_synced_at')->orWhere('last_synced_at', '<', $cutoff))
             ->chunkById(self::CHUNK, function ($chunk) use (&$jobs, &$items) {
                 PurgeStaleCatalogItemsJob::dispatch($chunk->pluck('id')->all());

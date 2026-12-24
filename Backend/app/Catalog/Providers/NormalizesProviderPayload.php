@@ -3,8 +3,8 @@
 namespace App\Catalog\Providers;
 
 /**
- * Normalización común de los payloads de los proveedores (TMDB, IGDB, Wikidata y el resolver de descripciones):
- * texto recortado, listas de nombres, atributos sin vacíos y el array de una imagen.
+ * Normalización común de los payloads de los proveedores (TMDB, IGDB y Wikidata):
+ * texto recortado, enteros positivos, listas de nombres, atributos sin vacíos y el array de una imagen.
  */
 trait NormalizesProviderPayload
 {
@@ -18,6 +18,12 @@ trait NormalizesProviderPayload
         $value = trim($value);
 
         return $value !== '' ? $value : null;
+    }
+
+    /** Entero mayor que cero, o null (TMDB manda 0 o null cuando no conoce el valor, p. ej. runtime). */
+    protected function positiveInt(mixed $value): ?int
+    {
+        return filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1], 'flags' => FILTER_NULL_ON_FAILURE]);
     }
 
     /**

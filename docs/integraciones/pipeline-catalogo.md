@@ -20,7 +20,7 @@ Backend/app/Catalog/
 ├── CatalogUnavailableException.php        # la fuente falla, no responde o no está configurada
 ├── Providers/
 │   ├── CatalogProvider.php
-│   ├── NormalizesProviderPayload.php      # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
+│   ├── NormalizesProviderPayload.php      # limpieza de payloads común a los proveedores
 │   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados (`fetchNew` de TMDB e IGDB)
 │   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)
 │   ├── TmdbMovieProvider.php

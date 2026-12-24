@@ -16,12 +16,17 @@ use UnexpectedValueException;
  * Base común de los proveedores de TMDB (películas y series): mapeo al DTO, imágenes, géneros en
  * español cacheados y paginación de los listados. Nunca devuelve el payload en bruto (términos de TMDB)
  * ni la sinopsis en inglés: TmdbClient pide siempre es-ES y un overview vacío se queda en null.
+ *
+ * Cada subclase define estas constantes:
+ * - MEDIA_TYPE: 'movie' o 'tv', prefijo del external_id y segmento de las rutas de TMDB.
+ * - CATEGORY_SLUG: categoría de Kudos.
+ * - TITLE_FIELD, ORIGINAL_TITLE_FIELD y RELEASE_DATE_FIELD: campos del payload, que cambian entre películas y series.
+ * - DETAIL_APPENDS: append_to_response del detalle.
+ * - NEW_LISTS: listados de fetchNew(), en orden de prioridad.
  */
 abstract class AbstractTmdbProvider implements CatalogProvider
 {
     use NormalizesProviderPayload;
-
-    public const PROVIDER_KEY = Sources::TMDB;
 
     public const SITE_URL = 'https://www.themoviedb.org';
 
@@ -30,9 +35,6 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     public const POSTER_SIZE = 'w780';
 
     public const BANNER_SIZE = 'w1280';
-
-    /** Licencia de las imágenes de TMDB (base-de-datos §3, items.images). */
-    public const IMAGE_LICENSE = Sources::COPYRIGHT_IMAGE_LICENSE;
 
     /** Máximo de candidatos de search() (pipeline §3: ~10). */
     public const SEARCH_LIMIT = 10;
@@ -45,27 +47,6 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public function __construct(protected readonly TmdbClient $client) {}
 
-    /** 'movie' o 'tv': prefijo del external_id y segmento de las rutas de TMDB. */
-    abstract protected function mediaType(): string;
-
-    /** Slug de la categoría de Kudos ('peliculas' o 'series'). */
-    abstract protected function categorySlug(): string;
-
-    /** Campo del título en español ('title' o 'name'). */
-    abstract protected function titleField(): string;
-
-    /** Campo del título original ('original_title' u 'original_name'). */
-    abstract protected function originalTitleField(): string;
-
-    /** Campo de la fecha de estreno ('release_date' o 'first_air_date'). */
-    abstract protected function releaseDateField(): string;
-
-    /** append_to_response del detalle. */
-    abstract protected function detailAppends(): string;
-
-    /** @return list<string> listados de fetchNew() en orden de prioridad, p. ej. 'movie/now_playing' */
-    abstract protected function newListPaths(): array;
-
     /**
      * Atributos que solo trae el detalle (sin year ni genres, que pone toData()).
      * Los valores null, '' o [] se descartan después.
@@ -77,19 +58,13 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public function key(): string
     {
-        return self::PROVIDER_KEY;
+        return Sources::TMDB;
     }
 
     /** true si el external_id lleva el prefijo de este proveedor ('movie:{id}' o 'tv:{id}'). No hace peticiones. */
     public function recognizes(string $externalId): bool
     {
-        try {
-            $this->tmdbId($externalId);
-        } catch (InvalidArgumentException) {
-            return false;
-        }
-
-        return true;
+        return preg_match('/^'.static::MEDIA_TYPE.':[1-9]\d*$/', $externalId) === 1;
     }
 
     /**
@@ -106,7 +81,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         }
 
         $results = $this->client
-            ->get("search/{$this->mediaType()}", ['query' => $query, 'include_adult' => 'false'])
+            ->get('search/'.static::MEDIA_TYPE, ['query' => $query, 'include_adult' => 'false'])
             ->throw()
             ->json('results');
 
@@ -125,12 +100,12 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     public function searchEnglishTitles(string $query): array
     {
         $results = $this->client
-            ->getInEnglish("search/{$this->mediaType()}", ['query' => $query, 'include_adult' => 'false'])
+            ->getInEnglish('search/'.static::MEDIA_TYPE, ['query' => $query, 'include_adult' => 'false'])
             ->throw()
             ->json('results');
 
         return collect($results)
-            ->mapWithKeys(fn (array $result) => ["{$this->mediaType()}:{$result['id']}" => (string) ($result[$this->titleField()] ?? '')])
+            ->mapWithKeys(fn (array $result) => [static::MEDIA_TYPE.":{$result['id']}" => (string) ($result[static::TITLE_FIELD] ?? '')])
             ->all();
     }
 
@@ -142,7 +117,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
      */
     public function fromFindResponse(array $payload): array
     {
-        return $this->mapListResults($payload["{$this->mediaType()}_results"] ?? []);
+        return $this->mapListResults($payload[static::MEDIA_TYPE.'_results'] ?? []);
     }
 
     /**
@@ -153,7 +128,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     {
         $id = $this->tmdbId($externalId);
 
-        $response = $this->client->get("{$this->mediaType()}/{$id}", ['append_to_response' => $this->detailAppends()]);
+        $response = $this->client->get(static::MEDIA_TYPE."/{$id}", ['append_to_response' => static::DETAIL_APPENDS]);
 
         if ($response->notFound()) {
             return null;
@@ -182,7 +157,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     public function fetchNew(): iterable
     {
         return InterleavedPager::take(
-            $this->newListPaths(),
+            static::NEW_LISTS,
             function (string $path, int $page) {
                 $response = $this->client->get($path, ['page' => $page + 1, 'region' => self::REGION])->throw();
                 $results = $response->json('results');
@@ -202,50 +177,17 @@ abstract class AbstractTmdbProvider implements CatalogProvider
      */
     protected function mapListResults(array $results): array
     {
-        $results = array_values(array_filter($results, 'is_array'));
-
-        $needsGenres = false;
-        foreach ($results as $result) {
-            if (! empty($result['genre_ids'])) {
-                $needsGenres = true;
-                break;
-            }
-        }
-
-        $genreMap = $needsGenres ? $this->genreNamesById() : [];
-
+        $results = array_filter($results, 'is_array');
+        $genreMap = array_filter(array_column($results, 'genre_ids')) === [] ? [] : $this->genreNamesById();
         $items = [];
+
         foreach ($results as $result) {
-            $data = $this->fromListResult($result, $genreMap);
-
-            if ($data !== null) {
-                $items[] = $data;
-            }
+            $ids = array_filter((array) ($result['genre_ids'] ?? []), is_int(...));
+            $genres = array_values(array_unique(array_filter(array_map(fn (int $id) => $genreMap[$id] ?? null, $ids))));
+            $items[] = $this->toData($result, $genres, [], null);
         }
 
-        return $items;
-    }
-
-    /**
-     * @param  array<string, mixed>  $result
-     * @param  array<int, string>  $genreMap
-     */
-    protected function fromListResult(array $result, array $genreMap): ?CatalogItemData
-    {
-        $genres = [];
-        $ids = $result['genre_ids'] ?? [];
-
-        if (is_array($ids)) {
-            foreach ($ids as $genreId) {
-                $name = is_int($genreId) || is_string($genreId) ? ($genreMap[$genreId] ?? null) : null;
-
-                if ($name !== null && ! in_array($name, $genres, true)) {
-                    $genres[] = $name;
-                }
-            }
-        }
-
-        return $this->toData($result, $genres, [], null);
+        return array_values(array_filter($items));
     }
 
     /**
@@ -255,17 +197,17 @@ abstract class AbstractTmdbProvider implements CatalogProvider
      */
     protected function toData(array $payload, array $genres, array $extraAttributes, ?string $wikidataId): ?CatalogItemData
     {
-        $id = filter_var($payload['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $originalTitle = $this->text($payload[$this->originalTitleField()] ?? null);
-        $name = $this->text($payload[$this->titleField()] ?? null) ?? $originalTitle;
+        $id = $this->positiveInt($payload['id'] ?? null);
+        $originalTitle = $this->text($payload[static::ORIGINAL_TITLE_FIELD] ?? null);
+        $name = $this->text($payload[static::TITLE_FIELD] ?? null) ?? $originalTitle;
 
-        if ($id === false || $name === null) {
+        if ($id === null || $name === null) {
             return null;
         }
 
-        $sourceUrl = self::SITE_URL."/{$this->mediaType()}/{$id}";
+        $sourceUrl = self::SITE_URL.'/'.static::MEDIA_TYPE."/{$id}";
         $description = $this->text($payload['overview'] ?? null);
-        $releasedAt = $this->date($payload[$this->releaseDateField()] ?? null);
+        $releasedAt = $this->date($payload[static::RELEASE_DATE_FIELD] ?? null);
 
         $attributes = $this->withoutEmpty(array_merge([
             'year' => $releasedAt !== null ? (int) substr($releasedAt, 0, 4) : null,
@@ -273,9 +215,9 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         ], $extraAttributes));
 
         return new CatalogItemData(
-            provider: self::PROVIDER_KEY,
-            externalId: "{$this->mediaType()}:{$id}",
-            categorySlug: $this->categorySlug(),
+            provider: Sources::TMDB,
+            externalId: static::MEDIA_TYPE.":{$id}",
+            categorySlug: static::CATEGORY_SLUG,
             name: $name,
             originalTitle: $originalTitle,
             description: $description,
@@ -301,8 +243,8 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         foreach ([['poster_path', self::POSTER_SIZE, 'poster'], ['backdrop_path', self::BANNER_SIZE, 'banner']] as [$field, $size, $role]) {
             $path = $payload[$field] ?? null;
 
-            if (is_string($path) && $path !== '' && str_starts_with($path, '/')) {
-                $images[] = $this->image(self::IMAGE_BASE_URL."/{$size}{$path}", $role, self::IMAGE_LICENSE, null, $sourceUrl);
+            if (is_string($path) && str_starts_with($path, '/')) {
+                $images[] = $this->image(self::IMAGE_BASE_URL."/{$size}{$path}", $role, Sources::COPYRIGHT_IMAGE_LICENSE, null, $sourceUrl);
             }
         }
 
@@ -317,37 +259,26 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     protected function genreNamesById(): array
     {
         return Cache::remember(
-            "catalog:tmdb:genres:{$this->mediaType()}:".TmdbClient::LANGUAGE,
+            'catalog:tmdb:genres:'.static::MEDIA_TYPE.':'.TmdbClient::LANGUAGE,
             now()->addDays(config('catalog.providers.tmdb.genres_cache_days')),
-            function () {
-                $genres = $this->client->get("genre/{$this->mediaType()}/list")->throw()->json('genres');
-                $map = [];
-
-                foreach (is_array($genres) ? $genres : [] as $genre) {
-                    if (is_array($genre) && isset($genre['id']) && is_int($genre['id'])) {
-                        $name = $this->text($genre['name'] ?? null);
-
-                        if ($name !== null) {
-                            $map[$genre['id']] = $name;
-                        }
-                    }
-                }
-
-                return $map;
-            },
+            fn () => collect($this->client->get('genre/'.static::MEDIA_TYPE.'/list')->throw()->json('genres'))
+                ->filter(fn ($genre) => is_array($genre) && is_int($genre['id'] ?? null))
+                ->mapWithKeys(fn (array $genre) => [$genre['id'] => $this->text($genre['name'] ?? null)])
+                ->filter()
+                ->all(),
         );
     }
 
     /** Valida el prefijo del external_id ('movie:603') y devuelve el id numérico de TMDB. */
     protected function tmdbId(string $externalId): int
     {
-        if (preg_match('/^'.preg_quote($this->mediaType(), '/').':([1-9]\d*)$/', $externalId, $matches) !== 1) {
-            throw new InvalidArgumentException(
-                "El external_id '{$externalId}' no es de TMDB {$this->mediaType()} (se esperaba '{$this->mediaType()}:{id}')."
-            );
+        if (! $this->recognizes($externalId)) {
+            $type = static::MEDIA_TYPE;
+
+            throw new InvalidArgumentException("El external_id '{$externalId}' no es de TMDB {$type} (se esperaba '{$type}:{id}').");
         }
 
-        return (int) $matches[1];
+        return (int) Str::after($externalId, ':');
     }
 
     /** @param  array<string, mixed>  $payload */
@@ -366,14 +297,6 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         }
 
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
-    }
-
-    /** TMDB manda 0 o null cuando no conoce el valor (p. ej. runtime). */
-    protected function positiveInt(mixed $value): ?int
-    {
-        $int = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-        return $int === false ? null : $int;
     }
 
     /**

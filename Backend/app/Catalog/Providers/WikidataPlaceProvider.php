@@ -28,11 +28,7 @@ final class WikidataPlaceProvider implements CatalogProvider
 {
     use NormalizesProviderPayload;
 
-    public const PROVIDER_KEY = Sources::WIKIDATA;
-
     public const CATEGORY_SLUG = 'destinos';
-
-    public const SITE_URL = Sources::WIKIDATA_ENTITY_URL;
 
     public const SPAIN = 'Q29';
 
@@ -95,7 +91,7 @@ final class WikidataPlaceProvider implements CatalogProvider
 
     public function key(): string
     {
-        return self::PROVIDER_KEY;
+        return Sources::WIKIDATA;
     }
 
     /** El external_id de Wikidata es el QID. */
@@ -170,19 +166,15 @@ final class WikidataPlaceProvider implements CatalogProvider
         ], fn ($value) => $value !== null);
 
         return new CatalogItemData(
-            provider: self::PROVIDER_KEY,
+            provider: Sources::WIKIDATA,
             externalId: $externalId,
             categorySlug: self::CATEGORY_SLUG,
             name: $name,
-            originalTitle: null,
-            description: null,              // la pone el DescriptionResolver (Wikipedia ES por eswiki, o Wikidata)
-            descriptionSource: null,
-            descriptionUrl: null,
-            releasedAt: null,
+            // Sin descripción: la pone el DescriptionResolver (Wikipedia ES por eswiki, o Wikidata).
             attributes: $attributes,
             popularity: (float) ($population ?? 0),
             wikidataId: $externalId,
-            sourceUrl: self::SITE_URL.$externalId,
+            sourceUrl: Sources::WIKIDATA_ENTITY_URL.$externalId,
             images: $this->images($externalId, $fileName),
         );
     }

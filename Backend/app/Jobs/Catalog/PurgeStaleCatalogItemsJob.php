@@ -3,6 +3,7 @@
 namespace App\Jobs\Catalog;
 
 use App\Catalog\Providers\AbstractTmdbProvider;
+use App\Catalog\Support\Sources;
 use App\Models\Item;
 use App\Services\Media\MediaStorage;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,7 +43,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
 
         $items = Item::withTrashed()
             ->whereKey($this->itemIds)
-            ->whereHas('sources', fn ($q) => $q->where('provider', AbstractTmdbProvider::PROVIDER_KEY))
+            ->whereHas('sources', fn ($q) => $q->where('provider', Sources::TMDB))
             ->get();
 
         foreach ($items as $item) {
@@ -74,7 +75,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         $item->setAttribute('attributes', []);
         $item->popularity = 0;
 
-        if ($item->description_source === AbstractTmdbProvider::PROVIDER_KEY) {
+        if ($item->description_source === Sources::TMDB) {
             $item->description = null;
             $item->description_source = null;
             $item->description_url = null;

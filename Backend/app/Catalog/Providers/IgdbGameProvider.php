@@ -22,8 +22,6 @@ final class IgdbGameProvider implements CatalogProvider
 {
     use NormalizesProviderPayload;
 
-    public const PROVIDER_KEY = Sources::IGDB;
-
     public const CATEGORY_SLUG = 'videojuegos';
 
     public const SITE_URL = 'https://www.igdb.com/games/';
@@ -40,13 +38,9 @@ final class IgdbGameProvider implements CatalogProvider
     /** Captura a 1920×1080 para que la variante banner llegue a sus 1280 px (t_screenshot_big da 940). */
     public const BANNER_SIZE = 't_1080p';
 
-    public const IMAGE_LICENSE = Sources::COPYRIGHT_IMAGE_LICENSE;
-
     public const SEARCH_LIMIT = 10;
 
     public const MAX_DEVELOPERS = 3;
-
-    public const STEAM_PROVIDER = Sources::STEAM;
 
     /** ID de Steam en /external_game_sources (el campo category de external_games está deprecado). */
     public const STEAM_EXTERNAL_GAME_SOURCE = 1;
@@ -87,7 +81,7 @@ final class IgdbGameProvider implements CatalogProvider
 
     public function key(): string
     {
-        return self::PROVIDER_KEY;
+        return Sources::IGDB;
     }
 
     /** El external_id de IGDB es su ID numérico. */
@@ -219,10 +213,10 @@ final class IgdbGameProvider implements CatalogProvider
     /** @param  array<string, mixed>  $game */
     private function toData(array $game, ?string $description, ?string $fallback, ?string $wikidataId): ?CatalogItemData
     {
-        $id = filter_var($game['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $id = $this->positiveInt($game['id'] ?? null);
         $name = $this->text($game['name'] ?? null);
 
-        if ($id === false || $name === null) {
+        if ($id === null || $name === null) {
             return null;
         }
 
@@ -232,24 +226,23 @@ final class IgdbGameProvider implements CatalogProvider
         $timestamp = $game['first_release_date'] ?? null;
         $releasedAt = is_int($timestamp) ? gmdate('Y-m-d', $timestamp) : null;
 
-        $attributes = array_filter([
+        $attributes = $this->withoutEmpty([
             'year' => $releasedAt !== null ? (int) substr($releasedAt, 0, 4) : null,
             'genres' => $this->translate($this->names($game['genres'] ?? []), 'genre_translations'),
             'platforms' => $this->translate($this->names($game['platforms'] ?? []), 'platform_translations'),
             'developers' => $this->developers($game['involved_companies'] ?? []),
-        ], fn ($value) => $value !== null && $value !== '' && $value !== []);
+        ]);
 
         $appId = $this->steamAppId($game);
         $storeUrl = $appId !== null ? SteamStoreClient::storeUrl($appId) : null;
 
         return new CatalogItemData(
-            provider: self::PROVIDER_KEY,
+            provider: Sources::IGDB,
             externalId: (string) $id,
             categorySlug: self::CATEGORY_SLUG,
             name: $name,
-            originalTitle: null,
             description: $description,
-            descriptionSource: $description !== null ? self::STEAM_PROVIDER : null,
+            descriptionSource: $description !== null ? Sources::STEAM : null,
             descriptionUrl: $description !== null ? $storeUrl : null,
             releasedAt: $releasedAt,
             attributes: $attributes,
@@ -259,7 +252,7 @@ final class IgdbGameProvider implements CatalogProvider
             images: $this->images($game, $sourceUrl),
             secondarySources: [Sources::STEAM => $appId !== null ? ['external_id' => $appId, 'url' => $storeUrl] : null],
             fallbackDescription: $fallback,
-            fallbackDescriptionSource: $fallback !== null ? self::STEAM_PROVIDER : null,
+            fallbackDescriptionSource: $fallback !== null ? Sources::STEAM : null,
             // La página de la tienda en inglés, donde está ese texto; permite distinguirlo del español en la base.
             fallbackDescriptionUrl: $fallback !== null && $storeUrl !== null ? $storeUrl.'?l=english' : null,
         );
@@ -305,7 +298,7 @@ final class IgdbGameProvider implements CatalogProvider
     /** @return array{url: string, role: string, license: string, author: null, source_url: ?string} */
     private function igdbImage(string $size, string $imageId, string $role, ?string $sourceUrl): array
     {
-        return $this->image(self::IMAGE_BASE_URL."/{$size}/{$imageId}.jpg", $role, self::IMAGE_LICENSE, null, $sourceUrl);
+        return $this->image(self::IMAGE_BASE_URL."/{$size}/{$imageId}.jpg", $role, Sources::COPYRIGHT_IMAGE_LICENSE, null, $sourceUrl);
     }
 
     private function imageId(mixed $image): ?string
@@ -321,21 +314,12 @@ final class IgdbGameProvider implements CatalogProvider
      */
     private function developers(mixed $companies): array
     {
-        $developers = [];
+        $developers = array_filter(
+            is_array($companies) ? $companies : [],
+            fn ($entry) => is_array($entry) && ($entry['developer'] ?? false) === true,
+        );
 
-        foreach (is_array($companies) ? $companies : [] as $entry) {
-            if (! is_array($entry) || ($entry['developer'] ?? false) !== true) {
-                continue;
-            }
-
-            $name = is_array($entry['company'] ?? null) ? $this->text($entry['company']['name'] ?? null) : null;
-
-            if ($name !== null && ! in_array($name, $developers, true)) {
-                $developers[] = $name;
-            }
-        }
-
-        return array_slice($developers, 0, self::MAX_DEVELOPERS);
+        return $this->names(array_column($developers, 'company'), self::MAX_DEVELOPERS);
     }
 
     /** Appid de Steam: el uid de la primera external_game cuya fuente es Steam. */
@@ -365,24 +349,15 @@ final class IgdbGameProvider implements CatalogProvider
      */
     private function steamDescription(?string $appId): array
     {
-        if ($appId === null) {
-            return [null, null];
-        }
-
-        $details = SoftFail::orNull(
+        $details = $appId === null ? null : SoftFail::orNull(
             fn () => $this->steam->appDetails($appId),
             'Catálogo: no se pudo consultar Steam; se sigue sin su descripción.',
             ['appid' => $appId],
         );
-
-        if ($details === null) {
-            return [null, null];
-        }
-
         $text = $details['short_description'] ?? null;
 
         if ($text === null) {
-            return [null, null]; // success: false (como un 404) o sin descripción corta
+            return [null, null];
         }
 
         // Con l=spanish Steam devuelve el inglés sin avisar si no hay traducción: se detecta con supported_languages.
@@ -421,17 +396,8 @@ final class IgdbGameProvider implements CatalogProvider
      */
     private function translate(array $names, string $mapKey): array
     {
-        $map = (array) config("catalog.{$mapKey}.igdb", []);
-        $translated = [];
+        $map = config("catalog.{$mapKey}.igdb");
 
-        foreach ($names as $name) {
-            $value = $map[$name] ?? $name;
-
-            if (! in_array($value, $translated, true)) {
-                $translated[] = $value;
-            }
-        }
-
-        return $translated;
+        return array_values(array_unique(array_map(fn (string $name) => $map[$name] ?? $name, $names)));
     }
 }

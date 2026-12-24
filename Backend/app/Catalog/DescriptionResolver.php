@@ -3,7 +3,6 @@
 namespace App\Catalog;
 
 use App\Catalog\Clients\WikipediaClient;
-use App\Catalog\Providers\NormalizesProviderPayload;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
 use Illuminate\Support\Str;
@@ -24,14 +23,6 @@ use Illuminate\Support\Str;
  */
 final class DescriptionResolver
 {
-    use NormalizesProviderPayload;
-
-    public const SOURCE_WIKIPEDIA = Sources::WIKIPEDIA_ES;
-
-    public const SOURCE_WIKIDATA = Sources::WIKIDATA;
-
-    public const WIKIDATA_PAGE_URL = Sources::WIKIDATA_ENTITY_URL;
-
     /** Atributos que resumen la plantilla de Wikidata, en este orden (pipeline §4, paso 2.3). */
     private const SUMMARY_FIELDS = [
         'genres' => 'Géneros',
@@ -71,15 +62,15 @@ final class DescriptionResolver
             $summary = $this->summary($entity['eswiki']);
 
             if ($summary !== null) {
-                return $data->withDescription($summary['extract'], self::SOURCE_WIKIPEDIA, $summary['url']);
+                return $data->withDescription($summary['extract'], Sources::WIKIPEDIA_ES, $summary['url']);
             }
         }
 
         if ($entity['description_es'] !== null) {
             return $data->withDescription(
                 $this->wikidataText($entity['description_es'], $data->attributes),
-                self::SOURCE_WIKIDATA,
-                self::WIKIDATA_PAGE_URL.$data->wikidataId,
+                Sources::WIKIDATA,
+                Sources::WIKIDATA_ENTITY_URL.$data->wikidataId,
             );
         }
 
