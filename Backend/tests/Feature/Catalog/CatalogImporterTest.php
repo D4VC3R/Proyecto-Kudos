@@ -127,6 +127,18 @@ class CatalogImporterTest extends TestCase
         $this->assertNull($item->trailer);
     }
 
+    public function test_reimportar_sustituye_los_lugares_de_interes_salvo_si_no_se_saben(): void
+    {
+        $landmarks = [['name' => 'Museo del Prado', 'is_world_heritage' => true]];
+
+        $this->importer()->import($this->data(['landmarks' => $landmarks]));
+        $item = $this->importer()->import($this->data())->fresh();
+        $this->assertEquals($landmarks, $item->landmarks);
+
+        $item = $this->importer()->import($this->data(['landmarks' => []]))->fresh();
+        $this->assertSame([], $item->landmarks);
+    }
+
     public function test_encuentra_el_item_por_wikidata_id_dentro_de_la_misma_categoria(): void
     {
         $existing = $this->createItem(Category::query()->where('slug', 'peliculas')->first(), [

@@ -448,7 +448,150 @@ class WikidataPlaceProviderTest extends TestCase
         $data = $this->provider()->fetch('Q29');
 
         $this->assertArrayNotHasKey('region', $data->attributes);
-        $this->assertSame(0, $this->countRequests('query.wikidata.org'));
+        $this->assertCount(0, $this->sparqlQueries()->filter(fn (string $query) => str_contains($query, 'wdt:P131')));
+    }
+
+    /**
+     * Fila de WDQS de un lugar de interés, en el centro de Madrid si no se dice otra cosa.
+     *
+     * @param  array<string, string>  $values  variables que cambian o se añaden
+     * @return array<string, array{value: string}>
+     */
+    private function landmarkRow(string $name, string $file, array $values = []): array
+    {
+        return array_map(fn (string $value) => ['value' => $value], [
+            'placeLabel' => $name,
+            'image' => 'http://commons.wikimedia.org/wiki/Special:FilePath/'.rawurlencode($file),
+            'coords' => 'Point(-3.69 40.41)',
+            'isWorldHeritage' => 'false',
+            ...$values,
+        ]);
+    }
+
+    /**
+     * Madrid y España con esos lugares de interés. Commons responde en otro orden, y sin licencia para $unlicensed.
+     *
+     * @param  list<array<string, array{value: string}>>|null  $rows  null: la consulta falla
+     */
+    private function fakeLandmarks(?array $rows, ?string $unlicensed = null): void
+    {
+        Http::fake([
+            self::WIKIDATA => $this->wikidataEntities(['Q2807' => 'Q2807-madrid', 'Q29' => 'Q29-espana']),
+            self::SPARQL => fn (Request $request) => match (true) {
+                ! str_contains($request['query'], 'wdt:P1435') => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
+                $rows === null => Http::response([], 500),
+                default => Http::response(['results' => ['bindings' => $rows]]),
+            },
+            self::COMMONS => fn (Request $request) => Http::response(isset($request['iiurlwidth'])
+                ? ['query' => ['pages' => array_map(fn (string $title) => ['title' => $title, 'imageinfo' => [[
+                    'thumburl' => 'https://thumb.wikimedia.org/'.rawurlencode($title),
+                    'descriptionurl' => 'https://commons.wikimedia.org/wiki/'.rawurlencode($title),
+                    'extmetadata' => [
+                        'Artist' => ['value' => 'Ejemplo'],
+                        ...($title === "File:{$unlicensed}" ? [] : ['LicenseShortName' => ['value' => 'CC BY 4.0']]),
+                    ],
+                ]]], array_reverse(explode('|', $request['titles'])))]]
+                : $this->fixture('catalog/commons/imageinfo-con-licencia.json')),
+        ]);
+    }
+
+    /** @return list<string>|null */
+    private function landmarkNames(string $qid = 'Q2807'): ?array
+    {
+        $landmarks = $this->provider()->fetch($qid)->landmarks;
+
+        return $landmarks !== null ? array_column($landmarks, 'name') : null;
+    }
+
+    public function test_una_ciudad_guarda_sus_lugares_de_interes_en_orden_y_con_el_credito_de_la_foto(): void
+    {
+        $this->fakeLandmarks([
+            $this->landmarkRow('Museo del Prado', 'Prado (Madrid).jpg', ['isWorldHeritage' => 'true', 'article' => 'https://es.wikipedia.org/wiki/Museo_del_Prado']),
+            $this->landmarkRow('Puerta de Alcalá', 'Alcala.jpg'),
+        ]);
+
+        $landmarks = $this->provider()->fetch('Q2807')->landmarks;
+
+        $this->assertSame([
+            'name' => 'Museo del Prado',
+            'is_world_heritage' => true,
+            'wikipedia_url' => 'https://es.wikipedia.org/wiki/Museo_del_Prado',
+            'image_url' => 'https://thumb.wikimedia.org/File%3APrado%20%28Madrid%29.jpg',
+            'license' => 'CC BY 4.0',
+            'author' => 'Ejemplo',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File%3APrado%20%28Madrid%29.jpg',
+        ], $landmarks[0]);
+        $this->assertSame('Puerta de Alcalá', $landmarks[1]['name']);
+        $this->assertFalse($landmarks[1]['is_world_heritage']);
+        $this->assertNull($landmarks[1]['wikipedia_url']);
+        $this->assertStringContainsString('wd:Q2807', $this->sparqlQueries()->last());
+        // La foto del destino y, en una sola petición, las de los lugares.
+        $this->assertSame(2, $this->countRequests('commons.wikimedia.org'));
+    }
+
+    public function test_un_pais_guarda_sus_lugares_patrimonio_de_la_humanidad_esten_donde_esten(): void
+    {
+        $this->fakeLandmarks([$this->landmarkRow('Parque nacional del Teide', 'Teide.jpg', ['isWorldHeritage' => 'true', 'coords' => 'Point(-16.6 28.2)'])]);
+
+        $this->assertSame(['Parque nacional del Teide'], $this->landmarkNames('Q29'));
+        $this->assertStringContainsString('VALUES ?country { wd:Q29 } ?place wdt:P17 ?country ; wdt:P1435 wd:Q9259', $this->sparqlQueries()->last());
+    }
+
+    public function test_guarda_como_mucho_12_lugares_de_interes(): void
+    {
+        $this->fakeLandmarks(array_map(fn (int $number) => $this->landmarkRow("Lugar {$number}", "{$number}.jpg"), range(1, 15)));
+
+        $this->assertSame(array_map(fn (int $number) => "Lugar {$number}", range(1, 12)), $this->landmarkNames());
+    }
+
+    public function test_sin_lugares_de_interes_la_lista_queda_vacia_y_no_pide_fotos(): void
+    {
+        $this->fakeLandmarks([]);
+
+        $this->assertSame([], $this->landmarkNames());
+        $this->assertSame(1, $this->countRequests('commons.wikimedia.org')); // la foto del destino
+    }
+
+    public function test_si_falla_la_consulta_de_lugares_de_interes_el_destino_se_guarda_sin_saberlos(): void
+    {
+        Log::spy();
+        $this->fakeLandmarks(null);
+
+        $data = $this->provider()->fetch('Q2807');
+
+        $this->assertNull($data->landmarks);
+        $this->assertSame('Comunidad de Madrid', $data->attributes['region']);
+        $this->assertCount(1, $data->images);
+        $this->assertLogged('fallaron los lugares de interés', ['qid' => 'Q2807']);
+    }
+
+    public function test_descarta_el_lugar_de_interes_cuya_foto_no_tiene_licencia(): void
+    {
+        $this->fakeLandmarks([$this->landmarkRow('Sin licencia', 'Sin licencia.jpg'), $this->landmarkRow('Museo del Prado', 'Prado.jpg')], unlicensed: 'Sin licencia.jpg');
+
+        $this->assertSame(['Museo del Prado'], $this->landmarkNames());
+    }
+
+    public function test_descarta_los_lugares_de_interes_lejanos_o_sin_coordenadas_de_una_ciudad(): void
+    {
+        $this->fakeLandmarks([
+            $this->landmarkRow('Teide', 'Teide.jpg', ['coords' => 'Point(-16.6 28.2)']),
+            $this->landmarkRow('Sin coordenadas', 'Cuadro.jpg', ['coords' => '']),
+            $this->landmarkRow('Monasterio de El Escorial', 'Escorial.jpg', ['coords' => 'Point(-4.148 40.589)']),
+        ]);
+
+        $this->assertSame(['Monasterio de El Escorial'], $this->landmarkNames());
+    }
+
+    public function test_descarta_los_lugares_de_interes_sin_nombre_o_con_una_foto_repetida(): void
+    {
+        $this->fakeLandmarks([
+            $this->landmarkRow('Q12345', 'Otra.jpg'),
+            $this->landmarkRow('Chichén Itzá', 'Castillo.jpg'),
+            $this->landmarkRow('Templo de Kukulcán', 'Castillo.jpg'),
+        ]);
+
+        $this->assertSame(['Chichén Itzá'], $this->landmarkNames());
     }
 
     public function test_foto_sin_autor_en_dominio_publico_se_guarda_sin_autor(): void
@@ -565,7 +708,7 @@ class WikidataPlaceProviderTest extends TestCase
      */
     private function attributesWith(array $claims, string $kindId = WikidataPlaceProvider::COUNTRY_CLASSES[0]): array
     {
-        Http::fake([self::WIKIDATA => fn (Request $request) => Http::response(['entities' => collect(explode('|', $request['ids']))
+        Http::fake([self::SPARQL => $this->sparql(), self::WIKIDATA => fn (Request $request) => Http::response(['entities' => collect(explode('|', $request['ids']))
             ->mapWithKeys(fn (string $qid) => [$qid => $request['props'] === 'labels'
                 ? ['id' => $qid, 'labels' => ['es' => ['language' => 'es', 'value' => "Etiqueta de {$qid}"]]]
                 : ['id' => $qid, 'labels' => ['es' => ['language' => 'es', 'value' => 'Lugar']], 'claims' => ['P31' => [$this->statement(['id' => $kindId])], ...$claims]],
@@ -597,7 +740,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame(['Etiqueta de Q31', 'Etiqueta de Q33'], $attributes['time_zones']);
         $this->assertSame(
             ['Q11|Q12|Q22|Q31|Q33'],
-            Http::recorded(fn (Request $request) => $request['props'] === 'labels')->map(fn (array $pair) => $pair[0]['ids'])->values()->all(),
+            Http::recorded(fn (Request $request) => ($request['props'] ?? null) === 'labels')->map(fn (array $pair) => $pair[0]['ids'])->values()->all(),
         );
     }
 
