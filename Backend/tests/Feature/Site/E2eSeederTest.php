@@ -83,6 +83,15 @@ class E2eSeederTest extends TestCase
         }
     }
 
+    public function test_la_pelicula_e2e_esta_ambientada_en_el_destino(): void
+    {
+        $this->seed(E2eSeeder::class);
+
+        $this->getJson('/api/items/'.E2eSeeder::LIST_ITEM_ID.'/relations')
+            ->assertOk()
+            ->assertJsonPath('data.set_in.*.id', [E2eSeeder::PLACE_ITEM_ID]);
+    }
+
     public function test_no_se_ejecuta_en_produccion(): void
     {
         $this->app['env'] = 'production';
