@@ -106,6 +106,13 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P18 | Imagen |
 | P17 | País |
 | P1082 | Población |
+| P2046 | Superficie |
+| P2044 | Altitud |
+| P37 | Idioma oficial |
+| P38 | Moneda |
+| P421 | Huso horario |
+| P1549 | Gentilicio |
+| P571 | Fundación |
 | P31 | Instancia de |
 | P131 | Situado en |
 | P144 | Basado en |
@@ -116,7 +123,12 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - **El orden de las condiciones de cada consulta es deliberado:** al cambiarlo se agotan los 60 s. El porqué está en los comentarios de `WikidataPlaceQueries`.
 - **Qué es una ciudad:** en Wikidata muchas ciudades (Madrid, Valencia…) son «municipio», y de «municipio» descienden también condados, provincias y áreas metropolitanas, que no son destinos. Las clases excluidas y sus excepciones están en `WikidataPlaceQueries::scopeCondition()`. Si cambian, hay que pasar `catalog:repair-places` ([operacion.md](../infra/operacion.md) §6).
 - **Duplicados:** una ciudad y su municipio con el mismo nombre, a menos de `catalog.places.duplicate_radius_km`, son el mismo lugar. Los homónimos lejanos (Fuzhou, Córdoba…) se conservan.
-- **Ficha:** `wbgetentities` con `labels|descriptions|sitelinks|claims` (P31, P17, P1082, P625 y P18). La región de una ciudad es la división de primer nivel bajo su país, por SPARQL. Si la foto de un país es un mapa (India, Papúa Nueva Guinea…), se usa la de su capital.
+- **Ficha:** `wbgetentities` con `labels|descriptions|sitelinks|claims` (las propiedades de la tabla). La región de una ciudad es la división de primer nivel bajo su país, por SPARQL. Si la foto de un país es un mapa (India, Papúa Nueva Guinea…), se usa la de su capital.
+- **Qué valores se guardan** de superficie, altitud, idioma, moneda, huso, gentilicio y fundación: los que no tienen fecha de fin (P582) y, de ellos, los de rango preferente. Con varios válidos se guardan todos los idiomas, monedas y husos, y el primero de los demás datos.
+  - Se descarta lo que solo vale para una parte del lugar (P518), salvo en los husos, donde es lo normal en un país con varios, y en el gentilicio y la fundación, donde P518 indica otra cosa. De los husos se quita el horario de verano (P1264).
+  - Superficie en km² y altitud en metros. Una unidad que no está en `WikidataPlaceProvider` se descarta.
+  - La fundación se guarda como texto, porque su precisión va del día al milenio.
+  - Las etiquetas del país, los idiomas, las monedas y los husos se piden juntas, hasta 50 por petición, y se cachean por QID.
 - **Commons** (`https://commons.wikimedia.org/w/api.php`, con la cuota y el User-Agent de Wikimedia): `action=query&prop=imageinfo`, con `extmetadata` para la licencia y el autor. **Sin licencia no se guarda la foto.** Sin autor, solo se guarda si Commons no exige atribución; si la exige, el autor es quien subió el archivo.
 - La foto se descarga de `https://commons.wikimedia.org/wiki/Special:FilePath/{archivo}?width=1280`, que redirige a `upload.wikimedia.org` y bloquea los User-Agent genéricos.
 

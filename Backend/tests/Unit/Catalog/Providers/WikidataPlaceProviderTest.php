@@ -524,10 +524,147 @@ class WikidataPlaceProviderTest extends TestCase
     {
         $schema = collect(WikidataPlaceProvider::ATTRIBUTE_SCHEMA)->keyBy('key');
 
-        $this->assertSame(['kind', 'region', 'country', 'population', 'coordinates'], $schema->keys()->all());
+        $this->assertSame([
+            'kind', 'region', 'country', 'population', 'coordinates',
+            'area', 'elevation', 'languages', 'currencies', 'time_zones', 'demonym', 'founded',
+        ], $schema->keys()->all());
+        $this->assertSame(['kind', 'country'], $schema->where('filterable', true)->keys()->all());
         $this->assertTrue($schema['region']['show_in_card']);
         $this->assertFalse($schema['region']['filterable']);
         $this->assertFalse($schema['coordinates']['show_in_card']);
         $this->assertSame('coordinates', $schema['coordinates']['type']);
+    }
+
+    /**
+     * Declaración de Wikidata con el valor y los calificadores dados (propiedad => valor).
+     *
+     * @param  array<string, mixed>  $value
+     * @param  array<string, array<string, mixed>>  $qualifiers
+     * @return array<string, mixed>
+     */
+    private function statement(array $value, array $qualifiers = [], string $rank = 'normal'): array
+    {
+        return [
+            'mainsnak' => ['snaktype' => 'value', 'datavalue' => ['value' => $value]],
+            'qualifiers' => array_map(fn (array $qualifier) => [['snaktype' => 'value', 'datavalue' => ['value' => $qualifier]]], $qualifiers),
+            'rank' => $rank,
+        ];
+    }
+
+    /** @return array{amount: string, unit: string} */
+    private function amount(string $amount, string $unit): array
+    {
+        return ['amount' => $amount, 'unit' => "http://www.wikidata.org/entity/{$unit}"];
+    }
+
+    /**
+     * Atributos de un lugar con esas declaraciones. La etiqueta de cada entidad es «Etiqueta de» y su QID.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $claims
+     * @return array<string, mixed>
+     */
+    private function attributesWith(array $claims, string $kindId = WikidataPlaceProvider::COUNTRY_CLASSES[0]): array
+    {
+        Http::fake([self::WIKIDATA => fn (Request $request) => Http::response(['entities' => collect(explode('|', $request['ids']))
+            ->mapWithKeys(fn (string $qid) => [$qid => $request['props'] === 'labels'
+                ? ['id' => $qid, 'labels' => ['es' => ['language' => 'es', 'value' => "Etiqueta de {$qid}"]]]
+                : ['id' => $qid, 'labels' => ['es' => ['language' => 'es', 'value' => 'Lugar']], 'claims' => ['P31' => [$this->statement(['id' => $kindId])], ...$claims]],
+            ])->all()])]);
+
+        return $this->provider()->fetch('Q1')->attributes;
+    }
+
+    public function test_un_pais_guarda_sus_idiomas_monedas_y_husos_vigentes_con_una_sola_peticion_de_etiquetas(): void
+    {
+        $end = ['P582' => ['time' => '+2002-02-28T00:00:00Z']];
+        $part = ['P518' => ['id' => 'Q5705']];
+
+        $attributes = $this->attributesWith([
+            // Un idioma de una parte del país no cuenta.
+            'P37' => [$this->statement(['id' => 'Q11']), $this->statement(['id' => 'Q12']), $this->statement(['id' => 'Q13'], $part)],
+            // Una moneda antigua no cuenta ni oculta a la vigente, aunque sea preferred.
+            'P38' => [$this->statement(['id' => 'Q21'], $end, 'preferred'), $this->statement(['id' => 'Q22'])],
+            // Un país con varios husos los guarda todos, menos el horario de verano.
+            'P421' => [
+                $this->statement(['id' => 'Q31'], ['P1264' => ['id' => 'Q1777301']]),
+                $this->statement(['id' => 'Q32'], ['P1264' => ['id' => 'Q36669']]),
+                $this->statement(['id' => 'Q33'], $part),
+            ],
+        ]);
+
+        $this->assertSame(['Etiqueta de Q11', 'Etiqueta de Q12'], $attributes['languages']);
+        $this->assertSame(['Etiqueta de Q22'], $attributes['currencies']);
+        $this->assertSame(['Etiqueta de Q31', 'Etiqueta de Q33'], $attributes['time_zones']);
+        $this->assertSame(
+            ['Q11|Q12|Q22|Q31|Q33'],
+            Http::recorded(fn (Request $request) => $request['props'] === 'labels')->map(fn (array $pair) => $pair[0]['ids'])->values()->all(),
+        );
+    }
+
+    public function test_una_ciudad_no_guarda_idioma_ni_moneda(): void
+    {
+        $attributes = $this->attributesWith([
+            'P37' => [$this->statement(['id' => 'Q11'])],
+            'P38' => [$this->statement(['id' => 'Q22'])],
+            'P421' => [$this->statement(['id' => 'Q31'])],
+        ], kindId: 'Q515');
+
+        $this->assertSame(['kind' => 'ciudad', 'time_zones' => ['Etiqueta de Q31']], $attributes);
+    }
+
+    #[TestWith(['P2046', '+604.4551', 'Q712226', ['area' => 604.46]])]
+    #[TestWith(['P2046', '+911060000', 'Q25343', ['area' => 911.06]])]
+    #[TestWith(['P2046', '+202', 'Q35852', ['area' => 2.02]])]
+    #[TestWith(['P2046', '+100', 'Q232291', ['area' => 259.0]])]
+    #[TestWith(['P2046', '+1000', 'Q81292', ['area' => 4.05]])]
+    #[TestWith(['P2046', '+604', 'Q11573', []])]
+    #[TestWith(['P2044', '-28', 'Q11573', ['elevation' => -28]])]
+    #[TestWith(['P2044', '+0', 'Q11573', ['elevation' => 0]])]
+    #[TestWith(['P2044', '+2.24', 'Q828224', ['elevation' => 2240]])]
+    #[TestWith(['P2044', '+587', 'Q3710', ['elevation' => 179]])]
+    #[TestWith(['P2044', '+587', 'Q174728', []])]
+    public function test_convierte_la_superficie_y_la_altitud_y_descarta_las_unidades_desconocidas(string $property, string $amount, string $unit, array $expected): void
+    {
+        $attributes = $this->attributesWith([$property => [$this->statement($this->amount($amount, $unit))]]);
+
+        $this->assertSame(['kind' => 'país', ...$expected], $attributes);
+    }
+
+    public function test_la_superficie_respeta_el_rango_y_es_la_de_todo_el_lugar(): void
+    {
+        $attributes = $this->attributesWith(['P2046' => [
+            $this->statement($this->amount('+349390', 'Q712226'), ['P518' => ['id' => 'Q11081619']], 'preferred'),
+            $this->statement($this->amount('+357170', 'Q712226')),
+            $this->statement($this->amount('+357588', 'Q712226'), rank: 'preferred'),
+        ]]);
+
+        $this->assertSame(357588.0, $attributes['area']);
+    }
+
+    public function test_el_gentilicio_es_el_primero_en_espanol(): void
+    {
+        $attributes = $this->attributesWith(['P1549' => [
+            $this->statement(['text' => 'Limean', 'language' => 'en'], rank: 'preferred'),
+            $this->statement(['text' => 'Limeño', 'language' => 'es']),
+            $this->statement(['text' => 'limeña', 'language' => 'es']),
+        ]]);
+
+        $this->assertSame('limeño', $attributes['demonym']);
+    }
+
+    #[TestWith(['+1492-10-12T00:00:00Z', 11, '1492'])]
+    #[TestWith(['+0047-00-00T00:00:00Z', 9, '47'])]
+    #[TestWith(['-0753-04-21T00:00:00Z', 11, '753 a. C.'])]
+    #[TestWith(['+1830-00-00T00:00:00Z', 8, 'década de 1830'])]
+    #[TestWith(['+0300-00-00T00:00:00Z', 7, 'siglo III'])]
+    #[TestWith(['+0201-00-00T00:00:00Z', 7, 'siglo III'])]
+    #[TestWith(['-0001-00-00T00:00:00Z', 7, 'siglo I a. C.'])]
+    #[TestWith(['-3000-00-00T00:00:00Z', 6, 'III milenio a. C.'])]
+    #[TestWith(['-10000-00-00T00:00:00Z', 5, null])]
+    public function test_la_fundacion_respeta_la_precision_de_wikidata(string $time, int $precision, ?string $expected): void
+    {
+        $attributes = $this->attributesWith(['P571' => [$this->statement(['time' => $time, 'precision' => $precision])]]);
+
+        $this->assertSame($expected, $attributes['founded'] ?? null);
     }
 }

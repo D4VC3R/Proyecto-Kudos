@@ -9,9 +9,11 @@ use App\Catalog\Support\Qid;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
 use App\Catalog\WikidataEntityCache;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
+use NumberFormatter;
 use Throwable;
 use UnexpectedValueException;
 
@@ -59,7 +61,33 @@ final class WikidataPlaceProvider implements CatalogProvider
         ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'population', 'label' => 'Población', 'type' => 'integer', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'coordinates', 'label' => 'Coordenadas', 'type' => 'coordinates', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'area', 'label' => 'Superficie', 'type' => 'number', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'elevation', 'label' => 'Altitud', 'type' => 'integer', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'languages', 'label' => 'Idioma oficial', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'currencies', 'label' => 'Moneda', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'time_zones', 'label' => 'Huso horario', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'demonym', 'label' => 'Gentilicio', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'founded', 'label' => 'Fundación', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
     ];
+
+    /** Unidades de P2046 y su equivalencia en km². */
+    private const AREA_UNITS = [
+        'Q712226' => 1, // kilómetro cuadrado
+        'Q25343' => 0.000001, // metro cuadrado
+        'Q35852' => 0.01, // hectárea
+        'Q232291' => 2.589988110336, // milla cuadrada
+        'Q81292' => 0.0040468564224, // acre
+    ];
+
+    /** Unidades de P2044 y su equivalencia en metros. */
+    private const ELEVATION_UNITS = [
+        'Q11573' => 1, // metro
+        'Q828224' => 1000, // kilómetro
+        'Q3710' => 0.3048, // pie
+    ];
+
+    /** Valor de P1264 de los husos que solo rigen en verano. */
+    private const SUMMER_TIME = 'Q36669';
 
     public function __construct(
         private readonly WikidataClient $wikidata,
@@ -113,13 +141,29 @@ final class WikidataPlaceProvider implements CatalogProvider
             throw new UnexpectedValueException("Wikidata devolvió un lugar sin nombre para '{$externalId}'.");
         }
 
-        $kind = array_intersect($this->entityIds($entity, 'P31', truthyOnly: false), self::COUNTRY_CLASSES) !== []
+        $kind = array_intersect($this->entityIds($this->statements($entity, 'P31', truthyOnly: false)), self::COUNTRY_CLASSES) !== []
             ? self::KIND_COUNTRY
             : self::KIND_CITY;
 
         // Un país no repite su propio nombre.
-        $countryId = $this->entityIds($entity, 'P17')[0] ?? null;
-        $country = $countryId !== null && $countryId !== $externalId ? $this->countryLabel($countryId) : null;
+        $countryId = $this->entityIds($this->statements($entity, 'P17'))[0] ?? null;
+        $countryIds = $countryId !== null && $countryId !== $externalId ? [$countryId] : [];
+
+        // Los idiomas oficiales y las monedas solo se guardan en los países.
+        $wholePlace = fn (array $statement) => ! isset($statement['qualifiers']['P518']);
+        $languageIds = $kind === self::KIND_COUNTRY ? $this->entityIds($this->currentStatements($entity, 'P37', $wholePlace)) : [];
+        $currencyIds = $kind === self::KIND_COUNTRY ? $this->entityIds($this->currentStatements($entity, 'P38', $wholePlace)) : [];
+        $timeZoneIds = $this->entityIds($this->currentStatements($entity, 'P421', fn (array $statement) => ! in_array(
+            self::SUMMER_TIME,
+            data_get($statement, 'qualifiers.P1264.*.datavalue.value.id', []),
+            true,
+        )));
+
+        $labels = $this->labels([...$countryIds, ...$languageIds, ...$currencyIds, ...$timeZoneIds]);
+        $labelsOf = fn (array $qids) => array_values(array_intersect_key($labels, array_flip($qids)));
+
+        $area = $this->quantity($this->currentStatements($entity, 'P2046', $wholePlace), self::AREA_UNITS);
+        $elevation = $this->quantity($this->currentStatements($entity, 'P2044', $wholePlace), self::ELEVATION_UNITS);
 
         $population = $this->population($entity);
 
@@ -138,9 +182,16 @@ final class WikidataPlaceProvider implements CatalogProvider
         $attributes = $this->withoutEmpty([
             'kind' => $kind,
             'region' => $region,
-            'country' => $country,
+            'country' => $labelsOf($countryIds)[0] ?? null,
             'population' => $population,
             'coordinates' => $this->coordinates($entity),
+            'area' => $area !== null ? round($area, 2) : null,
+            'elevation' => $elevation !== null ? (int) round($elevation) : null,
+            'languages' => $labelsOf($languageIds),
+            'currencies' => $labelsOf($currencyIds),
+            'time_zones' => $labelsOf($timeZoneIds),
+            'demonym' => $this->demonym($entity),
+            'founded' => $this->founded($entity),
         ]);
 
         return new CatalogItemData(
@@ -458,7 +509,7 @@ final class WikidataPlaceProvider implements CatalogProvider
      */
     private function capitalPhoto(array $entity, string $qid): ?string
     {
-        $capitalId = $this->entityIds($entity, 'P36')[0] ?? null;
+        $capitalId = $this->entityIds($this->statements($entity, 'P36'))[0] ?? null;
 
         if ($capitalId === null) {
             return null;
@@ -501,26 +552,47 @@ final class WikidataPlaceProvider implements CatalogProvider
             $statements[] = $statement;
         }
 
-        if ($truthyOnly) {
-            $preferred = array_values(array_filter($statements, fn (array $s) => ($s['rank'] ?? 'normal') === 'preferred'));
-
-            if ($preferred !== []) {
-                return $preferred;
-            }
-        }
-
-        return $statements;
+        return $truthyOnly ? $this->bestRanked($statements) : $statements;
     }
 
     /**
+     * Declaraciones vigentes de una propiedad: sin las que tienen fecha de fin (P582) ni las que rechaza $keep. El rango
+     * se mira después, para que una preferred descartada no oculte a las demás.
+     *
      * @param  array<string, mixed>  $entity
+     * @param  (callable(array<string, mixed>): bool)|null  $keep
+     * @return list<array<string, mixed>>
+     */
+    private function currentStatements(array $entity, string $property, ?callable $keep = null): array
+    {
+        return $this->bestRanked(array_values(array_filter(
+            $this->statements($entity, $property, truthyOnly: false),
+            fn (array $statement) => ! isset($statement['qualifiers']['P582']) && ($keep === null || $keep($statement)),
+        )));
+    }
+
+    /**
+     * Las preferred o, si no hay ninguna, todas.
+     *
+     * @param  list<array<string, mixed>>  $statements
+     * @return list<array<string, mixed>>
+     */
+    private function bestRanked(array $statements): array
+    {
+        $preferred = array_values(array_filter($statements, fn (array $s) => ($s['rank'] ?? 'normal') === 'preferred'));
+
+        return $preferred !== [] ? $preferred : $statements;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $statements
      * @return list<string>
      */
-    private function entityIds(array $entity, string $property, bool $truthyOnly = true): array
+    private function entityIds(array $statements): array
     {
         $ids = [];
 
-        foreach ($this->statements($entity, $property, $truthyOnly) as $statement) {
+        foreach ($statements as $statement) {
             $id = $statement['mainsnak']['datavalue']['value']['id'] ?? null;
 
             if (Qid::isValid($id) && ! in_array($id, $ids, true)) {
@@ -615,9 +687,85 @@ final class WikidataPlaceProvider implements CatalogProvider
         return null;
     }
 
-    private function countryLabel(string $qid): ?string
+    /**
+     * Primera cantidad con una unidad conocida, convertida con $units; null si no hay ninguna.
+     *
+     * @param  list<array<string, mixed>>  $statements
+     * @param  array<string, int|float>  $units
+     */
+    private function quantity(array $statements, array $units): ?float
     {
-        return SoftFail::rememberNullable("catalog:wikidata:label:{$qid}", fn () => $this->wikidata->label($qid));
+        foreach ($statements as $statement) {
+            $value = $statement['mainsnak']['datavalue']['value'] ?? null;
+            $factor = $units[Qid::fromEntityUri($value['unit'] ?? null) ?? ''] ?? null;
+
+            if ($factor !== null && is_numeric($value['amount'] ?? null)) {
+                return $value['amount'] * $factor;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Primer gentilicio en español (P1549), que en Wikidata suele ser el masculino singular.
+     *
+     * @param  array<string, mixed>  $entity
+     */
+    private function demonym(array $entity): ?string
+    {
+        $spanish = fn (array $statement) => ($statement['mainsnak']['datavalue']['value']['language'] ?? null) === 'es';
+        $text = $this->text($this->currentStatements($entity, 'P1549', $spanish)[0]['mainsnak']['datavalue']['value']['text'] ?? null);
+
+        return $text !== null ? mb_strtolower($text) : null;
+    }
+
+    /**
+     * Fundación (P571) con la precisión de Wikidata: «1492», «década de 1830», «siglo III», «I milenio a. C.»; null si
+     * es más imprecisa.
+     *
+     * @param  array<string, mixed>  $entity
+     */
+    private function founded(array $entity): ?string
+    {
+        $value = $this->currentStatements($entity, 'P571')[0]['mainsnak']['datavalue']['value'] ?? null;
+
+        // Los años antes de Cristo llevan signo negativo: -0753 es el 753 a. C.
+        if (preg_match('/^([+-])0*([1-9]\d*)-/', $value['time'] ?? '', $match) !== 1) {
+            return null;
+        }
+
+        $year = (int) $match[2];
+        $roman = new NumberFormatter('es@numbers=roman', NumberFormatter::DECIMAL);
+
+        $date = match ($value['precision'] ?? null) {
+            9, 10, 11 => (string) $year,
+            8 => 'década de '.intdiv($year, 10) * 10,
+            7 => 'siglo '.$roman->format(ceil($year / 100)),
+            6 => $roman->format(ceil($year / 1000)).' milenio',
+            default => null,
+        };
+
+        return $date !== null && $match[1] === '-' ? "{$date} a. C." : $date;
+    }
+
+    /**
+     * Etiquetas de varias entidades, sin las que no tienen. Las que no están en la caché se piden juntas.
+     *
+     * @param  list<string>  $qids
+     * @return array<string, string> QID => etiqueta, en el orden de $qids
+     */
+    private function labels(array $qids): array
+    {
+        $key = fn (string $qid) => "catalog:wikidata:label:{$qid}";
+        $fetched = $this->wikidata->labels(array_values(array_filter($qids, fn (string $qid) => Cache::missing($key($qid)))));
+        $labels = [];
+
+        foreach ($qids as $qid) {
+            $labels[$qid] = SoftFail::rememberNullable($key($qid), fn () => $fetched[$qid] ?? null);
+        }
+
+        return array_filter($labels);
     }
 
     /**
