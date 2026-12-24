@@ -1,73 +1,25 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Kudos: backend
 
-# ⚙️ Proyecto Kudos - Backend
+API de Kudos: Laravel 13 (PHP 8.5) sobre PostgreSQL 18 y Redis. Se despliega en un VPS con Docker.
 
-<img src="https://skillicons.dev/icons?i=laravel,php,postgres,redis,docker" alt="Backend Stack" />
+Todo se ejecuta con Laravel Sail, desde `Backend/`:
 
-> Backend API de Kudos construido con Laravel 13 (PHP 8.5) sobre PostgreSQL 18 y Redis. Gestiona el registro y el inicio de sesión con nombre de usuario (sesión por cookie de Sanctum), autorización por roles (Spatie), votación, creación de ítems, el catálogo importado de fuentes abiertas, listas, reportes y notificaciones, el sistema de puntos (Kudos) y el panel de administración con moderación y baneos.
+```bash
+./vendor/bin/sail up -d
+./vendor/bin/sail artisan migrate --seed          # categorías, roles y usuarios; el catálogo se importa aparte
+./vendor/bin/sail test --filter=EmitVoteTest      # sin --filter, la suite completa
+./vendor/bin/sail pint --dirty
+./vendor/bin/sail artisan list                    # los comandos propios: catalog, items, kudos, wishlist…
+./vendor/bin/sail artisan route:list --path=api
+```
 
-## Arquitectura
+La especificación OpenAPI, generada con Scramble, está en `/docs/api` en local, y el CI la publica en GitHub Pages.
 
-Cada petición sigue el mismo camino: `Controller` -> `Form Request` / `Policy` -> `Action` o `Service` -> `Resource`.
-
-- El **Controller** solo gestiona la entrada y la salida HTTP.
-- El **Form Request** valida y autoriza (con *policies*); el **Action** es una escritura transaccional y el **Service**, lógica reutilizable.
-- Toda respuesta JSON pasa por un **Resource**. No hay repositorios: Eloquent se usa directamente en Actions y Services.
-
-Las capas y los dominios están en [../docs/arquitectura.md](../docs/arquitectura.md); las reglas y las trampas, en [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md); el flujo del catálogo, en [../docs/integraciones/pipeline-catalogo.md](../docs/integraciones/pipeline-catalogo.md).
-
-## Kudos
-
-El sistema es idempotente y se apoya en el *ledger* `kudos_transactions` (`action_key` único); `users.total_kudos` es un caché. Las reglas están en `config/kudos.php` y la escritura, en `KudosService`. Los kudos se dan por:
-
-- el primer voto de cada ítem (`voting.reward`, con rendimiento decreciente a partir de `threshold` y un tope diario `daily_cap`);
-- una propuesta aceptada;
-- la racha de login diario.
-
-## Comandos de Artisan
-
-| Comando | Qué hace |
+| Para… | Lee |
 |---|---|
-| `catalog:fetch-new` | Encola la importación de novedades y populares del catálogo en la cola `catalog` |
-| `catalog:import` | Encola la importación (o el refresco) de un ítem concreto del catálogo |
-| `catalog:refresh` | Encola el refresco de los ítems del catálogo sincronizados hace más de N días |
-| `catalog:purge-stale` | Encola la desactivación y limpieza de los ítems de TMDB sin refrescar en más de 180 días |
-| `items:recalculate-stats` | Encola el recálculo de `vote_count`, `vote_avg` y `bayes_score` de los ítems |
-| `items:recalculate-quality` | Encola el recálculo de `quality_score` de los ítems |
-| `wishlist:notify-releases` | Avisa a los usuarios de los estrenos de los ítems de su wishlist |
-| `kudos:metrics` | Muestra las métricas de uso (usuarios activos, votos por día, cobertura de valoraciones, listas y parte social) |
-| `kudos:audit-consistency` | Audita y reconcilia `users.total_kudos` con `kudos_transactions` (`--fix` para reconciliar) |
-
-## Entorno local (Docker)
-
-Todo se ejecuta con Laravel Sail, desde `Backend/` (sin alias, con `./vendor/bin/sail`). El paso a paso está en [../docs/infra/entorno-local.md](../docs/infra/entorno-local.md).
-
-```bash
-./vendor/bin/sail up -d
-./vendor/bin/sail artisan migrate:fresh --seed
-./vendor/bin/sail artisan storage:link
-./vendor/bin/sail artisan route:list
-./vendor/bin/sail artisan kudos:audit-consistency   # audita users.total_kudos frente al ledger (--fix para reconciliar)
-```
-
-`migrate:fresh --seed` siembra las categorías, los roles y los usuarios (los 50 de prueba, solo en local), pero no el catálogo: se importa con `catalog:fetch-new` (secuencia completa en entorno-local §3).
-
-## Tests
-
-Los tests son de PHPUnit y se ejecutan siempre con Sail, contra la base de datos PostgreSQL `testing`: nunca SQLite ni la base de datos de desarrollo.
-
-```bash
-./vendor/bin/sail up -d
-./vendor/bin/sail test                          # todos los tests
-./vendor/bin/sail test --filter=EmitVoteTest    # un archivo o un test
-```
-
-- `scripts/verify-test-db-guard.sh` (desde `Backend/`) comprueba la protección de `tests/TestCase.php`; ejecútalo si cambias `TestCase.php`, `phpunit.xml` o los traits de base de datos.
-- Más detalle en [../docs/backend/testing.md](../docs/backend/testing.md).
-
-## Contrato de la API
-
-- Contrato JSON de respuestas y errores: [../docs/backend/api.md](../docs/backend/api.md).
-- Lista de rutas: `./vendor/bin/sail artisan route:list --path=api`.
-- Especificación OpenAPI generada con Scramble: `/docs/api` en local (la JSON, en `/docs/api.json`, o `./vendor/bin/sail artisan scramble:export`). El CI la publica en GitHub Pages.
-- Índice de la documentación: [../docs/README.md](../docs/README.md).
+| Levantarlo por primera vez e importar el catálogo | [entorno-local.md](../docs/infra/entorno-local.md) |
+| Saber dónde va cada cosa | [arquitectura.md](../docs/arquitectura.md) |
+| Las reglas de las capas y las trampas conocidas | [backend/arquitectura.md](../docs/backend/arquitectura.md) |
+| Las reglas del producto: votos, kudos, listas, parte social | [backend/dominios.md](../docs/backend/dominios.md) |
+| Las respuestas y los errores de la API | [backend/api.md](../docs/backend/api.md) |
+| Escribir tests | [backend/testing.md](../docs/backend/testing.md) |
