@@ -54,7 +54,7 @@ const PersonPage = () => {
           loading="eager"
           fetchPriority="high"
         />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-break-word">
           <PageHeader title={person.name} />
           <ItemFacts entries={getPersonFacts(person)} />
         </div>
