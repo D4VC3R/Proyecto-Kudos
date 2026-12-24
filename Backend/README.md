@@ -14,7 +14,7 @@ Cada petición sigue el mismo camino: `Controller` -> `Form Request` / `Policy` 
 - El **Form Request** valida y autoriza (con *policies*); el **Action** es una escritura transaccional y el **Service**, lógica reutilizable.
 - Toda respuesta JSON pasa por un **Resource**. No hay repositorios: Eloquent se usa directamente en Actions y Services.
 
-El detalle (carpetas, dominios, patrones y trampas conocidas) está en [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md); el flujo del catálogo, en [../docs/integraciones/pipeline-catalogo.md](../docs/integraciones/pipeline-catalogo.md).
+Las capas y los dominios están en [../docs/arquitectura.md](../docs/arquitectura.md); las reglas y las trampas, en [../docs/backend/arquitectura.md](../docs/backend/arquitectura.md); el flujo del catálogo, en [../docs/integraciones/pipeline-catalogo.md](../docs/integraciones/pipeline-catalogo.md).
 
 ## Kudos
 

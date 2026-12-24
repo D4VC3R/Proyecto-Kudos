@@ -6,13 +6,7 @@ Docker Engine con Compose v2, un usuario en el grupo `docker` y `git`. **No hace
 
 ## 2. Estructura
 
-```
-Proyecto-Kudos/
-├── Backend/    Laravel 13 · PHP 8.5 · PostgreSQL 18 · Redis  → Sail (Backend/compose.yml)
-├── Frontend/   React 19 · Vite 7 · Tailwind 4 · pnpm         → docker compose (Frontend/compose.yml)
-├── deploy/     Nginx del host y backups del VPS (solo producción)
-└── docs/
-```
+La API está en `Backend/` y se ejecuta con Sail (`Backend/compose.yml`); la web, en `Frontend/`, con `docker compose` (`Frontend/compose.yml`). El resto, en [../arquitectura.md](../arquitectura.md).
 
 ## 3. Backend
 

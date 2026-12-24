@@ -15,20 +15,7 @@ Qué reciben los rastreadores y cómo se dibuja la imagen para compartir: [seo.m
 
 ## 1. Estructura
 
-Cada función de la aplicación tiene una carpeta en `features/` con todo lo suyo: páginas, hooks, consultas, mutaciones, componentes y funciones puras. Fuera queda lo que no es de ninguna.
-
-| Carpeta | Qué va ahí |
-|---|---|
-| `features/<función>/` | Contenido: `home`, `items` (ficha, tarjetas y filas), `comments`, `categories` (categoría y Explorar), `search`, `discover` (la cola de votación), `votes` (nota y «Mis votos»), `wishlist`, `lists`, `proposals`, `imports`, `onboarding` y `ranking`.<br>Personas: `auth`, `profile`, `rewards`, `share` (imagen para compartir), `chat` (también recomendar), `comparison`, `connections` (también «ver juntos»), `follows`, `soulmates`, `moderation` (denunciar y bloquear), `notifications` y `legal`.<br>Administración: `admin`, dividida por secciones |
-| `components/ui/` | Primitivas del sistema de diseño (§3): míralas antes de escribir un control nuevo. `popover/`, la lógica de los desplegables |
-| `components/layout/` | Cabecera, navegación y pie; `search/`, el buscador, y `theme/`, el tema y la paleta |
-| `hooks/` | Hooks sin dominio (filtros, foco, modales…) |
-| `lib/` | Funciones puras sin dominio; `lib/share/`, lo que también importa `api/`, que corre en Node: sin JSX ni `lucide-react` |
-| `app/`, `main.jsx` | Arranque, proveedores globales, `App` (la ruta raíz: cabecera, `<Outlet>`, pie y elementos globales) y el límite de errores |
-| `core/` | El cliente de la API: `axiosClient`, `ApiError`, `queryClient` y el CSRF |
-| `store/` | Zustand: la sesión, el chat y el ítem del modal «Añadir a una lista» |
-| `styles/`, `index.css` | El tema (`theme.css`, `palettes.css`) y el CSS que no cabe en clases, un archivo por tema |
-| `routes/` | El árbol de rutas y los guardas (rutas de *layout* sin `path`) |
+Qué va en cada carpeta está en [../arquitectura.md](../arquitectura.md#frontend).
 
 **Dónde va un archivo nuevo:**
 
@@ -38,8 +25,6 @@ Cada función de la aplicación tiene una carpeta en `features/` con todo lo suy
 4. Se importa el archivo concreto, sin `index.js` que reexporte: metería páginas perezosas en el chunk inicial.
 
 Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una función.
-
-Fuera de `src/`: `api/` (función SEO de Vercel), `e2e/`, `tests/` (`node:test`) y `scripts/` ([README](../../Frontend/README.md#comandos)).
 
 - **Sesión.** La credencial es la cookie `httpOnly` de la API ([ADR 0007](../adr/0007-cookie-sanctum.md)); `localStorage['kudos_session']` solo guarda el `user`. `selectIsAuthenticated` mira si hay `user`, y un 401 lo limpia. `useSessionSync` lo refresca al arrancar.
 - **Elementos globales.** `AddToListModal`, la recompensa diaria y el botón de subir se montan una vez, en `App.jsx`.
