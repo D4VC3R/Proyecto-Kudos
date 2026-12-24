@@ -68,7 +68,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `is_active`: las inactivas no salen en la portada ni en la API pública.
 - `icon`: el icono de lucide (`clapperboard`, `gamepad-2`, `map-pin`) para los *placeholders*.
 
-**Formato de `attribute_schema`.** Tipos posibles: `string`, `integer`, `minutes`, `date`, `tags` (array de strings), `coordinates` (`{lat, lng}`) y `url`.
+**Formato de `attribute_schema`.** Tipos posibles: `string`, `integer`, `number` (con decimales), `minutes`, `date`, `tags` (array de strings), `coordinates` (`{lat, lng}`) y `url`. La unidad de un número no va en el esquema: la pone el frontend según la clave (`KEY_FORMATTERS` de `attributes.js`).
 
 ```json
 [
