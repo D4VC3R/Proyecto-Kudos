@@ -16,6 +16,7 @@ export const ITEM_KEYS = {
   details: () => [...ITEM_KEYS.all, 'detail'],
   detail: (id) => [...ITEM_KEYS.details(), id],
   similar: (id) => [...ITEM_KEYS.detail(id), 'similar'],
+  relations: (id) => [...ITEM_KEYS.detail(id), 'relations'],
   circleRatings: (id) => [...ITEM_KEYS.detail(id), 'circle-ratings'],
   // El ítem tal como venía en un listado: fuera de `detail` para no tomarlo nunca por la ficha completa.
   preview: (id) => [...ITEM_KEYS.all, 'preview', id],
@@ -124,6 +125,17 @@ export const useSimilarItems = (id) => {
     queryFn: () => axiosClient.get(`/items/${id}/similar`),
     enabled: !!id,
     select: (response) => response.data ?? [],
+    staleTime: 1000 * 60 * 10,
+  });
+};
+
+// Relaciones de la ficha con otros ítems, por grupos. Solo cambian al sincronizar el catálogo.
+export const useItemRelations = (id) => {
+  return useQuery({
+    queryKey: ITEM_KEYS.relations(id),
+    queryFn: () => axiosClient.get(`/items/${id}/relations`),
+    enabled: !!id,
+    select: (response) => response.data,
     staleTime: 1000 * 60 * 10,
   });
 };

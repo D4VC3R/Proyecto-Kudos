@@ -11,9 +11,10 @@ import ItemAttribution from './ItemAttribution.jsx';
 import ItemRowSection from './ItemRowSection.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 import {hasAttribution} from './attribution.js';
+import {getRelatedRows} from './relations.js';
 // Hooks
 import {useParams, useNavigate, useLocation, useViewTransitionState, Link} from 'react-router-dom';
-import {useItem, useSimilarItems} from './useItemQueries';
+import {useItem, useItemRelations, useSimilarItems} from './useItemQueries';
 
 const CRUMB_LINK = 'rounded-sm underline-offset-3 hover:text-ink hover:underline';
 
@@ -24,7 +25,9 @@ const ItemDetailPage = () => {
 
   // Desde una tarjeta, `item` es primero el del listado (`isPlaceholderData`): el póster y el nombre salen ya.
   const {data: item, isLoading, isError, error, isPlaceholderData} = useItem(itemId, {preview: true});
-  const {data: similarItems = []} = useSimilarItems(itemId);
+  const {data: similarItems, isPending: isSimilarPending} = useSimilarItems(itemId);
+  const {data: relations, isPending: isRelationsPending} = useItemRelations(itemId);
+  const relatedRows = getRelatedRows({categorySlug: item?.category?.slug, relations, similarItems});
   const isNotFound = error?.status === 404;
   // Si se llega con la transición del póster (la de una tarjeta, que abre el router), la entrada ya está animada: el
   // fundido de la página la retrasaría.
@@ -83,15 +86,21 @@ const ItemDetailPage = () => {
               <ItemDetailColumn key={`detail-${item.id}`} item={item}/>
             )}
           </div>
-          {similarItems.length > 0 && (
-            <div className="mt-12">
-              <ItemRowSection id="similar-items" title="Similares" items={similarItems}/>
-            </div>
-          )}
-          {hasAttribution(item.attribution) && (
-            <div className="mt-8 border-t border-line pt-3">
-              <ItemAttribution attribution={item.attribution}/>
-            </div>
+          {/* Lo que sigue sale de una vez, cuando han respondido (o fallado) las dos consultas: la que llegase tarde
+              empujaría lo que ya se está viendo. */}
+          {!isSimilarPending && !isRelationsPending && (
+            <>
+              {relatedRows.length > 0 && (
+                <div key={`related-${item.id}`} className="mt-12 flex flex-col gap-12">
+                  {relatedRows.map((row) => <ItemRowSection key={row.id} {...row}/>)}
+                </div>
+              )}
+              {hasAttribution(item.attribution) && (
+                <div className="mt-8 border-t border-line pt-3">
+                  <ItemAttribution attribution={item.attribution}/>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
