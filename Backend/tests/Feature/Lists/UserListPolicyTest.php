@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
@@ -29,7 +28,7 @@ class UserListPolicyTest extends TestCase
 
         $actors = [
             'otro usuario' => fn () => $this->actingAsUser(),
-            'admin ajeno' => fn () => Sanctum::actingAs($admin),
+            'admin ajeno' => fn () => $this->actingAs($admin, 'sanctum'),
         ];
 
         foreach ($actors as $label => $actAs) {

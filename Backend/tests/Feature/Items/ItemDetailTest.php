@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Items;
 
-use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -27,20 +26,5 @@ class ItemDetailTest extends TestCase
             ->assertJsonPath('data.user_vote.type', 'vote');
         $this->assertEquals(8, $response->json('data.user_vote.score'));
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
-    }
-
-    public function test_un_admin_con_token_ve_el_detalle_de_un_item_inactivo(): void
-    {
-        // Token Bearer real (sin Sanctum::actingAs): la ruta es pública y el guard por defecto es 'web',
-        // como en producción. Comprueba que la policy recibe al usuario del guard 'sanctum'.
-        $admin = $this->createAdmin();
-        $token = $admin->createToken('test')->plainTextToken;
-
-        $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
-
-        $this->withToken($token)
-            ->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonPath('data.id', $item->id);
     }
 }

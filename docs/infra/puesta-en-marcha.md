@@ -173,7 +173,7 @@ Desde el navegador, en `https://kudos.dcerdan.es`:
 
 ## 10. Volver a empezar desde cero
 
-Rehace producción con el esquema limpio y el catálogo importado de nuevo. **Borra todos los datos:** `migrate:fresh` vacía la base de datos y, con ella, cierra todas las sesiones y revoca los tokens. Solo tiene sentido si los datos son de prueba o hay una copia que se va a restaurar.
+Rehace producción con el esquema limpio y el catálogo importado de nuevo. **Borra todos los datos:** `migrate:fresh` vacía la base de datos y, con ella, cierra todas las sesiones. Solo tiene sentido si los datos son de prueba o hay una copia que se va a restaurar.
 
 **Ventana:** fuera de 02:00–06:00 UTC (tareas programadas) y de las copias del host (03:30 y 03:45, hora del host). Conviene empezar pronto: destinos ocupa al worker más de 1 hora.
 

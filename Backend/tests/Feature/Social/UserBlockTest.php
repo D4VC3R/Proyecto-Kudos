@@ -12,7 +12,6 @@ use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ListLikedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -58,9 +57,9 @@ class UserBlockTest extends TestCase
     {
         [$blocker, $blocked] = $viewerBlocks ? [$this->ana, $this->berto] : [$this->berto, $this->ana];
 
-        Sanctum::actingAs($blocker);
+        $this->actingAs($blocker, 'sanctum');
         $this->postJson("/api/profile/blocks/{$blocked->id}")->assertOk();
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
     }
 
     private function comment(User $author, ?ItemComment $parent = null, array $attrs = []): ItemComment
@@ -78,7 +77,7 @@ class UserBlockTest extends TestCase
     public function test_bloquear_y_desbloquear_es_idempotente_y_la_lista_solo_trae_los_bloqueos_propios(): void
     {
         $this->publicUser('carla')->blockedUsers()->attach($this->ana);
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
 
         $this->postJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
         $this->postJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
@@ -100,7 +99,7 @@ class UserBlockTest extends TestCase
         $admin = $this->actingAsAdmin();
         $this->postJson("/api/profile/blocks/{$this->ana->id}")->assertForbidden();
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->postJson("/api/profile/blocks/{$this->ana->id}")
             ->assertUnprocessable()
             ->assertJsonPath('error.message', 'No puedes bloquearte a ti mismo.');
@@ -214,7 +213,7 @@ class UserBlockTest extends TestCase
     public function test_responder_a_un_comentario_anonimizado_da_el_mismo_error_que_a_uno_bloqueado(): void
     {
         $parent = $this->comment($this->berto, attrs: ItemComment::ANONYMIZED_ATTRIBUTES);
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
 
         $this->postJson("/api/items/{$this->item->id}/comments", ['content' => 'Hola', 'parent_id' => $parent->id])
             ->assertUnprocessable()
@@ -237,7 +236,7 @@ class UserBlockTest extends TestCase
         $visibleReview = $review($carla, daysAgo: 3);
         $ids = fn () => $this->getJson("/api/items/{$this->item->id}/comments")->assertOk()->json('data.*.id');
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->assertSame([$blocked->id, $visibleReview->id, $newest->id, $oldest->id], $ids());
 
         $this->block($viewerBlocks);
@@ -254,7 +253,7 @@ class UserBlockTest extends TestCase
             "/api/categories/{$this->item->category->slug}/next-item",
         ];
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $expected = $ranking();
         foreach (array_keys($expected) as $page) {
             $row = array_search($this->berto->id, array_column($expected[$page], 'id'), true);

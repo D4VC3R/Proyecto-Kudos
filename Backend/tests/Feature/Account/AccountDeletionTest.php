@@ -63,7 +63,6 @@ class AccountDeletionTest extends TestCase
             $this->assertSame(0, DB::table($table)->where('user_id', $userId)->count(), "Quedan filas de {$userId} en {$table}");
         }
         $this->assertSame(0, DB::table('users')->where('id', $userId)->count());
-        $this->assertSame(0, DB::table('personal_access_tokens')->where('tokenable_id', $userId)->count());
         $this->assertSame(0, DB::table('notifications')->where('notifiable_id', $userId)->count());
         $this->assertSame(0, DB::table('model_has_roles')->where('model_uuid', $userId)->count());
         $this->assertSame(0, DB::table('proposals')->where('creator_id', $userId)->count());
@@ -91,7 +90,7 @@ class AccountDeletionTest extends TestCase
             'action_key' => 'test:'.Str::uuid(), 'reference_type' => Vote::class, 'reference_id' => $vote->id,
         ]);
         Proposal::factory()->create(['creator_id' => $a->id, 'category_id' => $category->id]);
-        $a->createToken('web');
+        DB::table('sessions')->insert(['id' => 'movil', 'user_id' => $a->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
         $a->notify(new ListLikedNotification($list, $b));
 
         $this->destroyAs($a)
@@ -278,23 +277,6 @@ class AccountDeletionTest extends TestCase
         $this->assertNotNull($report);
         $this->assertNull($report->reporter_id);
         $this->assertSame('Es spam', $report->details);
-    }
-
-    public function test_borrar_la_cuenta_revoca_los_tokens(): void
-    {
-        $a = User::factory()->create();
-        $token = $a->createToken('web')->plainTextToken;
-
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->deleteJson('/api/profile', ['password' => 'password'])
-            ->assertOk();
-
-        $this->assertSame(0, DB::table('personal_access_tokens')->count());
-
-        $this->app['auth']->forgetGuards();
-        $this->withHeader('Authorization', 'Bearer '.$token)
-            ->getJson('/api/profile')
-            ->assertUnauthorized();
     }
 
     public function test_borrar_la_cuenta_borra_el_avatar_del_disco(): void

@@ -37,8 +37,6 @@ class VoteKudosTest extends TestCase
     {
         // Recompensas bajas para no premiar el voto masivo.
         $this->assertSame(2, config('kudos.voting.reward'));
-        $this->assertSame(20, config('kudos.voting.diminishing_returns.threshold'));
-        $this->assertSame(1, config('kudos.voting.diminishing_returns.new_reward'));
         $this->assertSame(20, config('kudos.voting.daily_cap'));
 
         $this->assertSame(1000, config('kudos.rewards.proposal_accepted'));
@@ -117,27 +115,6 @@ class VoteKudosTest extends TestCase
             ->assertJsonPath('meta.kudos_awarded', $reward);
 
         $this->assertSame(2 * $reward, (int) $user->fresh()->total_kudos);
-    }
-
-    public function test_por_encima_del_umbral_diario_la_recompensa_decrece(): void
-    {
-        config([
-            'kudos.voting.reward' => 5,
-            'kudos.voting.daily_cap' => 10,
-            'kudos.voting.diminishing_returns.threshold' => 2,
-            'kudos.voting.diminishing_returns.new_reward' => 1,
-        ]);
-
-        $user = $this->actingAsUser();
-        $category = $this->createCategory();
-
-        foreach ([5, 5, 1] as $i => $expected) {
-            $this->vote($this->createItem($category, ['name' => "Ítem {$i}"]))
-                ->assertCreated()
-                ->assertJsonPath('meta.kudos_awarded', $expected);
-        }
-
-        $this->assertSame(11, (int) $user->fresh()->total_kudos);
     }
 
     public function test_por_encima_del_tope_diario_el_voto_cuenta_pero_no_da_kudos(): void

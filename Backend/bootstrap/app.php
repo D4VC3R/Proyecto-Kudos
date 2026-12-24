@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
 
         // Las peticiones de los dominios de SANCTUM_STATEFUL_DOMAINS se autentican con la cookie de sesión
-        // y pasan por el CSRF. Las demás no tienen sesión, y la API ya no emite tokens Bearer.
+        // y pasan por el CSRF. Las demás no tienen sesión: son anónimas.
         $middleware->statefulApi();
 
         $middleware->alias([

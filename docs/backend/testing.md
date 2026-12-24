@@ -90,13 +90,15 @@ Http::fake([
 | ADN cultural | Cada apartado con medias calculadas a mano y sus mínimos; un género con un solo título no sale; títulos ocultos; caché que se renueva al votar; consultas constantes; el perfil público solo lo enseña si es público y su dueño lo activa |
 | Comunidad | CRUD de listas y visibilidad (privada → 404); reseñas y respuestas (un nivel); reportes y su resolución con aviso; borrado de cuenta (cascada y anonimización); notificaciones |
 | Videojuegos y destinos | Mapeador de IGDB y descripción de Steam (español primero, inglés solo como último recurso, una petición por juego); destinos en Wikidata; licencia de las imágenes de Commons |
-| API heredada | Caracterización: login y logout, suspensiones y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con token real y con la cookie de sesión; login, logout, "Recordarme" y cada forma de cerrar todas las sesiones con la cookie de Sanctum (`SessionLoginTest`, `SessionRevocationTest`), `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
+| API heredada | Caracterización: login y logout, suspensiones y sesiones, propuestas y su revisión, recompensa diaria, edición y moderación de comentarios, alta y borrado de ítems y su edición desde el panel; consultas constantes en los listados (portada, ítems y comentarios) y `per_page` del ranking; visibilidad de ítems de categorías inactivas, sesión opcional con la cookie de sesión y un token Bearer que no autentica; login, logout, "Recordarme" y cada forma de cerrar todas las sesiones con la cookie de Sanctum (`SessionLoginTest`, `SessionRevocationTest`), `can_*` según las policies, voto de un ítem borrado, posición de la cabecera con empates y policies del panel |
 
 ## 7. CI (GitHub Actions)
 
-`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano. El `push` a una rama de tarea no lo lanza, porque ya lo hace su PR. No usa secretos. Sus jobs:
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a mano. El `push` a una rama de tarea no lo lanza, porque ya lo hace su PR. No usa secretos. Sus jobs:
 
 - **`backend`:** formato con Pint, migraciones y tests. Antes de los tests aplica todas las migraciones, las deshace y las vuelve a aplicar, para que todo `down()` funcione (R5). Para probarlo en local, siempre sobre `testing`: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y lo mismo con `migrate:rollback` y `migrate`).
 - **`frontend`:** `pnpm lint`, `build`, `check:classes` (las clases de Tailwind de `src/` existen en el CSS compilado) y `test`.
 - **`e2e`:** Playwright contra la API real ([../frontend/e2e.md](../frontend/e2e.md)).
 - **`scripts`:** `shellcheck` y todos los `*.bash` de `deploy/tests/` y `Frontend/scripts/tests/`: uno nuevo se ejecuta sin tocar el workflow.
+
+`.github/workflows/audit.yml` pasa `composer audit` por `composer.lock` cada lunes. Si una dependencia tiene un aviso de seguridad o está abandonada, termina en rojo y GitHub avisa por correo.

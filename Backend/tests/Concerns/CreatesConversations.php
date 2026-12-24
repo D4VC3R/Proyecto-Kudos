@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\Social\ConnectionService;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\Sanctum;
 
 trait CreatesConversations
 {
@@ -25,7 +24,7 @@ trait CreatesConversations
 
     protected function as(User $user): static
     {
-        Sanctum::actingAs($user->fresh());
+        $this->actingAs($user->fresh(), 'sanctum');
 
         return $this;
     }

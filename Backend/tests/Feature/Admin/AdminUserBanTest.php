@@ -4,8 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -15,13 +13,11 @@ class AdminUserBanTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_un_ban_temporal_suspende_al_usuario_y_revoca_sus_tokens(): void
+    public function test_un_ban_temporal_suspende_al_usuario(): void
     {
         $this->freezeTime();
         $admin = $this->actingAsAdmin();
         $target = User::factory()->create();
-        $target->createToken('a');
-        $target->createToken('b');
 
         $this->patchJson("/api/admin/users/{$target->id}/ban", ['days' => 7, 'reason' => 'Spam reiterado'])
             ->assertOk()
@@ -33,7 +29,6 @@ class AdminUserBanTest extends TestCase
         $this->assertSame(now()->addDays(7)->toDateTimeString(), $fresh->banned_until->toDateTimeString());
         $this->assertSame('Spam reiterado', $fresh->ban_reason);
         $this->assertSame($admin->id, $fresh->banned_by);
-        $this->assertSame(0, $target->tokens()->count());
     }
 
     public function test_un_ban_permanente_no_tiene_fecha_de_fin(): void
@@ -85,7 +80,7 @@ class AdminUserBanTest extends TestCase
         $this->patchJson("/api/admin/users/{$target->id}/ban", ['days' => 7, 'reason' => 'Spam reiterado'])
             ->assertOk();
 
-        Sanctum::actingAs($target->fresh());
+        $this->actingAs($target->fresh(), 'sanctum');
 
         $this->getJson('/api/profile')
             ->assertForbidden()
@@ -117,28 +112,8 @@ class AdminUserBanTest extends TestCase
         $this->assertNull($fresh->ban_reason);
         $this->assertNull($fresh->banned_by);
 
-        Sanctum::actingAs($fresh);
+        $this->actingAs($fresh, 'sanctum');
         $this->getJson('/api/profile')->assertOk();
-    }
-
-    public function test_sessions_revoke_borra_las_sesiones_y_los_tokens_del_usuario(): void
-    {
-        $this->actingAsAdmin();
-        $target = User::factory()->create();
-        $target->createToken('a');
-        $target->createToken('b');
-        DB::table('sessions')->insert([
-            ['id' => 'movil', 'user_id' => $target->id, 'payload' => '', 'last_activity' => now()->getTimestamp()],
-            ['id' => 'portatil', 'user_id' => $target->id, 'payload' => '', 'last_activity' => now()->getTimestamp()],
-        ]);
-
-        // revoked_tokens cuenta las sesiones cerradas (filas de `sessions`); el nombre se mantiene por el contrato.
-        $this->postJson("/api/admin/users/{$target->id}/sessions/revoke")
-            ->assertOk()
-            ->assertJsonPath('meta.revoked_tokens', 2);
-
-        $this->assertSame(0, $target->tokens()->count());
-        $this->assertSame(0, DB::table('sessions')->where('user_id', $target->id)->count());
     }
 
     public function test_un_admin_no_puede_revocar_sus_propias_sesiones(): void

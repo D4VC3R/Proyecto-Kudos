@@ -49,7 +49,7 @@ class VoteSeeder extends Seeder
         $kudosRows = [];
         $kudosByUser = [];
 
-        // Recompensa base por voto. El seeder no simula el rendimiento decreciente ni el tope diario.
+        // Recompensa base por voto. El seeder no simula el tope diario.
         $reward = (int) config('kudos.voting.reward');
         $reason = KudosTransaction::REASON_VOTE;
 

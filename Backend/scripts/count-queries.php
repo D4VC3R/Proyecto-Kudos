@@ -14,16 +14,20 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
 
 const USAGE = <<<'TXT'
 Uso: php scripts/count-queries.php --database=<base> [opciones]
 
-  --database=<base>   Base de datos que se mide (obligatoria; nunca kudos_db: el script crea y borra un token).
+  --database=<base>   Base de datos que se mide (obligatoria; nunca kudos_db: el script crea y borra una sesión).
   --runs=<n>          Peticiones en caliente por ruta; se da la mediana (7).
   --redis-db=<n>      Base de Redis de la caché, que se vacía antes de cada ruta (15; ni 0 ni 1, las de desarrollo).
   --category=<slug>   Categoría de los listados y del ranking (peliculas).
@@ -51,7 +55,7 @@ if ($database === null || $database === '') {
     fwrite(STDERR, "Falta --database.\n\n".USAGE);
     exit(2);
 }
-// La base de desarrollo no se toca: el script crea un token de sesión y Sanctum actualiza su last_used_at.
+// La base de desarrollo no se toca: el script crea una sesión, que cada petición actualiza.
 if ($database === 'kudos_db') {
     fwrite(STDERR, "No se mide sobre kudos_db: usa una copia (docs/backend/rendimiento.md §1).\n");
     exit(2);
@@ -73,6 +77,7 @@ foreach ([
     'REDIS_CACHE_DB' => $redisDb,
     'CACHE_STORE' => 'redis',
     'QUEUE_CONNECTION' => 'null',
+    'SESSION_DRIVER' => 'database',
     'APP_DEBUG' => 'false',
 ] as $name => $value) {
     putenv("{$name}={$value}");
@@ -91,7 +96,7 @@ function bootApplication(string $basePath): array
     // Algunos proveedores usan la URL al arrancar; handle() la sustituye por la de la petición medida.
     $app->instance('request', Request::create('http://localhost/'));
     $kernel->bootstrap();
-    // Escribe un token y vacía una base de Redis: nunca fuera de local, y sin llegar a conectar.
+    // Escribe una sesión y vacía una base de Redis: nunca fuera de local, y sin llegar a conectar.
     if (! $app->isLocal()) {
         fwrite(STDERR, 'count-queries.php solo se ejecuta en local (APP_ENV=local). Entorno actual: '.$app->environment().".\n");
         exit(2);
@@ -115,8 +120,12 @@ function bootApplication(string $basePath): array
     return [$app, $kernel];
 }
 
-/** Pasa una petición por el kernel de una aplicación nueva y devuelve sus consultas, el tiempo y la respuesta. */
-function measure(string $basePath, string $uri, ?string $token): array
+/**
+ * Pasa una petición por el kernel de una aplicación nueva y devuelve sus consultas, el tiempo y la respuesta.
+ *
+ * @param  array<string, string>  $cookies  La cookie de sesión, o vacío para un invitado.
+ */
+function measure(string $basePath, string $uri, array $cookies): array
 {
     [$app, $kernel] = bootApplication($basePath);
 
@@ -126,10 +135,11 @@ function measure(string $basePath, string $uri, ?string $token): array
     });
 
     $server = ['HTTP_ACCEPT' => 'application/json'];
-    if ($token !== null) {
-        $server['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
+    if ($cookies !== []) {
+        // Sanctum solo lee la cookie si la petición viene del frontend.
+        $server['HTTP_ORIGIN'] = 'http://'.config('sanctum.stateful')[0];
     }
-    $request = Request::create($uri, 'GET', server: $server);
+    $request = Request::create($uri, 'GET', cookies: $cookies, server: $server);
 
     $start = hrtime(true);
     $response = $kernel->handle($request);
@@ -188,8 +198,13 @@ if ($itemId === null || $profileName === null || $user === null) {
     exit(1);
 }
 
-$token = $user->createToken('count-queries')->plainTextToken;
-$tokenId = (int) strtok($token, '|');
+// Una sesión abierta y su cookie, cifrada como la espera EncryptCookies.
+$session = Session::driver();
+$session->put(Auth::guard('web')->getName(), $user->id);
+$session->save();
+$sessionId = $session->getId();
+$cookie = $session->getName();
+$sessionCookie = [$cookie => Crypt::encryptString(CookieValuePrefix::create($cookie, Crypt::getKey()).$sessionId)];
 $app->flush();
 
 $guest = [
@@ -216,10 +231,10 @@ $authenticated = [
 
 $routes = [];
 foreach ($guest as $label => $uri) {
-    $routes[] = ['label' => "{$label} (invitado)", 'uri' => $uri, 'token' => null];
+    $routes[] = ['label' => "{$label} (invitado)", 'uri' => $uri, 'cookies' => []];
 }
 foreach ($authenticated as $label => $uri) {
-    $routes[] = ['label' => "{$label} (con sesión)", 'uri' => $uri, 'token' => $token];
+    $routes[] = ['label' => "{$label} (con sesión)", 'uri' => $uri, 'cookies' => $sessionCookie];
 }
 if (isset($options['only'])) {
     $pattern = '~'.str_replace('~', '\~', $options['only']).'~u';
@@ -236,7 +251,7 @@ $details = [];
 try {
     // Petición de calentamiento, que no se mide: la primera del proceso carga las clases y tarda unos 50 ms más.
     if ($routes !== []) {
-        measure($basePath, $routes[0]['uri'], $routes[0]['token']);
+        measure($basePath, $routes[0]['uri'], $routes[0]['cookies']);
     }
 
     foreach ($routes as $route) {
@@ -244,10 +259,10 @@ try {
         Cache::flush();
         $app->flush();
 
-        $cold = measure($basePath, $route['uri'], $route['token']);
+        $cold = measure($basePath, $route['uri'], $route['cookies']);
         $warm = [];
         for ($i = 0; $i < $runs; $i++) {
-            $warm[] = measure($basePath, $route['uri'], $route['token']);
+            $warm[] = measure($basePath, $route['uri'], $route['cookies']);
         }
 
         $statuses = array_unique(array_merge([$cold['status']], array_column($warm, 'status')));
@@ -264,7 +279,7 @@ try {
     }
 } finally {
     [$app] = bootApplication($basePath);
-    DB::table('personal_access_tokens')->where('id', $tokenId)->delete();
+    DB::table('sessions')->where('id', $sessionId)->delete();
     Cache::flush();
     $app->flush();
 }

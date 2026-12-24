@@ -15,7 +15,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -26,7 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
+    use HasFactory, HasRoles, HasUuids, Notifiable;
 
     /** Lo que pinta la tarjeta de un usuario (avatar y si se enlaza su perfil), para with() y load(). */
     public const PUBLIC_CARD = 'profile:id,user_id,avatar,is_public';
@@ -109,8 +108,7 @@ class User extends Authenticatable
 
     /**
      * Cierra todas las sesiones del usuario: borra sus filas de `sessions` y rota remember_token para que
-     * ninguna cookie de "Recordarme" vuelva a abrir sesión. Borra también sus tokens, aunque el login ya no
-     * los emite: Sanctum seguiría aceptando uno creado a mano.
+     * ninguna cookie de "Recordarme" vuelva a abrir sesión.
      * La de la petición en curso se cierra aparte (Controller::endCurrentSession), para que el navegador
      * también se quede sin sus cookies.
      *
@@ -118,7 +116,6 @@ class User extends Authenticatable
      */
     public function revokeAllSessions(): int
     {
-        $this->tokens()->delete();
         $revoked = DB::table('sessions')->where('user_id', $this->getKey())->delete();
 
         // Sin tocar updated_at ni lanzar eventos, como hace el SessionGuard al rotarlo.

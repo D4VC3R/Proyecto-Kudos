@@ -9,7 +9,6 @@ use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -41,7 +40,7 @@ class ComparisonTest extends TestCase
 
     public function test_crear_otro_enlace_anula_el_anterior(): void
     {
-        Sanctum::actingAs($this->luis);
+        $this->actingAs($this->luis, 'sanctum');
         $this->getJson('/api/profile/comparison-link')->assertOk()->assertExactJson(['data' => ['code' => null]]);
 
         $first = $this->postJson('/api/profile/comparison-link')->assertCreated()->json('data.code');
@@ -79,7 +78,7 @@ class ComparisonTest extends TestCase
         $this->rateBoth(60, 60);
         $this->rateBoth(60, 60, $series);
 
-        Sanctum::actingAs($this->luis);
+        $this->actingAs($this->luis, 'sanctum');
         $response = $this->getJson($this->url)
             ->assertOk()
             ->assertJsonPath('data.is_owner', false)
@@ -117,7 +116,7 @@ class ComparisonTest extends TestCase
         Vote::factory()->byUser($this->luis)->forItem($dismissed)->notInterested()->create();
         $this->createItem($this->peliculas, ['popularity' => 1000]);
 
-        Sanctum::actingAs($this->luis);
+        $this->actingAs($this->luis, 'sanctum');
         $response = $this->getJson($this->url)
             ->assertOk()
             ->assertJsonPath('data.comparison.percentage', null)
@@ -134,7 +133,7 @@ class ComparisonTest extends TestCase
     {
         $this->rate($this->ana, $this->createItem($this->peliculas), 90);
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
 
         $this->getJson($this->url)
             ->assertOk()
@@ -151,7 +150,7 @@ class ComparisonTest extends TestCase
         $this->ana->unban();
         $this->getJson($this->url)->assertOk();
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->deleteJson('/api/profile/comparison-link')->assertOk();
         $this->assertSame($unknown, $this->getJson($this->url)->assertNotFound()->json());
 
@@ -164,7 +163,7 @@ class ComparisonTest extends TestCase
     public function test_una_cuenta_baneada_no_puede_comparar(): void
     {
         $this->luis->ban(true, null, 'Spam', $this->ana->id);
-        Sanctum::actingAs($this->luis);
+        $this->actingAs($this->luis, 'sanctum');
 
         $this->getJson($this->url)->assertForbidden();
     }
@@ -173,12 +172,12 @@ class ComparisonTest extends TestCase
     {
         $this->travelTo('2026-03-10 23:00:00');
         $this->getJson($this->url)->assertOk();
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->getJson($this->url)->assertOk();
         $this->assertDatabaseEmpty('comparison_uses');
 
         foreach ([$this->luis, $this->luis, User::factory()->create()] as $user) {
-            Sanctum::actingAs($user);
+            $this->actingAs($user, 'sanctum');
             $this->getJson($this->url)->assertOk();
         }
         $this->travelTo('2026-03-11 00:00:00');
@@ -193,7 +192,7 @@ class ComparisonTest extends TestCase
     public function test_si_falla_el_recuento_la_comparacion_se_ve_igual(): void
     {
         Schema::drop('comparison_uses');
-        Sanctum::actingAs($this->luis);
+        $this->actingAs($this->luis, 'sanctum');
 
         $this->getJson($this->url)->assertOk();
     }
