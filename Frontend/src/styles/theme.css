@@ -192,7 +192,8 @@
   --height-chat-wide: max(28rem, 100dvh - 15rem);
   /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */
   --max-height-modal: calc(100% - 2rem);
-  /* La imagen del visor de la galería: lo que dejan la cabecera y los botones del `Modal`, para verla entera. */
+  /* La imagen del visor de la galería y el tráiler: lo que dejan la cabecera y los botones del `Modal`, para que se
+     vean enteros. */
   --max-height-viewer: max(10rem, 100vh - 15rem);
 
   /* Alto mínimo de los estados de carga, vacío o error. */

@@ -106,6 +106,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **Frases para empezar.** Salen solo de coincidencias, que es lo que el aviso de «Almas gemelas» dice que se enseña; un desacuerdo contaría un voto que no cubre. Al pulsar una se copia en el campo, no se envía.
 - **«Mi ADN».** Los datos van siempre en texto y las barras son decorativas (`aria-hidden`). `CulturalDnaCard` es la misma en el perfil propio y en el público. Si faltan títulos, solo lo sabe su dueño.
 - **La galería guarda su sitio.** En el móvil va encima del texto y llega con la ficha completa: `has_gallery`, que ya viene con la tarjeta, dice si hay que reservar la fila. Sin ese dato, o el texto saltaría o quedaría un hueco en las fichas sin imágenes. Una imagen que no carga, en la fila o en el visor, se quita de las dos y cambia la cuenta. El visor da la vuelta en los extremos, para no desactivar el botón que tiene el foco. Las fotos de Commons llevan su pie si la imagen trae `title` y los campos de crédito de `images[]`.
+- **El tráiler se carga al pulsar.** Hasta entonces no se pide nada a YouTube ni a Google, tampoco la miniatura ni un `preconnect`: lo dice el §7 de `/privacidad`. El idioma sale junto al botón si no es el español y se conoce (IGDB no lo da).
 - **La ficha arranca con el ítem de la tarjeta.** `placeholderData`: el póster sale en el primer render y la transición no espera a la API.
 
 ### Imágenes
