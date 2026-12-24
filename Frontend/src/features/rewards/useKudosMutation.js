@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useBaseMutation } from '../../hooks/useBaseMutation.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
+import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
 import { USER_KEYS } from '../profile/useUserQueries.js';
 import KudosToast from './KudosToast.jsx';
 
@@ -28,8 +29,9 @@ export const useKudosMutation = ({ successMessage, onSuccessExtra, ...options })
       const { total_kudos: total, kudos_awarded: amount, kudos_rewards: rewards = [] } = response.meta ?? {};
       if (total !== undefined) syncTotal(total);
       if (rewards.length > 0) {
-        // Las que ya invalida la mutación no se piden dos veces.
-        [USER_KEYS.profile, USER_KEYS.ranking]
+        // Los avisos, por si con ellos ha llegado un nivel o una insignia. Las que ya invalida la mutación no se piden
+        // dos veces.
+        [USER_KEYS.profile, USER_KEYS.ranking, NOTIFICATION_KEYS.all]
           .filter((queryKey) => !options.invalidateKeys.includes(queryKey))
           .forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
       }

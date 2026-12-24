@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
-import { useMinimalProfile } from '../profile/useUserQueries.js';
+import { useMinimalProfile, useProfile } from '../profile/useUserQueries.js';
 import { groupByDay } from './kudos.js';
 import { useKudosMovements, useKudosRewards } from './useKudosQueries.js';
 
@@ -11,7 +11,8 @@ export const useKudosPage = () => {
   const page = Math.max(1, Number.parseInt(searchParams.get('page'), 10) || 1);
 
   const total = useSessionStore((state) => state.user?.total_kudos ?? 0);
-  const { data: profile } = useMinimalProfile();
+  const { data: minimalProfile } = useMinimalProfile();
+  const profile = useProfile();
   const movements = useKudosMovements(page);
   const rewards = useKudosRewards();
 
@@ -20,8 +21,10 @@ export const useKudosPage = () => {
   return {
     state: {
       total,
-      rank: profile?.ranking_position,
-      isLoading: movements.isPending || rewards.isPending,
+      level: profile.data?.level,
+      nextLevel: profile.data?.next_level,
+      rank: minimalProfile?.ranking_position,
+      isLoading: movements.isPending || rewards.isPending || profile.isPending,
       days: groupByDay(movements.data?.data ?? []),
       movementsMeta: movements.data?.meta,
       isMovementsError: movements.isError,

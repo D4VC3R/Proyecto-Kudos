@@ -3,6 +3,8 @@ import {useSessionStore} from '../../store/useSessionStore.js';
 import {getProfileTabPath} from './profileTabs.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import PageSection from '../../components/ui/PageSection.jsx';
+import BadgeList from '../rewards/BadgeList.jsx';
 import ProfileIdentityCard from './ProfileIdentityCard.jsx';
 import ProfileEditForm from './ProfileEditForm.jsx';
 
@@ -29,6 +31,8 @@ const ProfileOverview = ({profile}) => {
           username={profile?.username}
           avatar={profile?.avatar}
           email={profile?.email}
+          level={profile?.level}
+          nextLevel={profile?.next_level}
           kudos={profile?.total_kudos ?? user?.total_kudos ?? 0}
           isAdmin={user?.role === 'admin'}
         >
@@ -44,6 +48,12 @@ const ProfileOverview = ({profile}) => {
 
         <ProfileEditForm profile={profile}/>
       </div>
+
+      {profile?.badges && (
+        <PageSection id="profile-badges" title="Insignias">
+          <BadgeList badges={profile.badges} />
+        </PageSection>
+      )}
     </div>
   );
 };

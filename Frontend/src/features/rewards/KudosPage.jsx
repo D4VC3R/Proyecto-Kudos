@@ -15,7 +15,13 @@ const KudosPage = () => {
         <FeedbackState isLoading description="Cargando..." />
       ) : (
         <>
-          <KudosSummary total={state.total} rank={state.rank} nextMilestone={state.nextMilestone} />
+          <KudosSummary
+            total={state.total}
+            level={state.level}
+            nextLevel={state.nextLevel}
+            rank={state.rank}
+            nextMilestone={state.nextMilestone}
+          />
           <div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12">
             <KudosMovements
               days={state.days}

@@ -7,10 +7,15 @@ const PEOPLE = [
   ...Array.from({ length: 42 }, (_, i) => [`persona_${i + 6}`, 2000 - i * 10]),
 ];
 
+const FAN = { number: 2, name: 'Aficionado', min_kudos: 500 };
+const CRITIC = { number: 4, name: 'Crítico', min_kudos: 10000 };
+
 // El ranking es de todas las cuentas de la base de datos, que cambian con cada test: aquí se responde uno fijo. `myRank`
 // es el puesto de quien mira.
 const mockRanking = (page, people, myRank = null) => {
-  const users = people.map(([name, total], i) => ({ rank: i + 1, id: `u${i + 1}`, name, username: name, total_kudos: total, avatar: null }));
+  const users = people.map(([name, total], i) => ({
+    rank: i + 1, id: `u${i + 1}`, name, username: name, total_kudos: total, avatar: null, level: total >= 10000 ? CRITIC : FAN,
+  }));
   const pageOf = (number) => users.slice((number - 1) * PER_PAGE, number * PER_PAGE);
 
   return page.route(`${API_URL}/api/users/ranking*`, (route) => {
@@ -44,6 +49,8 @@ test('el podio pone al primero en el centro y se lee del 1 en adelante', async (
 
   await expect(places(page)).toContainText(Array.from({ length: PER_PAGE }, (_, i) => `Puesto ${i + 1}: ${PEOPLE[i][0]}`));
   await expect(myPosition(page)).toHaveCount(0);
+  await expect(place(page, 1)).toContainText('Nivel: Crítico');
+  await expect(place(page, 5)).toContainText('Nivel: Aficionado');
   const [first, second, third] = await Promise.all([1, 2, 3].map((rank) => place(page, rank).boundingBox()));
   expect(second.x).toBeLessThan(first.x);
   expect(first.x).toBeLessThan(third.x);

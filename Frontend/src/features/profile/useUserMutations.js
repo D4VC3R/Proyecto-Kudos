@@ -53,9 +53,11 @@ export const useClaimDailyReward = () => {
           login_streak_count: data.streak,
           last_login_streak_date: meta.server_date,
         });
-        // Los kudos acaban de cambiar: la cabecera y el ranking se vuelven a pedir para que la posición salga del mismo estado.
+        // Los kudos acaban de cambiar: la cabecera y el ranking se vuelven a pedir para que la posición salga del mismo estado,
+        // y los avisos, por si con ellos ha llegado un nivel o una insignia.
         queryClient.invalidateQueries({ queryKey: USER_KEYS.profile });
         queryClient.invalidateQueries({ queryKey: USER_KEYS.ranking });
+        queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
       } else if (data?.status === 'already_claimed') {
         patchUser({ last_login_streak_date: meta.server_date });
       }

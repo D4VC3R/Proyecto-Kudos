@@ -30,6 +30,7 @@ test('ganar kudos: el aviso dice cuántos y por qué, la cabecera sube y quedan 
     await page.goto('/tus-kudos');
     await expect(page.getByRole('main').getByText('72 kudos', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: /Próximo hito: 10 valoraciones/ })).toHaveAttribute('value', '1');
+    await expect(page.getByRole('progressbar', { name: 'Siguiente nivel: Aficionado' })).toHaveAttribute('value', '72');
 
     const today = section(page, 'Hoy');
     await expect(today.getByRole('listitem')).toHaveCount(3);
