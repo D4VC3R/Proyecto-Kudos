@@ -7,14 +7,19 @@ use App\Models\Item;
 use App\Models\KudosTransaction;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Models\UserBadge;
 use App\Models\UserList;
 use App\Models\Vote;
+use App\Notifications\LevelReachedNotification;
+use App\Support\KudosLevel;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class KudosService
 {
+    public function __construct(private readonly BadgeService $badges) {}
+
     /**
      * Recompensa por inicio de sesión diario con sistema de rachas.
      *
@@ -53,6 +58,8 @@ class KudosService
                 referenceId: $lockedUser->id
             ) !== [];
 
+            $this->badges->award($lockedUser, [UserBadge::CONSTANT]);
+
             return [
                 'awarded' => $awarded,
                 'streak' => $newStreak,
@@ -77,12 +84,16 @@ class KudosService
         return DB::transaction(function () use ($user, $itemId, $fromWishlist) {
             $this->serializeRewards($user);
 
+            $badges = [UserBadge::ALL_ROUNDER, UserBadge::GLOBETROTTER];
             $rewards = $this->award($user, config('kudos.voting.reward'), KudosTransaction::REASON_VOTE, [$user->id, $itemId], Item::class, $itemId);
 
             // Solo acompaña a la primera valoración: si no, borrar el voto y pasar por la wishlist volvería a dar kudos.
             if ($fromWishlist && $rewards !== []) {
                 $rewards = [...$rewards, ...$this->award($user, config('kudos.rewards.wishlist_rated'), KudosTransaction::REASON_WISHLIST_RATED, [$user->id, $itemId], Item::class, $itemId)];
+                $badges[] = UserBadge::PROMISE_KEPT;
             }
+
+            $this->badges->award($user, $badges);
 
             return [...$rewards, ...$this->awardCategory($user, $itemId), ...$this->awardMilestones($user)];
         });
@@ -93,7 +104,10 @@ class KudosService
      */
     public function processReview(User $user, string $itemId): array
     {
-        return $this->award($user, config('kudos.rewards.review'), KudosTransaction::REASON_REVIEW, [$user->id, $itemId], Item::class, $itemId);
+        $rewards = $this->award($user, config('kudos.rewards.review'), KudosTransaction::REASON_REVIEW, [$user->id, $itemId], Item::class, $itemId);
+        $this->badges->award($user, [UserBadge::FINE_PEN]);
+
+        return $rewards;
     }
 
     public function processFirstImport(User $user): void
@@ -135,18 +149,23 @@ class KudosService
     public function processListLiked(User $owner, string $listId, string $likerId): void
     {
         $this->award($owner, config('kudos.rewards.list_liked'), KudosTransaction::REASON_LIST_LIKED, [$listId, $likerId], UserList::class, $listId);
+        $this->badges->award($owner, [UserBadge::CURATOR]);
     }
 
     public function processConnection(User $user, User $other): void
     {
         foreach ([[$user, $other], [$other, $user]] as [$receiver, $contact]) {
             $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], User::class, $contact->id);
+            $this->badges->award($receiver, [UserBadge::SOULMATE]);
         }
     }
 
     public function processProposalAccepted(User $user, string $proposalId): bool
     {
-        return $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId) !== [];
+        $awarded = $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId) !== [];
+        $this->badges->award($user, [UserBadge::TREASURE_HUNTER]);
+
+        return $awarded;
     }
 
     /**
@@ -224,6 +243,14 @@ class KudosService
             }
 
             $user->increment('total_kudos', $amount);
+
+            // El total se relee: el del modelo puede ser anterior a otra recompensa dada a la vez.
+            $total = User::whereKey($user->id)->value('total_kudos');
+            $level = KudosLevel::current($total);
+
+            if ($total - $amount < $level['min_kudos']) {
+                $user->notify(new LevelReachedNotification($level));
+            }
 
             return [['reason' => $reason, 'kudos_amount' => $amount]];
         });

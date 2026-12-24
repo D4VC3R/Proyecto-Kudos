@@ -8,6 +8,7 @@ use App\Models\KudosTransaction;
 use App\Models\ListItem;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Models\UserBadge;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,6 +46,8 @@ class AccountExportTest extends TestCase
             'action_key' => 'test:'.Str::uuid(), 'reference_type' => Vote::class, 'reference_id' => $vote->id,
         ]);
 
+        UserBadge::insert(['user_id' => $a->id, 'badge' => UserBadge::CONSTANT]);
+
         $comparisonCode = $a->issueComparisonCode();
         $a->dismissedSoulmates()->attach($b);
 
@@ -64,7 +67,8 @@ class AccountExportTest extends TestCase
             ->assertJsonPath('data.liked_lists.0.list_id', $listOfB->id)
             ->assertJsonPath('data.liked_lists.0.title', $listOfB->title)
             ->assertJsonPath('data.proposals.0.name', 'Mi propuesta')
-            ->assertJsonPath('data.kudos_transactions.0.kudos_amount', 2);
+            ->assertJsonPath('data.kudos_transactions.0.kudos_amount', 2)
+            ->assertJsonPath('data.badges.0.name', 'Constante');
 
         $this->assertEqualsCanonicalizing([80, null], $response->json('data.votes.*.rating'));
         $comments = $response->json('data.comments');

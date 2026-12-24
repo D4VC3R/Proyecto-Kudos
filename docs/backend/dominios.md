@@ -63,6 +63,25 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - **Listas:** se da al pasar a pública con los títulos suficientes o al llegar a ellos siendo pública, nunca en una editorial. Las cinco se cuentan por sus movimientos, no por las listas que siguen existiendo.
 - `kudos:audit-consistency [--fix]` compara los totales con las transacciones.
 
+**Niveles.** Salen del total de kudos (`kudos.levels`, `KudosLevel`) y no se guardan: Espectador (0), Aficionado (500), Entendido (2500), Crítico (10 000) y Leyenda (50 000). Al pasar de uno a otro, `KudosService` avisa.
+
+**Insignias.** Se ganan una vez y no se pierden, aunque después se borre lo que las dio. `BadgeService` las guarda en `user_badges` y avisa; los nombres y los objetivos están en `kudos.badges`. Cada una se comprueba solo con la acción que puede darla, y deja de comprobarse al tenerla:
+
+| Insignia | Clave | Qué cuenta |
+|---|---|---|
+| Todoterreno | `all_rounder` | 10 valoraciones en cada categoría activa en ese momento |
+| Trotamundos | `globetrotter` | 25 destinos valorados |
+| Pluma fina | `fine_pen` | 10 reseñas propias, sin las borradas ni las ocultas por moderación |
+| Comisario | `curator` | 10 «me gusta» en una misma lista, nunca editorial |
+| Cazatesoros | `treasure_hunter` | 3 propuestas aceptadas |
+| Promesa cumplida | `promise_kept` | 20 movimientos `wishlist_item_rated`: no cuenta lo valorado antes de que existiera esa recompensa, porque no quedó registrado |
+| Alma gemela | `soulmate` | Una conexión |
+| Constante | `constant` | Racha máxima de 30 días |
+
+- Las valoraciones importadas cuentan para «Todoterreno» y «Trotamundos», y se comprueban al cerrar la importación.
+- No dan kudos.
+- `kudos:award-badges` da las ya merecidas, sin avisar ([operacion.md](../infra/operacion.md) §5).
+
 ## Similares, recomendaciones y portada
 
 - Los similares se calculan al vuelo en SQL y se cachean **como IDs**, sin invalidación; al servirlos se comprueba que sigan siendo elegibles. No hay tabla de similitudes: el cálculo programado de todo el catálogo tardaba de 4 a 15 minutos y ocupaba 74 MB, más que el Redis de producción.

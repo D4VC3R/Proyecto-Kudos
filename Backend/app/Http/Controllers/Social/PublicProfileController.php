@@ -29,7 +29,10 @@ class PublicProfileController extends Controller
     public function show(Request $request, string $username): JsonResponse
     {
         $viewer = $request->user();
-        $user = User::query()->where('username', mb_strtolower($username))->with('profile')->first();
+        $user = User::query()
+            ->where('username', mb_strtolower($username))
+            ->with(['profile', 'badges' => fn ($query) => $query->latest('earned_at')->orderBy('badge')])
+            ->first();
         $isOwner = $user !== null && $user->is($viewer);
 
         // Privado, bloqueado (en cualquiera de los dos sentidos) o inexistente: el mismo 404.

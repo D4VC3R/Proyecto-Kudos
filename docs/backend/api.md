@@ -110,6 +110,29 @@ Las acciones con recompensa dicen lo que se ha ganado con la petición: `POST /a
 - `kudos_awarded`: la suma de lo ganado; 0 si nada.
 - `kudos_rewards`: una entrada por recompensa, `{ "reason": "first_rating_in_category", "kudos_amount": 50 }`, o `[]`. Un motivo puede repetirse (dos hitos a la vez). Los motivos, en [dominios.md](dominios.md) («Kudos»).
 
+#### Nivel e insignias
+
+| Campo | Dónde | Forma |
+|---|---|---|
+| `level` | `GET` y `PUT /api/profile`, `GET /api/users/{username}` y cada fila de `GET /api/users/ranking` | `{ "number": 2, "name": "Aficionado", "min_kudos": 500 }` |
+| `next_level` | Solo el perfil propio | Como `level`, con `missing_kudos`; `null` en el último nivel |
+| `badges` | Perfil propio | Las ocho, en el orden en el que se enseñan. `earned_at` es `null` en las que faltan y `progress`, en las ganadas |
+| `badges` | `GET /api/users/{username}` | Solo las ganadas, primero la más reciente, sin `progress` ni `earned_at`: con la fecha se sabría quién ha conectado con quién, porque «Alma gemela» llega a la vez a las dos personas |
+| `badges` | `GET /api/profile/export` | Solo las ganadas, sin `progress` |
+
+```json
+{
+  "key": "globetrotter",
+  "name": "Trotamundos",
+  "description": "Valora 25 destinos.",
+  "earned_at": null,
+  "progress": { "current": 12, "goal": 25 }
+}
+```
+
+- `current` nunca pasa de `goal`. En `all_rounder`, `goal` es la suma de todas las categorías (40 con cuatro) y lo que sobra en una no cuenta para otra.
+- Los avisos son de tipo `badge_earned` (con `badge`, la clave) y `level_reached` (con `level`, el número).
+
 Ejemplo `200` idempotente (con `skip` heredado):
 
 ```json

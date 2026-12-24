@@ -105,10 +105,11 @@ class DeleteAccountAction
             KudosTransaction::query()->where('user_id', $userId)->delete();
             Profile::query()->where('user_id', $userId)->delete();
 
-            // 11. Por último, el usuario: HasRoles quita sus roles; la FK borra sus propuestas, sus afinidades, sus conexiones
-            //     y, hechos y recibidos, sus bloqueos, a quién sigue, sus descartes de «Almas gemelas», sus intereses en conectar y sus
-            //     rupturas, además de las conversaciones que ya había dejado la otra persona, y deja en null
-            //     reports.reporter_id, reports.message_author_id, items.creator_id y el resto de referencias de moderación.
+            // 11. Por último, el usuario: HasRoles quita sus roles; la FK borra sus insignias, sus propuestas, sus
+            //     afinidades, sus conexiones y, hechos y recibidos, sus bloqueos, a quién sigue, sus descartes de
+            //     «Almas gemelas», sus intereses en conectar y sus rupturas, además de las conversaciones que ya había
+            //     dejado la otra persona, y deja en null reports.reporter_id, reports.message_author_id,
+            //     items.creator_id y el resto de referencias de moderación.
             $user->delete();
         }, 3); // El cálculo de afines bloquea lo mismo en otro orden: si chocan (deadlock), se repite.
 

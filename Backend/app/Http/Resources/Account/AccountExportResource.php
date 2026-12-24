@@ -46,6 +46,7 @@ class AccountExportResource extends JsonResource
             'proposals' => fn ($query) => $query->withTrashed()->orderBy('created_at')->orderBy('id'),
             'proposals.category:id,slug',
             'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+            'badges' => fn ($query) => $query->orderBy('earned_at')->orderBy('badge'),
             'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
         ];
     }
@@ -178,6 +179,7 @@ class AccountExportResource extends JsonResource
                 'reason' => $transaction->reason,
                 'created_at' => $transaction->created_at?->toIso8601String(),
             ])->values()->all(),
+            'badges' => BadgeResource::collection($this->badges),
         ];
     }
 

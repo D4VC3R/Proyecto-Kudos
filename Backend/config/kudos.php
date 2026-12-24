@@ -46,6 +46,30 @@ return [
         'per_minute' => 60,
     ],
 
+    // Niveles, de menor a mayor: nombre => total de kudos desde el que se tiene. El primero empieza en 0.
+    'levels' => [
+        'Espectador' => 0,
+        'Aficionado' => 500,
+        'Entendido' => 2500,
+        'Crítico' => 10000,
+        'Leyenda' => 50000,
+    ],
+
+    // Insignias, en el orden en el que se enseñan. Las claves son las constantes de UserBadge y se guardan en
+    // user_badges: no se quitan ni se renombran. Se ganan al llegar a `goal`; tras bajar uno, hay que pasar
+    // kudos:award-badges.
+    'badges' => [
+        // `goal` es por categoría: el progreso se cuenta sobre goal × categorías activas.
+        'all_rounder' => ['name' => 'Todoterreno', 'description' => 'Valora :goal títulos de cada categoría.', 'goal' => 10],
+        'globetrotter' => ['name' => 'Trotamundos', 'description' => 'Valora :goal destinos.', 'goal' => 25],
+        'fine_pen' => ['name' => 'Pluma fina', 'description' => 'Escribe :goal reseñas.', 'goal' => 10],
+        'curator' => ['name' => 'Comisario', 'description' => 'Consigue :goal «me gusta» en una de tus listas.', 'goal' => 10],
+        'treasure_hunter' => ['name' => 'Cazatesoros', 'description' => 'Consigue que se acepten :goal de tus propuestas.', 'goal' => 3],
+        'promise_kept' => ['name' => 'Promesa cumplida', 'description' => 'Valora :goal títulos que tenías en tu wishlist.', 'goal' => 20],
+        'soulmate' => ['name' => 'Alma gemela', 'description' => 'Conecta con alguien por primera vez.', 'goal' => 1],
+        'constant' => ['name' => 'Constante', 'description' => 'Entra :goal días seguidos.', 'goal' => 30],
+    ],
+
     // Ranking bayesiano: bayes = (v·R + m·C) / (v + m) si v > 0; 0 si v = 0.
     // v = vote_count, R = vote_avg, C = media de los votos de la categoría (cacheada 1 h en category-rating-mean:{id}).
     'ranking' => [

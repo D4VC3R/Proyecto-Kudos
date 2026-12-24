@@ -5,9 +5,11 @@ namespace Tests\Feature\Social;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
+use App\Notifications\ConnectedNotification;
 use App\Services\Social\ConnectionService;
 use App\Services\Social\UserAffinityService;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -48,7 +50,7 @@ class ConnectionTest extends TestCase
         $this->connect($this->ana, $this->berto)->assertJsonPath('data.status', 'interested');
 
         // A Berto no se le dice nada
-        $this->assertSame(0, $this->berto->notifications()->count());
+        $this->assertSame(0, $this->connectionNotices($this->berto)->count());
         $this->as($this->berto)->getJson('/api/soulmates')->assertJsonPath('data.0.id', $this->ana->id)
             ->assertJsonPath('data.0.interested', false);
         $this->assertStringNotContainsString($this->ana->id, $this->getJson('/api/profile/export')->getContent());
@@ -70,7 +72,7 @@ class ConnectionTest extends TestCase
                     ]],
                     'meta' => ['current_page' => 1, 'per_page' => 24, 'total' => 1, 'last_page' => 1],
                 ]);
-            $notification = $user->notifications()->sole();
+            $notification = $this->connectionNotices($user)->sole();
             $this->assertSame("/u/{$other->username}", $notification->data['url']);
             $this->assertStringContainsString($other->username, $notification->data['message']);
             $this->getJson('/api/soulmates')->assertJsonPath('meta.total', 0);
@@ -96,8 +98,8 @@ class ConnectionTest extends TestCase
         $this->assertCount(2, $locks);
         $this->assertStringContainsString('order by "id" asc', $locks[0]);
         $this->assertDatabaseCount('connections', 1);
-        $this->assertSame(1, $this->ana->notifications()->count());
-        $this->assertSame(1, $this->berto->notifications()->count());
+        $this->assertSame(1, $this->connectionNotices($this->ana)->count());
+        $this->assertSame(1, $this->connectionNotices($this->berto)->count());
         $this->assertSame([25, 25], [$this->ana->fresh()->total_kudos, $this->berto->fresh()->total_kudos]);
     }
 
@@ -124,7 +126,7 @@ class ConnectionTest extends TestCase
         $this->as($this->ana)->deleteJson("/api/connections/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
-        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
         $this->as($this->ana)->getJson('/api/soulmates')->assertJsonPath('data.0.id', $this->berto->id);
         $this->as($this->berto)->getJson('/api/soulmates')->assertJsonPath('meta.total', 0);
 
@@ -140,7 +142,7 @@ class ConnectionTest extends TestCase
         $this->as($this->ana)->postJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
-        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
 
         // Al desbloquear no vuelve, y quien bloqueó sigue sin salir a la otra persona
         $this->deleteJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
@@ -174,7 +176,7 @@ class ConnectionTest extends TestCase
 
         $this->assertSame($expected, $this->connect($this->ana, $this->berto)->getContent());
         $this->assertDatabaseCount('connections', 0);
-        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
         // Su interés queda guardado como cualquier otro: ni la exportación lo delata
         $this->assertEqualsCanonicalizing(['berto', 'carla'], $this->getJson('/api/profile/export')->json('data.connection_interests.*.username'));
     }
@@ -215,7 +217,7 @@ class ConnectionTest extends TestCase
 
         // Aunque lo hayan pulsado las dos, siguen siendo de grupos de edad distintos
         $this->assertNotConnected();
-        $this->assertSame(1, $this->ana->notifications()->count());
+        $this->assertSame(1, $this->connectionNotices($this->ana)->count());
     }
 
     /**
@@ -276,7 +278,7 @@ class ConnectionTest extends TestCase
 
         $this->assertDatabaseCount('connections', 0);
         $this->assertDatabaseCount('connection_interests', 0);
-        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
         $this->connect($this->ana, $this->berto, 403)->assertJsonPath('error.code', 'soulmates_disabled');
         $this->assertDatabaseCount('connection_interests', 0);
     }
@@ -307,7 +309,7 @@ class ConnectionTest extends TestCase
         $this->berto->profile->update(['is_public' => false]);
         $this->connectBoth();
 
-        $this->assertSame('/conexiones', $this->ana->notifications()->sole()->data['url']);
+        $this->assertSame('/conexiones', $this->connectionNotices($this->ana)->sole()->data['url']);
         $this->as($this->ana)->getJson('/api/connections')->assertJsonPath('data.0.name', 'berto')->assertJsonPath('data.0.username', null);
 
         // Se le puede reportar igual
@@ -357,9 +359,10 @@ class ConnectionTest extends TestCase
         $this->assertStringNotContainsString('diego_interesado', $export->getContent());
 
         $this->deleteJson('/api/profile', ['password' => 'password'])->assertSuccessful();
-        foreach (['connections', 'connection_interests', 'connection_breaks', 'notifications'] as $table) {
+        foreach (['connections', 'connection_interests', 'connection_breaks'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
     }
 
     /** Persona que ha valorado igual que las demás los cinco títulos de la prueba. */
@@ -376,6 +379,12 @@ class ConnectionTest extends TestCase
     private function connect(User $user, User $target, int $status = 200): TestResponse
     {
         return $this->as($user)->postJson("/api/connections/{$target->id}")->assertStatus($status);
+    }
+
+    /** Sin el de la insignia «Alma gemela», que llega con la primera conexión. */
+    private function connectionNotices(User $user): MorphMany
+    {
+        return $user->notifications()->where('type', ConnectedNotification::class);
     }
 
     private function connectBoth(): void
