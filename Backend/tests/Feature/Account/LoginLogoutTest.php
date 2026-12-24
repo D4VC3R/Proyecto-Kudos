@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Login, logout y logout-all desde fuera del frontend (sin sesión). El login ya no emite
- * tokens; el logout todavía revoca el token Bearer con el que llegue (Sanctum los sigue aceptando).
+ * Login, logout y logout-all desde fuera del frontend (sin sesión).
  * Con la cookie de sesión: SessionLoginTest y SessionRevocationTest.
  */
 class LoginLogoutTest extends TestCase
@@ -40,7 +39,6 @@ class LoginLogoutTest extends TestCase
             ->assertJsonPath('data.user.interests', ['peliculas', 'series'])
             ->assertJsonMissingPath('data.access_token')
             ->assertJsonMissingPath('data.token_type');
-        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_login_por_nombre_de_usuario_o_por_correo(): void
@@ -137,7 +135,7 @@ class LoginLogoutTest extends TestCase
         }
     }
 
-    public function test_login_con_credenciales_incorrectas_da_401_sin_token(): void
+    public function test_login_con_credenciales_incorrectas_da_401(): void
     {
         $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'incorrecta'])
             ->assertStatus(401)
@@ -146,8 +144,6 @@ class LoginLogoutTest extends TestCase
         $this->postJson('/api/login', ['email' => 'nadie@kudos.test', 'password' => 'password'])
             ->assertStatus(401)
             ->assertJsonPath('error.code', 'unauthenticated');
-
-        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_login_sin_campos_da_422(): void
@@ -158,7 +154,7 @@ class LoginLogoutTest extends TestCase
             ->assertJsonStructure(['error' => ['details' => ['username', 'password']]]);
     }
 
-    public function test_login_de_una_cuenta_baneada_da_403_sin_token(): void
+    public function test_login_de_una_cuenta_baneada_da_403(): void
     {
         foreach ([null, now()->addDays(3)->startOfSecond()] as $until) {
             $this->user->forceFill(['is_banned' => true, 'banned_until' => $until, 'ban_reason' => 'Spam reiterado'])->save();
@@ -169,8 +165,6 @@ class LoginLogoutTest extends TestCase
                 ->assertJsonPath('error.details.ban_reason', 'Spam reiterado')
                 ->assertJsonPath('error.details.banned_until', $until?->toIso8601String());
         }
-
-        $this->assertSame(0, DB::table('personal_access_tokens')->count());
     }
 
     public function test_login_con_un_baneo_caducado_entra(): void
@@ -178,47 +172,6 @@ class LoginLogoutTest extends TestCase
         $this->user->forceFill(['is_banned' => true, 'banned_until' => now()->subDay(), 'ban_reason' => 'Insultos'])->save();
 
         $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
-    }
-
-    public function test_una_peticion_autenticada_no_escribe_last_used_at(): void
-    {
-        $token = $this->user->createToken('web')->plainTextToken;
-
-        $this->withToken($token)->getJson('/api/profile')->assertOk();
-
-        $this->assertNull($this->user->tokens()->value('last_used_at'));
-    }
-
-    public function test_logout_revoca_solo_el_token_actual(): void
-    {
-        $current = $this->user->createToken('movil')->plainTextToken;
-        $other = $this->user->createToken('web')->plainTextToken;
-
-        $this->withToken($current)->postJson('/api/logout')
-            ->assertOk()
-            ->assertJsonStructure(['message']);
-
-        $this->assertSame(1, $this->user->tokens()->count());
-        $this->assertSame('web', $this->user->tokens()->value('name'));
-
-        $this->app['auth']->forgetGuards();
-        $this->withToken($current)->getJson('/api/profile')->assertUnauthorized();
-
-        $this->app['auth']->forgetGuards();
-        $this->withToken($other)->getJson('/api/profile')->assertOk();
-    }
-
-    public function test_logout_all_revoca_todos_los_tokens(): void
-    {
-        $first = $this->user->createToken('movil')->plainTextToken;
-        $second = $this->user->createToken('web')->plainTextToken;
-
-        $this->withToken($first)->postJson('/api/logout-all')->assertOk();
-
-        $this->assertSame(0, $this->user->tokens()->count());
-
-        $this->app['auth']->forgetGuards();
-        $this->withToken($second)->getJson('/api/profile')->assertUnauthorized();
     }
 
     public function test_logout_y_logout_all_sin_sesion_dan_401(): void

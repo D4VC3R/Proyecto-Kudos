@@ -10,7 +10,6 @@ use App\Services\Social\AffinityService;
 use App\Services\Social\UserAffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
@@ -38,7 +37,7 @@ class SoulmatesTest extends TestCase
         $this->peliculas = $this->createCategory();
         $this->items = array_map(fn () => $this->createItem($this->peliculas), range(1, 5));
         $this->ana = $this->soulmate('ana');
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
     }
 
     public function test_solo_ve_a_otras_personas_quien_lo_ha_activado_y_solo_a_quienes_tambien(): void
@@ -50,11 +49,11 @@ class SoulmatesTest extends TestCase
         $this->assertSees(['berto']);
 
         // Desactivarlo surte efecto en la siguiente petición, para los dos
-        Sanctum::actingAs($berto);
+        $this->actingAs($berto, 'sanctum');
         $this->putJson('/api/profile', ['soulmates_enabled' => false])->assertOk()->assertJsonPath('data.soulmates_enabled', false);
-        Sanctum::actingAs($berto->fresh());
+        $this->actingAs($berto->fresh(), 'sanctum');
         $this->getJson('/api/soulmates')->assertForbidden()->assertJsonPath('error.code', 'soulmates_disabled');
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->assertSees([]);
     }
 
@@ -208,7 +207,7 @@ class SoulmatesTest extends TestCase
     {
         $this->getJson('/api/soulmates')->assertJsonPath('meta.missing_votes', 0);
 
-        Sanctum::actingAs($this->soulmate('nueva', ratings: [90, 80]));
+        $this->actingAs($this->soulmate('nueva', ratings: [90, 80]), 'sanctum');
         $this->getJson('/api/soulmates')->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.missing_votes', 3);
     }
 
@@ -252,7 +251,7 @@ class SoulmatesTest extends TestCase
     /** @return list<string> A quién ve; nadie si la API no le deja entrar. */
     private function names(User $viewer): array
     {
-        Sanctum::actingAs($viewer);
+        $this->actingAs($viewer, 'sanctum');
 
         return $this->getJson('/api/soulmates')->json('data.*.name') ?? [];
     }

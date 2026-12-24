@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -29,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
         // Fuera de producción, una relación sin cargar en un listado lanza una excepción en lugar de
         // hacer una consulta por fila: así los N+1 salen en los tests y en local.
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        // Solo se entra con la cookie de sesión. Sin esto, Sanctum buscaría en personal_access_tokens el Bearer
+        // que trajera cualquier petición.
+        Sanctum::getAccessTokenFromRequestUsing(fn () => null);
 
         // Con una cuenta que no existe el login no llega a comprobar ninguna contraseña: se calcula un hash igual
         // de costoso para que el tiempo de respuesta no la delate.

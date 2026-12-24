@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Sesión opcional en las rutas públicas: hace de sanctum el guard por defecto, así que $request->user(),
- * los Form Requests y las policies reconocen la cookie de sesión o el token Bearer si los hay. Sin
- * ninguno, o con uno no válido, la petición sigue como invitada: no exige autenticación.
+ * los Form Requests y las policies reconocen la cookie de sesión si la hay. Sin ella, la petición
+ * sigue como invitada: no exige autenticación.
  */
 class AuthenticateOptionally
 {

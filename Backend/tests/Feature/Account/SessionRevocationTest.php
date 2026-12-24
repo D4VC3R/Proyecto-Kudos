@@ -9,8 +9,8 @@ use Tests\Concerns\BrowsesAsFrontend;
 use Tests\TestCase;
 
 /**
- * Cerrar todas las sesiones de un usuario: borra sus filas de `sessions`, rota remember_token (o la
- * cookie de "Recordarme" volvería a abrir sesión) y revoca sus tokens.
+ * Cerrar todas las sesiones de un usuario: borra sus filas de `sessions` y rota remember_token (o la
+ * cookie de "Recordarme" volvería a abrir sesión).
  */
 class SessionRevocationTest extends TestCase
 {
@@ -64,6 +64,7 @@ class SessionRevocationTest extends TestCase
 
         $this->postJson("/api/admin/users/{$this->user->id}/sessions/revoke")
             ->assertOk()
+            // Cuenta las sesiones cerradas; el nombre se mantiene por el contrato.
             ->assertJsonPath('meta.revoked_tokens', 2);
 
         $this->assertAllSessionsRevoked($rememberToken);
@@ -102,7 +103,6 @@ class SessionRevocationTest extends TestCase
         // la cookie de "Recordarme".
         $this->assertSame(0, $this->sessionRowsOf($this->user->id));
         $this->assertArrayNotHasKey($this->recallerName(), $this->phone);
-        $this->assertSame(0, DB::table('personal_access_tokens')->count());
         $this->assertDeviceLoggedOut($this->phone);
         $this->assertDeviceLoggedOut($this->laptop);
     }
@@ -122,13 +122,12 @@ class SessionRevocationTest extends TestCase
     }
 
     /**
-     * Ninguna fila de `sessions` ni token del usuario, remember_token rotado y ningún dispositivo
+     * Ninguna fila de `sessions` del usuario, remember_token rotado y ningún dispositivo
      * vuelve a entrar, tampoco con la cookie de "Recordarme".
      */
     private function assertAllSessionsRevoked(string $previousRememberToken): void
     {
         $this->assertSame(0, $this->sessionRowsOf($this->user->id));
-        $this->assertSame(0, $this->user->tokens()->count());
         $this->assertNotSame($previousRememberToken, $this->user->fresh()->remember_token);
 
         $this->assertDeviceLoggedOut($this->laptop);

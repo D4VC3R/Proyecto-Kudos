@@ -2,8 +2,8 @@
 
 use App\OpenApi\KudosErrorResponses;
 use App\OpenApi\RespondHelpersReturnType;
+use App\OpenApi\SessionCookieSecurity;
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
-use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 /*
  * Scramble (dedoc/scramble) genera la especificación OpenAPI de /api a partir del código.
@@ -27,6 +27,5 @@ return [
         KudosErrorResponses::class,
     ],
 
-    // Las rutas con auth:sanctum llevan el token Bearer; el resto se marca como pública.
-    'security_strategy' => MiddlewareAuthSecurityStrategy::class,
+    'security_strategy' => SessionCookieSecurity::class,
 ];

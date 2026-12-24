@@ -5,7 +5,6 @@ namespace Tests\Feature\Social;
 use App\Models\ItemComment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -61,7 +60,7 @@ class PublicUsernameTest extends TestCase
     public function test_un_comentario_recien_creado_y_editado(?string $username, bool $isPublic, ?string $expected): void
     {
         $item = $this->createItem($this->createCategory());
-        Sanctum::actingAs($this->userWithProfile($username, $isPublic));
+        $this->actingAs($this->userWithProfile($username, $isPublic), 'sanctum');
 
         $created = $this->postJson("/api/items/{$item->id}/comments", ['content' => 'Muy recomendable'])
             ->assertCreated()
@@ -77,7 +76,7 @@ class PublicUsernameTest extends TestCase
     {
         $user = $this->userWithProfile($username, $isPublic);
         User::factory()->create(['total_kudos' => 10]);
-        Sanctum::actingAs($user);
+        $this->actingAs($user, 'sanctum');
 
         $this->getJson('/api/users/ranking')
             ->assertOk()

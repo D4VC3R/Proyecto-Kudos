@@ -35,7 +35,7 @@ class MinimalProfileTest extends TestCase
         $this->getJson('/api/users/ranking')->assertOk()->assertJsonPath('meta.my_position.rank', 3);
 
         $this->postJson('/api/profile/daily-claim')->assertOk()->assertJsonPath('data.status', 'claimed');
-        // Sanctum::actingAs reutiliza la misma instancia entre peticiones; en producción cada petición carga el usuario de nuevo.
+        // actingAs() reutiliza la misma instancia entre peticiones; en producción cada petición carga el usuario de nuevo.
         $user->refresh();
 
         $position = $this->getJson('/api/profile/minimal')->assertOk()->json('data.ranking_position');

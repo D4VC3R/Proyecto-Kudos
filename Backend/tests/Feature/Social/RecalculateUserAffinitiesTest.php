@@ -10,7 +10,6 @@ use App\Models\VoteImport;
 use App\Services\Social\UserAffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -45,7 +44,7 @@ class RecalculateUserAffinitiesTest extends TestCase
     {
         Queue::fake([RecalculateUserAffinitiesJob::class]);
         $category = $this->createCategory();
-        Sanctum::actingAs($user = User::factory()->create());
+        $this->actingAs($user = User::factory()->create(), 'sanctum');
 
         foreach (range(1, 3) as $ignored) {
             $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
