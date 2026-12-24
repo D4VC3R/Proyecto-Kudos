@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -16,7 +16,7 @@ use Tests\TestCase;
  */
 class UserListPolicyTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_solo_el_dueno_puede_editar_borrar_y_gestionar_items(): void
     {
@@ -24,8 +24,7 @@ class UserListPolicyTest extends TestCase
         $list = UserList::factory()->create(['user_id' => $owner->id, 'title' => 'Original']);
         $item = $this->createItem($this->createCategory());
         $other = $this->createItem($this->createCategory('libros', 'Libros'));
-        $entry = ListItem::factory()->create(['list_id' => $list->id, 'item_id' => $item->id, 'position' => 1]);
-        $list->update(['items_count' => 1]);
+        $entry = $this->addEntry($list, $item, 1);
         $admin = $this->actingAsAdmin();
 
         $actors = [

@@ -4,12 +4,12 @@ namespace Tests\Feature\Lists;
 
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -17,20 +17,7 @@ use Tests\TestCase;
  */
 class PublicListTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_muestra_una_lista_publica_por_slug_con_sus_items_en_orden(): void
     {

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -15,20 +16,7 @@ use Tests\TestCase;
  */
 class OwnListCrudTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_sin_sesion_da_401(): void
     {

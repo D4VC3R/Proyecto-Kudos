@@ -8,6 +8,7 @@ use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -15,25 +16,7 @@ use Tests\TestCase;
  */
 class EditorialListAdminTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    private function editorialList(array $attrs = []): UserList
-    {
-        return UserList::factory()->editorial()->create($attrs);
-    }
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     /**
      * Lista editorial con $count ítems en orden. Devuelve [lista, ítems].
@@ -43,7 +26,7 @@ class EditorialListAdminTest extends TestCase
     private function listWithItems(int $count): array
     {
         $category = $this->createCategory();
-        $list = $this->editorialList(['title' => 'Mi lista']);
+        $list = UserList::factory()->editorial()->create(['title' => 'Mi lista']);
         $items = collect(range(1, $count))->map(fn (int $i) => $this->createItem($category, ['name' => "Ítem {$i}"]));
         foreach ($items as $index => $item) {
             $this->addEntry($list, $item, $index + 1);
@@ -112,7 +95,7 @@ class EditorialListAdminTest extends TestCase
     public function test_editar_cambia_titulo_y_descripcion_pero_no_el_slug(): void
     {
         $this->actingAsAdmin();
-        $list = $this->editorialList(['title' => 'Título viejo']);
+        $list = UserList::factory()->editorial()->create(['title' => 'Título viejo']);
         $slug = $list->slug;
 
         $this->putJson("/api/admin/lists/{$list->id}", ['title' => 'Título nuevo', 'description' => 'Nueva', 'is_ranked' => true])
@@ -128,7 +111,7 @@ class EditorialListAdminTest extends TestCase
     public function test_borrar_una_lista_la_oculta_del_admin_y_de_la_ruta_publica(): void
     {
         $this->actingAsAdmin();
-        $list = $this->editorialList(['title' => 'Para borrar']);
+        $list = UserList::factory()->editorial()->create(['title' => 'Para borrar']);
 
         $this->getJson("/api/lists/{$list->slug}")->assertOk();
 
@@ -144,7 +127,7 @@ class EditorialListAdminTest extends TestCase
     {
         $this->actingAsAdmin();
         $category = $this->createCategory();
-        $list = $this->editorialList();
+        $list = UserList::factory()->editorial()->create();
         $items = collect(range(1, 3))->map(fn (int $i) => $this->createItem($category, ['name' => "Ítem {$i}"]));
 
         foreach ($items as $index => $item) {
@@ -175,7 +158,7 @@ class EditorialListAdminTest extends TestCase
     public function test_no_se_puede_anadir_un_item_borrado_o_inexistente(): void
     {
         $this->actingAsAdmin();
-        $list = $this->editorialList();
+        $list = UserList::factory()->editorial()->create();
         $deleted = $this->createItem($this->createCategory());
         $deleted->delete();
 
@@ -256,7 +239,7 @@ class EditorialListAdminTest extends TestCase
     public function test_el_listado_del_admin_solo_devuelve_las_editoriales(): void
     {
         $this->actingAsAdmin();
-        $editorial = $this->editorialList(['title' => 'Editorial']);
+        $editorial = UserList::factory()->editorial()->create(['title' => 'Editorial']);
         UserList::factory()->create(['title' => 'De usuario']);
 
         $this->getJson('/api/admin/lists')

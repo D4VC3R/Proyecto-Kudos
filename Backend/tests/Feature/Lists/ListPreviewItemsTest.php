@@ -3,12 +3,12 @@
 namespace Tests\Feature\Lists;
 
 use App\Models\Item;
-use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -17,20 +17,7 @@ use Tests\TestCase;
  */
 class ListPreviewItemsTest extends TestCase
 {
-    use CountsQueries, CreatesItems, RefreshDatabase;
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CountsQueries, CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_el_indice_trae_como_mucho_cuatro_entradas_por_lista_en_orden_de_posicion(): void
     {
