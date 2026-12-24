@@ -55,6 +55,8 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `gallery` | jsonb: hasta 10 imágenes sin el banner, `{thumb, large}`. Son URL del CDN de la fuente, nunca archivos nuestros |
 | `trailer` | jsonb: `{youtube_id, name, language}` o `null`. Siempre de YouTube; `language` es `null` en los videojuegos (IGDB no lo dice) |
 | `landmarks` | jsonb: hasta 12 lugares de interés de un destino, los más conocidos primero, `{name, is_world_heritage, wikipedia_url, image_url, license, author, source_url}`. `image_url` es de la CDN de Wikimedia. `null` si no es un destino o aún no se han pedido. Sin tabla propia: no tienen ficha ni votos |
+| `watch_providers` | jsonb: dónde ver una película o serie en España, `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}`. `null` si no está en ninguna plataforma o no se ha consultado. Sin tabla propia: no se filtra por plataforma |
+| `watch_providers_synced_at` | Última consulta de las plataformas, también si no había ninguna |
 | `last_synced_at` | Última sincronización con el proveedor principal |
 
 **Índices:** cada orden del listado tiene el suyo, `(category_id, status, <columna>)`: `bayes_score`, `quality_score`, `released_at`, `popularity` y `created_at` (el orden `recent`). El parcial `items_live_category_id_status_index`, con `WHERE deleted_at IS NULL`, permite contar los ítems por categoría sin leer la tabla. Los de trigramas de `name` y `original_title` sirven la búsqueda, y el GIN de `attributes`, los filtros.

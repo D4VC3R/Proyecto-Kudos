@@ -22,6 +22,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | Fuente | Uso | Acceso | Límites | Condiciones | Español |
 |---|---|---|---|---|---|
 | **TMDB** | Películas y series: ficha, imágenes, géneros, novedades | Gratis no comercial; `TMDB_API_TOKEN` (v4) | ~40 peticiones/s ([docs](https://developer.themoviedb.org/docs/rate-limiting)) | Máx. 6 meses almacenado; logo y aviso de no respaldo ([términos](https://www.themoviedb.org/api-terms-of-use)) | Excelente con `language=es-ES` |
+| **JustWatch** (vía TMDB) | Dónde ver cada película y serie en España | `watch/providers` de TMDB, con el mismo token; no se pide nada a JustWatch | Los de TMDB | Citar a JustWatch como fuente es obligatorio: si no, TMDB retira el acceso ([documentación](https://developer.themoviedb.org/reference/movie-watch-providers), revisada el 24-12-2026). Los 6 meses de TMDB también valen aquí | Región `ES` |
 | **Wikidata** | Cruce de IDs, etiquetas es, P625, P18, enlace a eswiki | Libre | SPARQL: 60 s por consulta, 5 en paralelo por IP ([manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual)) | CC0 | La etiqueta `es` suele faltar en lo reciente: resuelve `es` → `mul` → `en` |
 | **Wikipedia ES** | Descripción en español | Libre | 200 peticiones/min con User-Agent ([límites](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)) | CC BY-SA: atribución y enlace por ítem | Muy buena donde hay entrada |
 | **Wikimedia Commons** | Fotos de lugares | Libre | Como Wikipedia | Licencia y autor **por archivo**, guardados y visibles | — |
@@ -47,7 +48,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 ## 4. Endpoints
 
 **TMDB** (`https://api.themoviedb.org/3`, `Authorization: Bearer {TMDB_API_TOKEN}`):
-- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits,images,videos`. Las series llevan `aggregate_credits` en lugar de `credits`, que solo trae el reparto de la última temporada; sus creadores y cadenas vienen en el propio detalle. `external_ids.wikidata_id` da el QID.
+- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits,images,videos,watch/providers`. Las series llevan `aggregate_credits` en lugar de `credits`, que solo trae el reparto de la última temporada; sus creadores y cadenas vienen en el propio detalle. `external_ids.wikidata_id` da el QID.
 - Novedades y populares: `/movie/now_playing`, `/movie/upcoming`, `/movie/popular`, `/tv/on_the_air` y `/tv/popular`, con `language=es-ES&region=ES`.
 - Búsqueda: `/search/movie` y `/search/tv`, con `?query=…&language=es-ES`.
 - Por ID de IMDb: `/find/{imdb_id}?external_source=imdb_id&language=es-ES` (importación de valoraciones).
@@ -60,6 +61,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Galería: `include_image_language=null` deja solo los fondos sin texto. Se enlazan en `w780` y `w1280`.
 - Tráiler: el de tipo `Trailer` en español o, si no hay, en el idioma original o en inglés; dentro del mismo idioma, el oficial. `include_video_language` lleva una lista fija de idiomas (`AbstractTmdbProvider::VIDEO_LANGUAGES`) porque el original aún no se conoce al pedir el detalle. No admite todos: con los 187 de TMDB responde 200 sin ningún vídeo.
+- Dónde verla: `GET /movie/{id}/watch/providers` y `GET /tv/{id}/watch/providers`; también viene en el detalle. De `results.ES` se usan `flatrate` (suscripción), `free` y `ads` (juntas, como gratis), `rent` y `buy`. TMDB no da enlaces a cada plataforma: solo `link`, su página con las opciones. Los logotipos se enlazan desde el CDN en `w92`.
 - Si `overview` es-ES está vacío, se usa la cadena de la descripción. **Nunca** se guarda la sinopsis en inglés.
 
 **Cuenta de TMDB** (`https://api.themoviedb.org/4`), para importar las notas de quien da permiso:
