@@ -121,8 +121,8 @@ abstract class Controller extends BaseController
     /**
      * Kudos ganados con la petición, para las respuestas de las acciones que tienen recompensa.
      *
-     * @param  list<array{reason: string, kudos_amount: int}>  $rewards
-     * @return array{total_kudos: int, kudos_awarded: int, kudos_rewards: list<array{reason: string, kudos_amount: int}>}
+     * @param  list<array{reason: string, label: string, kudos_amount: int}>  $rewards
+     * @return array{total_kudos: int, kudos_awarded: int, kudos_rewards: list<array{reason: string, label: string, kudos_amount: int}>}
      */
     protected function kudosMeta(User $user, array $rewards): array
     {

@@ -29,7 +29,7 @@ class UpdateProfileAction
      * Actualiza el usuario y su perfil en una transacción y procesa el avatar después.
      *
      * @param  array  $data  Los datos validados; `avatar` puede ser un archivo subido o una URL.
-     * @return array{profile: Profile, rewards: list<array{reason: string, kudos_amount: int}>} El perfil actualizado, con su `user`, y las recompensas dadas.
+     * @return array{profile: Profile, rewards: list<array{reason: string, label: string, kudos_amount: int}>} El perfil actualizado, con su `user`, y las recompensas dadas.
      *
      * @throws ValidationException si el nombre de usuario o el correo ya están en uso, la URL del avatar no se puede descargar o no se admite
      *                             o la fecha de nacimiento no permite el cambio (saveProfile).

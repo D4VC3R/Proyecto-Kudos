@@ -20,7 +20,7 @@ class CreateItemCommentAction
     public function __construct(private readonly KudosService $kudosService) {}
 
     /**
-     * @return array{comment: ItemComment, rewards: list<array{reason: string, kudos_amount: int}>}
+     * @return array{comment: ItemComment, rewards: list<array{reason: string, label: string, kudos_amount: int}>}
      *
      * @throws ValidationException si otra petición simultánea ya creó la reseña (índice único item_comments_review_unique).
      */

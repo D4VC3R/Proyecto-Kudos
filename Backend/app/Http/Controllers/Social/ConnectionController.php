@@ -105,13 +105,14 @@ class ConnectionController extends Controller
             return $this->respondError('soulmates_disabled', 'Activa «Almas gemelas» para conectar con otras personas.', status: 403);
         }
 
-        $status = $this->connectionService->connect($user, $target);
+        ['status' => $status, 'rewards' => $rewards] = $this->connectionService->connect($user, $target);
 
         return $this->respondMutation(
             $status === ConnectionService::STATUS_CONNECTED
                 ? 'Habéis conectado.'
                 : 'Si también quiere conectar contigo, os avisaremos.',
             ['status' => $status],
+            $this->kudosMeta($user, $rewards),
         );
     }
 

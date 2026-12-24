@@ -56,8 +56,16 @@ class ConnectionTest extends TestCase
         $this->assertStringNotContainsString($this->ana->id, $this->getJson('/api/profile/export')->getContent());
         $this->as($this->ana)->getJson('/api/soulmates')->assertJsonPath('data.0.interested', true);
 
-        $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'connected');
-        $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'connected');
+        $this->connect($this->berto, $this->ana)
+            ->assertJsonPath('data.status', 'connected')
+            ->assertJsonPath('meta', [
+                'total_kudos' => 25,
+                'kudos_awarded' => 25,
+                'kudos_rewards' => [['reason' => 'connection_made', 'label' => 'Nueva conexión', 'kudos_amount' => 25]],
+            ]);
+        $this->connect($this->berto, $this->ana)
+            ->assertJsonPath('data.status', 'connected')
+            ->assertJsonPath('meta.kudos_rewards', []);
 
         foreach ([[$this->ana, $this->berto], [$this->berto, $this->ana]] as [$user, $other]) {
             $this->as($user)->getJson('/api/connections')->assertOk()
@@ -93,7 +101,7 @@ class ConnectionTest extends TestCase
             }
         });
 
-        $this->assertSame('connected', app(ConnectionService::class)->connect($this->ana, $this->berto));
+        $this->assertSame('connected', app(ConnectionService::class)->connect($this->ana, $this->berto)['status']);
 
         $this->assertCount(2, $locks);
         $this->assertStringContainsString('order by "id" asc', $locks[0]);
