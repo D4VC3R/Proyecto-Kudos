@@ -53,7 +53,7 @@ for (const expected of CASES) {
         await page.getByRole('button', { name: 'Confirmar 100' }).click();
 
         // La barra del toast y su icono: sus animaciones CSS siguen en `getAnimations` al terminar (`forwards`).
-        const bar = page.getByText('Voto registrado correctamente.').locator('..');
+        const bar = page.getByRole('status').filter({ hasText: 'Voto registrado correctamente.' }).locator('..');
         await expect(bar).toBeVisible();
         const moves = await bar.evaluate((element) => element.getAnimations({ subtree: true })
           .some((animation) => animation.effect.getKeyframes()

@@ -1,5 +1,6 @@
 import axiosClient from '../../core/axiosClient.js';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
+import { useKudosMutation } from '../rewards/useKudosMutation.js';
 import { LIST_KEYS, MY_LIST_KEYS } from './useListQueries';
 
 // Mutaciones de las listas propias y del "me gusta". Invalidan "Mis listas" y las páginas públicas.
@@ -14,7 +15,7 @@ export const useCreateMyList = () => {
 };
 
 export const useUpdateMyList = () => {
-  return useBaseMutation({
+  return useKudosMutation({
     mutationFn: ({ id, data }) => axiosClient.put(`/profile/lists/${id}`, data),
     invalidateKeys: INVALIDATE_KEYS,
     successMessage: 'Lista actualizada',
@@ -30,7 +31,7 @@ export const useDeleteMyList = () => {
 };
 
 export const useAddMyListItem = () => {
-  return useBaseMutation({
+  return useKudosMutation({
     mutationFn: ({ listId, itemId }) => axiosClient.post(`/profile/lists/${listId}/items`, { item_id: itemId }),
     invalidateKeys: INVALIDATE_KEYS,
     successMessage: 'Añadido a la lista',
