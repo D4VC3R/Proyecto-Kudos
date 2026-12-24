@@ -285,7 +285,7 @@ echo "OK: sin_copia_primer_despliegue"
 unset SKIP_PULL
 run_case abc1234
 assert_log_has con_git_pull "git pull --ff-only origin main"
-git_line="$(grep -nF "git pull --ff-only origin main" "$CALLS_LOG" | head -n 1 | cut -d: -f1)"
-pull_line="$(grep -nF "docker $COMPOSE pull app nginx" "$CALLS_LOG" | head -n 1 | cut -d: -f1)"
+git_line="$(line_of "git pull --ff-only origin main")"
+pull_line="$(line_of "docker $COMPOSE pull app nginx")"
 [[ -n "$pull_line" && "$git_line" -lt "$pull_line" ]] || fail con_git_pull "git pull no va antes de la descarga"
 echo "OK: con_git_pull"

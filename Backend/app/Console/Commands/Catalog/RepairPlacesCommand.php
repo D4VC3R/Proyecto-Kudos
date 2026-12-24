@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Limpia los destinos ya cargados: retira (pasa a inactivo) los que no son destinos (condados, provincias, áreas
  * metropolitanas y municipios de México) y los duplicados (una ciudad y su municipio), y encola la reimportación de los
- * que no tienen foto o región. Es de un solo uso y lo lanza el humano tras el despliegue (docs/infra/produccion.md §8):
+ * que no tienen foto o región. Es de un solo uso y lo lanza el humano tras el despliegue (docs/infra/operacion.md §6):
  * reimportar recupera la foto y la región, y lo retirado sigue inactivo (no se vuelve a importar).
  * Con --dry-run solo lista lo que haría. Si Wikidata falla no cambia nada.
  */

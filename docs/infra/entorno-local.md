@@ -6,13 +6,7 @@ Docker Engine con Compose v2, un usuario en el grupo `docker` y `git`. **No hace
 
 ## 2. Estructura
 
-```
-Proyecto-Kudos/
-├── Backend/    Laravel 13 · PHP 8.5 · PostgreSQL 18 · Redis  → Sail (Backend/compose.yml)
-├── Frontend/   React 19 · Vite 7 · Tailwind 4 · pnpm         → docker compose (Frontend/compose.yml)
-├── deploy/     Nginx del host y backups del VPS (solo producción)
-└── docs/
-```
+La API está en `Backend/` y se ejecuta con Sail (`Backend/compose.yml`); la web, en `Frontend/`, con `docker compose` (`Frontend/compose.yml`). El resto, en [../arquitectura.md](../arquitectura.md).
 
 ## 3. Backend
 
@@ -32,7 +26,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.
 - `APP_SERVICE=kudos-app` en `.env`: el servicio de la app no se llama `laravel.test` (el nombre que Sail usa por defecto). Sin esa variable, `sail artisan` y `sail test` fallan con `service "laravel.test" is not running`.
-- **Versión de PHP.** `docker/dev/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
+- **Versión de PHP.** La fija `docker/dev/Dockerfile`, y es la misma de `Dockerfile` y de `config.platform` en `composer.json`. Tras cambiar el Dockerfile (o si `sail php -v` da otra), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
 - **Imagen de redis.** Va fijada en `compose.yml`, en la misma versión que `compose.prod.yml`. Para actualizarla, se cambia la etiqueta.
 - **`composer.lock`.** Si cambias `composer.json` (también `config.platform`), regenera el lock: `sail composer update --lock` si solo cambia la configuración o el `content-hash`, y `sail composer update <paquete>` para actualizar un paquete. Comprueba con `sail composer validate --no-check-publish` (sin errores del lock) y `sail composer install` (sin aviso).
 - **Sembrado.** `sail artisan migrate:fresh --seed` **borra la base de desarrollo** y crea las categorías (las cuatro activas, `peliculas`, `series`, `videojuegos` y `destinos`, cada una con su `attribute_schema`), los roles, el admin (`SEED_ADMIN_*`) y, solo en local, 50 usuarios de prueba. **No crea ítems.** El catálogo se importa de TMDB (hace falta `TMDB_API_TOKEN`; con `QUEUE_CONNECTION=sync` el comando hace todo el trabajo, imágenes incluidas, y tarda unos minutos) y después se siembran los votos de prueba:
@@ -81,27 +75,11 @@ docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de 
 docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest search "<consulta>"   # guías de la skill modern-web-guidance (en el host no hay Node)
 ```
 
-La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": "pnpm@12.15.0"`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
+La versión de pnpm está fijada en `Frontend/package.json` (`packageManager`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
 
 CORS: `FRONTEND_URL` en `Backend/.env` ya incluye `http://localhost:5174`.
 
-**SEO de la portada, las categorías, las fichas, las listas y los perfiles, sin la CLI de Vercel** (que exige cuenta). Desde `Frontend/`, con la API local levantada y `pnpm build` hecho:
-
-```bash
-docker run --rm -d --name kudos-seo-local --network host -v "$PWD":/app -v frontend_frontend-node_modules:/app/node_modules -w /app -e PORT=4175 \
-  -e VITE_API_URL=http://localhost:8095/api -e VITE_STORAGE_URL=http://localhost:8095/storage/ \
-  node:22-alpine node scripts/vercel-local.mjs         # emula el enrutado de Vercel sobre dist/ en http://localhost:4175
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/<slug>/item/<id> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # rastreador: meta tags (noindex con menos de INDEX_MIN_VOTES votos)
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/listas/<slug> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # lista (las no listadas llevan noindex)
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/u/<username> | grep -E '<title>|og:|twitter:|ld\+json'   # perfil público
-curl -s -o /tmp/kudos-imagen.png "http://localhost:4175/api/share-image?type=profile&username=<username>"   # su imagen, si enseña el ADN (404 si no)
-curl -s -A "Googlebot" http://localhost:4175/ | grep -E '<title>|description|ld\+json|<h1>|/item/'   # portada: meta, JSON-LD WebSite y enlaces a fichas en #root
-curl -s -A "Googlebot" http://localhost:4175/peliculas | grep -E '<title>|description|ld\+json|<h1>|/item/'   # categoría: meta, ItemList y enlaces
-curl -sI http://localhost:4175/robots.txt | grep -i content-type    # text/plain (archivo de public/)
-curl -sI http://localhost:4175/sitemap.xml | grep -i content-type   # application/xml (lo pide a la API de VITE_API_URL)
-diff <(curl -s -A "Mozilla/5.0 Chrome/130.0 Safari/537.36" http://localhost:4175/) dist/app.html && echo SPA_OK   # navegador: la SPA (el build la publica como app.html)
-docker stop kudos-seo-local
-```
+Para probar en local lo que reciben los rastreadores: [seo.md](../frontend/seo.md).
 
 ## 6. Comandos frecuentes (desde `Backend/`)
 
@@ -121,7 +99,7 @@ docker stop kudos-seo-local
 |---|---|
 | `permission denied` en `storage/` o `bootstrap/cache` | Ajusta `WWWUSER`/`WWWGROUP` y ejecuta `sail build --no-cache && sail up -d` |
 | `database "testing" does not exist` | §4 |
-| `sail php -v` no da 8.5.12 | `sail build --no-cache && sail up -d` |
+| `sail php -v` no da la versión de `docker/dev/Dockerfile` | `sail build --no-cache && sail up -d` |
 | `could not find driver` en los tests | Estás usando el PHP del host: usa `sail test` |
 | `extension "pg_trgm" is not available` | El servicio debe ser `postgres:18-alpine` |
 | CORS en el frontend | Revisa `FRONTEND_URL` y ejecuta `sail artisan config:clear` |
