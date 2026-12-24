@@ -19,7 +19,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 REPO_ROOT="$(cd "$FRONTEND_DIR/.." && pwd)"
-COMPOSE=(docker compose -f "$FRONTEND_DIR/compose.e2e.yml")
+# shellcheck source=Frontend/scripts/playwright.sh
+source "$FRONTEND_DIR/scripts/playwright.sh"
 
 API="" COMPARE="" OUT="" AUTH=0
 ARGS=()
@@ -116,12 +117,6 @@ if [ "$NETWORK" = bridge ]; then
   NETWORK_ARGS+=(--add-host host.docker.internal:host-gateway)
 fi
 
-# La imagen de Playwright de los E2E (trae pnpm y los navegadores de la versión de package.json).
-IMAGE="$(sed -n 's/^ *image: *\(kudos-e2e-playwright:.*\)$/\1/p' "$FRONTEND_DIR/compose.e2e.yml")"
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  "${COMPOSE[@]}" build playwright >&2
-fi
-
 label() {
   local name hash dirty=""
   name="$1"
@@ -146,17 +141,12 @@ OUT="${OUT:-$REPO_ROOT/.claude/ciclo/perf}"
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 
-# Los volúmenes de node_modules y del almacén de pnpm son los del servicio playwright (proyecto kudos-e2e).
 # El build de REF reutiliza node_modules si su pnpm-lock.yaml es el mismo; si no, instala el suyo.
-docker run --rm --init "${NETWORK_ARGS[@]}" --shm-size=1g --user "$(id -u):$(id -g)" -e HOME=/tmp \
-  -v "$FRONTEND_DIR:/app" -v kudos-e2e_e2e-node_modules:/app/node_modules -v kudos-e2e_e2e-pnpm-store:/pnpm/store \
-  -v "$OUT:/out" ${MOUNTS[@]+"${MOUNTS[@]}"} -w /app --entrypoint sh "$IMAGE" -c '
-    set -e
-    pnpm install --frozen-lockfile --store-dir /pnpm/store --reporter=silent >&2
+playwright_run "${NETWORK_ARGS[@]}" -v "$OUT:/out" ${MOUNTS[@]+"${MOUNTS[@]}"} -- '
     if [ -d /ref ]; then
       if cmp -s /app/pnpm-lock.yaml /ref/pnpm-lock.yaml; then ln -s /app/node_modules /ref/node_modules
       else (cd /ref && pnpm install --frozen-lockfile --store-dir /pnpm/store --reporter=silent >&2); fi
     fi
-    exec node scripts/perf/measure.mjs "$@"' sh \
+    exec node scripts/perf/measure.mjs "$@"' \
   --api-url "$API_URL" --api-kind "$API" --app-url "$APP_URL" --out /out "${BUILDS[@]}" ${ARGS[@]+"${ARGS[@]}"}
 echo "Resultados en $OUT" >&2

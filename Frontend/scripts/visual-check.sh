@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Lanza visual-check.mjs en la imagen de Playwright para no instalar nada en el host.
 # Uso (desde cualquier carpeta): Frontend/scripts/visual-check.sh --routes / --widths 360 [--auth] [--out DIR]
-# Detalle de los argumentos en Frontend/README.md y en la cabecera de visual-check.mjs.
+# Detalle de los argumentos en la cabecera de visual-check.mjs.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-IMAGE="${VISUAL_CHECK_IMAGE:-mcr.microsoft.com/playwright/mcp:latest}"
+FRONTEND_DIR="$REPO_ROOT/Frontend"
+# shellcheck source=Frontend/scripts/playwright.sh
+source "$SCRIPT_DIR/playwright.sh"
 
 OUT=""
 ARGS=()
@@ -24,7 +26,8 @@ while [ "$#" -gt 0 ]; do
     --routes | --routes=*)
       if [ "$1" = "--routes" ]; then
         ROUTES="${2:-}"
-        [ "$#" -ge 2 ] && shift 2 || shift
+        [ "$#" -lt 2 ] || shift
+        shift
       else
         ROUTES="${1#--routes=}"
         shift
@@ -63,8 +66,5 @@ fi
 export KUDOS_VISUAL_EMAIL="${KUDOS_VISUAL_EMAIL:-}"
 export KUDOS_VISUAL_PASSWORD="${KUDOS_VISUAL_PASSWORD:-}"
 
-exec docker run --rm --network host --shm-size=1g --user "$(id -u):$(id -g)" -e HOME=/tmp \
-  -e KUDOS_VISUAL_EMAIL -e KUDOS_VISUAL_PASSWORD \
-  -v "$SCRIPT_DIR/visual-check.mjs:/scripts/visual-check.mjs:ro" -v "$OUT:/out" ${MOUNTS[@]+"${MOUNTS[@]}"} \
-  --entrypoint sh "$IMAGE" -c 'cd /tmp && cp /scripts/visual-check.mjs . && ln -s /app/node_modules node_modules && exec node visual-check.mjs "$@"' sh \
-  --out /out ${ARGS[@]+"${ARGS[@]}"}
+playwright_run --network host -e KUDOS_VISUAL_EMAIL -e KUDOS_VISUAL_PASSWORD -v "$OUT:/out" ${MOUNTS[@]+"${MOUNTS[@]}"} \
+  -- 'exec node scripts/visual-check.mjs "$@"' --out /out ${ARGS[@]+"${ARGS[@]}"}
