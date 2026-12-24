@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Ordenar el ranking por la media simple premia a los ítems con muy pocos votos: un solo 10 queda por encima de una película con veinte votos y media 8. Con una comunidad pequeña, casi todo el catálogo está en esa situación.
+Ordenar el ranking por la media simple premia a los ítems con muy pocos votos: un solo 100 queda por encima de una película con veinte votos y media 80. Con una comunidad pequeña, casi todo el catálogo está en esa situación.
 
 ## Decisión
 
@@ -25,6 +25,6 @@ bayes = 0                        si v = 0
 
 - Un ítem con pocos votos se acerca a la media de su categoría; necesita votos para subir o bajar mucho.
 - Los ítems sin votos van al final.
-- El contrato de la API no cambia: el parámetro sigue siendo `sort_by=vote_avg` y la respuesta conserva `vote_avg` y `vote_count`.
+- En la API, el parámetro sigue siendo `sort_by=vote_avg`, aunque ordena por `bayes_score`; la respuesta lleva la media simple en `rating_avg`.
 - `C` tiene hasta 1 h de retraso en los votos en vivo; el recálculo nocturno la refresca.
 - Parámetros: `config/kudos.php` → `ranking`; cálculo: `app/Services/Items/ItemStatsService.php`.

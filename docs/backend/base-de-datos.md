@@ -43,7 +43,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `description` | Puede faltar, pero entonces la ficha nunca llega al umbral de la cola y los destacados (`ItemQualityScorer`). Nunca se rellena con plantillas |
 | `description_source` | `tmdb`, `steam`, `wikipedia_es`, `wikidata` o `manual` (IGDB solo tiene sinopsis en inglés y nunca se guarda) |
 | `description_url` | Obligatoria si el texto viene de Wikipedia (CC BY-SA) |
-| `bayes_score` | Media bayesiana; la calcula `ItemStatsService` ([ADR 0001](../adr/0001-ranking-bayesiano.md)) |
+| `vote_avg`, `bayes_score` | Media simple y media bayesiana, de 0 a 100; las calcula `ItemStatsService` ([ADR 0001](../adr/0001-ranking-bayesiano.md)) |
 | `quality_score` | 0–100; la calcula `ItemQualityScorer` ([ADR 0002](../adr/0002-quality-score.md)) |
 | `slug` | `{nombre-en-slug}-{año}`, con sufijo si colisiona. Nullable por los ítems de propuestas antiguas |
 | `name`, `original_title` | El título en español y el original |
@@ -96,7 +96,7 @@ CHECK (type IN ('vote', 'skip', 'want', 'not_interested'))
 
 El `down()` de `extend_votes_type_check` convierte `want` y `not_interested` en `skip` antes de restaurar la restricción original. Por qué hay tipos de voto y no una tabla de *wishlist*: [../adr/0005-votacion-dos-pasos-wishlist.md](../adr/0005-votacion-dos-pasos-wishlist.md).
 
-La nota se guarda en `rating` (0–100, con la restricción `votes_rating_check`) y en `score` (0–10). Un 0 es una nota; sin nota, las dos son `null`. Al escribir una con el modelo se escribe la otra; con SQL directo hay que escribir las dos. Los cálculos leen `score`, porque la imagen anterior no actualiza `rating`: [../adr/0008-escala-0-100.md](../adr/0008-escala-0-100.md).
+La nota se guarda en `rating` (0–100, con la restricción `votes_rating_check`). Un 0 es una nota; sin nota es `null`: [../adr/0008-escala-0-100.md](../adr/0008-escala-0-100.md).
 
 `vote_imports.summary` empieza con lo que se sabe al leer el archivo o las listas de TMDB (`total`, `episodes`, `invalid`) y, al cerrarse la importación, añade las filas de cada estado. Mientras está en curso, ese recuento sale de `vote_import_rows`. El flujo: [dominios.md](dominios.md).
 
@@ -124,9 +124,8 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 
 ### Usuarios y perfiles
 
-- `users.name`: no es único ni se enseña.
 - `users.email`: nullable, porque es un dato opcional del perfil. El `down()` de esa migración pone `<id>@sin-correo.invalid` a las cuentas sin correo.
-- `users.username`: único y nullable, aunque todas las cuentas lo tienen: es nullable solo mientras la versión anterior de la API pueda crear cuentas sin él.
+- `users.username`: único y obligatorio. Es el único nombre de la cuenta.
 - `users.privacy_accepted_at`: se rellena en el registro.
 - `users.comparison_code`: código del enlace para comparar gustos; `null` si no hay ninguno. Es una columna y no una tabla porque cada cuenta tiene como mucho un enlace, y así se borra con ella.
 - `profiles.interests`: los slugs de categoría elegidos en el onboarding.
