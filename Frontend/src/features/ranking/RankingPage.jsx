@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 import UserRankingTable from './UserRankingTable.jsx';
 import RankingSkeleton from './RankingSkeleton.jsx';
 import { useUserRanking } from '../profile/useUserQueries';
@@ -18,7 +20,17 @@ const RankingPage = () => {
       <PageHeader
         title="Ranking"
         highlight="global"
-        subtitle="Conéctate todos los días, mándanos propuestas y vota en tus categorías favoritas para subir en el ranking."
+        subtitle={(
+          <>
+            Se sube ganando kudos: con tus notas, reseñas, listas, conexiones y propuestas, y entrando cada día.{' '}
+            <Link
+              to="/tus-kudos"
+              className={`rounded-sm text-accent underline decoration-1 underline-offset-4 hover:decoration-2 ${FOCUS_RING}`}
+            >
+              Cómo ganar más
+            </Link>
+          </>
+        )}
       />
       <div
         className={clsx('transition-opacity duration-300', isFetching && !isLoading && 'pointer-events-none opacity-60')}

@@ -1,4 +1,4 @@
-import { Bookmark, FileUp, Handshake, ListPlus, MessageCircle, Rss, ShieldPlus, User, UsersRound } from 'lucide-react';
+import { Bookmark, FileUp, Handshake, ListPlus, MessageCircle, Rss, ShieldPlus, Star, User, UsersRound } from 'lucide-react';
 import { getProfileTabPath, profileTabs } from '../../features/profile/profileTabs.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 
@@ -10,6 +10,7 @@ const profileTabItem = (id) => {
 const myKudosItems = [
   // `end`: las pestañas del perfil cuelgan de su ruta y tienen su propio enlace.
   { name: 'Perfil', path: '/profile', icon: User, end: true },
+  { name: 'Tus kudos', path: '/tus-kudos', icon: Star },
   { name: 'Wishlist', path: '/wishlist', icon: Bookmark },
   { name: 'Mis listas', path: '/mis-listas', icon: ListPlus },
   profileTabItem('votes'),

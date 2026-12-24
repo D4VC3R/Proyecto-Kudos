@@ -135,7 +135,7 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
 };
 
 // Píldora de la cabecera (nombre, kudos y posición). En escritorio abre «Mi Kudos»; en el móvil esa hoja está en la barra
-// inferior, y la píldora solo enseña los kudos y lleva al perfil. Se monta una de las dos, y no las dos con `hidden`,
+// inferior, y la píldora solo enseña los kudos y lleva a «Tus kudos». Se monta una de las dos, y no las dos con `hidden`,
 // para que el «+N» de los kudos no se duplique.
 const UserMenu = () => {
   const user = useSessionStore((state) => state.user);
@@ -150,7 +150,7 @@ const UserMenu = () => {
 
   if (isDesktop) return <MyKudosMenu {...pill} label={label} />;
   return (
-    <Link to="/profile" aria-label={`${label}. Ver mi perfil`} className={PILL}>
+    <Link to="/tus-kudos" aria-label={`${label}. Ver tus kudos`} className={PILL}>
       <PillContent {...pill} />
     </Link>
   );
