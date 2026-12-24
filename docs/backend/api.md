@@ -238,6 +238,8 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay), y `trailer`, `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos.
 
+`people` es la dirección, la creación y los 10 primeros del reparto, ya en orden: `{id, name, slug, role, character, photo}`. `role` es `director`, `creator` o `cast`; `slug` es `null` si la persona no tiene ficha, y entonces no se enlaza. Solo va en este endpoint, no en los demás que usan el recurso. `attributes.directors` y `attributes.creators` siguen siendo listas de nombres.
+
 ```json
 {
   "data": {
@@ -254,6 +256,13 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 - Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
 - Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::ratingDistribution()`); no hay caché que invalidar.
+
+### `GET /api/people/{slug}`
+
+Los datos de una persona, su atribución y su filmografía del catálogo (`filmography.director`, `.creator` y `.cast`), con el formato de los listados y del título más reciente al más antiguo.
+
+- Da 404 si no tiene ficha: hacen falta dos títulos visibles, así que una ficha puede desaparecer si se oculta uno.
+- `attribution.data_source` es siempre TMDB. `attribution.biography_source` lleva la licencia si el texto es de Wikipedia, y es `null` si no hay biografía.
 
 ## 8) Imágenes de los ítems
 

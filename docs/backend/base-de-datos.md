@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo las que relacionan a dos (`follows`, `user_blocks`, `list_likes`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
+PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, que usa el ID de TMDB, las que relacionan a dos (`follows`, `user_blocks`, `list_likes`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
 
 ## 1. Principios
 
@@ -15,6 +15,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo las que rela
 |---|---|
 | `users`, `profiles` | La cuenta y su perfil, 1:1 |
 | `categories`, `items`, `item_sources` | El catálogo, y de qué fuente viene cada ítem |
+| `people`, `item_credits` | Quién dirige, crea o actúa en las películas y series, y en cuáles |
 | `proposals` | Ítems propuestos por usuarios: la misma forma que `items`, más la revisión |
 | `votes` | Notas, *wishlist* y descartados, una fila por usuario e ítem |
 | `vote_imports`, `vote_import_rows` | Las importaciones de valoraciones; las filas son temporales y se borran al cerrarla |
@@ -64,6 +65,15 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `(provider, external_id)` es único. En TMDB el ID lleva el tipo (`movie:603`, `tv:1399`), porque los de películas y series se solapan.
 - `is_primary`: el proveedor que manda; uno por ítem. `steam` es siempre secundaria, solo para la descripción, y `wikidata` lo es salvo en destinos.
 - `url`: la ficha pública en la fuente.
+
+### Personas (`people`, `item_credits`)
+
+- `slug`: se pone con la primera ficha y ya no cambia, aunque la ficha se vacíe, para no romper los enlaces. Que haya `slug` no significa que haya ficha: eso lo dice `Person::withProfile()` (ficha pedida y `catalog.people.min_titles` títulos visibles).
+- `last_synced_at` es la última vez que TMDB dio el nombre y la foto, y `profile_synced_at`, la última vez que dio la ficha. La purga mira las dos por separado.
+- `biography_source`: `tmdb` o `wikipedia_es`. Nunca se guarda en inglés.
+- `photo_path`: la ruta en la CDN de TMDB. No se descarga ninguna foto.
+- `item_credits.role`: `director`, `creator` o `cast`. Una persona puede tener varios en el mismo ítem.
+- `item_credits.position`: el orden en la ficha del ítem. Con `null`, la relación solo se conoce por los créditos de la persona: cuenta para su filmografía y para el mínimo de títulos, pero no sale en la ficha del ítem.
 
 ### Categorías
 
