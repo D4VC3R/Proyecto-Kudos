@@ -1,14 +1,18 @@
 import { useRef } from 'react';
 import clsx from 'clsx';
-import PodiumItem from './PodiumItem.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion.js';
+import ItemThumb from '../items/ItemThumb.jsx';
+import ScoreStamp from '../items/ScoreStamp.jsx';
+import ItemRankingRow from './ItemRankingRow.jsx';
+import Podium from './Podium.jsx';
 import RankingBand from './RankingBand.jsx';
+import { formatScore } from '../../lib/formatters.js';
 import { buildItemUrl } from '../../lib/search.js';
 
 // Ranking de una categoría como banda (la de la portada). No es una caja con scroll interno, para no
 // anidar desplazamientos: se pagina como el ranking de usuarios.
-const Ranking = ({ title, items, categorySlug, meta, onPageChange, isChangingPage }) => {
+const Ranking = ({ category, items, meta, onPageChange, isChangingPage }) => {
   const sectionRef = useRef(null);
 
   // La paginación queda debajo de la lista: al cambiar de página se vuelve al principio de la banda.
@@ -17,37 +21,41 @@ const Ranking = ({ title, items, categorySlug, meta, onPageChange, isChangingPag
     sectionRef.current?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
-  // Los ítems del ranking no traen su posición: sale de la página y del tamaño de página.
+  // Los ítems del ranking no traen su posición, que sale de la página y del tamaño de página, ni su categoría, que hace
+  // falta para el enlace y para la imagen de los que no tienen carátula.
   const offset = meta ? (meta.current_page - 1) * meta.per_page : 0;
+  const entries = items.map((item, index) => ({ ...item, category, rank: offset + index + 1 }));
+  const podium = entries.filter(({ rank }) => rank <= 3);
+  const rows = entries.filter(({ rank }) => rank > 3);
 
   return (
     <RankingBand
       ref={sectionRef}
       id="category-ranking"
       kicker="Ranking"
-      title={`Top ${title}`}
+      title={`Top ${category.name}`}
       description="Ordenado por la nota media de quienes votan."
       isTitleTop
     >
       <div
         aria-busy={isChangingPage || undefined}
-        className={clsx('transition-opacity duration-300', isChangingPage && 'pointer-events-none opacity-60')}
+        className={clsx('@container transition-opacity duration-300', isChangingPage && 'pointer-events-none opacity-60')}
       >
-        {items.length === 0 ? (
-          <p className="text-ink-muted">Todavía no hay ítems en el ranking.</p>
-        ) : (
-          <ol>
-            {items.map((item, index) => (
-              <PodiumItem
-                key={item.id}
-                item={item}
-                rank={offset + index + 1}
-                // Los ítems del ranking no traen `category`, así que el slug llega aparte.
-                to={buildItemUrl({ id: item.id, category: { slug: categorySlug } })}
-              />
-            ))}
-          </ol>
+        {items.length === 0 && <p className="text-ink-muted">Todavía no hay ítems en el ranking.</p>}
+        {podium.length > 0 && (
+          <Podium
+            shape="poster"
+            entries={podium.map((item) => ({
+              id: item.id,
+              rank: item.rank,
+              name: item.name,
+              to: buildItemUrl(item),
+              image: <ItemThumb item={item} className="rounded-sm" />,
+              figure: <ScoreStamp score={formatScore(item.rating_avg)} />,
+            }))}
+          />
         )}
+        {rows.length > 0 && <ol>{rows.map((item) => <ItemRankingRow key={item.id} item={item} />)}</ol>}
         <Pagination meta={meta} onPageChange={handlePageChange} />
       </div>
     </RankingBand>
