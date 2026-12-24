@@ -157,8 +157,8 @@ Route::put('/comments/{comment}', [ItemCommentController::class, 'update'])->can
 Route::delete('/comments/{comment}', [AdminCommentController::class, 'destroy'])->can('delete', 'comment');
 
 Route::prefix('votes')->group(function () {
-    Route::post('/', [VoteController::class, 'store']);
+    Route::post('/', [VoteController::class, 'store'])->middleware('throttle:votes');
     Route::get('/my-votes', [VoteController::class, 'myVotes']);
-    Route::put('/{vote}', [VoteController::class, 'update'])->can('update', 'vote');
+    Route::put('/{vote}', [VoteController::class, 'update'])->can('update', 'vote')->middleware('throttle:votes');
     Route::delete('/{vote}', [VoteController::class, 'destroy'])->can('delete', 'vote');
 });

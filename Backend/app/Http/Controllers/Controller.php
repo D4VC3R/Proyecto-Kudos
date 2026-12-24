@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\ApiError;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -114,6 +115,22 @@ abstract class Controller extends BaseController
             'last_page' => $paginator->lastPage(),
             'per_page' => $paginator->perPage(),
             'total' => $paginator->total(),
+        ];
+    }
+
+    /**
+     * Kudos ganados con la petición, para las respuestas de las acciones que tienen recompensa.
+     *
+     * @param  list<array{reason: string, kudos_amount: int}>  $rewards
+     * @return array{total_kudos: int, kudos_awarded: int, kudos_rewards: list<array{reason: string, kudos_amount: int}>}
+     */
+    protected function kudosMeta(User $user, array $rewards): array
+    {
+        return [
+            // El total cambia con un UPDATE en la base de datos: el modelo cargado con la petición está desfasado.
+            'total_kudos' => $user->refresh()->total_kudos,
+            'kudos_awarded' => array_sum(array_column($rewards, 'kudos_amount')),
+            'kudos_rewards' => $rewards,
         ];
     }
 

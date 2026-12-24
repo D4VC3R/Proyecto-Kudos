@@ -7,7 +7,6 @@ use App\Models\KudosTransaction;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -20,14 +19,6 @@ class ChangeVoteTest extends TestCase
     use CreatesItems, RefreshDatabase;
 
     private const INVALID_CONVERSION = 'Una valoración no se puede convertir en "me interesa" ni en "no me interesa": bórrala y vuelve a crearla.';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Congela el tiempo: el contador diario de kudos caduca con endOfDay().
-        $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));
-    }
 
     /**
      * Ítem con un voto ajeno de 60 (contador 1, media 60) para comprobar el recálculo.
@@ -65,12 +56,12 @@ class ChangeVoteTest extends TestCase
         $this->assertSame(0, KudosTransaction::count());
     }
 
-    #[TestWith([Vote::TYPE_WANT])]
-    #[TestWith([Vote::TYPE_NOT_INTERESTED])]
-    #[TestWith([Vote::TYPE_SKIP], 'skip heredado')]
-    public function test_un_voto_sin_nota_pasa_a_valoracion_recalcula_y_da_kudos(string $type): void
+    // 2 por valorar, 50 por estrenar categoría y 5 más si estaba en la wishlist.
+    #[TestWith([Vote::TYPE_WANT, 57])]
+    #[TestWith([Vote::TYPE_NOT_INTERESTED, 52])]
+    #[TestWith([Vote::TYPE_SKIP, 52], 'skip heredado')]
+    public function test_un_voto_sin_nota_pasa_a_valoracion_recalcula_y_da_kudos(string $type, int $reward): void
     {
-        $reward = config('kudos.voting.reward');
         $item = $this->itemWithOtherVote();
         $user = $this->actingAsUser();
         $vote = Vote::factory()->byUser($user)->forItem($item)->unrated($type)->create();
@@ -99,12 +90,11 @@ class ChangeVoteTest extends TestCase
 
     public function test_los_kudos_de_valorar_se_dan_una_sola_vez(): void
     {
-        $reward = config('kudos.voting.reward');
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
         $voteId = $this->emit($item, 'vote', 80);
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
+        $total = (int) $user->fresh()->total_kudos;
 
         $this->deleteJson("/api/votes/{$voteId}")->assertOk();
 
@@ -112,14 +102,13 @@ class ChangeVoteTest extends TestCase
 
         $this->putJson("/api/votes/{$wantId}", ['type' => 'vote', 'rating' => 60])
             ->assertOk()
-            ->assertJsonPath('meta.kudos_awarded', 0)
-            ->assertJsonPath('meta.total_kudos', $reward);
+            // Lo único nuevo es haberlo tenido en la wishlist.
+            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'wishlist_item_rated', 'kudos_amount' => 5]])
+            ->assertJsonPath('meta.total_kudos', $total + 5);
 
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
         $this->assertSame(1, KudosTransaction::where('user_id', $user->id)
             ->where('action_key', "vote_first_time_item:{$user->id}:{$item->id}")
             ->count());
-        $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
     }
 
     #[TestWith(['want', 'not_interested', 'Ítem marcado como "no me interesa".'])]
@@ -186,18 +175,17 @@ class ChangeVoteTest extends TestCase
 
     public function test_una_valoracion_cambia_de_nota_sin_dar_kudos(): void
     {
-        $reward = config('kudos.voting.reward');
         $user = $this->actingAsUser();
         $item = $this->itemWithOtherVote();
         $voteId = $this->emit($item, 'vote', 80);
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
+        $total = (int) $user->fresh()->total_kudos;
 
         $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'rating' => 40])
             ->assertOk()
             ->assertJsonPath('message', 'Voto actualizado correctamente.')
             ->assertJsonPath('data.rating', 40)
             ->assertJsonPath('meta.kudos_awarded', 0)
-            ->assertJsonPath('meta.total_kudos', $reward)
+            ->assertJsonPath('meta.total_kudos', $total)
             ->assertJsonPath('meta.vote_type', 'vote');
 
         $this->assertEquals(50, (float) $item->fresh()->vote_avg);
@@ -210,8 +198,7 @@ class ChangeVoteTest extends TestCase
 
         $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'vote', 'rating' => 50]);
         $this->assertEquals(55, (float) $item->fresh()->vote_avg);
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
-        $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
+        $this->assertSame($total, (int) $user->fresh()->total_kudos);
     }
 
     #[TestWith([['type' => 'vote']], 'sin nota')]

@@ -7,9 +7,11 @@ use App\Jobs\Catalog\ImportCatalogItemJob;
 use App\Jobs\Concerns\SkipsFailingRows;
 use App\Models\Item;
 use App\Models\ItemSource;
+use App\Models\User;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
+use App\Services\Account\KudosService;
 use App\Services\Social\UserAffinityService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
@@ -147,7 +149,12 @@ class ImportVotesJob implements ShouldQueue
             ->chunk(self::STATS_CHUNK)
             ->each(fn ($itemIds) => RecalculateItemStatsJob::dispatch($itemIds->values()->all()));
 
-        $import->finish($status);
+        // En la misma transacción: una importación cerrada no vuelve a pasar por aquí.
+        DB::transaction(function () use ($import, $status) {
+            if ($import->finish($status) && $import->isFirstCompleted()) {
+                app(KudosService::class)->processFirstImport(User::findOrFail($import->user_id));
+            }
+        });
 
         app(UserAffinityService::class)->queue($import->user_id);
     }

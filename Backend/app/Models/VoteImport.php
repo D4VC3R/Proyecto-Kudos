@@ -93,6 +93,20 @@ class VoteImport extends Model
     }
 
     /**
+     * Si es la primera importación terminada que ha guardado algo.
+     */
+    public function isFirstCompleted(): bool
+    {
+        $completed = self::query()
+            ->where('user_id', $this->user_id)
+            ->where('status', self::STATUS_COMPLETED)
+            ->where('summary->'.VoteImportRow::STATUS_IMPORTED, '!=', '0')
+            ->pluck('id');
+
+        return $completed->all() === [$this->id];
+    }
+
+    /**
      * Títulos encontrados que todavía no están en Kudos. Con la importación cerrada es 0: ya no hay filas.
      */
     public function newItemsCount(): int
