@@ -21,6 +21,7 @@ Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOve
 
 /**
  * Catálogo (pipeline-catalogo §6). Los comandos catalog:* solo encolan jobs en 'catalog': el scheduler tiene 128M.
+ * La excepción son las personas, que catalog:purge-stale purga con dos consultas.
  * Novedades de todas las categorías con proveedor (CATALOG_IMPORT_LIMIT por categoría).
  */
 Schedule::command('catalog:fetch-new --all')->dailyAt('04:00')->withoutOverlapping();

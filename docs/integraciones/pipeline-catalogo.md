@@ -84,7 +84,7 @@ Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/C
 
 Qué se ejecuta y cuándo está en [`routes/console.php`](../../Backend/routes/console.php), y lo lista `artisan schedule:list`.
 
-- Las tareas del catálogo y los recálculos solo encolan; las purgas (`*:prune`) borran en el propio *scheduler*.
+- Las tareas del catálogo y los recálculos solo encolan; las purgas (`*:prune`, y la de personas de `catalog:purge-stale`) borran en el propio *scheduler*.
 - Los jobs del catálogo se intentan tres veces y su `$timeout` prevalece sobre las opciones del worker: 170 s en `FetchNewCatalogItemsJob` y 120 s en los demás. Ninguno puede llegar al `retry_after` de la cola (180 s), o el trabajo se ejecutaría dos veces.
 - `ImportCatalogItemJob` es único por (categoría, `external_id`) durante 1 h, y una `UnexpectedValueException` o una `InvalidArgumentException` lo manda a `failed_jobs` sin reintentos.
 
