@@ -10,11 +10,11 @@ Un archivo por flujo en `Frontend/e2e/`, en carpetas por función. El detalle es
 |---|---|
 | `auth/` | Registro, inicio y cierre de sesión, «Recordarme», recuperar la cuenta, cookie CSRF, formularios de cuenta y onboarding |
 | `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist* e importar notas |
-| `catalog/` | Portada, «Explorar» y sus filtros, elegir las plataformas del perfil, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
+| `catalog/` | Portada, «Explorar» y sus filtros, el ranking de una categoría, elegir las plataformas del perfil, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
 | `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, listas, perfil público, seguir y bloquear, y el ranking de personas |
 | `ui/` | Lo común a todas las páginas: navegación, scroll y foco, `Modal`, desplegables, movimiento reducido y modo oscuro |
 
-Lo que buscaría en servicios externos (importar notas) y el ranking de personas, que cambia con cada cuenta de los demás tests, se simulan con `page.route`. La API y la SPA están en `127.0.0.1` con distinto puerto: mismo *site*, como en producción, pero sin subdominios, así que `SESSION_DOMAIN` no se prueba aquí.
+Lo que buscaría en servicios externos (importar notas) y los rankings de personas y de una categoría, que cambian con las cuentas y los votos de los demás tests, se simulan con `page.route`. La API y la SPA están en `127.0.0.1` con distinto puerto: mismo *site*, como en producción, pero sin subdominios, así que `SESSION_DOMAIN` no se prueba aquí.
 
 ## 2. Cómo se ejecutan en local
 
