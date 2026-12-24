@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 class DownloadItemImagesJobTest extends TestCase
 {
-    use CreatesItems, FakesCatalogSources, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     private const POSTER = 'https://image.tmdb.org/t/p/w780/poster.jpg';
 

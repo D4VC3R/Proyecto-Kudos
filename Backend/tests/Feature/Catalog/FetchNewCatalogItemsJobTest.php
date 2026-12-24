@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class FetchNewCatalogItemsJobTest extends TestCase
 {
-    use CreatesItems, FakesCatalogSources, FakesCatalogSources, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private Category $peliculas;
 
