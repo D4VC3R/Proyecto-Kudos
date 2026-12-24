@@ -120,7 +120,7 @@ class UserListPolicyTest extends TestCase
     {
         $owner = User::factory()->create();
         $third = User::factory()->create();
-        $public = UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $public = UserList::factory()->public()->create(['user_id' => $owner->id]);
         $unlisted = UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_UNLISTED]);
         $private = UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_PRIVATE]);
         $editorial = UserList::factory()->editorial()->create(['user_id' => $owner->id]);

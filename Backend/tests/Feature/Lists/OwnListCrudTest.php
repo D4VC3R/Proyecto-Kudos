@@ -251,7 +251,7 @@ class OwnListCrudTest extends TestCase
     public function test_el_detalle_de_edicion_incluye_items_inactivos(): void
     {
         $user = $this->actingAsUser();
-        $list = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $list = UserList::factory()->public()->create(['user_id' => $user->id]);
         $category = $this->createCategory();
         $active = $this->createItem($category, ['name' => 'Activo']);
         $inactive = $this->createItem($category, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);

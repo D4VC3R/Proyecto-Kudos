@@ -50,15 +50,6 @@ class ListPreviewItemsTest extends TestCase
         return $count;
     }
 
-    private function profileUser(): User
-    {
-        $user = User::factory()->create(['name' => 'Ana']);
-        $user->forceFill(['username' => 'ana_99'])->save();
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
-    }
-
     public function test_el_indice_trae_como_mucho_cuatro_entradas_por_lista_en_orden_de_posicion(): void
     {
         $user = $this->actingAsUser();
@@ -145,9 +136,9 @@ class ListPreviewItemsTest extends TestCase
 
     public function test_el_perfil_publico_trae_la_vista_previa_de_sus_listas(): void
     {
-        $user = $this->profileUser();
+        $user = User::factory()->publicProfile()->create(['username' => 'ana_99']);
         $category = $this->createCategory();
-        $list = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $list = UserList::factory()->public()->create(['user_id' => $user->id]);
 
         foreach (range(1, 5) as $position) {
             $this->addEntry($list, $this->createItem($category), $position);

@@ -242,7 +242,7 @@ class EditorialListAdminTest extends TestCase
     public function test_no_gestiona_listas_que_no_son_editoriales(): void
     {
         $this->actingAsAdmin();
-        $userList = UserList::factory()->create(['title' => 'De un usuario', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $userList = UserList::factory()->public()->create(['title' => 'De un usuario']);
         $item = $this->createItem($this->createCategory());
 
         $this->getJson("/api/admin/lists/{$userList->id}")->assertForbidden();

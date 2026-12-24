@@ -73,14 +73,12 @@ class ProfileUsernameTest extends TestCase
 
     public function test_un_username_repetido_da_422_y_el_propio_se_acepta(): void
     {
-        User::factory()->create()->forceFill(['username' => 'ana_99'])->save();
-        $user = $this->actingAsUser();
+        User::factory()->create(['username' => 'ana_99']);
+        $this->actingAsUser(['username' => 'propio_1']);
 
         $this->putJson('/api/profile', ['username' => 'ana_99'])
             ->assertStatus(422)
             ->assertJsonPath('error.details.username.0', 'Ese nombre de usuario ya está en uso.');
-
-        $user->forceFill(['username' => 'propio_1'])->save();
 
         $this->putJson('/api/profile', ['username' => 'propio_1'])
             ->assertOk()
@@ -101,8 +99,7 @@ class ProfileUsernameTest extends TestCase
 
     public function test_no_se_puede_hacer_publico_un_perfil_sin_username(): void
     {
-        $user = $this->actingAsUser();
-        $user->forceFill(['username' => null])->save();
+        $user = $this->actingAsUser(['username' => null]);
 
         $this->putJson('/api/profile', ['is_public' => true])
             ->assertStatus(422)
@@ -113,8 +110,7 @@ class ProfileUsernameTest extends TestCase
 
     public function test_el_username_no_se_puede_vaciar(): void
     {
-        $user = $this->actingAsUser();
-        $user->forceFill(['username' => 'ana_99'])->save();
+        $user = $this->actingAsUser(['username' => 'ana_99']);
 
         foreach ([null, '', '  '] as $empty) {
             $this->putJson('/api/profile', ['username' => $empty])
@@ -127,8 +123,7 @@ class ProfileUsernameTest extends TestCase
 
     public function test_sin_las_claves_no_se_tocan(): void
     {
-        $user = $this->actingAsUser();
-        $user->forceFill(['username' => 'ana_99'])->save();
+        $user = $this->actingAsUser(['username' => 'ana_99']);
         $user->profile->update(['is_public' => true]);
 
         $this->putJson('/api/profile', ['biography' => 'Hola'])

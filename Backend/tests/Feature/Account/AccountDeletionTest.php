@@ -44,11 +44,7 @@ class AccountDeletionTest extends TestCase
 
     private function publicList(User $owner, string $title = 'Mi lista'): UserList
     {
-        return UserList::factory()->create([
-            'user_id' => $owner->id,
-            'title' => $title,
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-        ]);
+        return UserList::factory()->public()->create(['user_id' => $owner->id, 'title' => $title]);
     }
 
     private function destroyAs(User $user, string $password = 'password')

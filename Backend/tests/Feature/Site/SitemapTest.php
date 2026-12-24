@@ -49,21 +49,12 @@ class SitemapTest extends TestCase
         return $this->createItem($category, ['vote_count' => (int) config('seo.index.min_votes'), ...$attrs]);
     }
 
-    private function publicProfile(string $username): User
-    {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
-    }
-
     public function test_devuelve_xml_con_portada_categorias_fichas_listas_y_perfiles_publicos(): void
     {
         $category = $this->createCategory();
         $item = $this->indexableItem($category, ['name' => 'Alien']);
         $list = UserList::factory()->editorial()->create(['title' => 'Mi selección']);
-        $this->publicProfile('ana_99');
+        User::factory()->publicProfile()->create(['username' => 'ana_99']);
 
         $response = $this->get('/api/sitemap.xml')->assertOk();
 
@@ -145,14 +136,10 @@ class SitemapTest extends TestCase
 
     public function test_excluye_listas_privadas_no_listadas_y_ocultadas(): void
     {
-        $public = UserList::factory()->create(['title' => 'Pública', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $public = UserList::factory()->public()->create(['title' => 'Pública']);
         UserList::factory()->create(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
         UserList::factory()->create(['title' => 'No listada', 'visibility' => UserList::VISIBILITY_UNLISTED]);
-        UserList::factory()->create([
-            'title' => 'Ocultada',
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-            'hidden_by_moderation_at' => now(),
-        ]);
+        UserList::factory()->public()->create(['title' => 'Ocultada', 'hidden_by_moderation_at' => now()]);
 
         $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
 
@@ -164,15 +151,9 @@ class SitemapTest extends TestCase
 
     public function test_excluye_perfiles_privados_y_sin_nombre_de_usuario(): void
     {
-        $this->publicProfile('visible_1');
-
-        $private = User::factory()->create();
-        $private->forceFill(['username' => 'privado_1'])->save();
-        $private->profile->update(['is_public' => false]);
-
-        $noName = User::factory()->create();
-        $noName->forceFill(['username' => null])->save();
-        $noName->profile->update(['is_public' => true]);
+        User::factory()->publicProfile()->create(['username' => 'visible_1']);
+        User::factory()->create(['username' => 'privado_1']);
+        User::factory()->publicProfile()->create(['username' => null]);
 
         $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
 

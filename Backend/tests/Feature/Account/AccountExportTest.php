@@ -37,7 +37,7 @@ class AccountExportTest extends TestCase
         ItemComment::factory()->create(['item_id' => $itemTwo->id, 'user_id' => $a->id])->delete();
         $list = UserList::factory()->create(['user_id' => $a->id, 'title' => 'Favoritas']);
         ListItem::factory()->create(['list_id' => $list->id, 'item_id' => $itemOne->id]);
-        $listOfB = UserList::factory()->create(['user_id' => $b->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $listOfB = UserList::factory()->public()->create(['user_id' => $b->id]);
         app(LikeListAction::class)->execute($listOfB, $a);
         Proposal::factory()->create(['creator_id' => $a->id, 'category_id' => $category->id, 'name' => 'Mi propuesta']);
         KudosTransaction::create([
@@ -75,8 +75,8 @@ class AccountExportTest extends TestCase
     {
         $a = $this->actingAsUser();
         $b = User::factory()->create();
-        $private = UserList::factory()->create(['user_id' => $b->id, 'title' => 'Lista que pasa a privada', 'visibility' => UserList::VISIBILITY_PUBLIC]);
-        $trashed = UserList::factory()->create(['user_id' => $b->id, 'title' => 'Lista que se borra', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $private = UserList::factory()->public()->create(['user_id' => $b->id, 'title' => 'Lista que pasa a privada']);
+        $trashed = UserList::factory()->public()->create(['user_id' => $b->id, 'title' => 'Lista que se borra']);
         app(LikeListAction::class)->execute($private, $a);
         app(LikeListAction::class)->execute($trashed, $a);
         $private->update(['visibility' => UserList::VISIBILITY_PRIVATE]);

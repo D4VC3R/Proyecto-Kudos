@@ -22,11 +22,9 @@ class PublicProfileTest extends TestCase
 
     private function profileUser(bool $public = true, string $username = 'ana_99'): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid']);
-
-        return $user;
+        return User::factory()
+            ->publicProfile(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid'])
+            ->create(['username' => $username]);
     }
 
     private function rate(User $user, Item $item, float $score): Vote
@@ -88,8 +86,7 @@ class PublicProfileTest extends TestCase
     public function test_un_perfil_publico_sin_username_no_existe_y_un_nombre_inexistente_da_el_mismo_404(): void
     {
         $this->profileUser(false);
-        $sinNombre = User::factory()->create();
-        $sinNombre->profile->update(['is_public' => true]);
+        User::factory()->publicProfile()->create(['username' => null]);
 
         $privado = $this->getJson('/api/users/ana_99')->assertNotFound();
         $inexistente = $this->getJson('/api/users/nadie')->assertNotFound();
@@ -146,11 +143,11 @@ class PublicProfileTest extends TestCase
     public function test_solo_salen_las_listas_publicas_de_usuario(): void
     {
         $user = $this->profileUser();
-        $public = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $public = UserList::factory()->public()->create(['user_id' => $user->id]);
         UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_UNLISTED]);
         UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PRIVATE]);
         UserList::factory()->editorial()->create(['user_id' => $user->id]);
-        UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC])->delete();
+        UserList::factory()->public()->create(['user_id' => $user->id])->delete();
 
         $response = $this->getJson('/api/users/ana_99')->assertOk();
 

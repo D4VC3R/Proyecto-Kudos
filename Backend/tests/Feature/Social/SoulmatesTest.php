@@ -238,8 +238,7 @@ class SoulmatesTest extends TestCase
     /** Alguien que lo tiene activado y ha valorado los cinco títulos de la prueba. */
     private function soulmate(string $username, array $profile = [], array $ratings = [90, 90, 90, 90, 90]): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
+        $user = User::factory()->create(['username' => $username]);
         $user->profile->update(['birthdate' => '1990-05-10', 'soulmates_enabled' => true, ...$profile]);
         foreach ($ratings as $i => $rating) {
             $this->rate($user, $this->items[$i], $rating);

@@ -263,7 +263,7 @@ class HomeTest extends TestCase
         DB::table('lists')->where('id', $big->id)->update(['updated_at' => now()]);
 
         // No salen: pública no editorial, editorial privada y editorial vacía
-        $userList = UserList::factory()->create(['title' => 'De usuario', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $userList = UserList::factory()->public()->create(['title' => 'De usuario']);
         $this->addEntry($userList, $items[0], 1);
         $private = $this->editorialList(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
         $this->addEntry($private, $items[0], 1);

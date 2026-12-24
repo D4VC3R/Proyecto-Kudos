@@ -230,8 +230,7 @@ class CulturalDnaTest extends TestCase
 
     public function test_el_perfil_publico_solo_ensena_el_adn_si_su_dueno_lo_activa(): void
     {
-        $user = User::factory()->create(['username' => 'ana_99']);
-        $user->profile->update(['is_public' => true]);
+        $user = User::factory()->publicProfile()->create(['username' => 'ana_99']);
         $this->rateMany($user, $this->createCategory(), 10, 90, ['attributes' => ['genres' => ['Drama']]]);
 
         $this->getJson('/api/users/ana_99')->assertOk()->assertJsonPath('data.dna', null);
@@ -252,8 +251,7 @@ class CulturalDnaTest extends TestCase
 
     public function test_el_perfil_publico_no_dice_cuantos_titulos_faltan(): void
     {
-        $user = User::factory()->create(['username' => 'ana_99']);
-        $user->profile->update(['is_public' => true, 'show_dna' => true]);
+        $user = User::factory()->publicProfile(['show_dna' => true])->create(['username' => 'ana_99']);
         $this->rateMany($user, $this->createCategory(), 9, 90);
 
         $this->getJson('/api/users/ana_99')->assertOk()->assertJsonPath('data.dna', null);

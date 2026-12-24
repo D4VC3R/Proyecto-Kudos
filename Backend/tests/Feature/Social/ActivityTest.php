@@ -41,10 +41,7 @@ class ActivityTest extends TestCase
 
     private function publicUser(string $username): User
     {
-        $user = User::factory()->create(['username' => $username]);
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
+        return User::factory()->publicProfile()->create(['username' => $username]);
     }
 
     private function rate(User $user, Item $item, array $attrs = []): Vote
@@ -59,7 +56,7 @@ class ActivityTest extends TestCase
             'item_id' => $this->item->id, 'user_id' => $this->berto->id, 'vote_id' => $vote->id,
             'content' => 'Una maravilla', 'created_at' => now()->subHours(2),
         ]);
-        $list = UserList::factory()->create(['user_id' => $this->berto->id, 'visibility' => 'public', 'title' => 'Desiertos']);
+        $list = UserList::factory()->public()->create(['user_id' => $this->berto->id, 'title' => 'Desiertos']);
         $this->rate($this->publicUser('carla'), $this->item);
 
         $response = $this->getJson('/api/activity')->assertOk();

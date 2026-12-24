@@ -12,11 +12,9 @@ trait CreatesConversations
 {
     protected function person(string $username): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['birthdate' => '1990-05-10', 'soulmates_enabled' => true, 'is_public' => true]);
-
-        return $user;
+        return User::factory()
+            ->publicProfile(['birthdate' => '1990-05-10', 'soulmates_enabled' => true])
+            ->create(['username' => $username]);
     }
 
     protected function connected(User $user, User $other): void
