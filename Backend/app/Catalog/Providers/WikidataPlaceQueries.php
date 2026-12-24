@@ -113,11 +113,12 @@ SPARQL;
     /**
      * Lugares de interés de una ciudad: los que tienen alguna protección patrimonial (P1435) o son una atracción turística,
      * hasta dos divisiones administrativas por debajo. No se miran las subclases de atracción turística (P279*) porque la
-     * consulta agota el tiempo de WDQS.
+     * consulta agota el tiempo de WDQS. El mínimo de enlaces (wikibase:sitelinks, que también cuenta Commons) es bajo para
+     * que las ciudades pequeñas no se queden casi vacías.
      */
     public static function cityLandmarks(string $qid): string
     {
-        return self::landmarks("?place wdt:P131/wdt:P131? wd:{$qid} . { ?place wdt:P1435 [] } UNION { ?place wdt:P31 wd:Q570116 } FILTER(?links > 9)");
+        return self::landmarks("?place wdt:P131/wdt:P131? wd:{$qid} . { ?place wdt:P1435 [] } UNION { ?place wdt:P31 wd:Q570116 } FILTER(?links > 1)");
     }
 
     /**
