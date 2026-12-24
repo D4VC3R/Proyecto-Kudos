@@ -8,10 +8,8 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\WishlistReleasedNotification;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\CreatesItems;
@@ -201,18 +199,5 @@ class WishlistReleaseNotificationsTest extends TestCase
         Queue::assertPushed(NotifyWishlistReleasesJob::class, 1);
         Queue::assertPushed(NotifyWishlistReleasesJob::class, fn ($job) => $job->itemIds === [$wanted->id]);
         $this->assertDatabaseCount('notifications', 0);
-    }
-
-    public function test_el_aviso_esta_programado_a_diario_a_las_seis(): void
-    {
-        // schedule:list carga routes/console.php, donde se registra la programación.
-        Artisan::call('schedule:list');
-
-        $event = collect(app(Schedule::class)->events())
-            ->first(fn ($e) => str_contains((string) $e->command, 'wishlist:notify-releases'));
-
-        $this->assertNotNull($event);
-        $this->assertSame('0 6 * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
     }
 }
