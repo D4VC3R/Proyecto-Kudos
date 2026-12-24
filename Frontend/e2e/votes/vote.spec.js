@@ -1,11 +1,8 @@
-import { test, expect, apiSession, login, registerUser } from '../support/fixtures.js';
-import { API_URL, APP_URL, FILTER_ITEM, LIST_ITEM, VOTE_ITEM } from '../support/env.js';
+import { test, expect, actionBar, apiSession, login, rateItems, recordWrites, registerUser, submitLogin, wantButton } from '../support/fixtures.js';
+import { API_URL, APP_URL, FILTER_ITEM, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
-const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
+const ITEM_PATH = itemPath(LIST_ITEM);
 
-const actionBar = (page) => page.getByRole('group', { name: 'Acciones' });
-// Su texto cambia al marcarlo: el localizador vale para los dos estados.
-const wantButton = (page) => actionBar(page).getByRole('button', { name: /^(La quiero|En tu wishlist)$/ });
 const dismissedLine = (page) => page.getByText('Lo marcaste como «No me interesa».');
 const toast = (page, text) => page.getByRole('status').filter({ hasText: text });
 const ratingDialog = (page) => page.getByRole('dialog', { name: LIST_ITEM.name });
@@ -17,26 +14,14 @@ const rate = async (page, rating) => {
   await ratingDialog(page).getByRole('button', { name: `Confirmar ${rating}` }).click();
 };
 
-// Guarda las escrituras de votos («POST», «PUT» o «DELETE») que envía la página.
-const recordVoteWrites = (page) => {
-  const voteWrites = [];
-  page.on('request', (sent) => {
-    if (sent.url().startsWith(`${API_URL}/api/votes`) && ['POST', 'PUT', 'DELETE'].includes(sent.method())) {
-      voteWrites.push(sent.method());
-    }
-  });
-  return voteWrites;
-};
+const methods = (writes) => writes.map(([method]) => method);
 
 // Abre la ficha con una cuenta nueva, con el ítem ya descartado si `dismissed`, y devuelve las escrituras de votos.
-const openItemAsNewUser = async (page, request, { dismissed = false } = {}) => {
-  const user = await registerUser(request);
-  if (dismissed) {
-    const response = await (await apiSession(request, user)).post('/votes', { item_id: LIST_ITEM.id, type: 'not_interested' });
-    expect(response.status(), await response.text()).toBe(201);
-  }
+const openItemAsNewUser = async (page, { dismissed = false } = {}) => {
+  const user = await registerUser();
+  if (dismissed) await (await apiSession(user)).post('/votes', { item_id: LIST_ITEM.id, type: 'not_interested' });
   await login(page, user);
-  const voteWrites = recordVoteWrites(page);
+  const voteWrites = recordWrites(page, '/votes');
   await page.goto(ITEM_PATH);
   await expect(actionBar(page)).toBeVisible();
   return voteWrites;
@@ -65,8 +50,8 @@ const expectCommunityScoreRefreshed = async (page, action) => {
   return data;
 };
 
-test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page, request }) => {
-  await login(page, await registerUser(request));
+test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page }) => {
+  await login(page, await registerUser());
 
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
@@ -78,13 +63,13 @@ test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page, r
   // Era el único ítem de la cola: después del voto no queda nada por votar.
   await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
 
-  await page.goto(`/${VOTE_ITEM.category}/item/${VOTE_ITEM.id}`);
+  await page.goto(itemPath(VOTE_ITEM));
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
   await expect(page.getByText('Tu nota: 100', { exact: true })).toBeVisible();
 });
 
-test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({ page, request }) => {
-  await login(page, await registerUser(request));
+test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({ page }) => {
+  await login(page, await registerUser());
 
   await page.goto('/descubrir');
   await expect(page.getByRole('heading', { level: 1, name: 'Descubrir' })).toBeVisible();
@@ -95,8 +80,8 @@ test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({
   await expect(page.getByText(/^Descubrir · /)).toBeVisible();
 });
 
-test('«/:categorySlug/vote» redirige a la cola nueva sin dejar la ruta vieja en el historial', async ({ page, request }) => {
-  await login(page, await registerUser(request));
+test('«/:categorySlug/vote» redirige a la cola nueva sin dejar la ruta vieja en el historial', async ({ page }) => {
+  await login(page, await registerUser());
   await page.goto('/');
 
   await page.goto(`/${VOTE_ITEM.category}/vote`);
@@ -107,8 +92,8 @@ test('«/:categorySlug/vote» redirige a la cola nueva sin dejar la ruta vieja e
   await expect(page).toHaveURL('/');
 });
 
-test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page, request }) => {
-  const voteWrites = await openItemAsNewUser(page, request);
+test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page }) => {
+  const voteWrites = await openItemAsNewUser(page);
   const bar = actionBar(page);
   await page.evaluate(() => { window.__sameDocument = true; });
 
@@ -134,7 +119,7 @@ test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page, reques
   await page.keyboard.press('Enter');
   await expect(ratingDialog(page)).toBeHidden();
   await expect(rateButton).toBeVisible();
-  expect(voteWrites).toEqual(['POST']);
+  expect(methods(voteWrites)).toEqual(['POST']);
 
   await rateButton.click();
   await expectCommunityScoreRefreshed(page, () => rate(page, 0));
@@ -147,12 +132,12 @@ test('valorar desde la ficha, cambiar la nota y quitarla', async ({ page, reques
   await expect(bar.getByRole('button', { name: 'La quiero' })).toBeEnabled();
   await expect(page.getByLabel(/Publicar como reseña/)).toHaveCount(0);
 
-  expect(voteWrites).toEqual(['POST', 'PUT', 'DELETE']);
+  expect(methods(voteWrites)).toEqual(['POST', 'PUT', 'DELETE']);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
-test('marcar y desmarcar «La quiero», y pasar a una nota con el mismo voto', async ({ page, request }) => {
-  const voteWrites = await openItemAsNewUser(page, request);
+test('marcar y desmarcar «La quiero», y pasar a una nota con el mismo voto', async ({ page }) => {
+  const voteWrites = await openItemAsNewUser(page);
   const bar = actionBar(page);
   const want = wantButton(page);
   const icon = () => want.locator('svg').filter({ visible: true }).innerHTML();
@@ -172,7 +157,7 @@ test('marcar y desmarcar «La quiero», y pasar a una nota con el mismo voto', a
   await expect(want).toHaveAttribute('aria-pressed', 'false');
   await expect(want).toBeFocused();
   expect(await icon()).toBe(initialIcon);
-  expect(voteWrites).toEqual(['POST', 'DELETE']);
+  expect(methods(voteWrites)).toEqual(['POST', 'DELETE']);
 
   await want.click();
   await expect(want).toHaveAttribute('aria-pressed', 'true');
@@ -181,24 +166,24 @@ test('marcar y desmarcar «La quiero», y pasar a una nota con el mismo voto', a
   await expect(bar.getByRole('button', { name: /^Tu nota: 80/ })).toBeVisible();
   // También suma kudos la primera nota que llega desde otro tipo de voto.
   await expect(page.getByText(/Tu voto suma \+\d+/)).toBeVisible();
-  expect(voteWrites).toEqual(['POST', 'DELETE', 'POST', 'PUT']);
+  expect(methods(voteWrites)).toEqual(['POST', 'DELETE', 'POST', 'PUT']);
 
   await page.reload();
   await expect(bar.getByRole('button', { name: /^Tu nota: 80/ })).toBeVisible();
 });
 
-test('un ítem descartado en «Descubrir» lo dice en su ficha, y «Deshacer» borra el voto sin perder el foco', async ({ page, request }) => {
-  await login(page, await registerUser(request));
+test('un ítem descartado en «Descubrir» lo dice en su ficha, y «Deshacer» borra el voto sin perder el foco', async ({ page }) => {
+  await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
   await page.getByRole('button', { name: /^No(?!tif)/ }).click();
   await page.getByRole('button', { name: /^No me interesa/ }).click();
   await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
 
-  await page.goto(`/${VOTE_ITEM.category}/item/${VOTE_ITEM.id}`);
+  await page.goto(itemPath(VOTE_ITEM));
   await expect(dismissedLine(page)).toBeVisible();
   await expect(page.getByRole('button', { name: /No me interesa/ })).toHaveCount(0);
 
-  const voteWrites = recordVoteWrites(page);
+  const voteWrites = recordWrites(page, '/votes');
   await page.evaluate(() => { window.__sameDocument = true; });
   await page.getByRole('button', { name: 'Deshacer' }).press('Enter');
   await expect(toast(page, 'Voto eliminado')).toBeVisible();
@@ -206,7 +191,7 @@ test('un ítem descartado en «Descubrir» lo dice en su ficha, y «Deshacer» b
   await expect(actionBar(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(actionBar(page).getByRole('button', { name: 'Valorar' })).toBeFocused();
-  expect(voteWrites).toEqual(['DELETE']);
+  expect(methods(voteWrites)).toEqual(['DELETE']);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 
   await page.reload();
@@ -214,49 +199,51 @@ test('un ítem descartado en «Descubrir» lo dice en su ficha, y «Deshacer» b
   await expect(dismissedLine(page)).toHaveCount(0);
 });
 
-test('«La quiero» en un ítem descartado cambia el voto que ya existe', async ({ page, request }) => {
-  const voteWrites = await openItemAsNewUser(page, request, { dismissed: true });
+test('«La quiero» en un ítem descartado cambia el voto que ya existe', async ({ page }) => {
+  const voteWrites = await openItemAsNewUser(page, { dismissed: true });
   await expect(dismissedLine(page)).toBeVisible();
 
   await wantButton(page).click();
   await expect(wantButton(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(dismissedLine(page)).toHaveCount(0);
-  expect(voteWrites).toEqual(['PUT']);
+  expect(methods(voteWrites)).toEqual(['PUT']);
 });
 
-test('valorar un ítem descartado cambia el voto que ya existe', async ({ page, request }) => {
-  const voteWrites = await openItemAsNewUser(page, request, { dismissed: true });
+test('valorar un ítem descartado cambia el voto que ya existe', async ({ page }) => {
+  const voteWrites = await openItemAsNewUser(page, { dismissed: true });
   await expect(dismissedLine(page)).toBeVisible();
 
   await actionBar(page).getByRole('button', { name: 'Valorar' }).click();
   await rate(page, 60);
   await expect(actionBar(page).getByRole('button', { name: /^Tu nota: 60/ })).toBeVisible();
   await expect(dismissedLine(page)).toHaveCount(0);
-  expect(voteWrites).toEqual(['PUT']);
+  expect(methods(voteWrites)).toEqual(['PUT']);
 });
 
-for (const width of [320, 1024]) {
-  test(`a ${width} px, marcar «La quiero» no mueve ni cambia de tamaño los botones`, async ({ page, request }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await openItemAsNewUser(page, request);
-    // Posiciones dentro de la barra: las de la ventana cambian si llega algo por encima.
-    const layout = () => actionBar(page).evaluate((bar) => {
-      const { x, y, height } = bar.getBoundingClientRect();
-      return [height, ...[...bar.children].map((button) => {
-        const box = button.getBoundingClientRect();
-        return [box.x - x, box.y - y, box.width, box.height].map(Math.round);
-      })];
-    });
-    const initial = await layout();
-
-    await wantButton(page).click();
-    await expect(wantButton(page)).toHaveAccessibleName('En tu wishlist');
-    expect(await layout()).toEqual(initial);
+test('marcar y desmarcar «La quiero» no mueve ni cambia de tamaño los botones, en el móvil y en escritorio', async ({ page }) => {
+  await openItemAsNewUser(page);
+  // Posiciones dentro de la barra: las de la ventana cambian si llega algo por encima.
+  const layout = () => actionBar(page).evaluate((bar) => {
+    const { x, y, height } = bar.getBoundingClientRect();
+    return [height, ...[...bar.children].map((button) => {
+      const box = button.getBoundingClientRect();
+      return [box.x - x, box.y - y, box.width, box.height].map(Math.round);
+    })];
   });
-}
 
-test('sin sesión, las acciones de la ficha llevan al login y después se vuelve a ella', async ({ page, request }) => {
-  const user = await registerUser(request);
+  for (const width of [320, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const initial = await layout();
+    for (const name of ['En tu wishlist', 'La quiero']) {
+      await wantButton(page).click();
+      await expect(wantButton(page)).toHaveAccessibleName(name);
+      expect(await layout(), `${name}, a ${width} px`).toEqual(initial);
+    }
+  }
+});
+
+test('sin sesión, las acciones de la ficha llevan al login y después se vuelve a ella', async ({ page }) => {
+  const user = await registerUser();
   await page.goto(ITEM_PATH);
   const bar = actionBar(page);
   await expect(bar.getByRole('link')).toHaveCount(3);
@@ -266,23 +253,23 @@ test('sin sesión, las acciones de la ficha llevan al login y después se vuelve
 
   await bar.getByRole('link', { name: 'Valorar' }).click();
   await expect(page).toHaveURL(`${APP_URL}/login`);
-  await page.getByLabel('Nombre de usuario').fill(user.username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  // Una cuenta nueva pasa antes por el onboarding.
-  await page.getByRole('button', { name: 'Saltar' }).click();
+  await submitLogin(page, user);
 
   await expect(page).toHaveURL(ITEM_PATH);
   await expect(bar.getByRole('button', { name: 'Valorar' })).toBeVisible();
 });
 
-test('cambiar una nota en «Mis votos», también a 0', async ({ page, request }) => {
-  const user = await registerUser(request);
-  const response = await (await apiSession(request, user)).post('/votes', { item_id: LIST_ITEM.id, type: 'vote', rating: 72 });
-  expect(response.status(), await response.text()).toBe(201);
+// Abre «Mis votos» de una cuenta nueva con una nota de 72 y devuelve las escrituras de votos.
+const openRatedInHistory = async (page) => {
+  const user = await registerUser();
+  await rateItems(await apiSession(user), [LIST_ITEM], 72);
   await login(page, user);
   await page.goto('/profile/votes');
-  const voteWrites = recordVoteWrites(page);
+  return recordWrites(page, '/votes');
+};
+
+test('cambiar una nota en «Mis votos», también a 0', async ({ page }) => {
+  const voteWrites = await openRatedInHistory(page);
   await expect(page.getByText('Tu nota: 72 de 100')).toBeVisible();
 
   const changeButton = page.getByRole('button', { name: `Cambiar la nota de «${LIST_ITEM.name}»` });
@@ -293,16 +280,11 @@ test('cambiar una nota en «Mis votos», también a 0', async ({ page, request }
   await expect(page.getByText('Tu nota: 0 de 100')).toBeVisible();
   await expect(ratingDialog(page)).toBeHidden();
   await expect(changeButton).toBeFocused();
-  expect(voteWrites).toEqual(['PUT']);
+  expect(methods(voteWrites)).toEqual(['PUT']);
 });
 
-test('un doble clic al confirmar la nota en «Mis votos» la envía una vez', async ({ page, request }) => {
-  const user = await registerUser(request);
-  const response = await (await apiSession(request, user)).post('/votes', { item_id: LIST_ITEM.id, type: 'vote', rating: 72 });
-  expect(response.status(), await response.text()).toBe(201);
-  await login(page, user);
-  await page.goto('/profile/votes');
-  const voteWrites = recordVoteWrites(page);
+test('un doble clic al confirmar la nota en «Mis votos» la envía una vez', async ({ page }) => {
+  const voteWrites = await openRatedInHistory(page);
 
   await page.getByRole('button', { name: `Cambiar la nota de «${LIST_ITEM.name}»` }).click();
   await dial(page).fill('40');
@@ -310,11 +292,11 @@ test('un doble clic al confirmar la nota en «Mis votos» la envía una vez', as
 
   await expect(page.getByText('Tu nota: 40 de 100')).toBeVisible();
   await expect(ratingDialog(page)).toBeHidden();
-  expect(voteWrites).toEqual(['PUT']);
+  expect(methods(voteWrites)).toEqual(['PUT']);
 });
 
-test('en el historial, volver a «Todos» lo deja marcado', async ({ page, request }) => {
-  await login(page, await registerUser(request));
+test('en el historial, volver a «Todos» lo deja marcado', async ({ page }) => {
+  await login(page, await registerUser());
   await page.goto('/profile/votes');
   const views = page.getByRole('group', { name: 'Tipo de voto' });
 
@@ -324,13 +306,11 @@ test('en el historial, volver a «Todos» lo deja marcado', async ({ page, reque
   await expect(views.getByRole('button', { name: 'Todos' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('reabrir el dial mientras se cierra empieza en la nota guardada de ese voto', async ({ page, request }) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  for (const [item, rating] of [[LIST_ITEM, 84], [FILTER_ITEM, 10]]) {
-    const response = await api.post('/votes', { item_id: item.id, type: 'vote', rating });
-    expect(response.status(), await response.text()).toBe(201);
-  }
+test('reabrir el dial mientras se cierra empieza en la nota guardada de ese voto', async ({ page }) => {
+  const user = await registerUser();
+  const api = await apiSession(user);
+  await rateItems(api, [LIST_ITEM], 84);
+  await rateItems(api, [FILTER_ITEM], 10);
   await login(page, user);
   await page.goto('/profile/votes');
   // La animación de salida, más larga: así la reapertura siempre llega antes de que acabe.

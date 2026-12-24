@@ -1,13 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, apiSession, login, newUserData, registerUser, userMenuButton } from '../support/fixtures.js';
-import { APP_URL, FILTER_ITEM, LIST_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM, VOTE_ITEM } from '../support/env.js';
+import { test, expect, apiSession, login, newUserData, rateItems, registerUser, sendLoginForm, userMenuButton } from '../support/fixtures.js';
+import { APP_URL, FIXED_ITEMS } from '../support/env.js';
 
-// Los que hacen falta en común para calcular una afinidad.
-const ITEMS = [VOTE_ITEM, LIST_ITEM, FILTER_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM];
-
-test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, context, request }) => {
+test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await userMenuButton(page).click();
   await page.getByRole('menuitem', { name: 'Compara tus gustos' }).click();
   await expect(page).toHaveURL(/\/profile\/compare$/);
@@ -30,20 +27,18 @@ test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, conte
   await expect(page.getByRole('heading', { name: 'Este enlace no es válido' })).toBeVisible();
 });
 
-test('quien recibe el enlace se registra, valora los títulos de quien invita y ve la afinidad', async ({ page, request }) => {
-  const inviter = await registerUser(request);
-  const { post } = await apiSession(request, inviter);
-  for (const item of ITEMS) {
-    const vote = await post('/votes', { item_id: item.id, type: 'vote', rating: 80 });
-    expect(vote.ok(), await vote.text()).toBe(true);
-  }
-  const { data: { code } } = await (await post('/profile/comparison-link')).json();
+test('quien recibe el enlace se registra, valora los títulos de quien invita y ve la afinidad', async ({ page }) => {
+  const inviter = await registerUser();
+  const api = await apiSession(inviter);
+  // Cinco en común: los que hacen falta para calcular una afinidad.
+  await rateItems(api, FIXED_ITEMS, 80);
+  const { code } = await api.post('/profile/comparison-link');
 
   // Sin sesión: quién invita y cuántos títulos ha valorado, nada más.
   await page.goto(`/comparar/${code}`);
   await expect(page.getByRole('heading', { level: 1, name: inviter.username })).toBeVisible();
   await expect(page.getByText('Ha valorado 5 títulos.')).toBeVisible();
-  for (const { name } of ITEMS) await expect(page.getByText(name)).toHaveCount(0);
+  for (const { name } of FIXED_ITEMS) await expect(page.getByText(name)).toHaveCount(0);
 
   const guest = newUserData();
   await page.getByRole('link', { name: 'Crear cuenta' }).click();
@@ -55,9 +50,8 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
   await page.getByRole('button', { name: 'Registrarse' }).click();
   await page.getByLabel('Lo he guardado').check();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByLabel('Nombre de usuario').fill(guest.username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(guest.password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await sendLoginForm(page, guest);
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Con una sola categoría elegida salen los cinco: son los de quien invita.

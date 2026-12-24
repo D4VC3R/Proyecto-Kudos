@@ -1,18 +1,10 @@
-import { test, expect, connectPeople, createVoter, login, skipDailyReward } from '../support/fixtures.js';
-import { API_URL, DRAMA_ITEM_IDS, LIST_ITEM } from '../support/env.js';
+import { test, expect, actionBar, ARRIVES, connectPeople, createVoter, login, messages } from '../support/fixtures.js';
+import { API_URL, DRAMA_ITEMS, LIST_ITEM, itemPath } from '../support/env.js';
 
 // La película que `connectPeople` no valora: el drama sí lo han valorado las dos personas.
-const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
-const [RATED_ITEM_ID] = DRAMA_ITEM_IDS;
+const ITEM_PATH = itemPath(LIST_ITEM);
 
-// Un mensaje llega con la siguiente consulta, cada 5 segundos.
-const ARRIVES = { timeout: 12_000 };
-
-test.beforeEach(({ page }) => skipDailyReward(page));
-
-const actions = (page) => page.getByRole('group', { name: 'Acciones' });
 const recommendButton = (page) => page.getByRole('button', { name: 'Recomiéndaselo' });
-const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
 
 const messagesUrl = (person) => `${API_URL}/api/conversations/${person.id}/messages`;
 // El envío llega a la API, pero se pierde la respuesta.
@@ -22,8 +14,8 @@ const loseSendResponse = (page, person) => page.route(messagesUrl(person), async
   return route.abort();
 });
 
-test('una conexión recibe un título con una frase, lo guarda en su wishlist y lo valora desde el mensaje', async ({ page, browser, request }) => {
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
+test('una conexión recibe un título con una frase, lo guarda en su wishlist y lo valora desde el mensaje', async ({ page, browser }) => {
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
   await bertoPage.goto(`/mensajes/${ana.id}`);
   await expect(messages(bertoPage)).toBeVisible();
 
@@ -83,8 +75,8 @@ test('una conexión recibe un título con una frase, lo guarda en su wishlist y 
   await expect(page).toHaveURL(new RegExp(`${ITEM_PATH}$`));
 });
 
-test('si la recomendación ya había llegado, cambiar la frase y repetir el envío avisa de que llegó con la anterior', async ({ page, browser, request }) => {
-  const { berto } = await connectPeople({ page, browser, request });
+test('si la recomendación ya había llegado, cambiar la frase y repetir el envío avisa de que llegó con la anterior', async ({ page, browser }) => {
+  const { berto } = await connectPeople({ page, browser });
   await loseSendResponse(page, berto);
   await page.goto(ITEM_PATH);
   await recommendButton(page).click();
@@ -107,8 +99,8 @@ test('si la recomendación ya había llegado, cambiar la frase y repetir el env�
   await expect(own).toContainText('La primera frase');
 });
 
-test('un primer envío no avisa de otra frase aunque la API le quite caracteres invisibles', async ({ page, browser, request }) => {
-  const { berto } = await connectPeople({ page, browser, request });
+test('un primer envío no avisa de otra frase aunque la API le quite caracteres invisibles', async ({ page, browser }) => {
+  const { berto } = await connectPeople({ page, browser });
   await page.goto(ITEM_PATH);
   await recommendButton(page).click();
   const dialog = page.getByRole('dialog');
@@ -117,9 +109,9 @@ test('un primer envío no avisa de otra frase aunque la API le quite caracteres 
   await expect(dialog.getByRole('status')).toHaveText(`Enviado a ${berto.username}`);
 });
 
-test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si comparte sus notas', async ({ page, browser, request }) => {
-  const { berto, bertoPage } = await connectPeople({ page, browser, request });
-  await page.goto(`/peliculas/item/${RATED_ITEM_ID}`);
+test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si comparte sus notas', async ({ page, browser }) => {
+  const { berto, bertoPage } = await connectPeople({ page, browser });
+  await page.goto(itemPath(DRAMA_ITEMS[0]));
   await recommendButton(page).click();
   const person = page.getByRole('dialog').getByRole('listitem').filter({ hasText: berto.username });
   await expect(person).toBeVisible();
@@ -135,11 +127,10 @@ test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si compart
   await expect(person).toContainText('Ya lo ha valorado');
 });
 
-test('sin conexiones, la ficha no ofrece recomendarlo', async ({ page, request }) => {
-  const ana = await createVoter(request);
-  expect((await ana.api.post('/logout')).ok()).toBe(true);
+test('sin conexiones, la ficha no ofrece recomendarlo', async ({ page }) => {
+  const ana = await createVoter();
   await login(page, ana);
   await page.goto(ITEM_PATH);
-  await expect(actions(page).getByRole('button', { name: 'Añadir a lista' })).toBeVisible();
+  await expect(actionBar(page).getByRole('button', { name: 'Añadir a lista' })).toBeVisible();
   await expect(recommendButton(page)).toHaveCount(0);
 });

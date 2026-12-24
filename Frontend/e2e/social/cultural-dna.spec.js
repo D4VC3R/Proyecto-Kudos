@@ -1,20 +1,8 @@
-import { test, expect, apiSession, login, registerUser } from '../support/fixtures.js';
-import { DRAMA_ITEM_IDS, FILTER_ITEM, LIST_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM, VOTE_ITEM } from '../support/env.js';
+import { test, expect, createVoter, login, openPage, rateItems } from '../support/fixtures.js';
+import { FIXED_ITEMS } from '../support/env.js';
 
-const OTHER_ITEM_IDS = [VOTE_ITEM, LIST_ITEM, FILTER_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM].map(({ id }) => id);
-
-const rate = async (api, itemIds, rating) => {
-  for (const itemId of itemIds) {
-    const response = await api.post('/votes', { item_id: itemId, type: 'vote', rating });
-    expect(response.status(), await response.text()).toBe(201);
-  }
-};
-
-test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, enseña el ADN', async ({ page, request }) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  await rate(api, DRAMA_ITEM_IDS, 90);
-
+test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, enseña el ADN', async ({ page }) => {
+  const user = await createVoter();
   await login(page, user);
   await page.goto('/profile');
   await page.getByRole('tab', { name: 'Mi ADN' }).click();
@@ -25,7 +13,7 @@ test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, 
   await expect(panel.getByRole('link', { name: 'Descubrir títulos' })).toHaveAttribute('href', '/descubrir');
   await expect(panel.getByRole('link', { name: 'Importar mis notas' })).toHaveAttribute('href', '/importar');
 
-  await rate(api, OTHER_ITEM_IDS, 60);
+  await rateItems(user.api, FIXED_ITEMS, 60);
   // El navegador de las pruebas no tiene menú para compartir: se anota lo que recibiría.
   await page.addInitScript(() => {
     navigator.canShare = () => true;
@@ -46,14 +34,11 @@ test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, 
   await expect.poll(() => page.evaluate(() => window.sharedImage)).toEqual({ name: 'kudos-adn.png', width: 1080, height: 1920 });
 });
 
-test('el perfil público enseña el ADN solo cuando su dueño lo activa', async ({ page, browser, request }) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  await rate(api, [...DRAMA_ITEM_IDS, ...OTHER_ITEM_IDS], 90);
-  const published = await api.put('/profile', { is_public: true });
-  expect(published.status(), await published.text()).toBe(200);
+test('el perfil público enseña el ADN solo cuando su dueño lo activa', async ({ page, browser }) => {
+  const user = await createVoter({ is_public: true });
+  await rateItems(user.api, FIXED_ITEMS, 90);
 
-  const visitor = await (await browser.newContext({ viewport: { width: 360, height: 800 } })).newPage();
+  const visitor = await openPage(browser, { viewport: { width: 360, height: 800 } });
   const dnaHeading = visitor.getByRole('heading', { name: 'Su ADN cultural' });
   await visitor.goto(`/u/${user.username}`);
   await expect(visitor.getByRole('heading', { name: 'Sus favoritos' })).toBeVisible();

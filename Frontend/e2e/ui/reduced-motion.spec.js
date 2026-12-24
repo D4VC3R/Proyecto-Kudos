@@ -1,5 +1,5 @@
 import { test, expect, login, registerUser } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM, VOTE_ITEM } from '../support/env.js';
+import { LIST_ITEM, VOTE_ITEM } from '../support/env.js';
 
 const computed = (locator, property) => locator.evaluate((element, name) => getComputedStyle(element)[name], property);
 
@@ -37,24 +37,17 @@ for (const expected of CASES) {
       expect(spin).toEqual({ animationName: 'spin', animationDuration: expected.spin });
     });
 
-    test.describe('con sesión', () => {
-      // Se da por recogida la recompensa diaria para que no se abra encima de lo que se mide.
-      test.beforeEach(async ({ page, request }) => {
-        await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-          json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-        }));
-        await login(page, await registerUser(request));
-      });
+    test('el paso de la votación, el toast de votar y el Modal', async ({ page }) => {
+      await login(page, await registerUser());
 
-      test('el paso de la votación', async ({ page }) => {
+      await test.step('el paso de la votación', async () => {
         await page.goto(`/${VOTE_ITEM.category}/descubrir`);
         const step = page.getByRole('heading', { level: 2, name: '¿Lo conoces?' }).locator('..');
         await expect(step).toBeVisible();
         expect(await computed(step, 'animationName')).toBe(expected.step);
       });
 
-      test('el toast de votar', async ({ page }) => {
-        await page.goto(`/${VOTE_ITEM.category}/descubrir`);
+      await test.step('el toast de votar', async () => {
         await page.getByRole('button', { name: /^Sí/ }).click();
         await page.getByRole('slider', { name: 'Tu nota' }).press('End');
         await page.getByRole('button', { name: 'Confirmar 100' }).click();
@@ -68,7 +61,7 @@ for (const expected of CASES) {
         expect(moves).toBe(expected.toastTransform);
       });
 
-      test('el Modal se funde y, sin `reduce`, además se desplaza', async ({ page }) => {
+      await test.step('el Modal se funde y, sin `reduce`, además se desplaza', async () => {
         await page.goto('/mis-listas');
         // Un diálogo cerrado no tiene caja y su `transform` siempre sale `none`: se mide uno que se muestra sin abrirlo.
         const closed = await page.evaluate(() => {

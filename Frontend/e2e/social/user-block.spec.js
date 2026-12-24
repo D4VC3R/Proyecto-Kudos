@@ -1,30 +1,23 @@
-import { test, expect, apiSession, login, registerUser } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM } from '../support/env.js';
+import { test, expect, apiSession, content, login, registerUser } from '../support/fixtures.js';
+import { LIST_ITEM, itemPath } from '../support/env.js';
 
-const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
+const ITEM_PATH = itemPath(LIST_ITEM);
 
 // Otra persona, con el perfil público y un comentario en la película. `api` escribe con su sesión.
-const createOther = async (request) => {
-  const other = await registerUser(request);
-  const api = await apiSession(request, other);
+const createOther = async () => {
+  const other = await registerUser();
+  const api = await apiSession(other);
   const comment = `Comentario de ${other.username}`;
-  expect((await api.put('/profile', { is_public: true })).status()).toBe(200);
-  expect((await api.post(`/items/${LIST_ITEM.id}/comments`, { content: comment })).status()).toBe(201);
+  await api.put('/profile', { is_public: true });
+  await api.post(`/items/${LIST_ITEM.id}/comments`, { content: comment });
   return { ...other, api, comment };
 };
 
-const commentCard = (page, content) => page.locator('li').filter({ hasText: content });
+const commentCard = (page, text) => page.locator('li').filter({ hasText: text });
 
-// La recompensa diaria se da por recogida: con el teclado no salta el cierre de fixtures.js.
-test.beforeEach(async ({ page }) => {
-  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-    json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-  }));
-});
-
-test('bloquear desde el perfil con el teclado y desbloquear ahí mismo', async ({ page, request }) => {
-  const other = await createOther(request);
-  await login(page, await registerUser(request));
+test('bloquear desde el perfil con el teclado y desbloquear ahí mismo', async ({ page }) => {
+  const other = await createOther();
+  await login(page, await registerUser());
   await page.goto(`/u/${other.username}`);
   const profile = page.getByRole('heading', { level: 1, name: other.username, exact: true });
   await expect(profile).toBeVisible();
@@ -49,18 +42,18 @@ test('bloquear desde el perfil con el teclado y desbloquear ahí mismo', async (
 
   const blocked = page.getByRole('heading', { level: 1, name: `Has bloqueado a ${other.username}` });
   await expect(blocked).toBeVisible();
-  await expect(page.locator('#contenido')).toBeFocused();
+  await expect(content(page)).toBeFocused();
   await page.reload();
   await expect(blocked).toBeVisible();
 
   await page.getByRole('button', { name: 'Desbloquear' }).press('Enter');
   await expect(profile).toBeVisible();
-  await expect(page.locator('#contenido')).toBeFocused();
+  await expect(content(page)).toBeFocused();
 });
 
-test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde «Privacidad»', async ({ page, request }) => {
-  const other = await createOther(request);
-  await login(page, await registerUser(request));
+test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde «Privacidad»', async ({ page }) => {
+  const other = await createOther();
+  await login(page, await registerUser());
   await page.goto(ITEM_PATH);
 
   const block = async () => {
@@ -92,9 +85,9 @@ test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde �
   await expect(page.getByText(other.comment)).toBeVisible();
 });
 
-test('a quien han bloqueado no se le dice: el perfil no existe y su respuesta conserva el hueco', async ({ page, request }) => {
-  const other = await createOther(request);
-  const viewer = await registerUser(request);
+test('a quien han bloqueado no se le dice: el perfil no existe y su respuesta conserva el hueco', async ({ page }) => {
+  const other = await createOther();
+  const viewer = await registerUser();
   await login(page, viewer);
   await page.goto(ITEM_PATH);
   await commentCard(page, other.comment).getByRole('button', { name: 'Responder' }).click();
@@ -103,8 +96,7 @@ test('a quien han bloqueado no se le dice: el perfil no existe y su respuesta co
   await page.getByRole('button', { name: 'Enviar respuesta' }).click();
   await expect(page.getByText(reply)).toBeVisible();
 
-  const viewerId = await page.evaluate(() => JSON.parse(localStorage.getItem('kudos_session')).state.user.id);
-  expect((await other.api.post(`/profile/blocks/${viewerId}`)).status()).toBe(200);
+  await other.api.post(`/profile/blocks/${viewer.id}`);
 
   await page.reload();
   await expect(page.getByText(reply)).toBeVisible();

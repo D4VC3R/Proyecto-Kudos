@@ -1,5 +1,5 @@
-import { test, expect, apiSession, login, registerUser } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM } from '../support/env.js';
+import { test, expect, holdResponse, login, nextFrames, openForeignList, registerUser } from '../support/fixtures.js';
+import { API_URL, LIST_ITEM, itemPath } from '../support/env.js';
 
 // Si el foco está dentro del diálogo. `<body>` también vale: tras el último control, el Tab nativo de un diálogo
 // modal pasa a la interfaz del navegador (la barra de direcciones) y vuelve al diálogo, nunca a la página de detrás.
@@ -8,14 +8,8 @@ const focusIsContained = (dialog) => dialog.evaluate((element) => {
   return element.contains(active) || active === document.body;
 });
 
-// La recompensa diaria se abre sola tras el primer inicio de sesión, en un momento que no se controla: aquí se
-// da por recogida para que no se abra encima del modal que se prueba (con el teclado no salta el cierre de
-// fixtures.js).
-test.beforeEach(async ({ page, request }) => {
-  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-    json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-  }));
-  await login(page, await registerUser(request));
+test.beforeEach(async ({ page }) => {
+  await login(page, await registerUser());
   await page.goto('/mis-listas');
 });
 
@@ -68,12 +62,7 @@ test('el clic fuera cierra el modal y, mientras se envía, ni Escape ni el fondo
   await expect(trigger).toBeFocused();
 
   // Se retiene la creación de la lista para ver el modal durante el envío.
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  await page.route(`${API_URL}/api/profile/lists`, async (route) => {
-    if (route.request().method() === 'POST') await held;
-    await route.continue();
-  });
+  const release = await holdResponse(page, `${API_URL}/api/profile/lists`);
 
   await trigger.click();
   await dialog.getByLabel('Título').fill('Lista del modal E2E');
@@ -88,10 +77,10 @@ test('el clic fuera cierra el modal y, mientras se envía, ni Escape ni el fondo
   // Se mira `open` y no la visibilidad: un diálogo recién cerrado sigue visible mientras dura su animación de
   // salida. Antes, dos fotogramas para que el navegador procese el cierre y el modal reaccione.
   const isOpen = () => dialog.evaluate((element) => element.open);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await nextFrames(page);
   expect(await isOpen()).toBe(true);
   await page.mouse.click(5, 5);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await nextFrames(page);
   expect(await isOpen()).toBe(true);
   await expect(dialog).toHaveAttribute('aria-busy', 'true');
 
@@ -120,17 +109,8 @@ test('un modal abierto justo después de cerrar otro conserva su contenido', asy
   await expect(dialog).toContainText('"Lista reabierta E2E"');
 });
 
-// Una lista no listada de otra cuenta, abierta en su página: tiene el menú «⋯ → Reportar».
-const openForeignList = async (page, request) => {
-  const other = await registerUser(request);
-  const api = await apiSession(request, other);
-  const created = await api.post('/profile/lists', { title: 'Lista ajena E2E', visibility: 'unlisted' });
-  expect(created.status(), await created.text()).toBe(201);
-  await page.goto(`/listas/${(await created.json()).data.slug}`);
-};
-
-test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', async ({ page, request }) => {
-  await openForeignList(page, request);
+test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', async ({ page }) => {
+  await openForeignList(page);
 
   // «Reportar» es una opción del menú «⋯», que se cierra al abrir el modal: el foco vuelve al botón del menú.
   const menuButton = page.getByRole('button', { name: 'Más opciones del lista' });
@@ -147,8 +127,8 @@ test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', 
   await expect(menuButton).toBeFocused();
 });
 
-test('el error del servidor al reportar se ve dentro del modal', async ({ page, request }) => {
-  await openForeignList(page, request);
+test('el error del servidor al reportar se ve dentro del modal', async ({ page }) => {
+  await openForeignList(page);
   const dialog = page.getByRole('dialog', { name: 'Reportar contenido' });
 
   const report = async () => {
@@ -178,7 +158,7 @@ test('un `close` que llega con el diálogo ya reabierto no lo cierra', async ({ 
     element.close();
     element.showModal();
   });
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await nextFrames(page);
   expect(await dialog.evaluate((element) => element.open)).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Crear lista' })).toBeVisible();
 });
@@ -199,9 +179,8 @@ const expectAnimatedClose = async (page, dialog) => {
 };
 
 test('la recompensa diaria se cierra con su animación de salida y su fondo no se desenfoca', async ({ page }) => {
-  // Aquí la recompensa sí se abre: se quita el cierre automático de fixtures.js.
+  // Aquí la recompensa sí se abre: esta ruta va antes que la de fixtures.js.
   const dialog = page.getByRole('dialog', { name: 'Recompensa diaria' });
-  await page.removeLocatorHandler(dialog);
   await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
     json: {
       data: { status: 'claimed', kudos: 20, streak: 1 },
@@ -221,7 +200,7 @@ test('la recompensa diaria se cierra con su animación de salida y su fondo no s
 });
 
 test('«Añadir a una lista» se cierra con su animación de salida', async ({ page }) => {
-  await page.goto(`/${LIST_ITEM.category}/item/${LIST_ITEM.id}`);
+  await page.goto(itemPath(LIST_ITEM));
   await page.getByRole('button', { name: 'Añadir a lista' }).click();
   const dialog = page.getByRole('dialog', { name: 'Añadir a una lista' });
   await expect(dialog.getByText(LIST_ITEM.name)).toBeVisible();

@@ -1,9 +1,9 @@
 import { test, expect } from '../support/fixtures.js';
-import { FILTER_ITEM, OTHER_FILTER_ITEM } from '../support/env.js';
+import { FILTER_ITEM, OTHER_FILTER_ITEM, itemPath } from '../support/env.js';
 
 const EXPLORE_PATH = `/${FILTER_ITEM.category}/explore`;
 
-const card = (page, item) => page.locator(`[data-explore-grid] a[href="/${item.category}/item/${item.id}"]`);
+const card = (page, item) => page.locator(`[data-explore-grid] a[href="${itemPath(item)}"]`);
 const filterBar = (page) => page.getByRole('search', { name: 'Filtros' });
 
 const expectOnly = async (page, shown, hidden) => {
@@ -12,7 +12,7 @@ const expectOnly = async (page, shown, hidden) => {
 };
 
 test('el chip de género de la ficha lleva a Explorar con ese filtro, que se cambia con el selector y sobrevive a la recarga', async ({ page }) => {
-  await page.goto(`/${FILTER_ITEM.category}/item/${FILTER_ITEM.id}`);
+  await page.goto(itemPath(FILTER_ITEM));
   await page.getByRole('link', { name: `Ver más de ${FILTER_ITEM.genre}` }).click();
 
   await expect(page).toHaveURL(`${EXPLORE_PATH}?genres=${FILTER_ITEM.genre}`);
@@ -30,7 +30,7 @@ test('el chip de género de la ficha lleva a Explorar con ese filtro, que se cam
 
   // Cambiar de filtro no añade entradas al historial: atrás vuelve a la ficha.
   await page.goBack();
-  await expect(page).toHaveURL(`/${FILTER_ITEM.category}/item/${FILTER_ITEM.id}`);
+  await expect(page).toHaveURL(itemPath(FILTER_ITEM));
 });
 
 test('«Quitar filtros» los quita todos, conserva el resto de la URL y deja el foco en los selectores', async ({ page }) => {

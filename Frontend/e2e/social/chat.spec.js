@@ -1,17 +1,13 @@
-import { test, expect, connectPeople, login, openPage, skipDailyReward } from '../support/fixtures.js';
+import { test, expect, ARRIVES, connectPeople, login, messages, openPage } from '../support/fixtures.js';
 import { ADMIN_USER, API_URL } from '../support/env.js';
 
-// Un mensaje llega con la siguiente consulta, cada 5 segundos.
-const ARRIVES = { timeout: 12_000 };
-
-test.beforeEach(({ page }) => skipDailyReward(page));
-
 const field = (page) => page.getByRole('textbox', { name: /^Mensaje para/ });
-const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
 const message = (page, text) => messages(page).getByRole('listitem').filter({ hasText: text });
 
-test('dos personas hablan, y un mensaje fallido se reintenta sin duplicarse', async ({ page, browser, request }) => {
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
+const send = (from, to, body) => from.api.post(`/conversations/${to.id}/messages`, { client_id: crypto.randomUUID(), body });
+
+test('dos personas hablan, y un mensaje fallido se reintenta sin duplicarse', async ({ page, browser }) => {
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
 
   // Desde la conexión, con una frase hecha de una coincidencia que se copia sin enviarse.
   await page.goto('/conexiones');
@@ -78,12 +74,9 @@ test('dos personas hablan, y un mensaje fallido se reintenta sin duplicarse', as
   await expect(message(bertoPage, 'Este falla')).toHaveCount(0);
 });
 
-test('un mensaje se reporta y se retira, y la conversación se cierra al romper la conexión', async ({ page, browser, request }) => {
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
-  for (const body of ['Hola, soy Ana', 'Un mensaje que molesta']) {
-    const sent = await ana.api.post(`/conversations/${berto.id}/messages`, { client_id: crypto.randomUUID(), body });
-    expect(sent.status()).toBe(201);
-  }
+test('un mensaje se reporta y se retira, y la conversación se cierra al romper la conexión', async ({ page, browser }) => {
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
+  for (const body of ['Hola, soy Ana', 'Un mensaje que molesta']) await send(ana, berto, body);
 
   await bertoPage.goto(`/mensajes/${ana.id}`);
   await bertoPage.getByRole('button', { name: 'Reportar mensaje: Un mensaje que molesta' }).press('Enter');
@@ -125,11 +118,10 @@ test('un mensaje se reporta y se retira, y la conversación se cierra al romper 
   await expect(message(page, 'Hola, soy Ana')).toHaveCount(0);
 });
 
-test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningún mensaje', async ({ page, browser, request }) => {
+test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningún mensaje', async ({ page, browser }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
-  const bodies = Array.from({ length: 15 }, (_, index) => `Mensaje número ${index + 1}`);
-  for (const body of bodies) await ana.api.post(`/conversations/${berto.id}/messages`, { client_id: crypto.randomUUID(), body });
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
+  for (let i = 1; i <= 15; i += 1) await send(ana, berto, `Mensaje número ${i}`);
 
   await page.goto('/mensajes');
   await expect(messages(page)).toHaveCount(0);
@@ -171,10 +163,9 @@ test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningú
   expect(stored).not.toMatch(/Mensaje número|Llega abajo|Otra persona/);
 });
 
-test('si la otra persona borra su cuenta, la conversación se queda sin su nombre, solo para leerla, y se puede borrar', async ({ page, browser, request }) => {
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
-  const send = (body) => ana.api.post(`/conversations/${berto.id}/messages`, { client_id: crypto.randomUUID(), body });
-  expect((await send('Hola, Berto')).status()).toBe(201);
+test('si la otra persona borra su cuenta, la conversación se queda sin su nombre, solo para leerla, y se puede borrar', async ({ page, browser }) => {
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
+  await send(ana, berto, 'Hola, Berto');
 
   await bertoPage.goto(`/mensajes/${ana.id}`);
   await field(bertoPage).fill('Hola, Ana');

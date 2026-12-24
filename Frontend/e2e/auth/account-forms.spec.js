@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser, userMenuButton } from '../support/fixtures.js';
+import { test, expect, holdResponse, login, recordWrites, registerUser, userMenuButton } from '../support/fixtures.js';
 import { API_URL } from '../support/env.js';
 
 // La región aria-live de cada formulario (FormErrorAnnouncer).
@@ -42,16 +42,11 @@ test('el login valida solo con Zod, lleva el foco al primer error y anuncia los 
   await expect(errorRegion(form)).toHaveText('');
 });
 
-test('los campos del login siguen activos mientras se envía', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('los campos del login siguen activos mientras se envía', async ({ page }) => {
+  const user = await registerUser();
 
   // Se retiene el inicio de sesión para ver el formulario durante el envío.
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  await page.route(`${API_URL}/api/login`, async (route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await holdResponse(page, `${API_URL}/api/login`);
 
   await page.goto('/login');
   const username = page.getByLabel('Nombre de usuario');
@@ -69,8 +64,8 @@ test('los campos del login siguen activos mientras se envía', async ({ page, re
   await expect(page).not.toHaveURL(/\/login$/);
 });
 
-test('el registro autocompleta bien y anuncia el error del backend', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('el registro autocompleta bien y anuncia el error del backend', async ({ page }) => {
+  const user = await registerUser();
 
   await page.goto('/register');
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Registrarse' }) });
@@ -123,8 +118,8 @@ test('los enlaces de los correos antiguos llevan al inicio de sesión', async ({
   }
 });
 
-test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ page }) => {
+  const user = await registerUser();
   await login(page, user);
   await page.goto('/profile');
   const username = page.getByLabel('Nombre de usuario');
@@ -142,8 +137,8 @@ test('el nombre de usuario se cambia en el perfil, pero no se vacía', async ({ 
   await expect(page.getByRole('heading', { name: `${user.username}_2` })).toBeVisible();
 });
 
-test('el correo se añade y se borra en el perfil con la contraseña actual', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('el correo se añade y se borra en el perfil con la contraseña actual', async ({ page }) => {
+  const user = await registerUser();
   const address = `${user.username}@kudos.test`;
   await login(page, user);
   await page.goto('/profile');
@@ -175,8 +170,8 @@ test('el correo se añade y se borra en el perfil con la contraseña actual', as
   await expect(card).not.toContainText(address);
 });
 
-test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async ({ page }) => {
+  const user = await registerUser();
   await login(page, user);
   await page.goto('/profile');
 
@@ -189,14 +184,11 @@ test('el perfil no se guarda con la fecha de nacimiento a medio borrar', async (
   await page.keyboard.press('Backspace');
   expect(await birthdate.evaluate((input) => input.validity.badInput)).toBe(true);
 
-  const updates = [];
-  page.on('request', (sent) => {
-    if (sent.method() === 'PUT' && sent.url() === `${API_URL}/api/profile`) updates.push(sent);
-  });
+  const writes = recordWrites(page, '/profile');
   await form.getByRole('button', { name: 'Guardar cambios' }).click();
 
   // La validación nativa para el envío y deja el foco en la fecha.
   await expect(birthdate).toBeFocused();
   await page.waitForTimeout(500);
-  expect(updates).toHaveLength(0);
+  expect(writes.filter(([method]) => method === 'PUT')).toEqual([]);
 });

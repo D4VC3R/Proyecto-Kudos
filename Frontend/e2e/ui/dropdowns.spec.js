@@ -1,5 +1,5 @@
-import { test, expect, apiSession, login, registerUser, userMenuButton } from '../support/fixtures.js';
-import { API_URL } from '../support/env.js';
+import { test, expect, login, openForeignList, registerUser, userMenuButton } from '../support/fixtures.js';
+import { API_URL, MOBILE } from '../support/env.js';
 
 // Los desplegables («Mi Kudos» en escritorio y en el móvil, menú «⋯» de reporte, notificaciones) son `popover="auto"`:
 // el navegador los pone en la capa superior y los cierra con Escape y con un clic fuera. Se prueban con el teclado.
@@ -14,18 +14,22 @@ const clickOutside = async (page) => {
   await page.mouse.click(spacer.x + 4, header.y + header.height / 2);
 };
 
-// La recompensa diaria se abre sola tras el primer inicio de sesión: aquí se da por recogida para que no tape los
-// desplegables (con el teclado no salta el cierre de fixtures.js).
-test.beforeEach(async ({ page, request }) => {
-  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-    json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
+// Recarga con una sola notificación, sin leer.
+const showNotification = async (page, message) => {
+  await page.route(`${API_URL}/api/notifications?*`, (route) => route.fulfill({
+    json: {
+      data: [{ id: 'e2e-notificacion', is_read: false, created_at: '2026-01-01T10:00:00Z', data: { title: 'Notificación E2E', message } }],
+      meta: { unread_count: 1 },
+    },
   }));
-  await login(page, await registerUser(request));
+  await page.reload();
+};
+
+test.beforeEach(async ({ page }) => {
+  await login(page, await registerUser());
 });
 
 test.describe('en escritorio', () => {
-  test.use({ viewport: { width: 1280, height: 720 } });
-
   test('Mi Kudos: flechas, Inicio, Fin, Escape y Tab', async ({ page }) => {
     const trigger = userMenuButton(page);
     const menu = page.getByRole('menu', { name: 'Mi Kudos' });
@@ -65,13 +69,8 @@ test.describe('en escritorio', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('menú «⋯» de reporte: abre en su opción, Escape devuelve el foco y Tab lo cierra', async ({ page, request }) => {
-    // Una lista no listada de otra cuenta tiene el menú «⋯ → Reportar».
-    const other = await registerUser(request);
-    const api = await apiSession(request, other);
-    const created = await api.post('/profile/lists', { title: 'Lista de los desplegables E2E', visibility: 'unlisted' });
-    expect(created.status(), await created.text()).toBe(201);
-    await page.goto(`/listas/${(await created.json()).data.slug}`);
+  test('menú «⋯» de reporte: abre en su opción, Escape devuelve el foco y Tab lo cierra', async ({ page }) => {
+    await openForeignList(page);
 
     const trigger = page.getByRole('button', { name: 'Más opciones del lista' });
     const menu = page.getByRole('menu', { name: 'Más opciones del lista' });
@@ -92,19 +91,8 @@ test.describe('en escritorio', () => {
   });
 
   test('notificaciones: es un panel (no un menú) que se recorre con Tab y se cierra con Escape', async ({ page }) => {
-    // Una notificación sin leer: el panel tiene «Marcar todas como leídas» y la propia notificación, enfocables.
-    await page.route(`${API_URL}/api/notifications?*`, (route) => route.fulfill({
-      json: {
-        data: [{
-          id: 'e2e-notificacion',
-          is_read: false,
-          created_at: '2026-01-01T10:00:00Z',
-          data: { title: 'Notificación E2E', message: 'Mensaje de prueba' },
-        }],
-        meta: { unread_count: 1 },
-      },
-    }));
-    await page.reload();
+    // El panel tiene «Marcar todas como leídas» y la propia notificación, enfocables.
+    await showNotification(page, 'Mensaje de prueba');
 
     const trigger = page.getByRole('button', { name: 'Notificaciones, 1 sin leer' });
     const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
@@ -140,22 +128,11 @@ test.describe('en escritorio', () => {
 });
 
 test.describe('en el móvil', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: MOBILE });
 
   test('la campana deja 16 px o más hasta cada borde', async ({ page }) => {
     // Con texto largo, el panel ocupa todo el ancho que le dejan: se ve si se pega a algún borde.
-    await page.route(`${API_URL}/api/notifications?*`, (route) => route.fulfill({
-      json: {
-        data: [{
-          id: 'e2e-notificacion',
-          is_read: false,
-          created_at: '2026-01-01T10:00:00Z',
-          data: { title: 'Notificación E2E', message: 'Un mensaje de prueba lo bastante largo para llenar el ancho del panel' },
-        }],
-        meta: { unread_count: 1 },
-      },
-    }));
-    await page.reload();
+    await showNotification(page, 'Un mensaje de prueba lo bastante largo para llenar el ancho del panel');
 
     const trigger = page.getByRole('button', { name: 'Notificaciones, 1 sin leer' });
     const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
@@ -164,7 +141,7 @@ test.describe('en el móvil', () => {
 
     const box = await panel.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(16);
-    expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
+    expect(box.x + box.width).toBeLessThanOrEqual(MOBILE.width - 16);
   });
 
   test('Mi Kudos: hoja sobre la barra inferior, se recorre con Tab sin atrapar el foco y Escape la cierra', async ({ page }) => {
@@ -184,7 +161,7 @@ test.describe('en el móvil', () => {
     const barBox = await page.locator('[data-bottom-nav]').boundingBox();
     const panelBox = await panel.boundingBox();
     expect(Math.round(panelBox.y + panelBox.height)).toBe(Math.round(barBox.y));
-    expect(Math.round(panelBox.width)).toBe(390);
+    expect(Math.round(panelBox.width)).toBe(MOBILE.width);
 
     // El Tab entra en la hoja y recorre los enlaces.
     await page.keyboard.press('Tab');
@@ -258,7 +235,7 @@ for (const { title, missing, popovers } of [
     });
 
     test.describe('en el móvil', () => {
-      test.use({ viewport: { width: 390, height: 844 } });
+      test.use({ viewport: MOBILE });
 
       test('las hojas de Mi Kudos y de Buscar se abren y se cierran con Escape y al salir el foco', async ({ page }) => {
         await removeApis(page);

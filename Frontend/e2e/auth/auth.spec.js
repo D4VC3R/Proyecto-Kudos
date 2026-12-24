@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, login, newUserData, registerUser, userMenuButton } from '../support/fixtures.js';
+import { test, expect, login, newUserData, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
 import { API_URL, EMAIL_USER } from '../support/env.js';
 
 // El código de recuperación recién creado, en el registro, la recuperación o el perfil.
@@ -8,6 +8,13 @@ const CODE = /[A-Z2-9]{4}(?:-[A-Z2-9]{4}){4}/;
 const readCode = async (page) => (await recoveryCode(page).getByText(CODE).textContent()).trim();
 
 const isRememberCookie = (cookie) => cookie.name.startsWith('remember_web_');
+
+const loginWithForm = async (page, user, options) => {
+  await page.goto('/login');
+  await submitLogin(page, user, options);
+  await expect(page).toHaveURL('/');
+  await expect(userPill(page)).toBeVisible();
+};
 
 test('registro con código de recuperación, inicio y cierre de sesión', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -41,7 +48,7 @@ test('registro con código de recuperación, inicio y cierre de sesión', async 
 
   await expect(page).toHaveURL(/\/login$/);
 
-  await login(page, user);
+  await loginWithForm(page, user);
   await expect(userMenuButton(page)).toContainText(user.username);
 
   await userMenuButton(page).click();
@@ -55,8 +62,8 @@ test('registro con código de recuperación, inicio y cierre de sesión', async 
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 });
 
-test('recuperar la cuenta con el código cambia la contraseña y da otro código', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('recuperar la cuenta con el código cambia la contraseña y da otro código', async ({ page }) => {
+  const user = await registerUser();
   const password = 'otra-contrasena-1234';
 
   await page.goto('/login');
@@ -81,11 +88,11 @@ test('recuperar la cuenta con el código cambia la contraseña y da otro código
   await page.getByRole('button', { name: 'Ir a iniciar sesión' }).click();
   await expect(page).toHaveURL(/\/login$/);
 
-  await login(page, { username: user.username, password });
+  await loginWithForm(page, { username: user.username, password });
 });
 
-test('desde «Privacidad» se genera otro código con la contraseña', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('desde «Privacidad» se genera otro código con la contraseña', async ({ page }) => {
+  const user = await registerUser();
   await login(page, user);
   await page.goto('/profile');
   await expect(page.getByLabel('Nombre de usuario')).toHaveValue(user.username);
@@ -112,7 +119,7 @@ test('desde «Privacidad» se genera otro código con la contraseña', async ({ 
 });
 
 test('una cuenta anterior entra con su correo, ve su nombre de usuario y se le pide generar un código', async ({ page }) => {
-  await login(page, { username: EMAIL_USER.email, password: EMAIL_USER.password });
+  await loginWithForm(page, { username: EMAIL_USER.email, password: EMAIL_USER.password });
   await expect(userMenuButton(page)).toContainText(EMAIL_USER.username);
 
   await page.getByRole('button', { name: /^Notificaciones/ }).click();
@@ -126,10 +133,10 @@ test('una cuenta anterior entra con su correo, ve su nombre de usuario y se le p
   await expect(page).toHaveURL(/\/profile\/privacy$/);
 });
 
-test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', async ({ page }) => {
+  const user = await registerUser();
 
-  await login(page, user);
+  await loginWithForm(page, user);
   expect((await page.context().cookies(API_URL)).filter(isRememberCookie)).toHaveLength(0);
   // La SPA no guarda ninguna credencial: solo el usuario.
   const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('kudos_session')));
@@ -139,7 +146,7 @@ test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', as
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 
-  await login(page, user, { remember: true });
+  await loginWithForm(page, user, { remember: true });
   const [remember] = (await page.context().cookies(API_URL)).filter(isRememberCookie);
   expect(remember?.httpOnly).toBe(true);
   const days = (remember.expires - Date.now() / 1000) / 86400;
@@ -147,8 +154,8 @@ test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', as
   expect(days).toBeLessThanOrEqual(30);
 });
 
-test('si la API tiene una sesión que la SPA no conoce, el login la cierra y entra', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('si la API tiene una sesión que la SPA no conoce, el login la cierra y entra', async ({ page }) => {
+  const user = await registerUser();
   await login(page, user);
 
   // La SPA olvida el usuario (otro navegador, localStorage borrado), pero la cookie de sesión sigue valiendo.
@@ -165,6 +172,6 @@ test('si la API tiene una sesión que la SPA no conoce, el login la cierra y ent
   });
 
   // La API responde 409 (no el 302 del middleware `guest`): la SPA cierra esa sesión y repite el login.
-  await login(page, user);
+  await loginWithForm(page, user);
   expect(statuses).toEqual(['login 409', 'logout 200', 'login 200']);
 });

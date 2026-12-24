@@ -1,20 +1,11 @@
-import { test, expect, apiSession, createVoter, login, skipDailyReward } from '../support/fixtures.js';
-
-const CONTENT = '#contenido';
+import { test, expect, content, createVoter, login, openPage, personCard } from '../support/fixtures.js';
 
 const ENABLED = { soulmates_enabled: true, birthdate: '1990-05-01' };
 
-const personCard = (page, name) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) });
-
-test.beforeEach(({ page }) => skipDailyReward(page));
-
-test('dos personas afines conectan desde «Almas gemelas», y una rompe la conexión', async ({ page, browser, request }) => {
-  const other = await createVoter(request, ENABLED);
-  expect((await other.api.post('/logout')).ok()).toBe(true);
-  const viewer = await createVoter(request, ENABLED);
-  const otherContext = await browser.newContext();
-  const otherPage = await otherContext.newPage();
-  await skipDailyReward(otherPage);
+test('dos personas afines conectan desde «Almas gemelas», y una rompe la conexión', async ({ page, browser }) => {
+  const other = await createVoter(ENABLED);
+  const viewer = await createVoter(ENABLED);
+  const otherPage = await openPage(browser);
   await login(page, viewer);
   await login(otherPage, other);
 
@@ -34,14 +25,14 @@ test('dos personas afines conectan desde «Almas gemelas», y una rompe la conex
   // La otra persona no ve nada hasta que pulsa también.
   await otherPage.goto('/conexiones');
   await expect(otherPage.getByRole('heading', { level: 2, name: 'Aún no tienes conexiones' })).toBeVisible();
-  await otherPage.locator(CONTENT).getByRole('link', { name: 'Ver «Almas gemelas»' }).click();
+  await content(otherPage).getByRole('link', { name: 'Ver «Almas gemelas»' }).click();
   const otherCard = personCard(otherPage, viewer.username);
   await expect(otherCard).toBeVisible();
   await expect(otherCard.getByText('os avisaremos')).toHaveCount(0);
   await otherCard.getByRole('button', { name: `Conectar: ${viewer.username}` }).press('Enter');
   await expect(otherPage.getByText('Habéis conectado.', { exact: true })).toBeVisible();
   await expect(otherCard).toHaveCount(0);
-  await expect(otherPage.locator(`${CONTENT} [tabindex="-1"]`).first()).toBeFocused();
+  await expect(content(otherPage).locator('[tabindex="-1"]').first()).toBeFocused();
 
   // El aviso lleva a las conexiones, porque el perfil es privado.
   await page.reload();
@@ -64,23 +55,21 @@ test('dos personas afines conectan desde «Almas gemelas», y una rompe la conex
   const breaking = page.getByRole('dialog', { name: `¿Romper la conexión con ${other.username}?` });
   await breaking.getByRole('button', { name: 'Romper conexión' }).press('Enter');
   await expect(card).toHaveCount(0);
-  await expect(page.locator(`${CONTENT} [tabindex="-1"]`).first()).toBeFocused();
+  await expect(content(page).locator('[tabindex="-1"]').first()).toBeFocused();
 
   // Quien rompe deja de salirle a la otra persona, que no recibe ningún aviso.
   await otherPage.goto('/conexiones');
   await expect(otherPage.getByRole('heading', { level: 2, name: 'Aún no tienes conexiones' })).toBeVisible();
   await otherPage.goto('/almas-gemelas');
   await expect(otherPage.getByRole('button', { name: 'Desactivar' })).toBeVisible();
-  await expect(otherPage.locator(CONTENT).getByText('Cargando...')).toHaveCount(0);
+  await expect(content(otherPage).getByText('Cargando...')).toHaveCount(0);
   await expect(otherCard).toHaveCount(0);
-  await otherContext.close();
 });
 
-test('desde una comparación se pide la fecha, se conecta y se bloquea desde la conexión', async ({ page, request }) => {
-  const inviter = await createVoter(request, ENABLED);
-  const { data: { code } } = await (await inviter.api.post('/profile/comparison-link')).json();
-  expect((await inviter.api.post('/logout')).ok()).toBe(true);
-  const viewer = await createVoter(request, {});
+test('desde una comparación se pide la fecha, se conecta y se bloquea desde la conexión', async ({ page }) => {
+  const inviter = await createVoter(ENABLED);
+  const { code } = await inviter.api.post('/profile/comparison-link');
+  const viewer = await createVoter();
 
   await login(page, viewer);
   await page.goto(`/comparar/${code}`);
@@ -95,11 +84,7 @@ test('desde una comparación se pide la fecha, se conecta y se bloquea desde la 
   await expect(section.getByRole('button', { name: `Retirar interés: ${inviter.username}` })).toBeFocused();
 
   // Quien invita pulsa también desde «Almas gemelas».
-  expect((await viewer.api.post('/logout')).ok()).toBe(true);
-  const inviterApi = await apiSession(request, inviter);
-  const viewerId = await page.evaluate(() => JSON.parse(localStorage.getItem('kudos_session')).state.user.id);
-  const response = await inviterApi.post(`/connections/${viewerId}`);
-  expect((await response.json()).data.status).toBe('connected');
+  expect((await inviter.api.post(`/connections/${viewer.id}`)).status).toBe('connected');
 
   await page.reload();
   await expect(section.getByText(`${inviter.username} y tú habéis conectado.`)).toBeVisible();
@@ -109,5 +94,5 @@ test('desde una comparación se pide la fecha, se conecta y se bloquea desde la 
   await page.getByRole('menuitem', { name: 'Bloquear' }).press('Enter');
   await page.getByRole('dialog').getByRole('button', { name: 'Bloquear', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { level: 2, name: 'Aún no tienes conexiones' })).toBeVisible();
-  await expect(page.locator(`${CONTENT} [tabindex="-1"]`).first()).toBeFocused();
+  await expect(content(page).locator('[tabindex="-1"]').first()).toBeFocused();
 });

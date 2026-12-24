@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser } from '../support/fixtures.js';
+import { test, expect, login, recordWrites, registerUser } from '../support/fixtures.js';
 import { API_URL, VOTE_ITEM } from '../support/env.js';
 import { ratingToAngle } from '../../src/features/votes/ratingDial.js';
 
@@ -14,17 +14,8 @@ const pointOf = async (page, rating) => {
   return { x: box.x + box.width / 2 + radius * Math.sin(angle), y: box.y + box.height / 2 - radius * Math.cos(angle) };
 };
 
-// Guarda el método y el cuerpo de los votos que envía la página.
-const recordVotes = (page) => {
-  const votes = [];
-  page.on('request', (sent) => {
-    if (sent.url().startsWith(`${API_URL}/api/votes`) && sent.method() !== 'GET') votes.push({ method: sent.method(), ...sent.postDataJSON() });
-  });
-  return votes;
-};
-
-const openDial = async (page, request) => {
-  await login(page, await registerUser(request));
+const openDial = async (page) => {
+  await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
   await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dialStep(page)).toBeVisible();
@@ -68,9 +59,9 @@ for (const { name, use, pointer } of DEVICES) {
   test.describe(name, () => {
     test.use(use);
 
-    test('pulsar y arrastrar ponen la nota, y solo se envía al confirmar', async ({ page, request }) => {
-      const votes = recordVotes(page);
-      await openDial(page, request);
+    test('pulsar y arrastrar ponen la nota, y solo se envía al confirmar', async ({ page }) => {
+      const votes = recordWrites(page, '/votes');
+      await openDial(page);
       const { press, move, release } = await pointer(page);
       const scrollY = await page.evaluate(() => window.scrollY);
 
@@ -91,7 +82,7 @@ for (const { name, use, pointer } of DEVICES) {
 
       await page.getByRole('button', { name: 'Confirmar 84' }).click();
       await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
-      expect(votes).toEqual([expect.objectContaining({ item_id: VOTE_ITEM.id, type: 'vote', rating: 84 })]);
+      expect(votes).toEqual([['POST', expect.objectContaining({ item_id: VOTE_ITEM.id, type: 'vote', rating: 84 })]]);
     });
   });
 }
@@ -99,8 +90,8 @@ for (const { name, use, pointer } of DEVICES) {
 test.describe('en un móvil de 360 × 640', () => {
   test.use(DEVICES[0].use);
 
-  test('el paso de la nota cabe entre la cabecera y la barra inferior', async ({ page, request }) => {
-    await openDial(page, request);
+  test('el paso de la nota cabe entre la cabecera y la barra inferior', async ({ page }) => {
+    await openDial(page);
     const [header, step, nav] = await Promise.all([
       page.locator('[data-site-header]'), page.locator('[data-vote-question]'), page.getByRole('navigation', { name: 'Principal' }),
     ].map((locator) => locator.boundingBox()));
@@ -110,9 +101,9 @@ test.describe('en un móvil de 360 × 640', () => {
   });
 });
 
-test('con el teclado: cifras, flechas y Intro', async ({ page, request }) => {
-  const votes = recordVotes(page);
-  await openDial(page, request);
+test('con el teclado: cifras, flechas y Intro', async ({ page }) => {
+  const votes = recordWrites(page, '/votes');
+  await openDial(page);
   const press = async (key, valueText) => {
     await page.keyboard.press(key);
     await expect(dial(page)).toHaveAttribute('aria-valuetext', valueText);
@@ -134,11 +125,11 @@ test('con el teclado: cifras, flechas y Intro', async ({ page, request }) => {
   // Un 0 es una nota.
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
-  expect(votes).toEqual([expect.objectContaining({ type: 'vote', rating: 0 })]);
+  expect(votes).toEqual([['POST', expect.objectContaining({ type: 'vote', rating: 0 })]]);
 });
 
-test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar', async ({ page, request }) => {
-  const votes = recordVotes(page);
+test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar', async ({ page }) => {
+  const votes = recordWrites(page, '/votes');
   // La cola no trae ítems ya votados: se añade el voto a la respuesta hasta que se borra.
   let userVote = { id: 'voto-e2e', type: 'vote', rating: 72 };
   await page.route(`${API_URL}/api/categories/${VOTE_ITEM.category}/next-item`, async (route) => {
@@ -151,7 +142,7 @@ test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar'
     userVote = sent.method() === 'PUT' ? { ...userVote, ...sent.postDataJSON() } : null;
     await route.fulfill({ json: { data: userVote } });
   });
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
 
   await page.getByRole('button', { name: /^Sí/ }).click();
@@ -160,7 +151,7 @@ test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar'
   await page.getByRole('button', { name: 'Confirmar 84' }).click();
   await expect(page.getByRole('heading', { name: '¡Hecho!' })).toBeVisible();
   // El voto ya existe: un `POST` lo devolvería sin cambiar la nota.
-  expect(votes).toEqual([{ method: 'PUT', type: 'vote', rating: 84 }]);
+  expect(votes).toEqual([['PUT', { type: 'vote', rating: 84 }]]);
 
   await page.reload();
   await page.getByRole('button', { name: /^Sí/ }).click();

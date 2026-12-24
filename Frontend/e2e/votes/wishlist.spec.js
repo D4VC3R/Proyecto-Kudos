@@ -1,5 +1,5 @@
-import { test, expect, apiSession, login, registerUser } from '../support/fixtures.js';
-import { API_URL, FILTER_ITEM, LIST_ITEM, VOTE_ITEM } from '../support/env.js';
+import { test, expect, apiSession, holdResponse, login, recordWrites, registerUser } from '../support/fixtures.js';
+import { FILTER_ITEM, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
 const card = (page, item) => page.getByRole('article', { name: item.name });
 const removeButton = (page, item) => page.getByRole('button', { name: `Quitar «${item.name}» de la wishlist` });
@@ -7,35 +7,23 @@ const undoToast = (page, item) => page.getByRole('status').filter({ hasText: `Ha
 const undoButton = (page, item) => undoToast(page, item).getByRole('button', { name: 'Deshacer' });
 const categoryFilter = (page) => page.getByLabel('Categoría', { exact: true });
 
-// Abre la wishlist de una cuenta nueva con esos ítems guardados: el último es el primero de la lista.
-const openWishlist = async (page, request, items, path = '/wishlist') => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  for (const item of items) {
-    const response = await api.post('/votes', { item_id: item.id, type: 'want' });
-    expect(response.status(), await response.text()).toBe(201);
+// Abre la wishlist de una cuenta nueva con esos ítems guardados. Con `ordered`, el último es el primero de la lista.
+const openWishlist = async (page, items, { path = '/wishlist', ordered = false } = {}) => {
+  const user = await registerUser();
+  const api = await apiSession(user);
+  for (const [index, { id }] of items.entries()) {
     // El orden va por segundos.
-    await page.waitForTimeout(1100);
+    if (ordered && index > 0) await page.waitForTimeout(1100);
+    await api.post('/votes', { item_id: id, type: 'want' });
   }
   await login(page, user);
   await page.goto(path);
 };
 
-// Guarda el método y el cuerpo de las escrituras de votos que envía la página.
-const recordVoteWrites = (page) => {
-  const writes = [];
-  page.on('request', (sent) => {
-    if (sent.url().startsWith(`${API_URL}/api/votes`) && ['POST', 'PUT', 'DELETE'].includes(sent.method())) {
-      writes.push([sent.method(), sent.postDataJSON()]);
-    }
-  });
-  return writes;
-};
-
-test('quitar con el teclado borra el voto y pasa el foco a la tarjeta de al lado; «Deshacer» lo devuelve', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, FILTER_ITEM, LIST_ITEM]);
+test('quitar con el teclado borra el voto y pasa el foco a la tarjeta de al lado; «Deshacer» lo devuelve', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, FILTER_ITEM, LIST_ITEM], { ordered: true });
   await expect(page.getByRole('article')).toHaveCount(3);
-  const writes = recordVoteWrites(page);
+  const writes = recordWrites(page, '/votes');
   await page.evaluate(() => { window.__sameDocument = true; });
 
   await removeButton(page, FILTER_ITEM).press('Enter');
@@ -59,8 +47,8 @@ test('quitar con el teclado borra el voto y pasa el foco a la tarjeta de al lado
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 });
 
-test('el aviso caduca si se quita con el ratón, pero no con el teclado', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+test('el aviso caduca si se quita con el ratón, pero no con el teclado', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, LIST_ITEM]);
   await expect(page.getByRole('article')).toHaveCount(2);
   await page.clock.install();
 
@@ -76,8 +64,8 @@ test('el aviso caduca si se quita con el ratón, pero no con el teclado', async 
   await expect(undoToast(page, VOTE_ITEM)).toBeVisible();
 });
 
-test('al quitar el último, la wishlist queda vacía con el foco en ella, y el ítem vuelve a «Descubrir»', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM]);
+test('al quitar el último, la wishlist queda vacía con el foco en ella, y el ítem vuelve a «Descubrir»', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM]);
 
   await removeButton(page, VOTE_ITEM).press('Enter');
   await expect(page.getByRole('heading', { name: 'Tu wishlist está vacía' })).toBeVisible();
@@ -88,8 +76,8 @@ test('al quitar el último, la wishlist queda vacía con el foco en ella, y el �
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
 });
 
-test('el filtro por categoría va en la URL, lo aplica la API y sobrevive a la recarga', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+test('el filtro por categoría va en la URL, lo aplica la API y sobrevive a la recarga', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, LIST_ITEM]);
   await expect(page.getByRole('article')).toHaveCount(2);
 
   const filtered = page.waitForRequest((sent) => {
@@ -111,8 +99,8 @@ test('el filtro por categoría va en la URL, lo aplica la API y sobrevive a la r
   await expect(card(page, LIST_ITEM)).toHaveCount(0);
 });
 
-test('sin nada en la categoría, el estado vacío lo dice y permite quitar el filtro', async ({ page, request }) => {
-  await openWishlist(page, request, [LIST_ITEM], `/wishlist?category=${VOTE_ITEM.category}`);
+test('sin nada en la categoría, el estado vacío lo dice y permite quitar el filtro', async ({ page }) => {
+  await openWishlist(page, [LIST_ITEM], { path: `/wishlist?category=${VOTE_ITEM.category}` });
   await expect(page.getByRole('heading', { name: 'No tienes nada de Series en tu wishlist' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tu wishlist está vacía' })).toHaveCount(0);
 
@@ -122,15 +110,15 @@ test('sin nada en la categoría, el estado vacío lo dice y permite quitar el fi
   await expect(categoryFilter(page)).toBeFocused();
 });
 
-test('una categoría que no existe en la URL no filtra ni da error', async ({ page, request }) => {
-  await openWishlist(page, request, [LIST_ITEM], '/wishlist?category=no-existe');
+test('una categoría que no existe en la URL no filtra ni da error', async ({ page }) => {
+  await openWishlist(page, [LIST_ITEM], { path: '/wishlist?category=no-existe' });
   await expect(card(page, LIST_ITEM)).toBeVisible();
   await expect(categoryFilter(page)).toHaveValue('');
 });
 
-test('valorar un ítem con el dial lo saca de la wishlist con el mismo voto', async ({ page, request }) => {
-  await openWishlist(page, request, [LIST_ITEM]);
-  const writes = recordVoteWrites(page);
+test('valorar un ítem con el dial lo saca de la wishlist con el mismo voto', async ({ page }) => {
+  await openWishlist(page, [LIST_ITEM]);
+  const writes = recordWrites(page, '/votes');
 
   await page.getByRole('button', { name: `Ya lo conozco: valorar «${LIST_ITEM.name}»` }).click();
   const dialog = page.getByRole('dialog', { name: LIST_ITEM.name });
@@ -145,8 +133,8 @@ test('valorar un ítem con el dial lo saca de la wishlist con el mismo voto', as
 const pickButton = (page) => page.getByRole('button', { name: 'Elige por mí' });
 const pickDialog = (page) => page.getByRole('dialog', { name: 'Elige por mí' });
 
-test('«Elige por mí» propone un ítem, «Otra» da el otro sin repetir y «Ver ficha» lo abre, todo con el teclado', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+test('«Elige por mí» propone un ítem, «Otra» da el otro sin repetir y «Ver ficha» lo abre, todo con el teclado', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, LIST_ITEM]);
   const dialog = pickDialog(page);
   const proposal = dialog.getByRole('heading', { level: 2 });
   const itemLink = dialog.getByRole('link', { name: 'Ver ficha' });
@@ -178,12 +166,12 @@ test('«Elige por mí» propone un ítem, «Otra» da el otro sin repetir y «Ve
   await expect(itemLink).toBeFocused();
   const opened = (await proposal.textContent()) === VOTE_ITEM.name ? VOTE_ITEM : LIST_ITEM;
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(`/${opened.category}/item/${opened.id}`);
+  await expect(page).toHaveURL(itemPath(opened));
   await expect(page.getByRole('heading', { level: 1, name: opened.name })).toBeVisible();
 });
 
-test('«Elige por mí» respeta el filtro: con un solo ítem no hay «Otra» y, sin ninguno, no hay botón', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM], `/wishlist?category=${VOTE_ITEM.category}`);
+test('«Elige por mí» respeta el filtro: con un solo ítem no hay «Otra» y, sin ninguno, no hay botón', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, LIST_ITEM], { path: `/wishlist?category=${VOTE_ITEM.category}` });
 
   await pickButton(page).click();
   await expect(pickDialog(page).getByRole('heading', { level: 2, name: VOTE_ITEM.name })).toBeVisible();
@@ -200,14 +188,9 @@ test('«Elige por mí» respeta el filtro: con un solo ítem no hay «Otra» y, 
   await expect(pickButton(page)).toBeVisible();
 });
 
-test('cambiar el filtro descarta la propuesta de «Elige por mí» que aún no ha llegado', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM]);
-  let release;
-  const held = new Promise((resolve) => { release = resolve; });
-  await page.route((url) => url.searchParams.get('random') === '1', async (route) => {
-    await held;
-    await route.continue();
-  });
+test('cambiar el filtro descarta la propuesta de «Elige por mí» que aún no ha llegado', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM]);
+  const release = await holdResponse(page, (url) => url.searchParams.get('random') === '1');
 
   const sent = page.waitForRequest((pick) => pick.url().includes('random=1'));
   await pickButton(page).click();
@@ -223,8 +206,8 @@ test('cambiar el filtro descarta la propuesta de «Elige por mí» que aún no h
   await expect(pickDialog(page)).toHaveCount(0);
 });
 
-test('si «Otra» ya no encuentra nada, desaparece, lo dice y el foco pasa a «Ver ficha»', async ({ page, request }) => {
-  await openWishlist(page, request, [VOTE_ITEM, LIST_ITEM]);
+test('si «Otra» ya no encuentra nada, desaparece, lo dice y el foco pasa a «Ver ficha»', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM, LIST_ITEM]);
   // Como si la wishlist hubiera cambiado en otra pestaña.
   await page.route((url) => url.searchParams.has('exclude_item_id'), async (route) => {
     const response = await route.fetch();
@@ -240,16 +223,13 @@ test('si «Otra» ya no encuentra nada, desaparece, lo dice y el foco pasa a «V
   await expect(pickDialog(page).getByRole('link', { name: 'Ver ficha' })).toBeFocused();
 });
 
-for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
-  test.describe(`con prefers-reduced-motion: ${reducedMotion}`, () => {
-    test.use({ reducedMotion });
-
-    test('la propuesta de «Elige por mí»', async ({ page, request }) => {
-      await openWishlist(page, request, [VOTE_ITEM]);
-      await pickButton(page).click();
-      const proposal = page.locator('[data-wishlist-pick]');
-      await expect(proposal).toBeVisible();
-      expect(await proposal.evaluate((element) => getComputedStyle(element).animationName)).toBe(animation);
-    });
-  });
-}
+test('la propuesta de «Elige por mí» entra con una animación, salvo con el movimiento reducido', async ({ page }) => {
+  await openWishlist(page, [VOTE_ITEM]);
+  await pickButton(page).click();
+  const proposal = page.locator('[data-wishlist-pick]');
+  await expect(proposal).toBeVisible();
+  for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(proposal).toHaveCSS('animation-name', animation);
+  }
+});

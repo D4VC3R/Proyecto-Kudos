@@ -1,16 +1,10 @@
-import { test, expect, registerUser } from '../support/fixtures.js';
-import { API_URL } from '../support/env.js';
+import { test, expect, recordWrites, registerUser, sendLoginForm } from '../support/fixtures.js';
 
-test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page, request }) => {
-  const { username, password } = await registerUser(request);
-  const votes = [];
-  page.on('request', (sent) => {
-    if (sent.url().startsWith(`${API_URL}/api/votes`) && sent.method() !== 'GET') votes.push([sent.method(), sent.postDataJSON()]);
-  });
+test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page }) => {
+  const user = await registerUser();
+  const votes = recordWrites(page, '/votes');
   await page.goto('/login');
-  await page.getByLabel('Nombre de usuario').fill(username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, user);
   await expect(page).toHaveURL(/\/onboarding$/);
 
   // Los dos únicos videojuegos.

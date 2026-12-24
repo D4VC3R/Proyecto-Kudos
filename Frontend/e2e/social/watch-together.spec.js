@@ -1,33 +1,29 @@
-import { test, expect, apiSession, connectPeople, skipDailyReward } from '../support/fixtures.js';
+import { test, expect, connectPeople, content } from '../support/fixtures.js';
 import { FILTER_ITEM, LIST_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM, VOTE_ITEM } from '../support/env.js';
 
 const SETTING = 'Mostrar coincidencias de mi wishlist a mis conexiones';
 const NOTICE = 'Tus conexiones verán los títulos de tu wishlist que también estén en la suya. El resto sigue siendo privado.';
 
-const content = (page) => page.locator('#contenido');
 const heading = (page, name) => page.getByRole('heading', { level: 2, name });
 const titles = (page, name) => page.locator('section').filter({ has: heading(page, name) }).locator('[data-item-card] a');
 const pickButton = (page) => page.getByRole('button', { name: 'Elige por los dos' });
 const pickDialog = (page) => page.getByRole('dialog', { name: 'Elige por los dos' });
 
-test.beforeEach(({ page }) => skipDailyReward(page));
-
 const prepare = async (api, wishlist, settings) => {
-  for (const { id } of wishlist) expect((await api.post('/votes', { item_id: id, type: 'want' })).status()).toBe(201);
-  expect((await api.put('/profile', settings)).status()).toBe(200);
+  for (const { id } of wishlist) await api.post('/votes', { item_id: id, type: 'want' });
+  await api.put('/profile', settings);
 };
 
 // Los dos quieren una serie y un videojuego. El destino solo lo quiere Ana y la película, solo Berto.
 const connectWithWishlists = async (fixtures, settings = {}) => {
   const people = await connectPeople(fixtures);
   await prepare(people.ana.api, [VOTE_ITEM, FILTER_ITEM, PLACE_ITEM], settings);
-  expect((await people.ana.api.post('/logout')).ok()).toBe(true);
-  await prepare(await apiSession(fixtures.request, people.berto), [VOTE_ITEM, FILTER_ITEM, LIST_ITEM], settings);
+  await prepare(people.berto.api, [VOTE_ITEM, FILTER_ITEM, LIST_ITEM], settings);
   return people;
 };
 
-test('se activa entre los dos, enseña solo lo que está en las dos wishlist y se cierra al romper la conexión', async ({ page, browser, request }) => {
-  const { ana, berto, bertoPage } = await connectWithWishlists({ page, browser, request });
+test('se activa entre los dos, enseña solo lo que está en las dos wishlist y se cierra al romper la conexión', async ({ page, browser }) => {
+  const { ana, berto, bertoPage } = await connectWithWishlists({ page, browser });
 
   await page.goto('/conexiones');
   await page.getByRole('link', { name: `Qué vemos juntos: ${berto.username}` }).click();
@@ -69,32 +65,30 @@ test('se activa entre los dos, enseña solo lo que está en las dos wishlist y s
   await expect(page.locator('[data-item-card]')).toHaveCount(0);
 });
 
-for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
-  test.describe(`con prefers-reduced-motion: ${reducedMotion}`, () => {
-    test.use({ reducedMotion });
+test('«Elige por los dos» propone, y repite, entre lo que se ve con el filtro', async ({ page, browser }) => {
+  const { berto } = await connectWithWishlists({ page, browser }, { wishlist_matches_enabled: true });
+  await page.goto(`/conexiones/${berto.id}/que-vemos-juntos?category=videojuegos`);
+  await expect(titles(page, 'En las dos wishlist')).toHaveText([new RegExp(FILTER_ITEM.name)]);
 
-    test('«Elige por los dos» propone, y repite, entre lo que se ve con el filtro', async ({ page, browser, request }) => {
-      const { berto } = await connectWithWishlists({ page, browser, request }, { wishlist_matches_enabled: true });
-      await page.goto(`/conexiones/${berto.id}/que-vemos-juntos?category=videojuegos`);
-      await expect(titles(page, 'En las dos wishlist')).toHaveText([new RegExp(FILTER_ITEM.name)]);
+  await pickButton(page).press('Enter');
+  const proposal = pickDialog(page).getByRole('heading', { name: /^Juego de/ });
+  const first = await proposal.textContent();
+  const second = first === FILTER_ITEM.name ? OTHER_FILTER_ITEM.name : FILTER_ITEM.name;
+  // La propuesta entra con una animación, salvo con el movimiento reducido.
+  for (const [reducedMotion, animation] of [['no-preference', 'rise'], ['reduce', 'none']]) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(page.locator('[data-wishlist-pick]')).toHaveCSS('animation-name', animation);
+  }
+  await pickDialog(page).getByRole('button', { name: 'Otra' }).press('Enter');
+  await expect(proposal).toHaveText(second);
+  await page.keyboard.press('Escape');
+  await expect(pickDialog(page)).toHaveCount(0);
+  await expect(pickButton(page)).toBeFocused();
 
-      await pickButton(page).press('Enter');
-      const proposal = pickDialog(page).getByRole('heading', { name: /^Juego de/ });
-      const first = await proposal.textContent();
-      const second = first === FILTER_ITEM.name ? OTHER_FILTER_ITEM.name : FILTER_ITEM.name;
-      expect(await page.locator('[data-wishlist-pick]').evaluate((element) => getComputedStyle(element).animationName)).toBe(animation);
-      await pickDialog(page).getByRole('button', { name: 'Otra' }).press('Enter');
-      await expect(proposal).toHaveText(second);
-      await page.keyboard.press('Escape');
-      await expect(pickDialog(page)).toHaveCount(0);
-      await expect(pickButton(page)).toBeFocused();
-
-      // Sin nada en la categoría no hay qué elegir.
-      await page.getByRole('combobox', { name: 'Categoría' }).selectOption('destinos');
-      await expect(heading(page, 'No tenemos nada de Destinos para proponeros')).toBeVisible();
-      await expect(pickButton(page)).toHaveCount(0);
-      await page.getByRole('button', { name: 'Quitar filtro' }).click();
-      await expect(titles(page, 'En las dos wishlist')).toHaveCount(2);
-    });
-  });
-}
+  // Sin nada en la categoría no hay qué elegir.
+  await page.getByRole('combobox', { name: 'Categoría' }).selectOption('destinos');
+  await expect(heading(page, 'No tenemos nada de Destinos para proponeros')).toBeVisible();
+  await expect(pickButton(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Quitar filtro' }).click();
+  await expect(titles(page, 'En las dos wishlist')).toHaveCount(2);
+});

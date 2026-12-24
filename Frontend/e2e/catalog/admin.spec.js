@@ -1,5 +1,5 @@
 import { test, expect, apiSession, login, newUserData, registerUser } from '../support/fixtures.js';
-import { ADMIN_USER, API_URL, LIST_ITEM } from '../support/env.js';
+import { ADMIN_USER, LIST_ITEM } from '../support/env.js';
 
 // Los tests van a la vez: cada uno busca su fila por un nombre único y borra lo que crea en el catálogo.
 const uniqueName = (label) => `${label} ${newUserData().username}`;
@@ -10,9 +10,9 @@ const confirm = async (page, name) => {
   await expect(page.getByRole('dialog')).toBeHidden();
 };
 
-test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desde el detalle', async ({ page, request }) => {
-  const user = await registerUser(request);
-  await apiSession(request, user);
+test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desde el detalle', async ({ page }) => {
+  const user = await registerUser();
+  await apiSession(user);
   await login(page, ADMIN_USER);
 
   await page.goto('/admin');
@@ -27,7 +27,7 @@ test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desd
   await row.getByRole('button', { name: 'Desbanear' }).click();
   await expect(row.getByText('ACTIVO')).toBeVisible();
 
-  await apiSession(request, user);
+  await apiSession(user);
   await row.getByRole('link', { name: user.username }).click();
   await expect(page.getByRole('heading', { name: user.username })).toBeVisible();
   const sessions = page.getByText('Sesiones activas').locator('..');
@@ -40,10 +40,10 @@ test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desd
   await expect(page).toHaveURL(/\/admin\/users$/);
 });
 
-test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', async ({ page, request }) => {
+test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', async ({ page }) => {
   const categoryName = uniqueName('Categoría');
   const itemName = uniqueName('Ítem');
-  const api = await apiSession(request, ADMIN_USER);
+  const api = await apiSession(ADMIN_USER);
   await login(page, ADMIN_USER);
 
   await page.goto('/admin/users');
@@ -59,13 +59,12 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await confirm(page, 'Guardar cambios');
   await expect(category).toContainText('Otra descripción.');
 
-  const { data: categories } = await (await request.get(`${API_URL}/api/categories`)).json();
-  const created = await api.post('/items', {
+  const categories = await api.get('/categories');
+  await api.post('/items', {
     name: itemName,
     description: 'Un ítem inventado para probar la moderación.',
     category_id: categories.find(({ name }) => name === categoryName).id,
   });
-  expect(created.status(), await created.text()).toBe(201);
   await openSection(page, 'Ítems');
   await page.getByRole('combobox', { name: 'Categoría' }).selectOption(categoryName);
   const item = rowOf(page, itemName);
@@ -119,26 +118,20 @@ test('listas editoriales: crear una, añadirle un ítem y borrarla', async ({ pa
   await expect(row).toHaveCount(0);
 });
 
-test('propuestas y reportes: rechazar una propuesta y eliminar un comentario reportado', async ({ page, request }) => {
+test('propuestas y reportes: rechazar una propuesta y eliminar un comentario reportado', async ({ page }) => {
   const proposalName = uniqueName('Propuesta');
   const comment = uniqueName('Comentario');
-  const { data: categories } = await (await request.get(`${API_URL}/api/categories`)).json();
-  const authorApi = await apiSession(request, await registerUser(request));
-  const proposed = await authorApi.post('/proposals', {
+  const authorApi = await apiSession(await registerUser());
+  const categories = await authorApi.get('/categories');
+  await authorApi.post('/proposals', {
     name: proposalName,
     description: 'Una propuesta inventada para probar la revisión.',
     // Por slug: la primera de la lista puede ser la que otro test crea y borra a la vez.
     category_id: categories.find(({ slug }) => slug === LIST_ITEM.category).id,
   });
-  expect(proposed.status(), await proposed.text()).toBe(201);
-  const commented = await authorApi.post(`/items/${LIST_ITEM.id}/comments`, { content: comment });
-  expect(commented.status(), await commented.text()).toBe(201);
-  expect((await authorApi.post('/logout')).ok()).toBe(true);
-  const reporterApi = await apiSession(request, await registerUser(request));
-  const reported = await reporterApi.post('/reports', {
-    reportable_type: 'comment', reportable_id: (await commented.json()).data.id, reason: 'spam',
-  });
-  expect(reported.status(), await reported.text()).toBe(201);
+  const { id: commentId } = await authorApi.post(`/items/${LIST_ITEM.id}/comments`, { content: comment });
+  const reporterApi = await apiSession(await registerUser());
+  await reporterApi.post('/reports', { reportable_type: 'comment', reportable_id: commentId, reason: 'spam' });
   await login(page, ADMIN_USER);
 
   await page.goto('/admin/proposals');

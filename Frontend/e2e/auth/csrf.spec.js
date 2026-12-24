@@ -1,4 +1,4 @@
-import { test, expect, login, newUserData, registerUser, userMenuButton } from '../support/fixtures.js';
+import { test, expect, newUserData, registerUser, sendLoginForm, submitLogin, userMenuButton } from '../support/fixtures.js';
 import { API_URL, APP_URL } from '../support/env.js';
 
 const CSRF_COOKIE_URL = `${API_URL}/sanctum/csrf-cookie`;
@@ -28,8 +28,8 @@ const trackAuthRequests = (page) => {
 
 // Un solo test para el arranque, el 419 y las cabeceras: el alta y el login cuentan para el limitador "auth" de la
 // API, que comparten todos los tests de la ejecución.
-test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin bearer', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin bearer', async ({ page }) => {
+  const user = await registerUser();
   const sequence = trackAuthRequests(page);
 
   let mismatches = 1;
@@ -57,7 +57,9 @@ test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin beare
 
   // Cada carga de la SPA (`/`, la recarga y `/login`) y el envío del login piden la cookie; el 419 la vuelve a pedir
   // antes de repetir el login, que ya entra.
-  await login(page, user);
+  await page.goto('/login');
+  await submitLogin(page, user);
+  await expect(page).toHaveURL('/');
   expect(sequence.slice(0, sequence.indexOf('login'))).toEqual(['csrf', 'csrf', 'csrf', 'csrf']);
   expect(sequence.slice(sequence.indexOf('login'))).toEqual(['login', 'csrf', 'login']);
 
@@ -78,7 +80,6 @@ test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin beare
 
 test('un segundo 419 seguido no se repite: llega como error', async ({ page }) => {
   // El login nunca llega a la API: no hace falta una cuenta de verdad.
-  const user = newUserData();
   const sequence = trackAuthRequests(page);
 
   await page.route(LOGIN_URL, (route) => (
@@ -86,9 +87,7 @@ test('un segundo 419 seguido no se repite: llega como error', async ({ page }) =
   ));
 
   await page.goto('/login');
-  await page.getByLabel('Nombre de usuario').fill(user.username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, newUserData());
 
   await expect(page.getByText('CSRF token mismatch.')).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);

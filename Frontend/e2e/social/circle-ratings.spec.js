@@ -1,39 +1,28 @@
-import { test, expect, connectPeople, createVoter, login, registerUser, skipDailyReward } from '../support/fixtures.js';
-import { API_URL, DRAMA_ITEM_IDS } from '../support/env.js';
+import { test, expect, actionBar, connectPeople, createVoter, holdResponse, login, registerUser } from '../support/fixtures.js';
+import { API_URL, DRAMA_ITEMS, itemPath } from '../support/env.js';
 
 // Un drama: todas las cuentas de `createVoter` lo valoran con un 90 y son afines entre sí, también las de otros tests.
-const [ITEM_ID] = DRAMA_ITEM_IDS;
-const ITEM_PATH = `/peliculas/item/${ITEM_ID}`;
-const RATINGS_URL = `${API_URL}/api/items/${ITEM_ID}/circle-ratings`;
+const [ITEM] = DRAMA_ITEMS;
+const ITEM_PATH = itemPath(ITEM);
+const RATINGS_URL = `${API_URL}/api/items/${ITEM.id}/circle-ratings`;
 
 const affinityRating = (page) => page.getByText('Nota media de tus personas afines: 90 de 100');
 const connectionsButton = (page) => page.getByRole('button', { name: /tus conexiones/i });
-const actions = (page) => page.getByRole('group', { name: 'Acciones' });
 
-test.beforeEach(({ page }) => skipDailyReward(page));
-
-test('la ficha enseña la nota de tus afines y la de una conexión mientras lo permite, sin mover nada', async ({ page, browser, request }) => {
-  for (let i = 0; i < 5; i += 1) {
-    const { api } = await createVoter(request);
-    expect((await api.post('/logout')).ok()).toBe(true);
-  }
-  const { ana, berto, bertoPage } = await connectPeople({ page, browser, request });
+test('la ficha enseña la nota de tus afines y la de una conexión mientras lo permite, sin mover nada', async ({ page, browser }) => {
+  await Promise.all(Array.from({ length: 5 }, () => createVoter()));
+  const { ana, berto, bertoPage } = await connectPeople({ page, browser });
 
   // Las notas llegan con la ficha ya pintada.
-  let release;
-  const released = new Promise((resolve) => { release = resolve; });
-  await page.route(RATINGS_URL, async (route) => {
-    await released;
-    await route.continue();
-  });
+  const release = await holdResponse(page, RATINGS_URL);
   await page.goto(ITEM_PATH);
-  await expect(actions(page)).toBeVisible();
+  await expect(actionBar(page)).toBeVisible();
   await expect(affinityRating(page)).toHaveCount(0);
-  const before = await actions(page).boundingBox();
+  const before = await actionBar(page).boundingBox();
   release();
   await expect(affinityRating(page)).toBeAttached();
   await expect(connectionsButton(page)).toHaveCount(0);
-  expect(await actions(page).boundingBox()).toEqual(before);
+  expect(await actionBar(page).boundingBox()).toEqual(before);
 
   // Berto lo activa en su perfil.
   await bertoPage.goto('/profile/settings');
@@ -47,7 +36,7 @@ test('la ficha enseña la nota de tus afines y la de una conexión mientras lo p
   const rating = page.getByRole('listitem').filter({ hasText: berto.username });
   await expect(connectionsButton(page)).toHaveText('Tus conexiones (1): ver sus notas');
   await expect(rating).toBeHidden();
-  expect(await actions(page).boundingBox()).toEqual(before);
+  expect(await actionBar(page).boundingBox()).toEqual(before);
   await connectionsButton(page).press('Enter');
   await expect(rating).toHaveText(`${berto.username}90 de 100`);
   await page.keyboard.press('Escape');
@@ -64,10 +53,9 @@ test('la ficha enseña la nota de tus afines y la de una conexión mientras lo p
   await expect(connectionsButton(page)).toHaveCount(0);
 });
 
-test('sin datos, o sin sesión, la ficha no enseña nada', async ({ page, request }) => {
+test('sin datos, o sin sesión, la ficha no enseña nada', async ({ page }) => {
   // Con un voto: si no, ni siquiera se piden.
-  const { api } = await createVoter(request);
-  expect((await api.post('/logout')).ok()).toBe(true);
+  await createVoter();
   let requests = 0;
   page.on('request', (sent) => { if (sent.url() === RATINGS_URL) requests += 1; });
 
@@ -76,7 +64,7 @@ test('sin datos, o sin sesión, la ficha no enseña nada', async ({ page, reques
   await page.waitForLoadState('networkidle');
   expect(requests).toBe(0);
 
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   const response = page.waitForResponse(RATINGS_URL);
   await page.goto(ITEM_PATH);
   expect((await (await response).json()).data).toEqual({ affinity_rating: null, connections: [] });

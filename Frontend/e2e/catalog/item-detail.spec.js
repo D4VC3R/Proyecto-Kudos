@@ -1,18 +1,7 @@
-import { test, expect, login, registerUser, submitLogin } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM } from '../support/env.js';
+import { test, expect, countViewTransitions, holdResponse, login, registerUser, submitLogin } from '../support/fixtures.js';
+import { API_URL, LIST_ITEM, itemPath } from '../support/env.js';
 
-const ITEM_PATH = `/${LIST_ITEM.category}/item/${LIST_ITEM.id}`;
-
-// Cuenta las transiciones de vista que se abren, sin cambiar lo que hacen.
-const countViewTransitions = () => {
-  window.__viewTransitions = 0;
-  const start = document.startViewTransition?.bind(document);
-  if (!start) return;
-  document.startViewTransition = (...args) => {
-    window.__viewTransitions += 1;
-    return start(...args);
-  };
-};
+const ITEM_PATH = itemPath(LIST_ITEM);
 
 const openItemFromExplore = async (page) => {
   await page.goto(`/${LIST_ITEM.category}/explore`);
@@ -21,14 +10,9 @@ const openItemFromExplore = async (page) => {
 };
 
 test('la ficha abierta desde una tarjeta pinta el nombre antes de que responda la API', async ({ page }) => {
-  await page.addInitScript(countViewTransitions);
+  await countViewTransitions(page);
   // La ficha completa tarda: lo que se ve mientras tanto sale del ítem de la tarjeta.
-  let releaseItem;
-  const itemReleased = new Promise((resolve) => { releaseItem = resolve; });
-  await page.route(`${API_URL}/api/items/${LIST_ITEM.id}`, async (route) => {
-    await itemReleased;
-    await route.continue();
-  });
+  const release = await holdResponse(page, `${API_URL}/api/items/${LIST_ITEM.id}`);
 
   await openItemFromExplore(page);
 
@@ -38,7 +22,7 @@ test('la ficha abierta desde una tarjeta pinta el nombre antes de que responda l
   expect(await page.evaluate(() => window.__viewTransitions)).toBe(1);
   await expect(page.getByRole('navigation', { name: 'Migas de pan' }).locator('..')).not.toHaveClass(/animate-fade-in/);
 
-  releaseItem();
+  release();
   await expect(column).not.toHaveAttribute('aria-busy');
   await expect(page.getByText('Nota de la comunidad')).toBeVisible();
 });
@@ -47,7 +31,7 @@ test.describe('con prefers-reduced-motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('la tarjeta abre la ficha sin transición', async ({ page }) => {
-    await page.addInitScript(countViewTransitions);
+    await countViewTransitions(page);
 
     await openItemFromExplore(page);
 
@@ -113,8 +97,8 @@ test.describe('en un móvil', () => {
   });
 });
 
-test('sin sesión, los comentarios invitan a entrar y se vuelve a la ficha para escribir', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('sin sesión, los comentarios invitan a entrar y se vuelve a la ficha para escribir', async ({ page }) => {
+  const user = await registerUser();
   await page.goto(ITEM_PATH);
 
   const comments = page.getByRole('region', { name: /^Comentarios/ });
@@ -128,8 +112,8 @@ test('sin sesión, los comentarios invitan a entrar y se vuelve a la ficha para 
   await expect(comments.getByLabel('Escribe un comentario')).toBeVisible();
 });
 
-test('un doble clic publica un solo comentario y una sola respuesta', async ({ page, request }) => {
-  const user = await registerUser(request);
+test('un doble clic publica un solo comentario y una sola respuesta', async ({ page }) => {
+  const user = await registerUser();
   await login(page, user);
   await page.goto(ITEM_PATH);
   let posts = 0;

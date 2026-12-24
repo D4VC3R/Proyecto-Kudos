@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser } from '../support/fixtures.js';
+import { test, expect, login, registerUser, sendLoginForm } from '../support/fixtures.js';
 import { API_URL, APP_URL } from '../support/env.js';
 
 const NO_COUNTS = {
@@ -77,9 +77,9 @@ const mockImports = async (page, initial = null) => {
 const heading = (page, name) => page.getByRole('heading', { level: 2, name });
 const fileField = (page) => page.getByLabel('Elige tu archivo o arrástralo aquí');
 
-test('un archivo reconocido se importa con un solo botón, con el teclado y saliendo a mitad de la búsqueda', async ({ page, request }) => {
+test('un archivo reconocido se importa con un solo botón, con el teclado y saliendo a mitad de la búsqueda', async ({ page }) => {
   const api = await mockImports(page);
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await page.goto('/importar');
 
   await expect(page.getByText('Exporta tus datos')).toBeHidden();
@@ -126,9 +126,9 @@ test('un archivo reconocido se importa con un solo botón, con el teclado y sali
   await expect(page.getByText(/guardó 7 títulos/)).toBeVisible();
 });
 
-test('si no se reconocen las columnas, se eligen a mano junto con la escala', async ({ page, request }) => {
+test('si no se reconocen las columnas, se eligen a mano junto con la escala', async ({ page }) => {
   const api = await mockImports(page);
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await page.goto('/importar');
 
   await page.getByRole('button', { name: 'Filmaffinity' }).click();
@@ -174,9 +174,9 @@ test('si no se reconocen las columnas, se eligen a mano junto con la escala', as
   await expect(page.getByRole('button', { name: 'Sobre 5', exact: true })).toHaveCount(0);
 });
 
-test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', async ({ page, request }) => {
+test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', async ({ page }) => {
   const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 3, found: 2, doubtful: 1 } }));
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await page.goto('/importar');
 
   await expect(page.getByRole('button', { name: 'Importar 2 encontradas' })).toBeEnabled();
@@ -192,10 +192,10 @@ test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', a
   expect(api.sent.map(([, , body]) => body.choices)).toEqual([[{ row: 4, candidate: 0 }], [{ row: 4, candidate: null }]]);
 });
 
-test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al terminar', async ({ page, request }) => {
+test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al terminar', async ({ page }) => {
   const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 2 } }));
   // Después de entrar: el onboarding sí pregunta por las importaciones.
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   const reads = [];
   page.on('request', (sent) => sent.method() === 'GET' && reads.push(new URL(sent.url()).pathname));
   const countReads = (path) => reads.filter((read) => read === `/api${path}`).length;
@@ -216,9 +216,9 @@ test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al termina
   await expect.poll(() => countReads('/votes/my-votes')).toBeGreaterThan(readsBefore);
 });
 
-test('el error de un archivo se lee junto a él, y una importación en curso se puede cancelar', async ({ page, request }) => {
+test('el error de un archivo se lee junto a él, y una importación en curso se puede cancelar', async ({ page }) => {
   const api = await mockImports(page);
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   await page.goto('/importar');
   await page.getByRole('button', { name: 'Otro archivo' }).click();
 
@@ -238,13 +238,10 @@ test('el error de un archivo se lee junto a él, y una importación en curso se 
   await expect(heading(page, '¿Dónde tienes tus notas?')).toBeFocused();
 });
 
-test('desde el onboarding, con cinco importadas basta con elegir los intereses', async ({ page, request }) => {
+test('desde el onboarding, con cinco importadas basta con elegir los intereses', async ({ page }) => {
   const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 5, found: 5 } }));
-  const { username, password } = await registerUser(request);
   await page.goto('/login');
-  await page.getByLabel('Nombre de usuario').fill(username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, await registerUser());
   await expect(page.getByText('Paso 1 de 2')).toBeVisible();
 
   await page.getByRole('link', { name: 'Ya tengo mis notas en otro sitio' }).click();
@@ -258,12 +255,12 @@ test('desde el onboarding, con cinco importadas basta con elegir los intereses',
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('las notas de TMDB se importan conectando la cuenta, y un permiso rechazado no importa nada', async ({ page, request }) => {
+test('las notas de TMDB se importan conectando la cuenta, y un permiso rechazado no importa nada', async ({ page }) => {
   const api = await mockImports(page);
   await page.route(TMDB_APPROVAL_URL, (route) => route.fulfill({
     contentType: 'text/html', body: `<a href="${APP_URL}/importar/tmdb">Volver a Kudos</a>`,
   }));
-  await login(page, await registerUser(request));
+  await login(page, await registerUser());
   const goToTmdbAndBack = async () => {
     await page.getByRole('button', { name: 'TMDB', exact: true }).click();
     await page.getByRole('button', { name: 'Conectar con TMDB' }).click();

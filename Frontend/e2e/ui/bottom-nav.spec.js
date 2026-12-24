@@ -1,26 +1,17 @@
-import { test, expect, login, registerUser, userMenuButton, userPill } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM } from '../support/env.js';
+import { test, expect, login, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
+import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
 // La navegación principal: la barra inferior del móvil, «Mi Kudos», el tema en el pie y Ctrl+K.
-
-const MOBILE = { width: 390, height: 844 };
 
 const bar = (page) => page.locator('[data-bottom-nav]');
 const searchField = (page) => page.getByRole('combobox', { name: 'Buscar en Kudos' });
 const root = (page) => page.locator('html');
 
-const loginWithoutDailyReward = async (page, request) => {
-  await page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-    json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-  }));
-  await login(page, await registerUser(request));
-};
-
 test.describe('en el móvil', () => {
   test.use({ viewport: MOBILE });
 
-  test('la barra inferior lleva a cada sección y marca la activa', async ({ page, request }) => {
-    await loginWithoutDailyReward(page, request);
+  test('la barra inferior lleva a cada sección y marca la activa', async ({ page }) => {
+    await login(page, await registerUser());
     const nav = page.getByRole('navigation', { name: 'Principal' });
     await expect(nav).toHaveCount(1);
     await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
@@ -65,7 +56,7 @@ test.describe('en el móvil', () => {
 
     await searchField(page).fill(LIST_ITEM.name);
     await page.getByRole('option', { name: new RegExp(LIST_ITEM.name) }).click();
-    await expect(page).toHaveURL(`/${LIST_ITEM.category}/item/${LIST_ITEM.id}`);
+    await expect(page).toHaveURL(itemPath(LIST_ITEM));
     await expect(searchField(page)).toBeHidden();
 
     await bar(page).getByRole('button', { name: 'Buscar' }).click();
@@ -75,8 +66,8 @@ test.describe('en el móvil', () => {
     await expect(bar(page).getByRole('button', { name: 'Buscar' })).toHaveAttribute('aria-current', 'true');
   });
 
-  test('con sesión, Mi Kudos agrupa las páginas personales y el cierre de sesión', async ({ page, request }) => {
-    await loginWithoutDailyReward(page, request);
+  test('con sesión, Mi Kudos agrupa las páginas personales y el cierre de sesión', async ({ page }) => {
+    await login(page, await registerUser());
     const trigger = bar(page).getByRole('button', { name: 'Mi Kudos' });
     const list = page.getByRole('list', { name: 'Mi Kudos' });
 
@@ -94,16 +85,13 @@ test.describe('en el móvil', () => {
     await expect(bar(page).getByRole('link', { name: 'Mi Kudos' })).toBeVisible();
   });
 
-  test('sin sesión, Mi Kudos lleva a entrar y después se vuelve a la página', async ({ page, request }) => {
-    const user = await registerUser(request);
+  test('sin sesión, Mi Kudos lleva a entrar y después se vuelve a la página', async ({ page }) => {
+    const user = await registerUser();
     await page.goto('/ranking');
     await bar(page).getByRole('link', { name: 'Mi Kudos' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
-    await page.getByLabel('Nombre de usuario').fill(user.username);
-    await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
-    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-    await page.getByRole('button', { name: 'Saltar' }).click();
+    await submitLogin(page, user);
     await expect(page).toHaveURL(/\/ranking$/);
     await expect(bar(page).getByRole('button', { name: 'Mi Kudos' })).toBeVisible();
   });
@@ -119,10 +107,8 @@ test.describe('en el móvil', () => {
 });
 
 test.describe('en escritorio', () => {
-  test.use({ viewport: { width: 1280, height: 720 } });
-
-  test('Mi Kudos es el menú de usuario, y la barra de enlaces solo repite «Almas gemelas»', async ({ page, request }) => {
-    await loginWithoutDailyReward(page, request);
+  test('Mi Kudos es el menú de usuario, y la barra de enlaces solo repite «Almas gemelas»', async ({ page }) => {
+    await login(page, await registerUser());
     await expect(bar(page)).toBeHidden();
     await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Ranking', 'Almas gemelas']);
 
@@ -136,8 +122,8 @@ test.describe('en escritorio', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('un administrador tiene además Administración', async ({ page, request }) => {
-    await loginWithoutDailyReward(page, request);
+  test('un administrador tiene además Administración', async ({ page }) => {
+    await login(page, await registerUser());
     // El rol se simula en la sesión guardada y en el perfil que la pone al día: solo se prueba qué enlaces salen.
     await page.route(`${API_URL}/api/profile/minimal`, async (route) => {
       const response = await route.fetch();
@@ -177,14 +163,14 @@ for (const { title, viewport } of [
   test.describe(`el tema desde el pie, ${title}`, () => {
     test.use({ viewport });
 
-    test('está con sesión y sin ella, y se elige con el ratón y con las flechas', async ({ page, request }) => {
+    test('está con sesión y sin ella, y se elige con el ratón y con las flechas', async ({ page }) => {
       await page.goto('/');
       const footer = page.getByRole('contentinfo');
       const palettes = footer.getByRole('radiogroup', { name: 'Cambiar tema' });
       const modes = footer.getByRole('radiogroup', { name: 'Modo' });
       await expect(palettes).toBeVisible();
 
-      await loginWithoutDailyReward(page, request);
+      await login(page, await registerUser());
       await modes.getByRole('radio', { name: 'Oscuro' }).click();
       await expect(root(page)).toHaveClass(/dark/);
       await palettes.getByRole('radio', { name: 'Azulejo' }).focus();
