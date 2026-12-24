@@ -6,6 +6,7 @@ use App\Catalog\Providers\TmdbMovieProvider;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -92,7 +93,7 @@ class ItemCatalogApiTest extends TestCase
         $item = $this->createItem($category, [
             'name' => 'Hades',
             'description_source' => 'steam',
-            'description_url' => 'https://store.steampowered.com/app/1145360/',
+            'description_url' => 'https://store.steampowered.com/app/1145360/?l=english',
         ]);
         $item->sources()->create([
             'provider' => 'igdb',
@@ -114,38 +115,25 @@ class ItemCatalogApiTest extends TestCase
             $response->json('data.attribution.data_source')
         );
         $this->assertEquals(
-            ['name' => 'Steam', 'url' => 'https://store.steampowered.com/app/1145360/', 'license' => null, 'license_url' => null],
+            ['name' => 'Steam', 'url' => 'https://store.steampowered.com/app/1145360/?l=english', 'license' => null, 'license_url' => null],
             $response->json('data.attribution.description_source')
         );
     }
 
-    public function test_una_descripcion_de_wikipedia_lleva_licencia_y_enlace(): void
+    #[TestWith(['wikipedia_es', 'Wikipedia', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/deed.es'])]
+    #[TestWith(['wikidata', 'Wikidata', 'CC0 1.0', 'https://creativecommons.org/publicdomain/zero/1.0/deed.es'])]
+    public function test_una_descripcion_de_wikimedia_lleva_licencia_y_enlace(string $source, string $name, string $license, string $licenseUrl): void
     {
-        $item = $this->fightClub($this->movieCategory(), [
-            'description_source' => 'wikipedia_es',
-            'description_url' => 'https://es.wikipedia.org/wiki/El_club_de_la_lucha',
-        ]);
+        $item = $this->fightClub($this->movieCategory(), ['description_source' => $source, 'description_url' => 'https://ejemplo.org/pagina']);
 
         $this->getJson("/api/items/{$item->id}")
             ->assertOk()
-            ->assertJsonPath('data.attribution.description_source.name', 'Wikipedia')
-            ->assertJsonPath('data.attribution.description_source.url', 'https://es.wikipedia.org/wiki/El_club_de_la_lucha')
-            ->assertJsonPath('data.attribution.description_source.license', 'CC BY-SA 4.0')
-            ->assertJsonPath('data.attribution.description_source.license_url', 'https://creativecommons.org/licenses/by-sa/4.0/deed.es');
-    }
-
-    public function test_una_descripcion_de_wikidata_atribuye_a_wikidata(): void
-    {
-        $item = $this->fightClub($this->movieCategory(), [
-            'description_source' => 'wikidata',
-            'description_url' => 'https://www.wikidata.org/wiki/Q190050',
-        ]);
-
-        $this->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonPath('data.attribution.description_source.name', 'Wikidata')
-            ->assertJsonPath('data.attribution.description_source.url', 'https://www.wikidata.org/wiki/Q190050')
-            ->assertJsonPath('data.attribution.description_source.license', 'CC0 1.0');
+            ->assertJsonPath('data.attribution.description_source', [
+                'name' => $name,
+                'url' => 'https://ejemplo.org/pagina',
+                'license' => $license,
+                'license_url' => $licenseUrl,
+            ]);
     }
 
     public function test_un_item_sin_fuentes_ni_descripcion_externa_no_tiene_atribucion(): void
@@ -163,28 +151,15 @@ class ItemCatalogApiTest extends TestCase
         $this->assertStringContainsString('"attributes":{}', $response->getContent());
     }
 
-    public function test_una_descripcion_manual_no_se_atribuye(): void
+    #[TestWith([['description_source' => 'manual', 'description_url' => null]], 'manual')]
+    #[TestWith([['description' => null]], 'sin descripción')]
+    public function test_una_descripcion_manual_o_vacia_no_se_atribuye(array $attrs): void
     {
-        $item = $this->fightClub($this->movieCategory(), ['description_source' => 'manual', 'description_url' => null]);
+        $item = $this->fightClub($this->movieCategory(), $attrs);
 
         $this->getJson("/api/items/{$item->id}")
             ->assertOk()
-            ->assertJsonStructure(['data' => ['attribution' => ['data_source', 'description_source']]])
-            ->assertJsonPath('data.attribution.description_source', null);
-    }
-
-    public function test_sin_descripcion_no_hay_atribucion_de_descripcion(): void
-    {
-        $item = $this->fightClub($this->movieCategory(), [
-            'description' => null,
-            'description_source' => 'tmdb',
-            'description_url' => 'https://www.themoviedb.org/movie/550',
-        ]);
-
-        $this->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonStructure(['data' => ['attribution' => ['data_source', 'description_source']]])
-            ->assertJsonPath('data.attribution.description_source', null);
+            ->assertJsonPath('data.attribution', ['data_source' => null, 'description_source' => null]);
     }
 
     public function test_una_fuente_no_primaria_no_es_la_fuente_de_los_datos(): void
@@ -204,27 +179,21 @@ class ItemCatalogApiTest extends TestCase
             ->assertJsonPath('data.attribution.description_source.name', 'TMDB');
     }
 
-    public function test_el_listado_expone_original_title_released_at_y_atributos_de_tarjeta(): void
+    public function test_el_listado_expone_los_campos_del_catalogo_y_solo_los_atributos_de_tarjeta(): void
     {
         $this->fightClub($this->movieCategory());
 
         $response = $this->getJson('/api/items?category_slug=peliculas')
             ->assertOk()
+            ->assertJsonStructure(['data' => [[
+                'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
+                'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count', 'attribute_schema', 'icon', 'sort_order'],
+                'creator', 'original_title', 'released_at', 'attributes',
+            ]]])
             ->assertJsonPath('data.0.original_title', 'Fight Club')
             ->assertJsonPath('data.0.released_at', '1999-10-15');
 
-        $attributes = $response->json('data.0.attributes');
-        $this->assertEquals(['year' => 1999, 'genres' => ['Drama']], $attributes);
-        $this->assertArrayNotHasKey('runtime', $attributes);
-        $this->assertArrayNotHasKey('directors', $attributes);
-    }
-
-    public function test_el_listado_incluye_el_esquema_de_la_categoria_anidada(): void
-    {
-        $this->fightClub($this->movieCategory());
-
-        $response = $this->getJson('/api/items?category_slug=peliculas')->assertOk();
-
+        $this->assertEquals(['year' => 1999, 'genres' => ['Drama']], $response->json('data.0.attributes'));
         $this->assertEquals(TmdbMovieProvider::ATTRIBUTE_SCHEMA, $response->json('data.0.category.attribute_schema'));
     }
 
@@ -268,19 +237,6 @@ class ItemCatalogApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.images.0.variants.thumb', 'items/tests/madrid-0-thumb.webp')
             ->assertJsonPath('data.0.images.0.variants.banner', null);
-    }
-
-    public function test_el_listado_conserva_los_campos_existentes(): void
-    {
-        $this->fightClub($this->movieCategory());
-
-        $this->getJson('/api/items?category_slug=peliculas')
-            ->assertOk()
-            ->assertJsonStructure(['data' => [[
-                'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
-                'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count', 'attribute_schema', 'icon', 'sort_order'],
-                'creator', 'original_title', 'released_at', 'attributes',
-            ]]]);
     }
 
     /**
@@ -335,6 +291,7 @@ class ItemCatalogApiTest extends TestCase
             ->assertJsonPath('data.images.2.license_url', 'https://creativecommons.org/publicdomain/zero/1.0/deed.es')
             ->assertJsonPath('data.images.3.license_url', 'https://creativecommons.org/publicdomain/zero/1.0/deed.es')
             ->assertJsonPath('data.images.4.license_url', null)
+            ->assertJsonPath('data.images.5.license', '© titular de derechos')
             ->assertJsonPath('data.images.5.license_url', null);
     }
 
@@ -351,38 +308,6 @@ class ItemCatalogApiTest extends TestCase
             ->assertJsonPath('data.images.0.license_url', null)
             ->assertJsonPath('data.images.0.author', null)
             ->assertJsonPath('data.images.0.source_url', null);
-    }
-
-    public function test_una_portada_de_igdb_no_tiene_autor_ni_enlace_de_licencia(): void
-    {
-        $category = $this->createCategory('videojuegos', 'Videojuegos');
-        $item = $this->createItem($category, ['images' => [$this->commonsImage(0, '© titular de derechos', [
-            'author' => null,
-            'source_url' => 'https://www.igdb.com/games/hades--1',
-        ])]]);
-
-        $this->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonPath('data.images.0.license', '© titular de derechos')
-            ->assertJsonPath('data.images.0.license_url', null)
-            ->assertJsonPath('data.images.0.author', null)
-            ->assertJsonPath('data.images.0.source_url', 'https://www.igdb.com/games/hades--1');
-    }
-
-    public function test_una_descripcion_de_steam_en_ingles_enlaza_a_la_tienda_en_ingles(): void
-    {
-        $category = $this->createCategory('videojuegos', 'Videojuegos');
-        $item = $this->createItem($category, [
-            'description_source' => 'steam',
-            'description_url' => 'https://store.steampowered.com/app/1145360/?l=english',
-        ]);
-
-        $response = $this->getJson("/api/items/{$item->id}")->assertOk();
-
-        $this->assertEquals(
-            ['name' => 'Steam', 'url' => 'https://store.steampowered.com/app/1145360/?l=english', 'license' => null, 'license_url' => null],
-            $response->json('data.attribution.description_source')
-        );
     }
 
     public function test_el_siguiente_item_para_votar_incluye_el_credito_de_la_foto(): void
