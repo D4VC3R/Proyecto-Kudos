@@ -39,6 +39,11 @@ class ItemDetailResource extends ItemListResource
             'gallery' => $item->gallery ?? [],
             /** @var array{youtube_id: string, name: string|null, language: string|null}|null */
             'trailer' => $item->trailer,
+            /** @var list<array{name: string, is_world_heritage: bool, wikipedia_url: string|null, image_url: string, license: string, license_url: string|null, author: string|null, source_url: string}> */
+            'landmarks' => array_map(
+                fn (array $landmark) => [...$landmark, 'license_url' => ItemAttribution::imageLicenseUrl($landmark['license'])],
+                $item->landmarks ?? [],
+            ),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [
                 'data_source' => ItemAttribution::dataSource($item),

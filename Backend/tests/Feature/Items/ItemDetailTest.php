@@ -55,4 +55,32 @@ class ItemDetailTest extends TestCase
             ->assertJsonPath('data.has_gallery', false)
             ->assertJsonPath('data.trailer', null);
     }
+
+    public function test_el_detalle_incluye_los_lugares_de_interes_y_los_listados_no(): void
+    {
+        $landmark = [
+            'name' => 'Museo del Prado',
+            'is_world_heritage' => true,
+            'wikipedia_url' => 'https://es.wikipedia.org/wiki/Museo_del_Prado',
+            'image_url' => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Prado.jpg/960px-Prado.jpg',
+            'license' => 'CC BY-SA 4.0',
+            'author' => 'Ejemplo',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File:Prado.jpg',
+        ];
+        $item = $this->createItem($this->createCategory(), ['landmarks' => [$landmark]]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertEquals([[...$landmark, 'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/deed.es']], $data['landmarks']);
+
+        $this->getJson('/api/items')->assertOk()
+            ->assertJsonPath('data.0.id', $item->id)
+            ->assertJsonMissingPath('data.0.landmarks');
+    }
+
+    public function test_sin_lugares_de_interes_el_detalle_lleva_una_lista_vacia(): void
+    {
+        $item = $this->createItem($this->createCategory());
+
+        $this->getJson("/api/items/{$item->id}")->assertOk()->assertJsonPath('data.landmarks', []);
+    }
 }

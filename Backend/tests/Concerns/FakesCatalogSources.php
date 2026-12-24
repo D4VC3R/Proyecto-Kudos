@@ -52,6 +52,12 @@ trait FakesCatalogSources
     {
         return function (Request $request) use ($failCountry) {
             $query = $request['query'];
+
+            // Los lugares de interés, que también usan P131 o P17: sin resultados.
+            if (str_contains($query, 'wdt:P1435')) {
+                return Http::response(['results' => ['bindings' => []]]);
+            }
+
             $country = preg_match('/wdt:P17 wd:(Q\d+)/', $query, $match) === 1 ? $match[1] : null;
 
             if ($country !== null && $country === $failCountry) {

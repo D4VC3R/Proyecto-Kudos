@@ -121,14 +121,15 @@ final class WikidataClient
     /**
      * Ejecuta una consulta SPARQL y devuelve las filas (results.bindings).
      *
+     * @param  int|null  $timeoutSeconds  null: catalog.providers.wikimedia.sparql_timeout_seconds
      * @return list<array<string, array{type: string, value: string}>>
      *
      * @throws RequestException
      */
-    public function sparql(string $query): array
+    public function sparql(string $query, ?int $timeoutSeconds = null): array
     {
         $response = $this->request()
-            ->timeout(config('catalog.providers.wikimedia.sparql_timeout_seconds'))
+            ->timeout($timeoutSeconds ?? config('catalog.providers.wikimedia.sparql_timeout_seconds'))
             ->accept('application/sparql-results+json')
             ->get(self::SPARQL_URL, ['query' => $query, 'format' => 'json']);
 

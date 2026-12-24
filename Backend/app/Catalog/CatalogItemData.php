@@ -10,6 +10,7 @@ namespace App\Catalog;
  * @param  list<array{url: string, role: 'poster'|'banner', license: ?string, author: ?string, source_url: ?string}>  $images
  * @param  list<array{thumb: string, large: string}>  $gallery  se enlaza desde el CDN de la fuente, nunca se descarga
  * @param  array{youtube_id: string, name: ?string, language: ?string}|null  $trailer
+ * @param  list<array{name: string, is_world_heritage: bool, wikipedia_url: ?string, image_url: string, license: string, author: ?string, source_url: string}>|null  $landmarks  null si no se sabe: el ítem conserva los que tenía
  * @param  array<string, array{external_id: string, url: ?string}|null>  $secondarySources  por proveedor; null si la ficha ya no la tiene
  */
 final readonly class CatalogItemData
@@ -33,6 +34,7 @@ final readonly class CatalogItemData
         public array $images = [], // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
         public array $gallery = [],
         public ?array $trailer = null,
+        public ?array $landmarks = null,
         public array $secondarySources = [], // ['steam' => ['external_id' => '1145360', 'url' => '…']], nunca primarias
         public ?string $fallbackDescription = null, // Último recurso de la cadena (Steam en inglés)
         public ?string $fallbackDescriptionSource = null,
