@@ -61,6 +61,13 @@ return [
         'batch' => 5000,
     ],
 
+    // Clima de los destinos: son medias de 25 años, así que cada uno se pide una sola vez.
+    'climate' => [
+        // Destinos que encola cada catalog:sync-climate: a uno cada 2 s, unos 17 minutos del worker, y en 5 días caben los
+        // ~2.100 destinos.
+        'batch' => 500,
+    ],
+
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
     'tmdb_max_age_days' => 180,
 
@@ -116,6 +123,11 @@ return [
         // Steam Store appdetails (sin clave): solo la descripción corta. Límite conocido: ~200 cada 5 min
         // por IP; 1 petición cada 2 s (150 cada 5 min) para quedar por debajo.
         'steam' => [
+            'max_requests' => 1,
+            'per_seconds' => 2,
+        ],
+        // NASA POWER (sin clave): no publica su límite y avisa con un 429, así que se va despacio.
+        'nasa_power' => [
             'max_requests' => 1,
             'per_seconds' => 2,
         ],

@@ -111,4 +111,31 @@ class ItemDetailTest extends TestCase
         $this->assertArrayHasKey('watch_providers', $data);
         $this->assertNull($data['watch_providers']);
     }
+
+    public function test_el_detalle_incluye_el_clima_y_los_listados_no(): void
+    {
+        $climate = [
+            'temperatures' => [-3.8, 4.7, 7.9, 11.2, 15.7, 21.8, 25.3, 24.8, 20, 14.1, 7.6, 4.4],
+            'precipitation' => [37.5, 38.7, 48.1, 52.2, 42.5, 21.6, 8.7, 13.6, 24.3, 65.7, 53.7, 0],
+            'period' => '2001-2025',
+            'version' => 'v2.10.2',
+        ];
+        $item = $this->createItem($this->createCategory(), ['climate' => $climate, 'climate_synced_at' => '2026-12-24 07:00:00']);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertEquals([...$climate, 'accessed_on' => '2026-12-24'], $data['climate']);
+
+        $this->getJson('/api/items')->assertOk()
+            ->assertJsonPath('data.0.id', $item->id)
+            ->assertJsonMissingPath('data.0.climate');
+    }
+
+    public function test_sin_clima_el_detalle_lleva_null(): void
+    {
+        $item = $this->createItem($this->createCategory(), ['climate_synced_at' => now()]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertArrayHasKey('climate', $data);
+        $this->assertNull($data['climate']);
+    }
 }
