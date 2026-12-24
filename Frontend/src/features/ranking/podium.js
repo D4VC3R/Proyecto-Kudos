@@ -6,7 +6,7 @@ export const PODIUM_STEPS = {
   avatar: {
     1: { place: 'col-start-2 min-h-52 @md:min-h-64', image: 'h-16 w-16 @md:h-24 @md:w-24' },
     2: { place: 'col-start-1 min-h-44 @md:min-h-56', image: 'h-12 w-12 @md:h-18 @md:w-18' },
-    3: { place: 'col-start-3 min-h-40 @md:min-h-48', image: 'h-12 w-12 @md:h-18 @md:w-18' },
+    3: { place: 'col-start-3 min-h-41 @md:min-h-49', image: 'h-12 w-12 @md:h-18 @md:w-18' },
   },
   poster: {
     1: { place: 'col-start-2 min-h-64 @md:min-h-80', image: 'aspect-poster w-20 @md:w-28' },

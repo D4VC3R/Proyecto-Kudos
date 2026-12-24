@@ -14,9 +14,9 @@ const UserPodium = ({ users }) => (
       // La API solo manda `username` si el perfil se puede enlazar.
       to: username && `/u/${username}`,
       image: <Avatar src={avatar} className="bg-line" />,
-      // El margen y el interlineado son los justos para que el peldaño no pase de su alto mínimo.
+      // El margen y la separación son los justos para que el peldaño no pase de su alto mínimo.
       figure: (
-        <span className="-mt-1 flex flex-col items-center gap-0.5 @md:-mt-2">
+        <span className="-mt-1 flex flex-col items-center gap-1.5 @md:-mt-2">
           <LevelName level={level} />
           <KudosBadge value={kudos} />
         </span>
