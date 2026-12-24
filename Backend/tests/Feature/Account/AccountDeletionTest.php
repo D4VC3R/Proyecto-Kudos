@@ -104,7 +104,7 @@ class AccountDeletionTest extends TestCase
 
         $this->assertNoRowsFor($a->id);
         $this->assertNull(Item::query()->find($created->id)->creator_id);
-        $this->assertDatabaseCount('profiles', 1);
+        $this->assertDatabaseHas('profiles', ['user_id' => $b->id]);
     }
 
     public function test_los_comentarios_con_respuestas_ajenas_se_anonimizan(): void

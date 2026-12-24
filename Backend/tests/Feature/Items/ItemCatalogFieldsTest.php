@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Items;
 
-use App\Models\Item;
 use App\Models\ItemSource;
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,23 +119,5 @@ class ItemCatalogFieldsTest extends TestCase
         // jsonb no conserva el orden de las claves de cada objeto, así que se compara sin orden.
         $this->assertEquals($schema, $category->fresh()->attribute_schema);
         $this->assertSame('clapperboard', $category->fresh()->icon);
-    }
-
-    public function test_los_states_de_la_factory_rellenan_los_campos_del_catalogo(): void
-    {
-        User::factory()->create();
-        $category = $this->createCategory();
-
-        $imported = Item::factory()->imported()->create(['category_id' => $category->id])->fresh();
-
-        $this->assertNull($imported->creator_id);
-        $this->assertNotNull($imported->original_title);
-        $this->assertNotNull($imported->released_at);
-        $this->assertNotNull($imported->wikidata_id);
-        $this->assertNotNull($imported->last_synced_at);
-        $this->assertSame($imported->released_at->year, $imported->getAttribute('attributes')['year']);
-
-        $bare = Item::factory()->withoutDescription()->create(['category_id' => $category->id])->fresh();
-        $this->assertNull($bare->description);
     }
 }

@@ -17,7 +17,7 @@ class ItemCommentFactory extends Factory
     public function definition(): array
     {
         return [
-            'item_id' => fn () => Item::query()->inRandomOrder()->value('id'),
+            'item_id' => Item::factory(),
             'user_id' => User::factory(),
             'content' => fake()->sentence(12),
             'is_hidden' => false,

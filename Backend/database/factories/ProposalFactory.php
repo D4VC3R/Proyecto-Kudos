@@ -29,8 +29,8 @@ class ProposalFactory extends Factory
             'description' => fake()->paragraph(3),
             'images' => [],
             'status' => Proposal::STATUS_PENDING,
-            'creator_id' => User::inRandomOrder()->first()?->id,
-            'category_id' => Category::inRandomOrder()->first()?->id,
+            'creator_id' => User::factory(),
+            'category_id' => Category::factory(),
             'reviewed_by' => null,
             'reviewed_at' => null,
             'admin_notes' => null,
@@ -51,24 +51,6 @@ class ProposalFactory extends Factory
                 'reviewed_by' => $admin?->id,
                 'reviewed_at' => now(),
                 'admin_notes' => null,
-            ];
-        });
-    }
-
-    /**
-     * Define un estado para una propuesta rechazada, actualizando el estado, el revisor, la fecha de revisión y las notas del administrador.
-     *
-     * @param  User|null  $admin  El usuario administrador que revisó la propuesta (opcional).
-     * @return static La instancia de la fábrica con el estado actualizado a rechazado.
-     */
-    public function rejected(?User $admin = null): static
-    {
-        return $this->state(function () use ($admin) {
-            return [
-                'status' => Proposal::STATUS_REJECTED,
-                'reviewed_by' => $admin?->id,
-                'reviewed_at' => now(),
-                'admin_notes' => 'No cumple los criterios de calidad establecidos.',
             ];
         });
     }

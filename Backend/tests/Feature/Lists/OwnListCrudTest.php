@@ -195,7 +195,7 @@ class OwnListCrudTest extends TestCase
         $this->assertSame(2, $list->fresh()->items_count);
         $this->assertSame(
             [$book->id => 1, $game->id => 2],
-            ListItem::where('list_id', $list->id)->pluck('position', 'item_id')->all()
+            ListItem::where('list_id', $list->id)->orderBy('position')->pluck('position', 'item_id')->all()
         );
 
         // Hay que enviar todos los ítems

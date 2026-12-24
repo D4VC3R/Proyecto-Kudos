@@ -4,13 +4,10 @@ namespace Tests\Concerns;
 
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\User;
 use App\Services\Items\ItemStatsService;
 
 /**
  * Helpers para crear categorías e ítems en los tests.
- * ItemFactory::definition() elige una categoría y un creador al azar de la base de datos,
- * así que antes de crear un ítem tiene que existir al menos un usuario.
  */
 trait CreatesItems
 {
@@ -29,10 +26,6 @@ trait CreatesItems
      */
     protected function createItem(Category $category, array $attrs = []): Item
     {
-        if (! User::query()->exists()) {
-            User::factory()->create();
-        }
-
         $attrs = array_merge([
             'category_id' => $category->id,
             'status' => Item::STATUS_ACTIVE,

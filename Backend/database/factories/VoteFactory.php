@@ -25,8 +25,8 @@ class VoteFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::inRandomOrder()->first()->id,
-            'item_id' => Item::where('status', Item::STATUS_ACTIVE)->inRandomOrder()->first()->id,
+            'user_id' => User::factory(),
+            'item_id' => Item::factory(),
             'type' => Vote::TYPE_VOTE,
             'score' => fake()->numberBetween(0, 10),
         ];
