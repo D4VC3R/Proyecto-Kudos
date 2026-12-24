@@ -65,7 +65,6 @@ class RepairPlacesCommandTest extends TestCase
         );
     }
 
-    /** Falsea WDQS: Q1234 queda fuera del alcance y solo Q1748 y Q25319 son instancias directas de «ciudad». */
     private function binding(string $qid, bool $inScope, bool $isCity): array
     {
         return [
@@ -75,6 +74,7 @@ class RepairPlacesCommandTest extends TestCase
         ];
     }
 
+    /** Falsea WDQS: Q1234 queda fuera del alcance y solo Q1748 y Q25319 son instancias directas de «ciudad». */
     private function fakeSparql(): void
     {
         Http::fake([self::SPARQL => Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
