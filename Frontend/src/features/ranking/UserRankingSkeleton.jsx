@@ -4,7 +4,7 @@ import RankingBandSkeleton from './RankingBandSkeleton.jsx';
 // Hueco de la primera página del ranking de usuarios: el podio (`Podium`) y las siete filas siguientes
 // (`UserRankingRow`), con sus mismos altos para que el pie no salte al cargar.
 const UserRankingSkeleton = () => (
-  <RankingBandSkeleton>
+  <RankingBandSkeleton headerClassName="max-[22.85rem]:min-h-31 max-[20.7rem]:min-h-38">
     <div className="-mx-2.5 grid grid-cols-3 items-end gap-1 border-b border-line @md:mx-0 @md:gap-3">
       <Skeleton className="h-44 rounded-b-none @md:h-56" />
       <Skeleton className="h-52 rounded-b-none @md:h-64" />
