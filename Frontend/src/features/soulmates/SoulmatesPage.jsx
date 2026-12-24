@@ -17,7 +17,7 @@ const SoulmatesPage = () => {
   const { state, actions, refs } = useSoulmatesPage();
 
   const renderContent = () => {
-    if (state.isError) return <LoadError title="No hemos podido cargar «Almas gemelas»" />;
+    if (state.isError) return <LoadError title="No se ha podido cargar «Almas gemelas»" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (!state.isEnabled) return <SoulmatesIntro birthdate={state.profile.birthdate} />;
     if (state.people.length === 0) {

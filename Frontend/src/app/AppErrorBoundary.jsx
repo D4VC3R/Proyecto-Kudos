@@ -15,7 +15,7 @@ const AppErrorScreen = () => (
   <main id="contenido" className="mx-auto flex min-h-screen w-full max-w-content items-center justify-center px-4 py-8 md:px-6">
     <ErrorState
       title="Algo ha fallado"
-      description="Se ha producido un error inesperado. Recarga la página para seguir navegando."
+      description="No se ha podido mostrar la página. Recárgala para seguir navegando."
     >
       <Button size="lg" onClick={reload}>Recargar página</Button>
       <Button as="a" href="/" size="lg" variant="secondary">Volver al inicio</Button>

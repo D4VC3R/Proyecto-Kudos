@@ -32,7 +32,7 @@ const MyListsPage = () => {
           icon={ShieldAlert}
           title="Error"
           titleAs="h2"
-          description="No se pudieron cargar tus listas."
+          description="No se han podido cargar tus listas."
           iconColorClass="bg-danger/10 text-danger"
         />
       ) : state.lists.length === 0 ? (

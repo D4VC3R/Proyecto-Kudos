@@ -28,7 +28,7 @@ const ImportPage = () => {
 
   const renderPhase = () => {
     if (phase === 'loading') return <FeedbackState isLoading description="Cargando..." />;
-    if (state.isError && !latest) return <LoadError title="No hemos podido cargar tus importaciones" />;
+    if (state.isError && !latest) return <LoadError title="No se han podido cargar tus importaciones" />;
     if (phase === 'columns') {
       return (
         <ImportColumnsForm

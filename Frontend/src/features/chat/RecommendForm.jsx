@@ -27,7 +27,7 @@ const RecommendForm = ({ itemId, onSend, isSending }) => {
   const clientIds = useRef({});
 
   if (isPending) return <p role="status" className="text-small text-ink-muted">Cargando tus conexiones...</p>;
-  if (isError) return <p role="alert" className="text-small font-semibold text-danger">No se pudieron cargar tus conexiones.</p>;
+  if (isError) return <p role="alert" className="text-small font-semibold text-danger">No se han podido cargar tus conexiones.</p>;
   if (response.data.length === 0) return <p className="text-small text-ink-muted">Ya no tienes conexiones.</p>;
 
   const ratedBy = new Set(circleRatings?.connections.map(({ person }) => person.id));

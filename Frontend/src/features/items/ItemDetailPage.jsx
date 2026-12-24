@@ -62,7 +62,7 @@ const ItemDetailPage = () => {
           <FeedbackState
             icon={AlertTriangle}
             title={isNotFound ? 'Ítem no encontrado' : 'No se ha podido cargar el ítem'}
-            description={isNotFound ? 'Este ítem no existe o ya no está disponible.' : 'Intenta nuevamente en unos segundos.'}
+            description={isNotFound ? 'Este ítem no existe o ya no está disponible.' : 'Inténtalo de nuevo en unos segundos.'}
             actionText="Volver"
             onAction={() => navigate(-1)}
           />

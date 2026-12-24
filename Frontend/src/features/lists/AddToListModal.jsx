@@ -36,7 +36,7 @@ const AddToListModal = () => {
           {state.isLoading ? (
             <p role="status" className="text-small text-ink-muted">Cargando tus listas...</p>
           ) : state.isError ? (
-            <p role="alert" className="text-small font-semibold text-danger">No se pudieron cargar tus listas.</p>
+            <p role="alert" className="text-small font-semibold text-danger">No se han podido cargar tus listas.</p>
           ) : state.lists.length === 0 ? (
             <p className="text-small text-ink-muted">Todavía no tienes listas.</p>
           ) : (

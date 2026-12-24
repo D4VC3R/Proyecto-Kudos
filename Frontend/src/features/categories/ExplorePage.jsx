@@ -65,7 +65,7 @@ const ExplorePage = () => {
               icon={Compass}
               titleAs="h2"
               title="Problemas de conexión"
-              description="Algo no ha ido bien, inténtalo de nuevo más tarde."
+              description="No se han podido cargar los resultados. Inténtalo más tarde."
               iconColorClass="bg-danger text-canvas"
             />
           ) : state.flattenedItems.length === 0 && state.hasActiveFilters ? (

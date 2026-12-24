@@ -30,7 +30,7 @@ const AdminListsPage = () => {
         rows={state.lists}
         icon={ListOrdered}
         loadingText="Cargando listas..."
-        errorText="No se pudieron cargar las listas."
+        errorText="No se han podido cargar las listas."
         emptyText="No hay listas editoriales."
       >
         {(lists) => <AdminListsTable lists={lists} onEdit={actions.openEdit} onDelete={actions.setListToDelete}/>}

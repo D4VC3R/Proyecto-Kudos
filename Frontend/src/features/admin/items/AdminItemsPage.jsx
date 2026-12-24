@@ -43,7 +43,7 @@ const AdminItemsPage = () => {
         query={state.query}
         icon={Target}
         loadingText="Cargando ítems..."
-        errorText="No se pudieron cargar los ítems."
+        errorText="No se han podido cargar los ítems."
         emptyText="No se encontraron ítems con estos filtros."
         onPageChange={actions.setPage}
       >

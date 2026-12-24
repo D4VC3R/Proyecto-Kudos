@@ -51,7 +51,7 @@ const AdminReportsPage = () => {
         query={state.query}
         icon={Flag}
         loadingText="Cargando reportes..."
-        errorText="No se pudieron cargar."
+        errorText="No se han podido cargar los reportes."
         emptyText="No hay reportes con estos filtros."
         onPageChange={actions.setPage}
       >

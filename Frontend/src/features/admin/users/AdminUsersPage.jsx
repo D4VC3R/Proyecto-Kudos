@@ -51,7 +51,7 @@ const AdminUsersPage = () => {
         query={state.query}
         icon={Users}
         loadingText="Cargando usuarios..."
-        errorText="No se pudieron cargar los usuarios. Verifica tus permisos."
+        errorText="No se han podido cargar los usuarios."
         emptyText="No se encontraron usuarios con esos filtros."
         onPageChange={actions.setPage}
       >
