@@ -3,10 +3,12 @@
 namespace App\Jobs\Catalog;
 
 use App\Catalog\Providers\AbstractTmdbProvider;
-use App\Contracts\Media\MediaStorageInterface;
+use App\Catalog\Support\Sources;
 use App\Models\Item;
+use App\Services\Media\MediaStorage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -34,14 +36,14 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         $this->onQueue('catalog');
     }
 
-    public function handle(MediaStorageInterface $storage): void
+    public function handle(MediaStorage $storage): void
     {
         $maxAge = config('catalog.tmdb_max_age_days');
         $cutoff = now()->subDays($maxAge);
 
         $items = Item::withTrashed()
             ->whereKey($this->itemIds)
-            ->whereHas('sources', fn ($q) => $q->where('provider', AbstractTmdbProvider::PROVIDER_KEY))
+            ->whereHas('sources', fn ($q) => $q->where('provider', Sources::TMDB))
             ->get();
 
         foreach ($items as $item) {
@@ -54,34 +56,17 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         }
     }
 
-    private function purge(Item $item, MediaStorageInterface $storage, int $maxAge): void
+    private function purge(Item $item, MediaStorage $storage, int $maxAge): void
     {
-        $directory = 'items/'.($item->category()->value('slug') ?? 'general').'/'.$item->id;
+        $images = array_values(array_filter((array) $item->images, 'is_array'));
+        [$purged, $kept] = Arr::partition($images, $this->isTmdbImage(...));
 
-        $kept = [];
-        $deleted = 0;
-
-        foreach (array_values(array_filter((array) $item->images, 'is_array')) as $entry) {
-            if (! $this->isTmdbImage($entry)) {
-                $kept[] = $entry;
-
-                continue;
-            }
-
-            $deleted++;
-
-            // Solo se borran los archivos de este ítem: nunca los de semillas o propuestas.
-            foreach ((array) ($entry['variants'] ?? []) as $path) {
-                if (is_string($path) && str_starts_with($path, "{$directory}/")) {
-                    $storage->delete($entry['disk'] ?? 'public', $path);
-                }
-            }
+        foreach ($item->ownImagePaths($purged) as $path) {
+            $storage->delete($path);
         }
 
-        if ($deleted > 0) {
-            foreach ($kept as $index => $entry) {
-                $kept[$index]['order'] = $index;
-            }
+        if ($purged !== []) {
+            $kept = collect($kept)->values()->map(fn (array $entry, int $index) => [...$entry, 'order' => $index])->all();
         }
 
         $item->images = $kept;
@@ -90,7 +75,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         $item->setAttribute('attributes', []);
         $item->popularity = 0;
 
-        if ($item->description_source === AbstractTmdbProvider::PROVIDER_KEY) {
+        if ($item->description_source === Sources::TMDB) {
             $item->description = null;
             $item->description_source = null;
             $item->description_url = null;
@@ -106,7 +91,7 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
         Log::warning('Catálogo: ítem de TMDB sin refrescar en más de '.$maxAge.' días; se desactiva y se vacían sus datos de TMDB.', [
             'item_id' => $item->id,
             'last_synced_at' => $item->last_synced_at?->toIso8601String(),
-            'images_deleted' => $deleted,
+            'images_deleted' => count($purged),
         ]);
     }
 

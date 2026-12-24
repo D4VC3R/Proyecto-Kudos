@@ -41,17 +41,15 @@ class TmdbClientTest extends TestCase
         });
     }
 
-    public function test_fuerza_el_idioma_es_es_aunque_se_pida_otro(): void
+    public function test_pide_en_espanol_si_no_se_indica_otro_idioma(): void
     {
         Http::fake(['api.themoviedb.org/*' => Http::response(['id' => 603])]);
 
+        app(TmdbClient::class)->get('movie/603');
         app(TmdbClient::class)->get('movie/603', ['language' => 'en-US']);
 
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $query['language'] === 'es-ES';
-        });
+        $languages = Http::recorded()->map(fn (array $pair) => $pair[0]['language'])->all();
+        $this->assertSame(['es-ES', 'en-US'], $languages);
     }
 
     public function test_reintenta_ante_un_429_hasta_obtener_respuesta(): void

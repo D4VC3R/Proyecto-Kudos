@@ -9,7 +9,6 @@ use App\Catalog\CatalogUnavailableException;
 use App\Catalog\DescriptionResolver;
 use App\Catalog\Providers\CatalogProvider;
 use App\Data\OnDemandImportResult;
-use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Models\Item;
 use App\Models\ItemSource;
 use App\Models\User;
@@ -64,10 +63,7 @@ class ImportCatalogItemOnDemandAction
 
     private function importLocked(CatalogProvider $provider, string $externalId): OnDemandImportResult
     {
-        $source = ItemSource::query()
-            ->where('provider', $provider->key())
-            ->where('external_id', $externalId)
-            ->first();
+        $source = ItemSource::query()->forExternal($provider->key(), $externalId)->first();
 
         if ($source !== null) {
             return $this->resultFor(Item::withTrashed()->find($source->item_id), created: false);
@@ -80,12 +76,7 @@ class ImportCatalogItemOnDemandAction
         }
 
         $data = $this->withShortHttpTimeout(fn () => $this->resolver->resolve($data));
-        $item = $this->importer->import($data);
-
-        if (! $item->trashed()) {
-            // Se encola siempre, como en ImportCatalogItemJob: el job solo descarga lo que cambia o falta.
-            DownloadItemImagesJob::dispatch($item->id, $data->images);
-        }
+        $item = $this->importer->importAndQueueImages($data);
 
         return $this->resultFor($item, $item->wasRecentlyCreated);
     }

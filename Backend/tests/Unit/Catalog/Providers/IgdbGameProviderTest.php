@@ -2,13 +2,13 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
-use App\Catalog\Providers\DeclaresSecondaryProviders;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
 use Tests\Concerns\LoadsFixtures;
@@ -178,7 +178,7 @@ class IgdbGameProviderTest extends TestCase
                 'source_url' => 'https://www.igdb.com/games/hades--1',
             ],
         ], $data->images);
-        $this->assertSame([['provider' => 'steam', 'external_id' => '1145360', 'url' => self::STEAM_URL]], $data->secondarySources);
+        $this->assertSame(['steam' => ['external_id' => '1145360', 'url' => self::STEAM_URL]], $data->secondarySources);
     }
 
     public function test_fetch_envia_la_consulta_con_los_campos_y_sin_summary(): void
@@ -219,12 +219,6 @@ class IgdbGameProviderTest extends TestCase
         $this->fakeHades(games: $game);
 
         $this->assertSame(1234.0, $this->provider()->fetch('113112')->popularity);
-    }
-
-    public function test_declara_steam_como_fuente_secundaria(): void
-    {
-        $this->assertInstanceOf(DeclaresSecondaryProviders::class, $this->provider());
-        $this->assertSame(['steam'], $this->provider()->secondaryProviders());
     }
 
     public function test_fetch_nunca_guarda_el_summary_en_ingles(): void
@@ -277,7 +271,7 @@ class IgdbGameProviderTest extends TestCase
         $data = $this->provider()->fetch('119388');
 
         $this->assertSame(0, $this->steamRequests());
-        $this->assertSame([], $data->secondarySources);
+        $this->assertSame(['steam' => null], $data->secondarySources);
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
         $this->assertSame(['year' => 2023, 'genres' => ['Aventura'], 'platforms' => ['Nintendo Switch'], 'developers' => ['Nintendo EPD']], $data->attributes);
@@ -443,7 +437,7 @@ class IgdbGameProviderTest extends TestCase
         $this->freezeTime();
         Http::fake([self::TOKEN => $this->token(), self::IGDB => Http::response([])]);
 
-        iterator_to_array($this->provider()->fetchNew(10));
+        iterator_to_array($this->provider()->fetchNew(), false);
 
         $from = now()->subDays(90)->getTimestamp();
         $to = now()->addDays(90)->getTimestamp();
@@ -475,32 +469,22 @@ class IgdbGameProviderTest extends TestCase
             ),
         ]);
 
-        $all = iterator_to_array($this->provider()->fetchNew(100), false);
-        $this->assertSame(['1', '2', '3', '4', '5'], array_map(fn ($d) => $d->externalId, $all));
-        $this->assertSame('igdb', $all[0]->provider);
+        $all = iterator_to_array($this->provider()->fetchNew(), false);
+        $this->assertSame(['1', '2', '3', '4', '5'], $all);
 
-        $limited = iterator_to_array($this->provider()->fetchNew(3), false);
-        $this->assertSame(['1', '2', '3'], array_map(fn ($d) => $d->externalId, $limited));
-    }
-
-    public function test_fetch_new_con_limite_cero_no_hace_peticiones(): void
-    {
-        Http::fake();
-
-        $this->assertSame([], iterator_to_array($this->provider()->fetchNew(0)));
-        Http::assertNothingSent();
+        $limited = LazyCollection::make(fn () => $this->provider()->fetchNew())->take(3)->all();
+        $this->assertSame(['1', '2', '3'], $limited);
     }
 
     public function test_fetch_new_no_llama_a_steam_ni_a_wikidata(): void
     {
         $this->fakeHades();
 
-        $items = iterator_to_array($this->provider()->fetchNew(5), false);
+        $ids = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertCount(1, $items);
+        $this->assertCount(1, $ids);
         $this->assertSame(0, $this->steamRequests());
         $this->assertSame(0, $this->wikidataRequests());
-        $this->assertNull($items[0]->description);
     }
 
     public function test_los_atributos_cumplen_el_attribute_schema(): void

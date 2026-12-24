@@ -2,6 +2,8 @@
 
 namespace App\Catalog\Clients;
 
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use RuntimeException;
@@ -34,5 +36,11 @@ trait ThrottlesRequests
         }
 
         RateLimiter::hit($key, $decaySeconds);
+    }
+
+    /** Petición del catálogo que espera su turno en la ventana de $key; los reintentos también cuentan. */
+    private function throttledRequest(string $key, int $maxAttempts, int $decaySeconds): PendingRequest
+    {
+        return Http::catalog()->beforeSending(fn () => $this->throttle($key, $maxAttempts, $decaySeconds));
     }
 }

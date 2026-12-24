@@ -175,12 +175,11 @@ class TmdbTvProviderTest extends TestCase
         Http::fake([
             'api.themoviedb.org/3/tv/on_the_air*' => Http::response($this->listPage([1, 2])),
             'api.themoviedb.org/3/tv/popular*' => Http::response($this->listPage([2, 3])),
-            'api.themoviedb.org/3/genre/tv/list*' => Http::response($this->fixture('catalog/tmdb/genre-tv-list-es.json')),
         ]);
 
-        $items = iterator_to_array($this->provider()->fetchNew(10), false);
+        $items = iterator_to_array($this->provider()->fetchNew(), false);
 
-        $this->assertSame(['tv:1', 'tv:2', 'tv:3'], array_map(fn ($item) => $item->externalId, $items));
+        $this->assertSame(['tv:1', 'tv:2', 'tv:3'], $items);
     }
 
     public function test_los_atributos_cumplen_el_attribute_schema(): void

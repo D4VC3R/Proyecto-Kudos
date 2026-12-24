@@ -20,14 +20,14 @@ Backend/app/Catalog/
 ├── CatalogUnavailableException.php        # la fuente falla, no responde o no está configurada
 ├── Providers/
 │   ├── CatalogProvider.php
-│   ├── RecognizesExternalIds.php          # interfaz opcional: el proveedor reconoce un external_id sin peticiones; la usa catalog:import
-│   ├── NormalizesProviderPayload.php      # `text()`, `names()`, `withoutEmpty()` e `image()` comunes a los proveedores y al resolver
-│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados y hasta un límite (`fetchNew` de TMDB e IGDB)
+│   ├── NormalizesProviderPayload.php      # limpieza de payloads común a los proveedores
+│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados (`fetchNew` de TMDB e IGDB)
 │   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)
 │   ├── TmdbMovieProvider.php
 │   ├── TmdbTvProvider.php                 # comparte TmdbClient
 │   ├── IgdbGameProvider.php               # videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
-│   └── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
+│   ├── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
+│   └── WikidataPlaceQueries.php           # las consultas SPARQL de destinos
 ├── Clients/
 │   ├── TmdbClient.php                     # token, rate limit, idioma
 │   ├── WikidataClient.php                 # wbgetentities (+ label()) y SPARQL
@@ -69,47 +69,12 @@ El job de importación recibe la **categoría** y no la clave del proveedor: pel
 
 ## 3. Contratos
 
-```php
-interface CatalogProvider
-{
-    /** Clave tal como se guarda en item_sources.provider (p. ej. 'tmdb'). */
-    public function key(): string;
+Cada fuente implementa `CatalogProvider` y entrega `CatalogItemData`, un DTO inmutable que nunca lleva la respuesta en bruto (términos de TMDB):
 
-    /** Candidatos para la importación bajo demanda (~10 como máximo; pueden ser parciales). */
-    public function search(string $query): array;              // CatalogItemData[]
-
-    /** Ficha completa en español. null si la fuente devuelve 404. */
-    public function fetch(string $externalId): ?CatalogItemData;
-
-    /** Novedades y populares para la importación periódica (pueden ser parciales, como los de search(); la ficha completa la da fetch()). */
-    public function fetchNew(int $limit): iterable;            // de CatalogItemData
-}
-
-final readonly class CatalogItemData
-{
-    public function __construct(
-        public string  $provider,          // 'tmdb'
-        public string  $externalId,        // 'movie:603'
-        public string  $categorySlug,      // 'peliculas'
-        public string  $name,              // en español (o el original si no hay)
-        public ?string $originalTitle,
-        public ?string $description,       // ya en español; null si no hay
-        public ?string $descriptionSource, // 'tmdb' | 'steam' | 'wikipedia_es' | 'wikidata' | null
-        public ?string $descriptionUrl,
-        public ?string $releasedAt,        // 'Y-m-d'
-        public array   $attributes,        // claves según attribute_schema
-        public float   $popularity,
-        public ?string $wikidataId,
-        public ?string $sourceUrl,         // ficha pública en la fuente
-        public array   $images,            // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
-        // Opcionales (al final y con valor por defecto)::
-        public array   $secondarySources = [],          // [['provider' => 'steam', 'external_id' => '1145360', 'url' => '…']], nunca primarias
-        public ?string $fallbackDescription = null,     // último recurso de la cadena (Steam en inglés)
-        public ?string $fallbackDescriptionSource = null,
-        public ?string $fallbackDescriptionUrl = null,  // la página de la tienda con ?l=english
-    ) {}
-}
-```
+- `key()`: la clave de `item_sources.provider`. Películas y series comparten `tmdb`; `recognizes(externalId)` dice, sin peticiones, de cuál es un ID (`movie:603`, `tv:1399`).
+- `search(query)`: hasta unos 10 candidatos para la importación bajo demanda; pueden ser parciales.
+- `fetch(externalId)`: la ficha completa en español. `null` solo si la fuente dice que no existe; un fallo temporal lanza una excepción, para no confundirlo con un 404.
+- `fetchNew()`: solo los `external_id` de las novedades y los populares, página a página mientras se recorre. Los resultados sin ID o sin título se descartan en el listado, sin pedir su ficha.
 
 ## 4. Importación (`CatalogImporter::import(CatalogItemData): Item`)
 
@@ -132,7 +97,7 @@ final readonly class CatalogItemData
    - `status = active` **solo al crear**. Al refrescar un ítem existente se actualizan los datos pero su `status` no se toca: un ítem desactivado a mano o por un 404 sigue inactivo (lo reactiva un admin) y los borrados nunca vuelven;
    - si el proveedor ya no trae descripción, se conserva la de otra fuente (Wikipedia, Wikidata, manual) en lugar de borrarla; la del propio proveedor sí se borra (términos de TMDB);
    - `item_sources`: el proveedor principal (`is_primary = true`, y es la única primaria del ítem) y, si lo hay, Wikidata (`is_primary = false`). Si el proveedor es Wikidata (destinos), su fuente es la principal y no se añade ni se borra otra de Wikidata;
-   - además, las **fuentes secundarias** del proveedor (`data.secondarySources`; por ejemplo, la página de Steam de un juego de IGDB), siempre con `is_primary = false`. Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el mismo proveedor secundario, sustituye al anterior. Las secundarias que el proveedor **declara** (`DeclaresSecondaryProviders`; IGDB declara `steam`) y que ya no vienen en el DTO se borran: un juego que pierde su appid pierde su fuente `steam`. Las que el proveedor no declara y la de Wikidata no se tocan.
+   - además, las **fuentes secundarias** del proveedor (`data.secondarySources`; por ejemplo, la página de Steam de un juego de IGDB), siempre con `is_primary = false`. Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el mismo proveedor secundario, sustituye al anterior. Un proveedor que deja de tenerla la manda a `null` y se borra: un juego que pierde su appid pierde su fuente `steam`. Las de otros proveedores no se tocan.
 4. **Imágenes**, fuera de la transacción:
    - las hace `DownloadItemImagesJob(itemId, images)`; solo se descargan si cambian o faltan (la ruta lleva el hash de la URL: `items/{categoría}/{id}/{md5(url)}-{thumb|banner}.webp`);
    - con `RemoteImageDownloader::downloadToTemp()` + `MediaManager::processItemVariants()`;
@@ -145,7 +110,7 @@ final readonly class CatalogItemData
 
 ## 5. Refresco y cumplimiento de TMDB
 
-- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job pide `fetchNew()` sin tope y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
+- **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job recorre `fetchNew()` y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
 - **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch` (`CATALOG_REFRESH_BATCH`, 2000): `fetch-new` solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB, así que el pico llega a ~900 refrescos al día; a largo plazo (~26.000 ítems) bastan unos 170. El resto del lote es para los títulos que crean las importaciones de valoraciones (hasta 500 cada una): en el pico quedan ~1100 al día, unas 66 importaciones completas cada 30 días. Si sube `kudos.imports.max_new_items` o hay más importaciones, sube también el lote. Registra un aviso en el log si quedan pendientes tras el lote.
 - **`catalog:repair-places`** (lo lanza el humano cuando cambian las reglas del alcance de los destinos; ver [../infra/produccion.md](../infra/produccion.md) §8): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.
@@ -226,7 +191,7 @@ return [
         'tmdb' => ['token' => env('TMDB_API_TOKEN') ?: null, 'rate_per_second' => 20, 'genres_cache_days' => 7],
         'igdb' => ['client_id' => env('IGDB_CLIENT_ID') ?: null, 'client_secret' => env('IGDB_CLIENT_SECRET') ?: null, 'rate_per_second' => 3],
         'steam' => ['max_requests' => 1, 'per_seconds' => 2],   // appdetails sin clave, 1 petición cada 2 s
-        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons (HEAD y GET)
+        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
     ],
     'places' => [                               // destinos
         'min_city_population' => 300000,        // ciudades con más habitantes (P1082); estados y capitales de provincia entran siempre

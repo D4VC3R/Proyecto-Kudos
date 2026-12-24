@@ -26,6 +26,11 @@ class CatalogProviderRegistryTest extends TestCase
                 return 'fake';
             }
 
+            public function recognizes(string $externalId): bool
+            {
+                return true;
+            }
+
             public function search(string $query): array
             {
                 return [];
@@ -36,7 +41,7 @@ class CatalogProviderRegistryTest extends TestCase
                 return null;
             }
 
-            public function fetchNew(int $limit): iterable
+            public function fetchNew(): iterable
             {
                 return [];
             }
@@ -121,14 +126,6 @@ class CatalogProviderRegistryTest extends TestCase
         $this->assertSame([], $registry->categoriesFor('tmdb', 'person:1'));
         $this->assertSame([], $registry->categoriesFor('igdb', '1'));
         Http::assertNothingSent();
-    }
-
-    public function test_un_proveedor_sin_recognizes_acepta_cualquier_external_id(): void
-    {
-        $this->app->instance('tests.catalog.fake-provider', $this->fakeProvider());
-        config(['catalog.categories' => ['libros' => ['provider' => 'tests.catalog.fake-provider']]]);
-
-        $this->assertSame(['libros'], app(CatalogProviderRegistry::class)->categoriesFor('fake', 'lo-que-sea'));
     }
 
     public function test_resuelve_el_proveedor_de_wikidata_para_destinos(): void

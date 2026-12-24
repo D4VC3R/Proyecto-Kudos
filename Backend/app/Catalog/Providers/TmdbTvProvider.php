@@ -9,6 +9,18 @@ final class TmdbTvProvider extends AbstractTmdbProvider
 {
     public const CATEGORY_SLUG = 'series';
 
+    protected const MEDIA_TYPE = 'tv';
+
+    protected const TITLE_FIELD = 'name';
+
+    protected const ORIGINAL_TITLE_FIELD = 'original_name';
+
+    protected const RELEASE_DATE_FIELD = 'first_air_date';
+
+    protected const DETAIL_APPENDS = 'external_ids';
+
+    protected const NEW_LISTS = ['tv/on_the_air', 'tv/popular'];
+
     /** Máximo de creadores y de cadenas (por coherencia con la dirección de las películas). */
     public const MAX_NAMES = 3;
 
@@ -33,41 +45,6 @@ final class TmdbTvProvider extends AbstractTmdbProvider
         ['key' => 'networks', 'label' => 'Cadenas', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'status', 'label' => 'Estado', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
     ];
-
-    protected function mediaType(): string
-    {
-        return 'tv';
-    }
-
-    protected function categorySlug(): string
-    {
-        return self::CATEGORY_SLUG;
-    }
-
-    protected function titleField(): string
-    {
-        return 'name';
-    }
-
-    protected function originalTitleField(): string
-    {
-        return 'original_name';
-    }
-
-    protected function releaseDateField(): string
-    {
-        return 'first_air_date';
-    }
-
-    protected function detailAppends(): string
-    {
-        return 'external_ids';
-    }
-
-    protected function newListPaths(): array
-    {
-        return ['tv/on_the_air', 'tv/popular'];
-    }
 
     protected function detailAttributes(array $payload): array
     {

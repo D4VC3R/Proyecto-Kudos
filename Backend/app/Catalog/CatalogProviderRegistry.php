@@ -3,7 +3,6 @@
 namespace App\Catalog;
 
 use App\Catalog\Providers\CatalogProvider;
-use App\Catalog\Providers\RecognizesExternalIds;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use UnexpectedValueException;
@@ -18,7 +17,7 @@ final class CatalogProviderRegistry
     /** @return list<string> slugs de las categorías con proveedor configurado */
     public function categorySlugs(): array
     {
-        return array_keys(config('catalog.categories'));
+        return array_values(array_filter(array_keys(config('catalog.categories')), $this->has(...)));
     }
 
     public function has(string $categorySlug): bool
@@ -67,21 +66,11 @@ final class CatalogProviderRegistry
         $slugs = [];
 
         foreach ($this->categorySlugs() as $slug) {
-            if (! $this->has($slug)) {
-                continue;
-            }
-
             $provider = $this->forCategory($slug);
 
-            if ($provider->key() !== $providerKey) {
-                continue;
+            if ($provider->key() === $providerKey && $provider->recognizes($externalId)) {
+                $slugs[] = $slug;
             }
-
-            if ($provider instanceof RecognizesExternalIds && ! $provider->recognizes($externalId)) {
-                continue;
-            }
-
-            $slugs[] = $slug;
         }
 
         return $slugs;

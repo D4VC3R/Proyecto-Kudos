@@ -2,12 +2,12 @@
 
 namespace App\Actions\Admin;
 
-use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Services\Account\KudosService;
 use App\Services\Admin\ModerationAuditLogger;
+use App\Services\Media\MediaStorage;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -19,7 +19,7 @@ class ReviewProposalAction
     public function __construct(
         protected KudosService $kudosService,
         protected ModerationAuditLogger $moderationAuditLogger,
-        protected MediaStorageInterface $mediaStorage,
+        protected MediaStorage $mediaStorage,
     ) {}
 
     /**
@@ -80,7 +80,7 @@ class ReviewProposalAction
         // la propuesta. Un fallo al moverlos ya no puede deshacer la revisión, así que solo se reporta.
         DB::afterCommit(function () use ($moves) {
             foreach ($moves as $from => $to) {
-                rescue(fn () => $this->mediaStorage->move('public', $from, 'public', $to, 'public'));
+                rescue(fn () => $this->mediaStorage->move($from, $to));
             }
         });
 
@@ -110,7 +110,7 @@ class ReviewProposalAction
 
         // Después del commit, como al aceptar: si la transacción se deshace, la propuesta conserva sus imágenes.
         DB::afterCommit(fn () => $paths->each(function (string $path) {
-            rescue(fn () => $this->mediaStorage->delete('public', $path));
+            rescue(fn () => $this->mediaStorage->delete($path));
         }));
     }
 

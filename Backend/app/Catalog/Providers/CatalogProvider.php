@@ -14,6 +14,12 @@ interface CatalogProvider
     public function key(): string;
 
     /**
+     * true si el external_id es suyo, sin hacer peticiones. Películas y series comparten la clave 'tmdb' y se
+     * distinguen así ('movie:603' y 'tv:1399').
+     */
+    public function recognizes(string $externalId): bool;
+
+    /**
      * Candidatos para la importación bajo demanda (~10 como máximo; pueden ser parciales).
      *
      * @return list<CatalogItemData>
@@ -24,10 +30,10 @@ interface CatalogProvider
     public function fetch(string $externalId): ?CatalogItemData;
 
     /**
-     * Novedades y populares para la importación periódica. Pueden ser parciales, como los de search():
-     * la ficha completa la da fetch().
+     * external_id de las novedades y los populares, sin repetir, para la importación periódica. Conviene un generador:
+     * quien lo recorre deja de pedir páginas al parar.
      *
-     * @return iterable<CatalogItemData>
+     * @return iterable<string>
      */
-    public function fetchNew(int $limit): iterable;
+    public function fetchNew(): iterable;
 }

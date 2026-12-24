@@ -2,7 +2,7 @@
 
 namespace Tests\Concerns;
 
-use App\Contracts\Media\HostResolverInterface;
+use App\Services\Media\DnsHostResolver;
 use Illuminate\Http\UploadedFile;
 
 /**
@@ -17,7 +17,7 @@ trait FakesRemoteImages
      */
     protected function fakeHostResolver(?string $ip = '8.8.8.8', array $ipsByHost = []): void
     {
-        $this->app->instance(HostResolverInterface::class, new class($ip, $ipsByHost) implements HostResolverInterface
+        $this->app->instance(DnsHostResolver::class, new class($ip, $ipsByHost) extends DnsHostResolver
         {
             public function __construct(private readonly ?string $ip, private readonly array $ipsByHost) {}
 

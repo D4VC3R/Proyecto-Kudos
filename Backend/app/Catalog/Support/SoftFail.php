@@ -57,15 +57,15 @@ final class SoftFail
      * Cache::remember() que también guarda null ("no existe"): el valor va envuelto en ['value' => …], porque
      * Cache::remember() no cachea un null. Un fallo no se cachea, así que el siguiente intento lo reintenta.
      */
-    public static function rememberNullable(string $key, callable $callback, ?DateTimeInterface $ttl = null): mixed
+    public static function rememberNullable(string $key, callable $callback): mixed
     {
-        return Cache::remember($key, $ttl ?? self::ttl(), fn () => ['value' => $callback()])['value'];
+        return Cache::remember($key, self::ttl(), fn () => ['value' => $callback()])['value'];
     }
 
     /** Guarda un valor, null incluido, con el mismo envoltorio que rememberNullable(). */
-    public static function putNullable(string $key, mixed $value, ?DateTimeInterface $ttl = null): void
+    public static function putNullable(string $key, mixed $value): void
     {
-        Cache::put($key, ['value' => $value], $ttl ?? self::ttl());
+        Cache::put($key, ['value' => $value], self::ttl());
     }
 
     private static function ttl(): DateTimeInterface

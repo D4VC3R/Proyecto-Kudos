@@ -43,88 +43,67 @@ class FetchNewCommand extends Command
             return self::FAILURE;
         }
 
-        $queued = [];
+        if (! $all && ! $registry->has($slug)) {
+            $this->error("La categoría '{$slug}' no tiene proveedor de catálogo.");
 
-        if ($hasSlug) {
-            if (! $registry->has($slug)) {
-                $this->error("La categoría '{$slug}' no tiene proveedor de catálogo.");
-
-                return self::FAILURE;
-            }
-
-            $category = Category::query()->where('slug', $slug)->first();
-
-            if ($category === null) {
-                $this->error("No existe la categoría '{$slug}'.");
-
-                return self::FAILURE;
-            }
-
-            if (! $category->is_active) {
-                // Petición explícita: se encola igualmente (útil para preparar una categoría antes de activarla).
-                $this->warn("La categoría '{$slug}' está inactiva; se encola igualmente.");
-            }
-
-            $queued[] = $slug;
-        } else {
-            foreach ($registry->categorySlugs() as $candidate) {
-                if (! $registry->has($candidate)) {
-                    $this->warn("Se omite '{$candidate}': no tiene proveedor de catálogo.");
-
-                    continue;
-                }
-
-                if ($this->isManual($candidate)) {
-                    $this->warn("Se omite '{$candidate}': se carga a mano con --category={$candidate}.");
-
-                    continue;
-                }
-
-                $category = Category::query()->where('slug', $candidate)->first();
-
-                if ($category === null) {
-                    $this->warn("Se omite '{$candidate}': no existe la categoría.");
-
-                    continue;
-                }
-
-                if (! $category->is_active) {
-                    $this->warn("Se omite '{$candidate}': la categoría está inactiva.");
-
-                    continue;
-                }
-
-                $queued[] = $candidate;
-            }
-
-            if ($queued === []) {
-                $this->error('Ninguna categoría con proveedor existe y está activa.');
-
-                return self::FAILURE;
-            }
+            return self::FAILURE;
         }
 
-        foreach ($queued as $categorySlug) {
-            if ($this->isManual($categorySlug)) {
-                // El listado (una consulta SPARQL por país) dura minutos y el worker corta a los 60 s:
-                // se hace aquí y solo se encolan las importaciones (ImportCatalogItemJob, cola catalog).
-                $this->info("Listando '{$categorySlug}' en este proceso (puede tardar varios minutos)…");
-                FetchNewCatalogItemsJob::dispatchSync($categorySlug, $limit);
-                $this->info("Encoladas las importaciones de '{$categorySlug}' (hasta {$limit} ítems) en la cola catalog.");
+        $queued = 0;
+
+        foreach ($all ? $registry->categorySlugs() : [$slug] as $categorySlug) {
+            $isActive = Category::query()->where('slug', $categorySlug)->value('is_active');
+
+            $skipReason = match (true) {
+                $all && $this->isManual($categorySlug) => "se carga a mano con --category={$categorySlug}",
+                $isActive === null => 'no existe la categoría',
+                $all && ! $isActive => 'la categoría está inactiva',
+                default => null,
+            };
+
+            if ($skipReason !== null) {
+                $this->warn("Se omite '{$categorySlug}': {$skipReason}.");
 
                 continue;
             }
 
-            FetchNewCatalogItemsJob::dispatch($categorySlug, $limit);
-            $this->info("Encolada la importación de novedades de '{$categorySlug}' (hasta {$limit} ítems) en la cola catalog.");
+            if (! $isActive) {
+                // Petición explícita: se encola igualmente (útil para preparar una categoría antes de activarla).
+                $this->warn("La categoría '{$categorySlug}' está inactiva; se encola igualmente.");
+            }
+
+            $this->fetchNew($categorySlug, $limit);
+            $queued++;
+        }
+
+        if ($queued === 0) {
+            $this->error('No se ha encolado ninguna categoría.');
+
+            return self::FAILURE;
         }
 
         return self::SUCCESS;
     }
 
+    private function fetchNew(string $categorySlug, int $limit): void
+    {
+        if (! $this->isManual($categorySlug)) {
+            FetchNewCatalogItemsJob::dispatch($categorySlug, $limit);
+            $this->info("Encolada la importación de novedades de '{$categorySlug}' (hasta {$limit} ítems) en la cola catalog.");
+
+            return;
+        }
+
+        // El listado (una consulta SPARQL por país) dura minutos y el worker corta a los 60 s:
+        // se hace aquí y solo se encolan las importaciones (ImportCatalogItemJob, cola catalog).
+        $this->info("Listando '{$categorySlug}' en este proceso (puede tardar varios minutos)…");
+        FetchNewCatalogItemsJob::dispatchSync($categorySlug, $limit);
+        $this->info("Encoladas las importaciones de '{$categorySlug}' (hasta {$limit} ítems) en la cola catalog.");
+    }
+
     /** Categoría que se carga a mano (destinos): fuera de --all y con el listado en este proceso. */
     private function isManual(string $slug): bool
     {
-        return config("catalog.categories.{$slug}.manual_fetch_new", false) === true;
+        return config("catalog.categories.{$slug}.manual_fetch_new") === true;
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Items;
 
 use App\Catalog\CatalogProviderRegistry;
-use App\Catalog\Providers\RecognizesExternalIds;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,9 +24,7 @@ class ImportCatalogItemRequest extends FormRequest
                     return; // ya falla la regla de la categoría o la de string
                 }
 
-                $provider = app(CatalogProviderRegistry::class)->forCategory($category);
-
-                if ($provider instanceof RecognizesExternalIds && ! $provider->recognizes($value)) {
+                if (! app(CatalogProviderRegistry::class)->forCategory($category)->recognizes($value)) {
                     $fail('Este identificador no corresponde a la categoría elegida.');
                 }
             }],

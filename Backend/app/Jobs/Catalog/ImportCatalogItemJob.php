@@ -66,11 +66,6 @@ class ImportCatalogItemJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $item = $importer->import($resolver->resolve($data));
-
-        if (! $item->trashed()) {
-            // Siempre: el job solo descarga lo que cambia o falta.
-            DownloadItemImagesJob::dispatch($item->id, $data->images);
-        }
+        $importer->importAndQueueImages($resolver->resolve($data));
     }
 }

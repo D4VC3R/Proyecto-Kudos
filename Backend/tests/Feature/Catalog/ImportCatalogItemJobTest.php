@@ -200,7 +200,7 @@ class ImportCatalogItemJobTest extends TestCase
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(2, $item->sources()->count());
         $this->assertCount(2, $item->images);
-        $this->assertSame(4, $this->imageRequests()); // HEAD + GET de cada imagen, solo la primera vez
+        $this->assertSame(2, $this->imageRequests()); // las dos imágenes, solo la primera vez
     }
 
     public function test_el_mismo_titulo_encolado_dos_veces_da_un_solo_job(): void

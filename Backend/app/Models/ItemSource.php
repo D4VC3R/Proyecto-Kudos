@@ -21,6 +21,12 @@ class ItemSource extends Model
         'last_synced_at' => 'datetime',
     ];
 
+    /** La fuente (única) de un proveedor externo con ese ID. */
+    public function scopeForExternal($query, string $provider, string $externalId)
+    {
+        return $query->where('provider', $provider)->where('external_id', $externalId);
+    }
+
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);

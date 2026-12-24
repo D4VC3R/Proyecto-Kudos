@@ -5,7 +5,6 @@ namespace App\Catalog\Clients;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SensitiveParameter;
 
@@ -30,24 +29,15 @@ final class TmdbClient
      * GET a TMDB. No lanza por el estado HTTP: quien llama decide (un 404 = no existe, y no se reintenta).
      * Tras agotar los reintentos devuelve la última respuesta (429 o 5xx).
      *
-     * @param  array<string, scalar>  $query  el idioma siempre es es-ES, aunque se pida otro
+     * @param  array<string, scalar>  $query  en es-ES si no indica `language`
      *
      * @throws RuntimeException si falta TMDB_API_TOKEN
      * @throws ConnectionException si no hay conexión tras los reintentos
      */
     public function get(string $path, array $query = []): Response
     {
-        return $this->request($path, ['language' => self::LANGUAGE] + $query);
-    }
-
-    /**
-     * Como get(), en inglés. Solo para comparar títulos: nada de lo que devuelve se guarda en una ficha.
-     *
-     * @param  array<string, scalar>  $query
-     */
-    public function getInEnglish(string $path, array $query = []): Response
-    {
-        return $this->request($path, ['language' => 'en-US'] + $query);
+        return $this->client($this->appToken(), self::BASE_URL)
+            ->get(ltrim($path, '/'), ['language' => self::LANGUAGE, ...$query]);
     }
 
     /**
@@ -99,12 +89,6 @@ final class TmdbClient
             ->get("account/{$accountId}/{$list}", ['language' => self::LANGUAGE, 'page' => $page]);
     }
 
-    /** @param  array<string, scalar>  $query */
-    private function request(string $path, array $query): Response
-    {
-        return $this->client($this->appToken(), self::BASE_URL)->get(ltrim($path, '/'), $query);
-    }
-
     private function appToken(): string
     {
         $token = config('catalog.providers.tmdb.token');
@@ -118,13 +102,8 @@ final class TmdbClient
 
     private function client(#[SensitiveParameter] string $token, string $baseUrl): PendingRequest
     {
-        return Http::catalog()
+        return $this->throttledRequest('catalog:tmdb', config('catalog.providers.tmdb.rate_per_second'), 1)
             ->baseUrl($baseUrl)
-            ->withToken($token)
-            ->beforeSending(fn () => $this->throttle(
-                'catalog:tmdb',
-                config('catalog.providers.tmdb.rate_per_second'),
-                1,
-            ));
+            ->withToken($token);
     }
 }

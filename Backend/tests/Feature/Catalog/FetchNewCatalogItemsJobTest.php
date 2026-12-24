@@ -213,6 +213,34 @@ class FetchNewCatalogItemsJobTest extends TestCase
         $this->assertSame(2, $queries);
     }
 
+    public function test_descarta_los_resultados_sin_id_o_sin_titulo_sin_pedir_su_ficha(): void
+    {
+        $valid = $this->listPage([101])['results'][0];
+
+        Http::fake([
+            'api.themoviedb.org/3/movie/popular*' => Http::response([
+                ...$this->listPage([]),
+                'results' => [['title' => 'Sin id'], [...$valid, 'id' => 0], [...$valid, 'id' => 102, 'title' => ' '], 'texto', $valid],
+            ]),
+            'api.themoviedb.org/3/movie/*' => Http::response($this->listPage([])),
+        ]);
+
+        $this->runJob('peliculas', 5);
+
+        $this->assertSame(['movie:101'], $this->queuedIds());
+        Http::assertSentCount(3); // solo los tres listados
+    }
+
+    public function test_limite_cero_no_pide_nada(): void
+    {
+        Http::fake();
+
+        $this->runJob('peliculas', 0);
+
+        $this->assertSame([], $this->queuedIds());
+        Http::assertNothingSent();
+    }
+
     public function test_sin_nuevos_no_encola_nada(): void
     {
         $this->fakeSinglePage([101, 102, 103]);

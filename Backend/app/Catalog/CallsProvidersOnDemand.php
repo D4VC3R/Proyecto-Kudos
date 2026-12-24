@@ -20,9 +20,7 @@ trait CallsProvidersOnDemand
     /** Ejecuta $callback con el timeout corto, un solo intento y la espera al RateLimiter acotada, y restaura la configuración después. */
     protected function withShortHttpTimeout(callable $callback): mixed
     {
-        $timeout = config('catalog.http.timeout_seconds');
-        $retries = config('catalog.http.retry_times');
-        $maxWait = config('catalog.http.max_throttle_wait_seconds');
+        $http = config('catalog.http');
 
         config([
             'catalog.http.timeout_seconds' => config('catalog.on_demand.timeout_seconds'),
@@ -33,11 +31,7 @@ trait CallsProvidersOnDemand
         try {
             return $callback();
         } finally {
-            config([
-                'catalog.http.timeout_seconds' => $timeout,
-                'catalog.http.retry_times' => $retries,
-                'catalog.http.max_throttle_wait_seconds' => $maxWait,
-            ]);
+            config(['catalog.http' => $http]);
         }
     }
 

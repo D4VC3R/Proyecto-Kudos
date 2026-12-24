@@ -47,16 +47,11 @@ final class IgdbClient
     {
         [$clientId] = $this->credentials();
 
-        return Http::catalog()
+        return $this->throttledRequest('catalog:igdb', config('catalog.providers.igdb.rate_per_second'), 1)
             ->baseUrl(self::BASE_URL)
             ->withHeaders(['Client-ID' => $clientId])
             ->withToken($token)
             ->withBody($body, 'text/plain')
-            ->beforeSending(fn () => $this->throttle(
-                'catalog:igdb',
-                config('catalog.providers.igdb.rate_per_second'),
-                1,
-            ))
             ->post(ltrim($endpoint, '/'));
     }
 

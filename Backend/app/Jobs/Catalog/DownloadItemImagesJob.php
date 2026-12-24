@@ -2,11 +2,12 @@
 
 namespace App\Jobs\Catalog;
 
-use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Item;
 use App\Services\Media\MediaManager;
+use App\Services\Media\MediaStorage;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageRateLimitedException;
+use App\Services\Media\TemporaryUploadStore;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -32,12 +33,6 @@ class DownloadItemImagesJob implements ShouldQueue
 
     public int $timeout = 120;
 
-    private const PUBLIC_DISK = 'public';
-
-    private const TEMP_DISK = 'local';
-
-    private const TEMP_DIR = 'temp_uploads';
-
     /**
      * @param  list<array{url: string, role: string, license: ?string, author: ?string, source_url: ?string}>  $images
      */
@@ -46,7 +41,7 @@ class DownloadItemImagesJob implements ShouldQueue
         $this->onQueue('catalog');
     }
 
-    public function handle(RemoteImageDownloader $downloader, MediaManager $media, MediaStorageInterface $storage): void
+    public function handle(RemoteImageDownloader $downloader, MediaManager $media, MediaStorage $storage, TemporaryUploadStore $uploads): void
     {
         $item = Item::query()->find($this->itemId);
 
@@ -54,9 +49,9 @@ class DownloadItemImagesJob implements ShouldQueue
             return; // no existe o está borrado
         }
 
-        $directory = 'items/'.($item->category()->value('slug') ?? 'general').'/'.$item->id;
+        $directory = $item->imagesDirectory();
         $current = array_values(array_filter((array) $item->images, 'is_array'));
-        $public = Storage::disk(self::PUBLIC_DISK);
+        $public = Storage::disk(MediaStorage::DISK);
 
         $new = [];
         $failures = 0;
@@ -83,8 +78,8 @@ class DownloadItemImagesJob implements ShouldQueue
                 $tempPath = null;
 
                 try {
-                    $tempPath = $downloader->downloadToTemp($url, self::TEMP_DISK, self::TEMP_DIR);
-                    $processed = $media->processItemVariants(Storage::disk(self::TEMP_DISK)->path($tempPath), $directory, $hash);
+                    $tempPath = $downloader->downloadToTemp($url);
+                    $processed = $media->processItemVariants(Storage::disk(TemporaryUploadStore::DISK)->path($tempPath), $directory, $hash);
                 } catch (Throwable $e) {
                     $failures++;
 
@@ -98,14 +93,12 @@ class DownloadItemImagesJob implements ShouldQueue
 
                     continue;
                 } finally {
-                    if ($tempPath !== null) {
-                        $storage->delete(self::TEMP_DISK, $tempPath);
-                    }
+                    $uploads->discard($tempPath);
                 }
             }
 
             $new[] = [
-                'disk' => self::PUBLIC_DISK,
+                'disk' => MediaStorage::DISK,
                 'variants' => $processed['variants'],
                 'meta' => $processed['meta'] ?? [],
                 'alt' => $item->name,
@@ -117,9 +110,17 @@ class DownloadItemImagesJob implements ShouldQueue
             ];
         }
 
-        // Si fallan todas y el ítem no tenía fotos, no se puede dar por hecho el trabajo: se reintenta (con el
-        // Retry-After del servidor si limitó las peticiones) y no se guarda un [] que dejaría el ítem sin foto.
-        if ($new === [] && $failures > 0 && $current === []) {
+        if ($new === [] && $failures > 0) {
+            if ($current !== []) {
+                Log::warning('Catálogo: fallaron todas las imágenes; se conservan las actuales.', [
+                    'item_id' => $item->id, 'failures' => $failures,
+                ]);
+
+                return;
+            }
+
+            // El ítem no tenía fotos: se reintenta (con el Retry-After del servidor si limitó las peticiones) y no
+            // se guarda un [] que lo dejaría sin foto.
             if ($retryAfter !== null) {
                 Log::warning('Catálogo: el servidor de imágenes limita las peticiones; se reintenta más tarde.', [
                     'item_id' => $item->id, 'retry_after' => $retryAfter,
@@ -132,14 +133,6 @@ class DownloadItemImagesJob implements ShouldQueue
             throw new RuntimeException("Catálogo: no se pudo descargar ninguna imagen del ítem {$item->id}; la cola lo reintentará.");
         }
 
-        if ($new === [] && $failures > 0 && $current !== []) {
-            Log::warning('Catálogo: fallaron todas las imágenes; se conservan las actuales.', [
-                'item_id' => $item->id, 'failures' => $failures,
-            ]);
-
-            return;
-        }
-
         // Comparación no estricta a propósito: jsonb no conserva el orden de las claves, y así no se guarda
         // (ni se recalcula la calidad) cuando no ha cambiado nada.
         if ($new != $current) {
@@ -147,7 +140,9 @@ class DownloadItemImagesJob implements ShouldQueue
             $item->save(); // el hook saving recalcula quality_score
         }
 
-        $this->deleteStale($storage, $directory, $current, $new);
+        foreach (array_diff($item->ownImagePaths($current), $item->ownImagePaths($new)) as $path) {
+            $storage->delete($path);
+        }
     }
 
     /**
@@ -166,30 +161,5 @@ class DownloadItemImagesJob implements ShouldQueue
         }
 
         return null;
-    }
-
-    /**
-     * Borra las variantes de este ítem que ya no están en la lista nueva. Solo las de `items/{categoría}/{id}/`:
-     * nunca las de semillas o propuestas.
-     *
-     * @param  list<array<string, mixed>>  $current
-     * @param  list<array<string, mixed>>  $new
-     */
-    private function deleteStale(MediaStorageInterface $storage, string $directory, array $current, array $new): void
-    {
-        $kept = [];
-        foreach ($new as $entry) {
-            foreach ((array) ($entry['variants'] ?? []) as $path) {
-                $kept[] = $path;
-            }
-        }
-
-        foreach ($current as $entry) {
-            foreach ((array) ($entry['variants'] ?? []) as $path) {
-                if (is_string($path) && str_starts_with($path, "{$directory}/") && ! in_array($path, $kept, true)) {
-                    $storage->delete(self::PUBLIC_DISK, $path);
-                }
-            }
-        }
     }
 }

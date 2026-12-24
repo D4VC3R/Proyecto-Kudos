@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Media\MediaStorageInterface;
 use App\Models\Category;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Services\Media\MediaStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -76,7 +76,7 @@ class ProposalRejectionImagesTest extends TestCase
         $this->actingAsAdmin();
 
         $levels = [];
-        $this->mock(MediaStorageInterface::class, function (MockInterface $mock) use (&$levels) {
+        $this->mock(MediaStorage::class, function (MockInterface $mock) use (&$levels) {
             $mock->shouldReceive('delete')
                 ->times(4)
                 ->andReturnUsing(function () use (&$levels) {

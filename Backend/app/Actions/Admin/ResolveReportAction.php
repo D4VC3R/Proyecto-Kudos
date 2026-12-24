@@ -2,7 +2,6 @@
 
 namespace App\Actions\Admin;
 
-use App\Contracts\Media\MediaStorageInterface;
 use App\Models\ItemComment;
 use App\Models\Message;
 use App\Models\Report;
@@ -11,6 +10,7 @@ use App\Models\UserList;
 use App\Notifications\ContentRemovedNotification;
 use App\Services\Admin\ModerationAuditLogger;
 use App\Services\Items\HomeFeedService;
+use App\Services\Media\MediaStorage;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
@@ -22,7 +22,7 @@ class ResolveReportAction
 {
     public function __construct(
         protected ModerationAuditLogger $moderationAuditLogger,
-        protected MediaStorageInterface $mediaStorage,
+        protected MediaStorage $mediaStorage,
     ) {}
 
     /**
@@ -136,7 +136,7 @@ class ResolveReportAction
 
         if (! empty($avatar)) {
             // Después del commit: si la transacción se deshiciera, el perfil seguiría apuntando a este fichero.
-            DB::afterCommit(fn () => $this->mediaStorage->delete('public', $avatar));
+            DB::afterCommit(fn () => $this->mediaStorage->delete($avatar));
         }
 
         return ['profile', $user, $excerpt];

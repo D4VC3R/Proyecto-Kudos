@@ -113,6 +113,28 @@ class Item extends Model
         return is_numeric($year) ? (int) $year : null;
     }
 
+    /** Carpeta de las imágenes del ítem en el disco público. */
+    public function imagesDirectory(): string
+    {
+        return 'items/'.($this->category()->value('slug') ?? 'general').'/'.$this->id;
+    }
+
+    /**
+     * Archivos de estas imágenes que son del propio ítem, los únicos que se pueden borrar con él: los de semillas o
+     * propuestas están en otras carpetas.
+     *
+     * @param  list<array<string, mixed>>  $images
+     * @return list<string>
+     */
+    public function ownImagePaths(array $images): array
+    {
+        $directory = $this->imagesDirectory().'/';
+
+        return collect($images)->pluck('variants')->flatten()
+            ->filter(fn ($path) => is_string($path) && str_starts_with($path, $directory))
+            ->values()->all();
+    }
+
     /**
      * Media de 0 a 100, o null sin votos: un 0 es una media posible. vote_avg la guarda de 0 a 10 con dos decimales.
      */

@@ -9,6 +9,18 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
 {
     public const CATEGORY_SLUG = 'peliculas';
 
+    protected const MEDIA_TYPE = 'movie';
+
+    protected const TITLE_FIELD = 'title';
+
+    protected const ORIGINAL_TITLE_FIELD = 'original_title';
+
+    protected const RELEASE_DATE_FIELD = 'release_date';
+
+    protected const DETAIL_APPENDS = 'external_ids,credits';
+
+    protected const NEW_LISTS = ['movie/now_playing', 'movie/upcoming', 'movie/popular'];
+
     public const MAX_DIRECTORS = 3;
 
     /** attribute_schema de `peliculas` (lo siembra una migración en categories.attribute_schema). */
@@ -20,41 +32,6 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
         ['key' => 'countries', 'label' => 'Países', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'original_language', 'label' => 'Idioma original', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
     ];
-
-    protected function mediaType(): string
-    {
-        return 'movie';
-    }
-
-    protected function categorySlug(): string
-    {
-        return self::CATEGORY_SLUG;
-    }
-
-    protected function titleField(): string
-    {
-        return 'title';
-    }
-
-    protected function originalTitleField(): string
-    {
-        return 'original_title';
-    }
-
-    protected function releaseDateField(): string
-    {
-        return 'release_date';
-    }
-
-    protected function detailAppends(): string
-    {
-        return 'external_ids,credits';
-    }
-
-    protected function newListPaths(): array
-    {
-        return ['movie/now_playing', 'movie/upcoming', 'movie/popular'];
-    }
 
     protected function detailAttributes(array $payload): array
     {

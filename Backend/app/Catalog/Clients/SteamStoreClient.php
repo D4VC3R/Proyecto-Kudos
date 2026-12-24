@@ -5,7 +5,6 @@ namespace App\Catalog\Clients;
 use App\Catalog\Support\Html;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -39,12 +38,9 @@ final class SteamStoreClient
             throw new InvalidArgumentException("Appid de Steam no válido: '{$appId}'.");
         }
 
-        $response = Http::catalog()
-            ->beforeSending(fn () => $this->throttle(
-                'catalog:steam',
-                config('catalog.providers.steam.max_requests'),
-                config('catalog.providers.steam.per_seconds'),
-            ))
+        $limit = config('catalog.providers.steam');
+
+        $response = $this->throttledRequest('catalog:steam', $limit['max_requests'], $limit['per_seconds'])
             ->get(self::APPDETAILS_URL, ['appids' => $appId, 'l' => 'spanish', 'cc' => 'es']);
 
         if ($response->notFound()) {
@@ -74,7 +70,7 @@ final class SteamStoreClient
     /** true si la lista de idiomas de la tienda (HTML, escrita con l=spanish) incluye el español. */
     public static function supportsSpanish(?string $supportedLanguages): bool
     {
-        return mb_stripos(html_entity_decode(strip_tags((string) $supportedLanguages), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'español') !== false;
+        return mb_stripos((string) Html::plainText($supportedLanguages), 'español') !== false;
     }
 
     public static function storeUrl(string $appId): string

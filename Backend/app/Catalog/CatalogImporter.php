@@ -2,8 +2,8 @@
 
 namespace App\Catalog;
 
-use App\Catalog\Providers\DeclaresSecondaryProviders;
 use App\Catalog\Support\Sources;
+use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;
@@ -19,21 +19,26 @@ use Illuminate\Support\Facades\Log;
  * 3) se crea. Nunca se busca ni se fusiona por nombre. Los ítems nuevos nacen con creator_id = null y
  * status = active; **solo al crear**: al refrescar no se toca el status, así que un ítem desactivado
  * (a mano o por un 404) sigue inactivo. Un ítem borrado (soft delete) no se resucita ni se actualiza.
- * Las imágenes no se descargan aquí: lo hace DownloadItemImagesJob.
  * Si otro proceso importa el mismo título a la vez y choca un índice único, se deshace la transacción y se repite una vez.
  */
 final class CatalogImporter
 {
-    public const WIKIDATA_PROVIDER = Sources::WIKIDATA;
+    /** Como import(), y encola la descarga de imágenes: siempre, porque el job solo descarga lo que cambia o falta. */
+    public function importAndQueueImages(CatalogItemData $data): Item
+    {
+        $item = $this->import($data);
 
-    public const WIKIDATA_URL = Sources::WIKIDATA_ENTITY_URL;
+        if (! $item->trashed()) {
+            DownloadItemImagesJob::dispatch($item->id, $data->images);
+        }
 
-    public function __construct(private readonly CatalogProviderRegistry $registry) {}
+        return $item;
+    }
 
     /**
      * Crea o actualiza el ítem del DTO y sus fuentes (la del proveedor, primaria; la de Wikidata si hay QID, salvo
      * que Wikidata sea el propio proveedor; y las secundarias del proveedor, como la página de Steam de un
-     * juego de IGDB, nunca primarias; las que el proveedor declara y ya no vienen se borran).
+     * juego de IGDB, nunca primarias).
      *
      * @throws ModelNotFoundException si la categoría del DTO no existe
      */
@@ -93,8 +98,7 @@ final class CatalogImporter
      */
     public function deactivate(string $provider, string $externalId): ?Item
     {
-        $source = ItemSource::query()->where('provider', $provider)->where('external_id', $externalId)->first();
-        $item = $source === null ? null : Item::query()->find($source->item_id);
+        $item = ItemSource::query()->forExternal($provider, $externalId)->first()?->item;
 
         if ($item === null) {
             Log::info('Catálogo: la fuente devolvió 404 y no hay ítem que desactivar.', [
@@ -119,12 +123,9 @@ final class CatalogImporter
     /** Ítem (incluso borrado) enlazado a la fuente del DTO. Nunca se busca por nombre. */
     private function findBySource(CatalogItemData $data): ?Item
     {
-        $source = ItemSource::query()
-            ->where('provider', $data->provider)
-            ->where('external_id', $data->externalId)
-            ->first();
+        $itemId = ItemSource::query()->forExternal($data->provider, $data->externalId)->value('item_id');
 
-        return $source === null ? null : Item::withTrashed()->lockForUpdate()->find($source->item_id);
+        return $itemId === null ? null : Item::withTrashed()->lockForUpdate()->find($itemId);
     }
 
     /**
@@ -231,10 +232,10 @@ final class CatalogImporter
 
         // Si el proveedor es Wikidata (destinos), su fuente ya es la principal; no se duplica como secundaria
         // (por el índice único (provider, external_id) sería la misma fila y quedaría is_primary = false) ni se borra.
-        if ($data->provider !== self::WIKIDATA_PROVIDER) {
+        if ($data->provider !== Sources::WIKIDATA) {
             $qid = $item->wikidata_id;
 
-            $stale = $item->sources()->where('provider', self::WIKIDATA_PROVIDER);
+            $stale = $item->sources()->where('provider', Sources::WIKIDATA);
             if ($qid !== null) {
                 $stale->where('external_id', '!=', $qid);
             }
@@ -242,8 +243,8 @@ final class CatalogImporter
 
             if ($qid !== null) {
                 ItemSource::query()->updateOrCreate(
-                    ['provider' => self::WIKIDATA_PROVIDER, 'external_id' => $qid],
-                    ['item_id' => $item->id, 'url' => self::WIKIDATA_URL.$qid, 'is_primary' => false, 'last_synced_at' => $now],
+                    ['provider' => Sources::WIKIDATA, 'external_id' => $qid],
+                    ['item_id' => $item->id, 'url' => Sources::WIKIDATA_ENTITY_URL.$qid, 'is_primary' => false, 'last_synced_at' => $now],
                 );
             }
         }
@@ -253,17 +254,22 @@ final class CatalogImporter
 
     /**
      * Fuentes secundarias del proveedor (la página de Steam de un juego de IGDB), nunca primarias.
-     * Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el
-     * mismo proveedor secundario, se sustituye. Las secundarias que el proveedor declara y que ya no vienen en el
-     * DTO se borran.
+     * Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log). Se borra la anterior del mismo proveedor
+     * si ahora es otra o si ya no la hay (null), para no enlazar a una ficha que ya no le corresponde.
      */
     private function syncSecondarySources(Item $item, CatalogItemData $data, \DateTimeInterface $now): void
     {
-        foreach ($data->secondarySources as $secondary) {
-            $provider = $secondary['provider'];
-            $externalId = $secondary['external_id'];
+        foreach ($data->secondarySources as $provider => $source) {
+            $previous = $item->sources()->where('provider', $provider)->where('is_primary', false);
 
-            $owner = ItemSource::query()->where('provider', $provider)->where('external_id', $externalId)->value('item_id');
+            if ($source === null) {
+                $previous->delete();
+
+                continue;
+            }
+
+            $externalId = $source['external_id'];
+            $owner = ItemSource::query()->forExternal($provider, $externalId)->value('item_id');
 
             if ($owner !== null && $owner !== $item->id) {
                 Log::warning('Catálogo: la fuente secundaria ya pertenece a otro ítem; se omite.', [
@@ -273,37 +279,12 @@ final class CatalogImporter
                 continue;
             }
 
-            $item->sources()->where('provider', $provider)->where('is_primary', false)->where('external_id', '!=', $externalId)->delete();
+            $previous->where('external_id', '!=', $externalId)->delete();
 
             ItemSource::query()->updateOrCreate(
                 ['provider' => $provider, 'external_id' => $externalId],
-                ['item_id' => $item->id, 'url' => $secondary['url'] ?? null, 'is_primary' => false, 'last_synced_at' => $now],
+                ['item_id' => $item->id, 'url' => $source['url'], 'is_primary' => false, 'last_synced_at' => $now],
             );
         }
-
-        // El proveedor ya no da esta fuente (p. ej. el juego ha perdido su appid de Steam): se borra para que el
-        // ítem no siga enlazando a una ficha que ya no le corresponde.
-        $orphaned = array_values(array_diff(
-            $this->declaredSecondaryProviders($data),
-            array_column($data->secondarySources, 'provider'),
-        ));
-
-        if ($orphaned !== []) {
-            $item->sources()->whereIn('provider', $orphaned)->where('is_primary', false)->delete();
-        }
-    }
-
-    /** @return list<string> proveedores secundarios que declara el proveedor del DTO (ninguno si no los declara) */
-    private function declaredSecondaryProviders(CatalogItemData $data): array
-    {
-        if (! $this->registry->has($data->categorySlug)) {
-            return [];
-        }
-
-        $provider = $this->registry->forCategory($data->categorySlug);
-
-        return $provider instanceof DeclaresSecondaryProviders && $provider->key() === $data->provider
-            ? $provider->secondaryProviders()
-            : [];
     }
 }
