@@ -58,11 +58,6 @@ class SoulmatesTest extends TestCase
         $this->assertSees([]);
     }
 
-    public function test_esta_apagado_por_defecto(): void
-    {
-        $this->assertFalse(User::factory()->create()->profile->soulmates_enabled);
-    }
-
     /**
      * @return array<string, array{string, bool, bool}> Fecha de nacimiento, si la ve una adulta y si la ve alguien de 16.
      */

@@ -28,6 +28,13 @@ class ReportApiTest extends TestCase
         ], $overrides));
     }
 
+    private function assertRejected(string $field, array $overrides): void
+    {
+        $this->report($overrides)
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => [$field]]]);
+    }
+
     private function commentOf(User $author): ItemComment
     {
         $item = $this->createItem($this->createCategory('peliculas'));
@@ -79,9 +86,7 @@ class ReportApiTest extends TestCase
         $list = UserList::factory()->create(['visibility' => UserList::VISIBILITY_PRIVATE]);
         $this->actingAsUser();
 
-        $this->report(['reportable_type' => 'list', 'reportable_id' => $list->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_id']]]);
+        $this->assertRejected('reportable_id', ['reportable_type' => 'list', 'reportable_id' => $list->id]);
 
         $this->assertDatabaseCount('reports', 0);
     }
@@ -92,13 +97,9 @@ class ReportApiTest extends TestCase
         $comment->delete();
         $this->actingAsUser();
 
-        $this->report(['reportable_id' => (string) Str::uuid()])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_id']]]);
+        $this->assertRejected('reportable_id', ['reportable_id' => (string) Str::uuid()]);
 
-        $this->report(['reportable_id' => $comment->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_id']]]);
+        $this->assertRejected('reportable_id', ['reportable_id' => $comment->id]);
     }
 
     public function test_no_puede_reportar_su_propio_contenido(): void
@@ -106,13 +107,9 @@ class ReportApiTest extends TestCase
         $me = $this->actingAsUser();
         $comment = $this->commentOf($me);
 
-        $this->report(['reportable_id' => $comment->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_id']]]);
+        $this->assertRejected('reportable_id', ['reportable_id' => $comment->id]);
 
-        $this->report(['reportable_type' => 'user', 'reportable_id' => $me->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_id']]]);
+        $this->assertRejected('reportable_id', ['reportable_type' => 'user', 'reportable_id' => $me->id]);
 
         $this->assertDatabaseCount('reports', 0);
     }
@@ -122,21 +119,13 @@ class ReportApiTest extends TestCase
         $comment = $this->commentOf(User::factory()->create());
         $this->actingAsUser();
 
-        $this->report(['reportable_type' => 'item', 'reportable_id' => $comment->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reportable_type']]]);
+        $this->assertRejected('reportable_type', ['reportable_type' => 'item', 'reportable_id' => $comment->id]);
 
-        $this->report(['reportable_id' => $comment->id, 'reason' => 'feo'])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['reason']]]);
+        $this->assertRejected('reason', ['reportable_id' => $comment->id, 'reason' => 'feo']);
 
-        $this->report(['reportable_id' => $comment->id, 'reason' => 'otro'])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['details']]]);
+        $this->assertRejected('details', ['reportable_id' => $comment->id, 'reason' => 'otro']);
 
-        $this->report(['reportable_id' => $comment->id, 'details' => str_repeat('a', 1001)])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['details']]]);
+        $this->assertRejected('details', ['reportable_id' => $comment->id, 'details' => str_repeat('a', 1001)]);
 
         $this->assertDatabaseCount('reports', 0);
     }

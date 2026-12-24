@@ -279,6 +279,7 @@ class ProfileUpdateTest extends TestCase
     #[TestWith(['show_dna'])]
     #[TestWith(['wishlist_matches_enabled'])]
     #[TestWith(['ratings_visible_to_connections'])]
+    #[TestWith(['soulmates_enabled'])]
     public function test_los_ajustes_de_privacidad_vienen_apagados_y_se_guardan(string $setting): void
     {
         $user = $this->actingAsUser();

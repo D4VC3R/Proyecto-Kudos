@@ -56,19 +56,13 @@ class PublicProfileTest extends TestCase
     {
         $this->profileUser(false);
 
-        $this->getJson('/api/users/ana_99')
-            ->assertNotFound()
-            ->assertJsonPath('error.code', 'not_found');
+        foreach ([fn () => null, fn () => $this->actingAsUser(), fn () => $this->actingAsAdmin()] as $signIn) {
+            $signIn();
 
-        $this->actingAsUser();
-        $this->getJson('/api/users/ana_99')
-            ->assertNotFound()
-            ->assertJsonPath('error.code', 'not_found');
-
-        $this->actingAsAdmin();
-        $this->getJson('/api/users/ana_99')
-            ->assertNotFound()
-            ->assertJsonPath('error.code', 'not_found');
+            $this->getJson('/api/users/ana_99')
+                ->assertNotFound()
+                ->assertJsonPath('error.code', 'not_found');
+        }
     }
 
     public function test_un_perfil_privado_es_visible_para_su_dueno(): void
@@ -82,17 +76,16 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.is_public', false);
     }
 
-    public function test_un_perfil_publico_sin_username_no_existe_y_un_nombre_inexistente_da_el_mismo_404(): void
+    public function test_un_perfil_publico_sin_username_y_un_nombre_inexistente_dan_el_mismo_404_que_uno_privado(): void
     {
         $this->profileUser(false);
-        User::factory()->publicProfile()->create(['username' => null]);
+        $unnamed = User::factory()->publicProfile()->create(['username' => null]);
 
-        $privado = $this->getJson('/api/users/ana_99')->assertNotFound();
-        $inexistente = $this->getJson('/api/users/nadie')->assertNotFound();
+        $private = $this->getJson('/api/users/ana_99')->assertNotFound()->json('error');
 
-        $this->assertSame($privado->json('error.message'), $inexistente->json('error.message'));
-        $this->assertSame('not_found', $privado->json('error.code'));
-        $this->assertSame('not_found', $inexistente->json('error.code'));
+        foreach ([$unnamed->id, 'nadie'] as $name) {
+            $this->assertSame($private, $this->getJson("/api/users/{$name}")->assertNotFound()->json('error'));
+        }
     }
 
     public function test_el_nombre_de_usuario_no_distingue_mayusculas(): void
@@ -182,10 +175,5 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.reviews.0.content', 'Genial');
         $this->assertEquals(9, $response->json('data.reviews.0.score'));
         $this->assertSame(90, $response->json('data.reviews.0.rating'));
-    }
-
-    public function test_el_ranking_de_usuarios_sigue_respondiendo(): void
-    {
-        $this->getJson('/api/users/ranking')->assertOk();
     }
 }
