@@ -63,17 +63,6 @@ class UserListPolicyTest extends TestCase
         $this->assertNull($editorial->fresh()->deleted_at);
     }
 
-    public function test_una_lista_de_usuario_no_se_gestiona_desde_el_panel_admin(): void
-    {
-        $owner = User::factory()->create();
-        $list = UserList::factory()->create(['user_id' => $owner->id, 'title' => 'De usuario']);
-        $this->actingAsAdmin();
-
-        $this->putJson("/api/admin/lists/{$list->id}", ['title' => 'Cambiada'])->assertForbidden();
-
-        $this->assertSame('De usuario', $list->fresh()->title);
-    }
-
     public function test_una_lista_privada_da_404_a_terceros_y_sin_sesion(): void
     {
         $list = UserList::factory()->create(['visibility' => UserList::VISIBILITY_PRIVATE]);
@@ -103,7 +92,7 @@ class UserListPolicyTest extends TestCase
         $unlisted = UserList::factory()->create(['visibility' => UserList::VISIBILITY_UNLISTED]);
         $private = UserList::factory()->create(['visibility' => UserList::VISIBILITY_PRIVATE]);
 
-        $response = $this->getJson("/api/lists/{$unlisted->slug}")->assertOk();
+        $response = $this->getJson("/api/lists/{$unlisted->slug}")->assertOk()->assertJsonPath('data.visibility', 'unlisted');
         $this->assertArrayNotHasKey('can_edit', $response->json('data'));
         $this->assertArrayNotHasKey('liked_by_me', $response->json('data'));
 

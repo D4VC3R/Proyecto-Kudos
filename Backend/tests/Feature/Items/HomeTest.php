@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Items;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
@@ -44,7 +44,7 @@ class HomeTest extends TestCase
         $p2 = $this->createItem($peliculas, ['name' => 'P2', 'popularity' => 50]);
         $s1 = $this->createItem($series, ['name' => 'S1', 'popularity' => 80]);
         $s2 = $this->createItem($series, ['name' => 'S2', 'popularity' => 40]);
-        $hidden = $this->createItem($inactive, ['name' => 'Oculto', 'popularity' => 99]);
+        $this->createItem($inactive, ['name' => 'Oculto', 'popularity' => 99]);
 
         $response = $this->getJson('/api/home')->assertOk()->assertJsonPath('data.for_you.strategy', 'popular');
 
@@ -54,16 +54,6 @@ class HomeTest extends TestCase
         $this->assertSame('popular', $groups[0]['reason']);
         // Reparto por turnos entre categorías: 1.º de cada una, después el 2.º
         $this->assertSame([$p1->id, $s1->id, $p2->id, $s2->id], array_column($groups[0]['items'], 'id'));
-        $this->assertNotContains($hidden->id, array_column($groups[0]['items'], 'id'));
-    }
-
-    public function test_sin_sesion_los_items_no_llevan_user_vote(): void
-    {
-        $this->createItem($this->createCategory(), ['vote_count' => 5, 'vote_avg' => 8]);
-
-        $this->getJson('/api/home')
-            ->assertOk()
-            ->assertJsonMissingPath('data.top_rated.0.user_vote');
     }
 
     public function test_con_sesion_for_you_usa_las_recomendaciones_por_contenido(): void
@@ -75,8 +65,7 @@ class HomeTest extends TestCase
         $middle = $this->createItem($peliculas, ['name' => 'Media', 'attributes' => ['genres' => ['Comedia']]]);
         $oldest = $this->createItem($peliculas, ['name' => 'Antigua', 'attributes' => ['genres' => ['Drama']]]);
         foreach ([[$oldest, 10], [$middle, 5], [$newest, 1]] as [$item, $daysAgo]) {
-            $vote = Vote::factory()->byUser($user)->forItem($item)->rated(9.0)->create();
-            DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
+            Vote::factory()->byUser($user)->forItem($item)->rated(9.0)->create(['updated_at' => now()->subDays($daysAgo)]);
         }
         $similar = $this->createItem($peliculas, ['name' => 'Similar', 'attributes' => ['genres' => ['Terror']]]);
 
@@ -100,9 +89,7 @@ class HomeTest extends TestCase
 
         $response = $this->getJson('/api/home')->assertOk()->assertJsonPath('data.for_you.strategy', 'popular');
 
-        $ids = $response->json('data.for_you.groups.0.items.*.id');
-        $this->assertSame([$free->id], $ids);
-        $this->assertNotContains($voted->id, $ids);
+        $this->assertSame([$free->id], $response->json('data.for_you.groups.0.items.*.id'));
     }
 
     public function test_marcar_y_desmarcar_un_want_cambia_for_you(): void
@@ -133,7 +120,10 @@ class HomeTest extends TestCase
         $item = $this->createItem($peliculas, ['vote_count' => 5, 'vote_avg' => 8]);
 
         // Sin sesión se llena la caché de IDs
-        $this->getJson('/api/home')->assertOk()->assertJsonPath('data.top_rated.0.id', $item->id);
+        $this->getJson('/api/home')
+            ->assertOk()
+            ->assertJsonPath('data.top_rated.0.id', $item->id)
+            ->assertJsonMissingPath('data.top_rated.0.user_vote');
 
         $user = $this->actingAsUser();
         Vote::factory()->byUser($user)->forItem($item)->rated(9.0)->create();
@@ -166,47 +156,20 @@ class HomeTest extends TestCase
         $this->assertSame([$today->id, $in29->id, $in59->id], $response->json('data.new_releases.*.id'));
     }
 
-    /** Películas (sort_order 1) con popularity de miles y videojuegos (sort_order 2) con decenas, todos de hoy. */
-    private function crearNovedadesDeDosEscalas(): array
+    #[TestWith([5])]
+    #[TestWith([3])]
+    public function test_new_releases_intercala_las_categorias_aunque_una_tenga_mucha_mas_popularidad(int $limit): void
     {
+        config(['discovery.home.section_limit' => $limit]);
         $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
         $videojuegos = $this->createCategory('videojuegos', 'Videojuegos', ['sort_order' => 2]);
-
-        $crear = fn (Category $category, string $name, int $popularity) => $this->createItem($category, [
-            'name' => $name, 'released_at' => today(), 'popularity' => $popularity,
-        ]);
-
-        return [
-            'p5000' => $crear($peliculas, 'P5000', 5000),
-            'p4000' => $crear($peliculas, 'P4000', 4000),
-            'p3000' => $crear($peliculas, 'P3000', 3000),
-            'v20' => $crear($videojuegos, 'V20', 20),
-            'v10' => $crear($videojuegos, 'V10', 10),
-        ];
-    }
-
-    public function test_new_releases_intercala_las_categorias_aunque_una_tenga_mucha_mas_popularidad(): void
-    {
-        $i = $this->crearNovedadesDeDosEscalas();
-
-        $response = $this->getJson('/api/home')->assertOk();
+        foreach ([[$peliculas, 5000], [$peliculas, 4000], [$peliculas, 3000], [$videojuegos, 20], [$videojuegos, 10]] as [$category, $popularity]) {
+            $this->createItem($category, ['name' => "Popularidad {$popularity}", 'released_at' => today(), 'popularity' => $popularity]);
+        }
 
         $this->assertSame(
-            [$i['p5000']->id, $i['v20']->id, $i['p4000']->id, $i['v10']->id, $i['p3000']->id],
-            $response->json('data.new_releases.*.id'),
-        );
-    }
-
-    public function test_new_releases_respeta_el_limite_al_intercalar(): void
-    {
-        config(['discovery.home.section_limit' => 3]);
-        $i = $this->crearNovedadesDeDosEscalas();
-
-        $response = $this->getJson('/api/home')->assertOk();
-
-        $this->assertSame(
-            [$i['p5000']->id, $i['v20']->id, $i['p4000']->id],
-            $response->json('data.new_releases.*.id'),
+            array_slice(['Popularidad 5000', 'Popularidad 20', 'Popularidad 4000', 'Popularidad 10', 'Popularidad 3000'], 0, $limit),
+            $this->getJson('/api/home')->assertOk()->json('data.new_releases.*.name'),
         );
     }
 

@@ -121,7 +121,6 @@ class OwnListCrudTest extends TestCase
     {
         $user = $this->actingAsUser();
         $list = UserList::factory()->create(['user_id' => $user->id, 'title' => 'Título viejo']);
-        $slug = $list->slug;
 
         $this->putJson("/api/profile/lists/{$list->id}", [
             'title' => 'Título nuevo',
@@ -132,12 +131,10 @@ class OwnListCrudTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.title', 'Título nuevo')
             ->assertJsonPath('data.visibility', 'public')
-            ->assertJsonPath('data.is_ranked', true);
+            ->assertJsonPath('data.is_ranked', true)
+            ->assertJsonPath('data.is_hidden_by_moderation', false);
 
-        $fresh = $list->fresh();
-        $this->assertSame($slug, $fresh->slug);
-        $this->assertSame('Título nuevo', $fresh->title);
-        $this->assertSame('public', $fresh->visibility);
+        $this->assertDatabaseHas('lists', ['id' => $list->id, 'slug' => $list->slug, 'title' => 'Título nuevo', 'visibility' => 'public']);
 
         $this->putJson("/api/profile/lists/{$list->id}", ['visibility' => 'secreta'])->assertStatus(422);
         $this->putJson("/api/profile/lists/{$list->id}", ['title' => ''])->assertStatus(422);

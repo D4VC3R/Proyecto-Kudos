@@ -64,15 +64,6 @@ class PublicListTest extends TestCase
             ->assertJsonPath('data.items.0.item.id', $ok->id);
     }
 
-    public function test_una_lista_privada_da_404_y_una_no_listada_se_ve(): void
-    {
-        $private = UserList::factory()->create(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
-        $unlisted = UserList::factory()->create(['title' => 'No listada', 'visibility' => UserList::VISIBILITY_UNLISTED]);
-
-        $this->getJson("/api/lists/{$private->slug}")->assertNotFound();
-        $this->getJson("/api/lists/{$unlisted->slug}")->assertOk()->assertJsonPath('data.visibility', 'unlisted');
-    }
-
     public function test_un_slug_inexistente_da_404(): void
     {
         $this->getJson('/api/lists/no-existe')->assertNotFound();

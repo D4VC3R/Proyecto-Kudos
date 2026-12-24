@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
@@ -14,7 +13,7 @@ use Tests\TestCase;
  */
 class UserListModerationTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_una_lista_ocultada_por_moderacion_no_puede_volver_a_publicarse(): void
     {
@@ -53,16 +52,5 @@ class UserListModerationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.is_hidden_by_moderation', true)
             ->assertJsonPath('data.title', 'Título corregido');
-    }
-
-    public function test_una_lista_no_moderada_se_puede_publicar(): void
-    {
-        $owner = $this->actingAsUser();
-        $list = UserList::factory()->create(['user_id' => $owner->id]);
-
-        $this->putJson("/api/profile/lists/{$list->id}", ['visibility' => 'public'])
-            ->assertOk()
-            ->assertJsonPath('data.visibility', 'public')
-            ->assertJsonPath('data.is_hidden_by_moderation', false);
     }
 }

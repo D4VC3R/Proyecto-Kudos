@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
@@ -43,6 +44,14 @@ class ImagePixelLimitTest extends TestCase
         return $this->fakeFlatPng(8000, 8000);
     }
 
+    /** Lo que se envía en el campo de imagen: el archivo o una URL que lo devuelve. */
+    private function hugeImage(bool $uploaded): UploadedFile|string
+    {
+        $this->fakeRemoteImage($this->hugeFlatPng());
+
+        return $uploaded ? UploadedFile::fake()->createWithContent('grande.png', $this->hugeFlatPng()) : self::IMAGE_URL;
+    }
+
     private function fakeRemoteImage(string $content): void
     {
         Http::fake([self::IMAGE_URL => Http::response($content, 200, ['Content-Type' => 'image/png'])]);
@@ -64,30 +73,15 @@ class ImagePixelLimitTest extends TestCase
         $this->assertSame([8000, 8000], array_slice(getimagesizefromstring($this->hugeFlatPng()), 0, 2));
     }
 
-    public function test_un_avatar_subido_con_demasiados_pixeles_se_rechaza(): void
+    #[TestWith([true], 'subido')]
+    #[TestWith([false], 'por URL')]
+    public function test_un_avatar_con_demasiados_pixeles_se_rechaza_sin_tocar_el_perfil(bool $uploaded): void
     {
         $user = $this->actingAsUser();
 
-        $this->putJson('/api/profile', [
-            'bio' => 'Nueva biografía',
-            'avatar' => UploadedFile::fake()->createWithContent('grande.png', $this->hugeFlatPng()),
-        ])
+        $this->putJson('/api/profile', ['bio' => 'Nueva biografía', 'avatar' => $this->hugeImage($uploaded)])
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonPath('error.details.avatar.0', self::MESSAGE);
-
-        $this->assertNull($user->profile->fresh()->avatar);
-        $this->assertNotSame('Nueva biografía', $user->profile->fresh()->bio);
-        $this->assertSame([], Storage::disk('local')->allFiles());
-    }
-
-    public function test_un_avatar_por_url_con_demasiados_pixeles_se_rechaza_sin_tocar_el_perfil(): void
-    {
-        $user = $this->actingAsUser();
-        $this->fakeRemoteImage($this->hugeFlatPng());
-
-        $this->putJson('/api/profile', ['bio' => 'Nueva biografía', 'avatar' => self::IMAGE_URL])
-            ->assertUnprocessable()
             ->assertJsonPath('error.details.avatar.0', self::MESSAGE);
 
         $this->assertNull($user->profile->fresh()->avatar);
@@ -126,27 +120,15 @@ class ImagePixelLimitTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_una_imagen_de_propuesta_subida_con_demasiados_pixeles_se_rechaza(): void
+    #[TestWith([true], 'subida')]
+    #[TestWith([false], 'por URL')]
+    public function test_una_imagen_de_propuesta_con_demasiados_pixeles_se_rechaza_sin_crearla(bool $uploaded): void
     {
         $this->actingAsUser();
 
-        $this->postJson('/api/proposals', $this->proposalPayload(
-            UploadedFile::fake()->createWithContent('grande.png', $this->hugeFlatPng())
-        ))
+        $this->postJson('/api/proposals', $this->proposalPayload($this->hugeImage($uploaded)))
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonPath('error.details.image_path.0', self::MESSAGE);
-
-        $this->assertSame(0, Proposal::count());
-    }
-
-    public function test_una_imagen_de_propuesta_por_url_con_demasiados_pixeles_se_rechaza_sin_crearla(): void
-    {
-        $this->actingAsUser();
-        $this->fakeRemoteImage($this->hugeFlatPng());
-
-        $this->postJson('/api/proposals', $this->proposalPayload(self::IMAGE_URL))
-            ->assertUnprocessable()
             ->assertJsonPath('error.details.image_path.0', self::MESSAGE);
 
         $this->assertSame(0, Proposal::count());

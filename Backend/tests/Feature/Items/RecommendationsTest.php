@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -20,23 +19,17 @@ class RecommendationsTest extends TestCase
     /**
      * Crea una valoración con la nota indicada, hecha hace $daysAgo días (votes.updated_at).
      */
-    private function rate(User $user, Item $item, float $score, int $daysAgo = 0): Vote
+    private function rate(User $user, Item $item, float $score, int $daysAgo = 0): void
     {
-        $vote = Vote::factory()->byUser($user)->forItem($item)->rated($score)->create();
-        DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
-
-        return $vote;
+        Vote::factory()->byUser($user)->forItem($item)->rated($score)->create(['updated_at' => now()->subDays($daysAgo)]);
     }
 
     /**
      * Guarda el ítem en la wishlist del usuario hace $daysAgo días (votes.updated_at).
      */
-    private function want(User $user, Item $item, int $daysAgo = 0): Vote
+    private function want(User $user, Item $item, int $daysAgo = 0): void
     {
-        $vote = Vote::factory()->byUser($user)->forItem($item)->want()->create();
-        DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
-
-        return $vote;
+        Vote::factory()->byUser($user)->forItem($item)->want()->create(['updated_at' => now()->subDays($daysAgo)]);
     }
 
     /**
@@ -83,7 +76,7 @@ class RecommendationsTest extends TestCase
         $comedyIgnored = $this->movie($peliculas, 'Comedia no interesa', ['Comedia']);
         $horrorOk = $this->movie($peliculas, 'Terror ok', ['Terror']);
 
-        Vote::factory()->byUser($user)->forItem($dramaWanted)->want()->create();
+        $this->want($user, $dramaWanted);
         Vote::factory()->byUser($user)->forItem($comedyIgnored)->notInterested()->create();
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
@@ -94,10 +87,6 @@ class RecommendationsTest extends TestCase
         $this->assertSame([$horrorOk->id], $response->json('data.0.items.*.id'));
         $this->assertSame([$comedyOk->id], $response->json('data.1.items.*.id'));
         $this->assertSame([$dramaOk->id], $response->json('data.2.items.*.id'));
-
-        $all = collect($response->json('data'))->pluck('items')->flatten(1)->pluck('id')->all();
-        $this->assertNotContains($dramaWanted->id, $all);
-        $this->assertNotContains($comedyIgnored->id, $all);
     }
 
     public function test_usa_como_mucho_las_cinco_ultimas_valoraciones_altas(): void
@@ -115,10 +104,7 @@ class RecommendationsTest extends TestCase
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
 
-        $becauseIds = $response->json('data.*.because.id');
-        $this->assertCount(5, $becauseIds);
-        $this->assertNotContains($origins[5]->id, $becauseIds);
-        $this->assertSame(collect($origins)->take(5)->pluck('id')->all(), $becauseIds);
+        $this->assertSame(array_column(array_slice($origins, 0, 5), 'id'), $response->json('data.*.because.id'));
         $this->assertSame(array_fill(0, 5, 'rating'), $response->json('data.*.reason'));
     }
 
@@ -133,7 +119,7 @@ class RecommendationsTest extends TestCase
         }
         $wanted = $this->movie($peliculas, 'Quiero', ['Drama']);
         $ignored = $this->movie($peliculas, 'No me interesa', ['Drama']);
-        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
+        $this->want($user, $wanted);
         Vote::factory()->byUser($user)->forItem($ignored)->notInterested()->create();
 
         $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'popular');
@@ -241,13 +227,11 @@ class RecommendationsTest extends TestCase
 
         $movie = $this->createItem($peliculas, ['name' => 'Película', 'popularity' => 10]);
         $show = $this->createItem($series, ['name' => 'Serie', 'popularity' => 20]);
-        $book = $this->createItem($inactive, ['name' => 'Libro', 'popularity' => 999]);
+        $this->createItem($inactive, ['name' => 'Libro', 'popularity' => 999]);
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'popular');
 
-        $ids = $response->json('data.0.items.*.id');
-        $this->assertEqualsCanonicalizing([$movie->id, $show->id], $ids);
-        $this->assertNotContains($book->id, $ids);
+        $this->assertEqualsCanonicalizing([$movie->id, $show->id], $response->json('data.0.items.*.id'));
     }
 
     public function test_si_ninguna_fila_tiene_items_devuelve_populares(): void
