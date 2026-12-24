@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
-import { test, expect, holdResponse, nextFrames } from '../support/fixtures.js';
+import { test, expect, expectAccessible, holdResponse, nextFrames, patchJson, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
 const ITEM_PATH = itemPath(LIST_ITEM);
@@ -20,13 +19,6 @@ const GALLERY = Array.from({ length: 8 }, (_, index) => ({
   ...(index === 1 && COMMONS_CREDIT),
 }));
 
-const patchJson = (page, url, patch) => page.route(url, async (route) => {
-  const response = await route.fetch();
-  const json = await response.json();
-  patch(json.data);
-  await route.fulfill({ response, json });
-});
-
 // La ficha con galería y un CDN simulado que falla con las rutas de `broken`. Devuelve las rutas que se le han pedido.
 const mockGallery = async (page, { broken = [] } = {}) => {
   const requested = [];
@@ -44,14 +36,9 @@ const thumbOf = (page, position, total = GALLERY.length) =>
   galleryOf(page).getByRole('button', { name: `${LIST_ITEM.name}, imagen ${position} de ${total}` });
 const viewerOf = (page) => page.getByRole('dialog', { name: `Imágenes de ${LIST_ITEM.name}` });
 
-const expectAccessible = async (page, selector) => {
-  const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
-  expect(violations).toEqual([]);
-};
-
 for (const mode of ['light', 'dark']) {
   test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, el visor se abre, cambia de imagen y se cierra, sin fallos de axe`, async ({ page }) => {
-    await page.addInitScript((value) => localStorage.setItem('kudos.theme', JSON.stringify({ palette: 'azulejo', mode: value })), mode);
+    await storeMode(page, mode);
     const requested = await mockGallery(page);
     await page.goto(ITEM_PATH);
 

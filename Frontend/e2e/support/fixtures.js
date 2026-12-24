@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, request as playwrightRequest } from '@playwright/test';
 import { API_URL, APP_URL, DRAMA_ITEMS } from './env.js';
 
@@ -157,6 +158,27 @@ export const holdResponse = async (page, url) => {
     await route.fallback();
   });
   return resolve;
+};
+
+// Cambia el `data` de una respuesta de la API antes de que llegue a la página.
+export const patchJson = (page, url, patch) => page.route(url, async (route) => {
+  const response = await route.fetch();
+  const json = await response.json();
+  patch(json.data);
+  await route.fulfill({ response, json });
+});
+
+// Deja guardado el modo claro u oscuro antes de que cargue la página.
+export const storeMode = (page, mode) =>
+  page.addInitScript((value) => localStorage.setItem('kudos.theme', JSON.stringify({ palette: 'azulejo', mode: value })), mode);
+
+// Sin fallos de axe. Espera a las animaciones de entrada: a medio fundido, los textos no tienen aún su contraste.
+export const expectAccessible = async (page, selector) => {
+  await page.evaluate(() => Promise.allSettled(
+    document.getAnimations().filter((animation) => animation.effect.getComputedTiming().endTime !== Infinity).map(({ finished }) => finished),
+  ));
+  const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
+  expect(violations).toEqual([]);
 };
 
 // Dos fotogramas: da tiempo a que se aplique lo que la página deja para el siguiente.

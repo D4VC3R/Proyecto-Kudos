@@ -1,9 +1,7 @@
-import { test, expect } from '../support/fixtures.js';
+import { test, expect, storeMode } from '../support/fixtures.js';
 
 const colorSchemeMeta = (page) => page.locator('meta[name="color-scheme"]');
 const rootColorScheme = (page) => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
-const storeMode = (page, mode) =>
-  page.addInitScript((value) => localStorage.setItem('kudos.theme', JSON.stringify({ palette: 'azulejo', mode: value })), mode);
 
 // La meta `color-scheme` decide el lienzo y las barras de desplazamiento hasta que carga el CSS, así que el script en
 // línea de `index.html` tiene que dejarla en el modo efectivo antes que el JavaScript de la aplicación.
