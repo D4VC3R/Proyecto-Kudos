@@ -40,6 +40,8 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public const GALLERY_LARGE_SIZE = 'w1280';
 
+    public const MAX_CAST = 10;
+
     /**
      * Idiomas de los vídeos que se piden. Tienen que ir en la misma petición que el detalle, antes de saber el idioma
      * original, así que están los de casi todo el catálogo de TMDB. No caben todos: con sus 187 idiomas responde sin vídeos.
@@ -66,6 +68,14 @@ abstract class AbstractTmdbProvider implements CatalogProvider
      * @return array<string, mixed>
      */
     abstract protected function detailAttributes(array $payload): array;
+
+    /**
+     * Dirección o creación y reparto, del detalle.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return list<array{id: int, name: string, photo_path: ?string, role: string, character: ?string, position: int}>
+     */
+    abstract protected function people(array $payload): array;
 
     public function key(): string
     {
@@ -246,6 +256,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
             images: $this->images($payload, $sourceUrl),
             gallery: $this->gallery($payload),
             trailer: $this->trailer($payload),
+            people: $this->people($payload),
         );
     }
 
@@ -258,9 +269,9 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         $images = [];
 
         foreach ([['poster_path', self::POSTER_SIZE, 'poster'], ['backdrop_path', self::BANNER_SIZE, 'banner']] as [$field, $size, $role]) {
-            $path = $payload[$field] ?? null;
+            $path = $this->tmdbImagePath($payload[$field] ?? null);
 
-            if (is_string($path) && str_starts_with($path, '/')) {
+            if ($path !== null) {
                 $images[] = $this->image(self::IMAGE_BASE_URL."/{$size}{$path}", $role, Sources::COPYRIGHT_IMAGE_LICENSE, null, $sourceUrl);
             }
         }
@@ -276,7 +287,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     {
         return collect(data_get($payload, 'images.backdrops'))
             ->pluck('file_path')
-            ->filter(fn ($path) => is_string($path) && str_starts_with($path, '/') && $path !== ($payload['backdrop_path'] ?? null))
+            ->filter(fn ($path) => $this->tmdbImagePath($path) !== null && $path !== ($payload['backdrop_path'] ?? null))
             ->unique()
             ->take(CatalogItemData::MAX_GALLERY_IMAGES)
             ->map(fn (string $path) => [
@@ -310,6 +321,31 @@ abstract class AbstractTmdbProvider implements CatalogProvider
             'name' => $this->text($video['name'] ?? null),
             'language' => $video['iso_639_1'],
         ];
+    }
+
+    /**
+     * Las personas de una lista de TMDB con el mismo papel, por su orden y sin repetir.
+     *
+     * @return list<array{id: int, name: string, photo_path: ?string, role: string, character: ?string, position: int}>
+     */
+    protected function peopleWithRole(string $role, mixed $list, ?int $max = null): array
+    {
+        return collect($list)
+            ->filter(fn ($person) => $this->positiveInt($person['id'] ?? null) !== null && $this->text($person['name'] ?? null) !== null)
+            ->sortBy('order')
+            ->unique('id')
+            ->take($max ?? PHP_INT_MAX)
+            ->values()
+            ->map(fn (array $person, int $position) => [
+                'id' => $this->positiveInt($person['id']),
+                'name' => $this->text($person['name']),
+                'photo_path' => $this->tmdbImagePath($person['profile_path'] ?? null),
+                'role' => $role,
+                // En las series, un personaje por papel (aggregate_credits).
+                'character' => $this->text($person['character'] ?? data_get($person, 'roles.0.character')),
+                'position' => $position,
+            ])
+            ->all();
     }
 
     /**
@@ -348,16 +384,6 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         $qid = data_get($payload, 'external_ids.wikidata_id');
 
         return Qid::isValid($qid) ? $qid : null;
-    }
-
-    /** Fecha 'Y-m-d' válida; TMDB manda "" cuando no hay fecha. */
-    protected function date(mixed $value): ?string
-    {
-        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) !== 1) {
-            return null;
-        }
-
-        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
     }
 
     /**

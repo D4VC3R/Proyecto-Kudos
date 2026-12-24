@@ -43,6 +43,14 @@ return [
     // unas 66 importaciones completas cada 30 días.
     'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 2000),
 
+    // Personas (dirección, creación y reparto).
+    'people' => [
+        // Títulos del catálogo que hacen falta para tener ficha propia.
+        'min_titles' => 2,
+        // Fichas que encola cada catalog:sync-people: a 20 peticiones/s caben de sobra antes de catalog:refresh.
+        'batch' => 2000,
+    ],
+
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
     'tmdb_max_age_days' => 180,
 

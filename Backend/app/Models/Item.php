@@ -239,6 +239,12 @@ class Item extends Model
         return $this->hasMany(ItemSource::class);
     }
 
+    /** Quién la dirige, la crea o actúa en ella. */
+    public function credits(): HasMany
+    {
+        return $this->hasMany(ItemCredit::class);
+    }
+
     /** El voto de quien mira. Sin sesión no se carga y los recursos omiten `user_vote`. */
     public function scopeWithUserVote($query, ?User $viewer)
     {

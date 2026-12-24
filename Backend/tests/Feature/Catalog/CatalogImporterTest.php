@@ -6,6 +6,7 @@ use App\Catalog\CatalogImporter;
 use App\Catalog\CatalogItemData;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemCredit;
 use App\Models\ItemSource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -461,5 +462,36 @@ class CatalogImporterTest extends TestCase
         $this->assertSame('wikidata', $source->provider);
         $this->assertSame('Q2807', $source->external_id);
         $this->assertTrue($source->is_primary);
+    }
+
+    /** @return array<string, mixed> */
+    private function person(int $id, string $role, int $position, ?string $character = null, string $name = 'Persona'): array
+    {
+        return ['id' => $id, 'name' => $name, 'photo_path' => '/foto.jpg', 'role' => $role, 'character' => $character, 'position' => $position];
+    }
+
+    public function test_guarda_las_personas_del_item_y_al_refrescar_actualiza_sus_papeles(): void
+    {
+        $item = $this->importer()->import($this->data(['people' => [
+            $this->person(9, 'director', 0),
+            $this->person(9, 'cast', 0, 'Cameo'),
+            $this->person(5, 'cast', 1, 'Neo'),
+        ]]));
+
+        $this->importer()->import($this->data(['people' => [
+            $this->person(9, 'director', 0),
+            $this->person(5, 'cast', 0, 'Thomas Anderson', 'Keanu Reeves'),
+        ]]));
+
+        // Quien ya no sale en el detalle conserva el título, sin posición ni personaje.
+        $this->assertEquals([
+            [9, 'director', 0, null],
+            [5, 'cast', 0, 'Thomas Anderson'],
+            [9, 'cast', null, null],
+        ], $item->credits()->orderByDesc('role')->orderBy('position')->get()
+            ->map(fn (ItemCredit $credit) => [$credit->person_id, $credit->role, $credit->position, $credit->character])
+            ->all());
+        $this->assertDatabaseCount('people', 2);
+        $this->assertDatabaseHas('people', ['id' => 5, 'name' => 'Keanu Reeves', 'photo_path' => '/foto.jpg', 'slug' => null, 'profile_synced_at' => null]);
     }
 }

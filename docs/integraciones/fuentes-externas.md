@@ -47,11 +47,15 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 ## 4. Endpoints
 
 **TMDB** (`https://api.themoviedb.org/3`, `Authorization: Bearer {TMDB_API_TOKEN}`):
-- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits,images,videos` (las series no necesitan `credits`: creadores y cadenas vienen en el propio detalle). `external_ids.wikidata_id` da el QID.
+- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits,images,videos`. Las series llevan `aggregate_credits` en lugar de `credits`, que solo trae el reparto de la última temporada; sus creadores y cadenas vienen en el propio detalle. `external_ids.wikidata_id` da el QID.
 - Novedades y populares: `/movie/now_playing`, `/movie/upcoming`, `/movie/popular`, `/tv/on_the_air` y `/tv/popular`, con `language=es-ES&region=ES`.
 - Búsqueda: `/search/movie` y `/search/tv`, con `?query=…&language=es-ES`.
 - Por ID de IMDb: `/find/{imdb_id}?external_source=imdb_id&language=es-ES` (importación de valoraciones).
 - La misma búsqueda con `language=en-US`, solo en esa importación y solo para comparar títulos: los archivos suelen traer el título en inglés y es-ES responde con el español y el original. Nada de esa respuesta se guarda.
+- Personas: `GET /person/{id}`, con `?language=es-ES&append_to_response=combined_credits,external_ids`.
+  - Biografía: la de TMDB en español; si está vacía, el resumen de Wikipedia ES del QID de `external_ids`, con su atribución (CC BY-SA); si tampoco, ninguna. **Nunca** en inglés.
+  - De los créditos de una serie no cuenta la dirección, que es de episodios.
+  - Fotos: enlazadas desde el CDN, en `w185` y `h632`.
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Galería: `include_image_language=null` deja solo los fondos sin texto. Se enlazan en `w780` y `w1280`.

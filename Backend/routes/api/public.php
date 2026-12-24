@@ -4,6 +4,7 @@ use App\Http\Controllers\Items\CategoryController;
 use App\Http\Controllers\Items\HomeController;
 use App\Http\Controllers\Items\ItemCommentController;
 use App\Http\Controllers\Items\ItemController;
+use App\Http\Controllers\Items\PersonController;
 use App\Http\Controllers\Lists\ListController;
 use App\Http\Controllers\Site\HealthController;
 use App\Http\Controllers\Site\LegalInfoController;
@@ -32,6 +33,7 @@ Route::middleware('auth.optional')->group(function () {
     Route::get('/items/{item}', [ItemController::class, 'show'])->can('view', 'item');
     Route::get('/items/{item}/similar', [ItemController::class, 'similar'])->can('view', 'item');
     Route::get('/items/{item}/comments', [ItemCommentController::class, 'index'])->can('view', 'item');
+    Route::get('/people/{slug}', [PersonController::class, 'show']);
     Route::get('/users/ranking', [UserRankingController::class, 'index']);
     // Perfil público por nombre de usuario. Va después de /users/ranking ("ranking" además está reservado).
     Route::get('/users/{username}', [PublicProfileController::class, 'show'])->where('username', '[A-Za-z0-9_]{1,30}');

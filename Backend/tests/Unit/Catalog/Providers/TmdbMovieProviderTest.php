@@ -421,4 +421,29 @@ class TmdbMovieProviderTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_las_personas_son_los_directores_y_los_diez_primeros_del_reparto(): void
+    {
+        $actor = fn (int $order) => ['id' => 100 + $order, 'name' => "Actor {$order}", 'character' => "Papel {$order}", 'profile_path' => "/{$order}.jpg", 'order' => $order];
+
+        $people = $this->fetchMovie(['credits' => [
+            'cast' => [...array_map($actor, range(11, 0)), ['name' => 'Sin id', 'order' => 0]],
+            'crew' => [
+                ['id' => 1, 'name' => 'Directora', 'job' => 'Director', 'profile_path' => null],
+                ['id' => 2, 'name' => 'Productor', 'job' => 'Producer'],
+            ],
+        ]])->people;
+
+        $this->assertSame([
+            ['id' => 1, 'name' => 'Directora', 'photo_path' => null, 'role' => 'director', 'character' => null, 'position' => 0],
+            ...array_map(fn (int $order) => [
+                'id' => 100 + $order,
+                'name' => "Actor {$order}",
+                'photo_path' => "/{$order}.jpg",
+                'role' => 'cast',
+                'character' => "Papel {$order}",
+                'position' => $order,
+            ], range(0, 9)),
+        ], $people);
+    }
 }

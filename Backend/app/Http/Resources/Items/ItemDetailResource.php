@@ -44,6 +44,7 @@ class ItemDetailResource extends ItemListResource
                 fn (array $landmark) => [...$landmark, 'license_url' => ItemAttribution::imageLicenseUrl($landmark['license'])],
                 $item->landmarks ?? [],
             ),
+            'people' => ItemCreditResource::collection($this->whenLoaded('credits')),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [
                 'data_source' => ItemAttribution::dataSource($item),

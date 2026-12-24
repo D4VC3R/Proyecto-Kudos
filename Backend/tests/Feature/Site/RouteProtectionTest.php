@@ -31,6 +31,7 @@ class RouteProtectionTest extends TestCase
         'GET api/items/{item}/similar',
         'GET api/legal',
         'GET api/lists/{list}',
+        'GET api/people/{slug}',
         'GET api/sitemap.xml',
         'GET api/users/ranking',
         'GET api/users/{username}',
