@@ -184,7 +184,7 @@ Rehace producción con el esquema limpio y el catálogo importado de nuevo. **Bo
    curl -s https://kudos.dcerdan.es/ | grep -o 'assets/index-[^"]*\.js'
    ```
 3. **Copias.** Lanza los dos scripts de copia ([operacion.md](operacion.md) §3) y comprueba que los dos imprimen "OK".
-4. **Despliegue**, con el código ya fusionado en `main` ([operacion.md](operacion.md) §2). Si falla en las migraciones por los datos que hay, sigue con el paso 5 y despliega otra vez al acabar el 6.
+4. **Despliegue**, con el código ya fusionado en `main` ([operacion.md](operacion.md) §2). Si falla en las migraciones por los datos que hay, sigue con el paso 5, que vacía la base de datos, y despliega otra vez al acabar el 6. **Eso vale solo aquí, donde se van a borrar los datos de todas formas.** En un despliegue normal, una migración que falla no se arregla vaciando la base: se restaura la copia ([operacion.md](operacion.md) §2).
 5. **Reset.**
 
    ```bash
