@@ -6,7 +6,7 @@ import {
   buildListMeta,
   buildProfileMeta,
   injectMeta,
-  isListSlug,
+  isSlug,
   isUsername,
   parseRoute,
   renderMetaTags,
@@ -110,10 +110,10 @@ const okItems = () => ({
 });
 const okProfile = (overrides) => ({ '/users/ana_f309': { data: makeProfile(overrides) } });
 
-test('is_list_slug_and_is_username_validate_format', () => {
-  assert.equal(isListSlug('mejores-pelis-2'), true);
+test('is_slug_and_is_username_validate_format', () => {
+  assert.equal(isSlug('mejores-pelis-2'), true);
   for (const value of ['Mejores', '../x', 'a b', '', undefined, 'a'.repeat(256)]) {
-    assert.equal(isListSlug(value), false, String(value));
+    assert.equal(isSlug(value), false, String(value));
   }
 
   assert.equal(isUsername('Ana_F309'), true);
