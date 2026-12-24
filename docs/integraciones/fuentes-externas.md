@@ -6,7 +6,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 
 1. Solo planes gratuitos para uso no comercial: sin pruebas que caduquen ni tarjeta.
 2. Nunca se llama a una API desde el frontend ni al servir una página; solo desde jobs y comandos (importar, refrescar, buscar bajo demanda). Única excepción: los dos pasos con los que se conecta una cuenta de TMDB (§4).
-3. User-Agent identificativo en todas las peticiones (`config('catalog.user_agent')`). Sin él, Wikimedia baja a 10 peticiones por minuto.
+3. User-Agent identificativo en todas las peticiones (`config('catalog.user_agent')`). Sin él, Wikimedia baja a 10 peticiones por minuto. Puede llevar un correo de contacto, así que NASA POWER, que no lo pide, recibe siempre el genérico (`catalog.generic_user_agent`).
 4. Limitación de peticiones por proveedor (`RateLimiter` de Redis o el middleware de job `RateLimited`), siempre por debajo del límite publicado.
 5. Reintentos con *backoff* ante 429 y 5xx. **Un 404 no se reintenta.**
 6. **TMDB:**

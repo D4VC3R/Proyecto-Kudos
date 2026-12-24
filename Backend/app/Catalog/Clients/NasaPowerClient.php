@@ -35,6 +35,7 @@ final class NasaPowerClient
         $limit = config('catalog.providers.nasa_power');
 
         $data = $this->throttledRequest('catalog:nasa-power', $limit['max_requests'], $limit['per_seconds'])
+            ->withUserAgent(config('catalog.generic_user_agent'))
             ->get(self::CLIMATOLOGY_URL, [
                 'parameters' => 'T2M,PRECTOTCORR',
                 'community' => 'AG', // decide las unidades

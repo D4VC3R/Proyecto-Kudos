@@ -5,6 +5,8 @@ use App\Catalog\Providers\TmdbMovieProvider;
 use App\Catalog\Providers\TmdbTvProvider;
 use App\Catalog\Providers\WikidataPlaceProvider;
 
+$genericUserAgent = 'KudosBot/1.0 (+https://kudos.dcerdan.es)';
+
 return [
     // Calidad de la ficha. Los ítems con quality_score por debajo de este umbral (0–100)
     // no salen en la cola de votación ni en los destacados (GET /api/items?discoverable=1).
@@ -29,7 +31,10 @@ return [
 
     // User-Agent identificativo de todas las peticiones a fuentes externas (fuentes-externas §1.3).
     // Sin él, Wikimedia baja a 10 peticiones por minuto. En producción, con un correo de contacto real.
-    'user_agent' => env('CATALOG_USER_AGENT') ?: 'KudosBot/1.0 (+https://kudos.dcerdan.es)',
+    'user_agent' => env('CATALOG_USER_AGENT') ?: $genericUserAgent,
+
+    // Sin el correo de contacto que puede llevar el anterior, para las fuentes que no lo piden (NASA POWER).
+    'generic_user_agent' => $genericUserAgent,
 
     // Máximo de ítems nuevos por categoría en cada catalog:fetch-new (50 en local, 300 en producción). Los que ya existen no cuentan.
     'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),

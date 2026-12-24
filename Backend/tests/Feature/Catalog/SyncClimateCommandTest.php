@@ -96,6 +96,16 @@ class SyncClimateCommandTest extends TestCase
             && $request['community'] === 'AG');
     }
 
+    public function test_la_peticion_no_lleva_el_correo_de_contacto_del_user_agent(): void
+    {
+        config(['catalog.user_agent' => 'KudosBot/1.0 (+https://kudos.test; contacto@example.com)']);
+        $this->fakePower();
+
+        SyncClimateJob::dispatchSync($this->city()->id);
+
+        Http::assertSent(fn (Request $request) => $request->header('User-Agent') === ['KudosBot/1.0 (+https://kudos.dcerdan.es)']);
+    }
+
     public function test_si_falta_un_mes_no_hay_clima_ni_se_vuelve_a_pedir(): void
     {
         $this->fakePower(['properties.parameter.PRECTOTCORR.AUG' => -999]);
