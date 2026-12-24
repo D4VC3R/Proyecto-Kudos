@@ -52,7 +52,7 @@ const Conversation = ({ partnerId }) => {
       return (
         <FeedbackState
           icon={AlertTriangle}
-          title="No hemos podido cargar la conversación"
+          title="No se ha podido cargar la conversación"
           titleAs="h2"
           customLayoutClass="flex-1 justify-center p-6"
         >

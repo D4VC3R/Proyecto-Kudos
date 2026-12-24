@@ -69,6 +69,8 @@ La skill [`/ciclo-tareas`](../.claude/skills/ciclo-tareas/SKILL.md) lo automatiz
 - Solo se usan clases Tailwind que existan; lo nuevo se define en el `@theme` de `Frontend/src/styles/theme.css`.
 - Textos de la interfaz en español, tuteando.
 
+**Mensajes de error** (web y API): un fallo se cuenta con «No se ha podido…» o «No se han podido…», y se añade qué hacer solo si sirve. Sin «Ups», exclamaciones, disculpas ni jerga; los títulos sin punto y las frases con él. No aplica a los de validación ni a los que explican una regla o un estado.
+
 **Dependencias nuevas:** solo si la issue las prevé o se justifican en el PR; con versión fijada y sin servicios de pago.
 
 ## 6. Pregunta al humano antes de…

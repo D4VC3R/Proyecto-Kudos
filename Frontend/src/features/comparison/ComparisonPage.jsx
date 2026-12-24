@@ -31,7 +31,7 @@ const ComparisonPage = () => {
     return (
       <FeedbackState
         icon={state.isNotFound ? Link2Off : AlertTriangle}
-        title={state.isNotFound ? 'Este enlace no es válido' : 'No hemos podido cargar la comparación'}
+        title={state.isNotFound ? 'Este enlace no es válido' : 'No se ha podido cargar la comparación'}
         description={state.isNotFound
           ? 'Puede que lo hayan anulado o que esté incompleto. Pide a quien te lo envió que te pase otro.'
           : 'Inténtalo más tarde.'}

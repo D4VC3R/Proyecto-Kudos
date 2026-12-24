@@ -15,7 +15,7 @@ const MessagesPage = () => {
   const { state, actions } = useMessagesPage();
 
   const renderList = () => {
-    if (state.isError) return <LoadError customLayoutClass="p-6" title="No hemos podido cargar tus conversaciones" />;
+    if (state.isError) return <LoadError customLayoutClass="p-6" title="No se han podido cargar tus conversaciones" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." customLayoutClass="p-6" />;
     if (state.conversations.length === 0) {
       return (

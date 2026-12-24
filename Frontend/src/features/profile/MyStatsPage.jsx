@@ -21,7 +21,7 @@ const MyStatsPage = () => {
         {isLoading ? (
           <FeedbackState isLoading/>
         ) : (isError || !stats) ? (
-          <LoadError titleAs="h3" title="No hemos podido cargar tus estadísticas" />
+          <LoadError titleAs="h3" title="No se han podido cargar tus estadísticas" />
         ) : (
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             <ProfileStatCard

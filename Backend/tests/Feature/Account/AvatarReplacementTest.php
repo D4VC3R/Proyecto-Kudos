@@ -87,7 +87,7 @@ class AvatarReplacementTest extends TestCase
     public static function undownloadableUrls(): array
     {
         $response = fn (string $body, int $status, array $headers = []) => fn () => Http::response($body, $status, $headers);
-        $unavailable = 'No se pudo descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
+        $unavailable = 'No se ha podido descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
         $format = 'La dirección no lleva a una imagen jpeg, png o webp.';
 
         return [
@@ -95,7 +95,7 @@ class AvatarReplacementTest extends TestCase
             'el host no resuelve' => ['https://no-existe.test/a.png', $response('', 200), $unavailable],
             'el host no responde' => ['https://example.com/a.png', fn () => Http::failedConnection(), $unavailable],
             'error 404' => ['https://example.com/a.png', $response('', 404), $unavailable],
-            'error 429' => ['https://example.com/a.png', $response('', 429), 'El servidor de la imagen ha limitado las peticiones (429): prueba más tarde o sube el archivo.'],
+            'error 429' => ['https://example.com/a.png', $response('', 429), 'El servidor de la imagen ha limitado las peticiones. Inténtalo más tarde o sube el archivo.'],
             'una página web' => ['https://example.com/a.png', $response('<html>', 200, ['Content-Type' => 'text/html']), $format],
             'una página web declarada como png' => ['https://example.com/a.png', $response('<html>', 200, ['Content-Type' => 'image/png']), $format],
         ];

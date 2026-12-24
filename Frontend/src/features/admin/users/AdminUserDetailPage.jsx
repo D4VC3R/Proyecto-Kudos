@@ -18,7 +18,7 @@ const AdminUserDetailPage = () => {
   const userActions = useAdminUserActions();
 
   if (isLoading) return <FeedbackState icon={UserSquare} isLoading titleAs="h2" title="Cargando perfil de usuario..."/>;
-  if (isError || !user) return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se pudo cargar la información del usuario." iconColorClass="bg-danger/10 text-danger"/>;
+  if (isError || !user) return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se ha podido cargar la información del usuario." iconColorClass="bg-danger/10 text-danger"/>;
 
   return (
     <div className="flex flex-col gap-6 animate-fade-in relative">

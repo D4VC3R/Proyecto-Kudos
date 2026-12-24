@@ -82,7 +82,7 @@ axiosClient.interceptors.response.use(
 
     const backendMessage = error.response?.data?.error?.message;
     const validationError = error.response?.data?.message;
-    const finalMessage = backendMessage || validationError || error.message || 'Error inesperado del servidor';
+    const finalMessage = backendMessage || validationError || 'No se ha podido completar la acción. Inténtalo de nuevo.';
 
     if (error.response?.status === 401) {
       const wasAuthenticated = !!useSessionStore.getState().user;

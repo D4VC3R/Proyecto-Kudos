@@ -30,7 +30,7 @@ const AdminCategoriesPage = () => {
         rows={state.categories}
         icon={LayoutGrid}
         loadingText="Cargando categorías..."
-        errorText="No se pudieron cargar las categorías."
+        errorText="No se han podido cargar las categorías."
         emptyText="No se encontraron categorías."
       >
         {(categories) => (

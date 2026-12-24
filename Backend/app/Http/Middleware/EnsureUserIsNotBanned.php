@@ -23,7 +23,7 @@ class EnsureUserIsNotBanned
             return $next($request);
         }
 
-        return ApiError::response('forbidden', 'Tu cuenta esta suspendida y no puede acceder a esta funcionalidad.', 403, [
+        return ApiError::response('forbidden', 'Tu cuenta está suspendida y no puede acceder a esta funcionalidad.', 403, [
             'banned_until' => $user->banned_until?->toIso8601String(),
             'ban_reason' => $user->ban_reason,
         ]);

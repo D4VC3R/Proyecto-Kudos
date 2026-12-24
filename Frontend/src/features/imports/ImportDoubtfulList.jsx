@@ -35,7 +35,7 @@ const ImportDoubtfulList = ({ rows, scale, onChoose, isLoading, isError, hasMore
       <p className="text-body text-ink-muted">Es opcional: elige cuál es cada una y se sumará a las encontradas.</p>
 
       {isLoading && <FeedbackState isLoading description="Cargando las dudosas..." />}
-      {isError && <p role="alert" className="text-body text-danger">No hemos podido cargar las dudosas. Inténtalo más tarde.</p>}
+      {isError && <p role="alert" className="text-body text-danger">No se han podido cargar las dudosas. Inténtalo más tarde.</p>}
 
       <ul className="flex flex-col gap-4">
         {rows.map((row) => (

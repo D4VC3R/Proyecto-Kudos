@@ -20,7 +20,7 @@ const MyDnaPage = () => {
 
   if (isLoading) return <FeedbackState isLoading />;
 
-  if (isError) return <LoadError icon={AlertCircle} title="No hemos podido cargar tu ADN" />;
+  if (isError) return <LoadError icon={AlertCircle} title="No se ha podido cargar tu ADN" />;
 
   if (dna.missing > 0) {
     return (

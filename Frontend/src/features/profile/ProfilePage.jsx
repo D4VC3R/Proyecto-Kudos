@@ -60,8 +60,8 @@ const ProfilePage = () => {
           <FeedbackState
             icon={UserIcon}
             titleAs="h2"
-            title="Error al cargar perfil"
-            description="No se pudo obtener la información de tu perfil. Intenta iniciar sesión de nuevo."
+            title="No se ha podido cargar tu perfil"
+            description="Intenta iniciar sesión de nuevo."
           />
         ) : Panel ? <Panel/> : isLoading ? <ProfileInfoFormSkeleton/> : <ProfileOverview profile={profile}/>}
       </div>

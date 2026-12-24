@@ -37,7 +37,7 @@ const CategoryPage = () => {
       {state.isLoadingDetailed ? (
         <SliderSkeleton />
       ) : state.isErrorDetailed ? (
-        <Card><p className="text-small text-ink-muted">No se pudieron cargar los ítems destacados.</p></Card>
+        <Card><p className="text-small text-ink-muted">No se han podido cargar los ítems destacados.</p></Card>
       ) : state.sliderItems.length > 0 && (
         <ItemRowSection id="category-featured" title="Destacados" items={state.sliderItems} priority />
       )}
@@ -45,7 +45,7 @@ const CategoryPage = () => {
       {state.isLoadingRanking ? (
         <RankingSkeleton rows={RANKING_PER_PAGE} />
       ) : state.rankingError && state.rankingItems.length === 0 ? (
-        <Card><p className="text-small text-ink-muted">Error al cargar el ranking: {state.rankingError.message}</p></Card>
+        <Card><p className="text-small text-ink-muted">No se ha podido cargar el ranking.</p></Card>
       ) : (
         <Ranking
           title={state.category?.name}

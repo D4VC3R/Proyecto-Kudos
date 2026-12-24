@@ -12,7 +12,7 @@ const ActivityPage = () => {
   const { state, refs } = useActivityPage();
 
   const renderContent = () => {
-    if (state.isError) return <LoadError title="No hemos podido cargar la actividad" />;
+    if (state.isError) return <LoadError title="No se ha podido cargar la actividad" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (state.entries.length === 0) return <ActivityEmptyState />;
 

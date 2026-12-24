@@ -49,7 +49,7 @@ const DiscoverPage = () => {
           icon={ShieldAlert}
           titleAs="h2"
           title="Error"
-          description="Servicio no disponible. Prueba de nuevo en unos minutos."
+          description="No se han podido cargar las categorías. Inténtalo de nuevo en unos minutos."
           iconColorClass="bg-danger text-canvas"
         />
       ) : (

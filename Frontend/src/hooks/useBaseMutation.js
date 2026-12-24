@@ -32,7 +32,7 @@ export const useBaseMutation = ({
       onSuccessExtra?.(data, variables, context);
     },
     onError: (error, variables, context) => {
-      toast.error(error?.message || 'Ha ocurrido un error inesperado');
+      toast.error(error?.message || 'No se ha podido completar la acción. Inténtalo de nuevo.');
       if (setError) applyFieldErrors(error, setError);
       onErrorExtra?.(error, variables, context);
     },

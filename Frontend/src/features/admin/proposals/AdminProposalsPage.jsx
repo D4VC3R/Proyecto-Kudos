@@ -46,7 +46,7 @@ const AdminProposalsPage = () => {
         query={state.query}
         icon={FileText}
         loadingText="Cargando propuestas..."
-        errorText="No se pudieron cargar."
+        errorText="No se han podido cargar las propuestas."
         emptyText="No hay propuestas con estos filtros."
         onPageChange={actions.setPage}
       >

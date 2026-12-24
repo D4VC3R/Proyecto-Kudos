@@ -77,7 +77,7 @@ class CatalogController extends Controller
     {
         return $this->respondError(
             'catalog_unavailable',
-            'No hemos podido consultar el catálogo externo. Inténtalo de nuevo en unos minutos.',
+            'No se ha podido consultar el catálogo externo. Inténtalo de nuevo en unos minutos.',
             status: 503,
         );
     }

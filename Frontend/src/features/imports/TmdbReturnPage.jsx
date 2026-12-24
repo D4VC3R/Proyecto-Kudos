@@ -20,7 +20,7 @@ const TmdbReturnPage = () => {
     <div role="alert">
       <FeedbackState
         icon={Link2Off}
-        title="No hemos podido conectar con TMDB"
+        title="No se ha podido conectar con TMDB"
         description={state.errorMessage}
         customLayoutClass="min-h-loading justify-center"
       >

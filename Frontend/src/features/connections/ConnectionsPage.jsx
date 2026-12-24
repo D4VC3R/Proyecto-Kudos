@@ -15,7 +15,7 @@ const ConnectionsPage = () => {
   const { state, actions, refs } = useConnectionsPage();
 
   const renderContent = () => {
-    if (state.isError) return <LoadError title="No hemos podido cargar tus conexiones" />;
+    if (state.isError) return <LoadError title="No se han podido cargar tus conexiones" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (state.connections.length === 0) {
       return (

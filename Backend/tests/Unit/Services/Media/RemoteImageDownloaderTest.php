@@ -23,7 +23,7 @@ class RemoteImageDownloaderTest extends TestCase
 {
     use FakesRemoteImages;
 
-    private const UNAVAILABLE = 'No se pudo descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
+    private const UNAVAILABLE = 'No se ha podido descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
 
     protected function setUp(): void
     {

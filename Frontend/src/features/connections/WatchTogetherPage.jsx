@@ -32,7 +32,7 @@ const WatchTogetherPage = () => {
         </FeedbackState>
       );
     }
-    if (state.isError) return <LoadError title="No hemos podido cargar «Qué vemos juntos»" />;
+    if (state.isError) return <LoadError title="No se ha podido cargar «Qué vemos juntos»" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
     if (!state.isEnabled) {
       // No dice de quién falta: quien ya lo tiene activado ve el mismo texto, sin el botón.

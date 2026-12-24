@@ -14,7 +14,7 @@ const AdminListDetailPage = () => {
 
   if (state.isLoading) return <FeedbackState icon={ListOrdered} isLoading titleAs="h2" title="Cargando lista..."/>;
   if (state.isError || !state.list) {
-    return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se pudo cargar la lista." iconColorClass="bg-danger/10 text-danger"/>;
+    return <FeedbackState icon={ShieldAlert} titleAs="h2" title="Error" description="No se ha podido cargar la lista." iconColorClass="bg-danger/10 text-danger"/>;
   }
 
   return (

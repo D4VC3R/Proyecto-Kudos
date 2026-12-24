@@ -39,7 +39,7 @@ const HomePage = () => {
           icon={ShieldAlert}
           titleAs="h2"
           title="Error"
-          description="Servicio no disponible. Prueba de nuevo en unos minutos."
+          description="No se ha podido cargar la portada. Inténtalo de nuevo en unos minutos."
           iconColorClass="bg-danger text-canvas"
         />
       ) : state.isEmpty ? (

@@ -129,6 +129,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 'line' => $e->getLine(),
             ] : null;
 
-            return ApiError::response('server_error', 'Ha ocurrido un error inesperado. Inténtalo de nuevo más tarde.', 500, $details);
+            return ApiError::response('server_error', 'No se ha podido completar la acción. Inténtalo de nuevo más tarde.', 500, $details);
         });
     })->create();

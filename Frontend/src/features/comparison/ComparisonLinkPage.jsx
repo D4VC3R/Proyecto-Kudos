@@ -13,7 +13,7 @@ const ComparisonLinkPage = () => {
 
   if (isLoading) return <FeedbackState isLoading />;
 
-  if (isError) return <LoadError icon={AlertCircle} title="No hemos podido cargar tu enlace" />;
+  if (isError) return <LoadError icon={AlertCircle} title="No se ha podido cargar tu enlace" />;
 
   return (
     <FadeUp>
