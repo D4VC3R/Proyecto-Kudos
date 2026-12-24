@@ -112,6 +112,20 @@ class CatalogImporterTest extends TestCase
         $this->assertSame('matrix-1999', $item->slug);
     }
 
+    public function test_reimportar_sustituye_la_galeria_y_el_trailer(): void
+    {
+        $gallery = [['thumb' => 'https://image.tmdb.org/t/p/w780/c.jpg', 'large' => 'https://image.tmdb.org/t/p/w1280/c.jpg']];
+        $trailer = ['youtube_id' => 'Zd8Jw1Z_j4w', 'name' => 'Tráiler', 'language' => 'es'];
+
+        $item = $this->importer()->import($this->data(['gallery' => $gallery, 'trailer' => $trailer]))->fresh();
+        $this->assertEquals($gallery, $item->gallery);
+        $this->assertEquals($trailer, $item->trailer);
+
+        $item = $this->importer()->import($this->data())->fresh();
+        $this->assertSame([], $item->gallery);
+        $this->assertNull($item->trailer);
+    }
+
     public function test_encuentra_el_item_por_wikidata_id_dentro_de_la_misma_categoria(): void
     {
         $existing = $this->createItem(Category::query()->where('slug', 'peliculas')->first(), [
