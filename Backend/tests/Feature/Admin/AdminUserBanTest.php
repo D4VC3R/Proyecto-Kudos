@@ -180,6 +180,21 @@ class AdminUserBanTest extends TestCase
             ->assertJsonPath('data.email', $target->email);
     }
 
+    public function test_el_listado_filtra_por_rol_y_un_rol_inexistente_da_422(): void
+    {
+        $admin = $this->actingAsAdmin();
+        User::factory()->create();
+
+        $this->getJson('/api/admin/users?role=admin')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $admin->id);
+
+        $this->getJson('/api/admin/users?role=inexistente')
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['role']]]);
+    }
+
     public function test_el_panel_funciona_con_cuentas_sin_correo(): void
     {
         $this->actingAsAdmin(['email' => 'admin@kudos.test']);
