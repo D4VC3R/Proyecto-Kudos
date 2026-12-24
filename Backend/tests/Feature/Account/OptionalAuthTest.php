@@ -5,7 +5,6 @@ namespace Tests\Feature\Account;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BrowsesAsFrontend;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -51,26 +50,11 @@ class OptionalAuthTest extends TestCase
             ->assertJsonPath('meta.my_position.user_id', $user->id);
     }
 
-    public function test_un_token_bearer_guardado_no_autentica_ni_se_busca(): void
+    public function test_una_peticion_con_un_token_bearer_es_anonima(): void
     {
-        $user = User::factory()->create();
-        $id = DB::table('personal_access_tokens')->insertGetId([
-            'tokenable_type' => $user->getMorphClass(),
-            'tokenable_id' => $user->id,
-            'name' => 'web',
-            'token' => hash('sha256', 'secreto'),
-            'abilities' => '["*"]',
-        ]);
-        $tokenQueries = 0;
-        DB::listen(function ($query) use (&$tokenQueries) {
-            $tokenQueries += (int) str_contains($query->sql, 'personal_access_tokens');
-        });
-
-        $this->withToken("{$id}|secreto")->getJson('/api/profile')->assertUnauthorized();
-        $this->withToken("{$id}|secreto")->getJson('/api/users/ranking')
+        $this->withToken('1|secreto')->getJson('/api/profile')->assertUnauthorized();
+        $this->withToken('1|secreto')->getJson('/api/users/ranking')
             ->assertOk()
             ->assertJsonPath('meta.my_position', null);
-
-        $this->assertSame(0, $tokenQueries);
     }
 }

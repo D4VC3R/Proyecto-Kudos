@@ -31,8 +31,8 @@ class AppServiceProvider extends ServiceProvider
         // hacer una consulta por fila: así los N+1 salen en los tests y en local.
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        // Solo se entra con la cookie de sesión. Sin esto, Sanctum buscaría en personal_access_tokens el Bearer
-        // que trajera cualquier petición.
+        // Solo se entra con la cookie de sesión. Sin esto, Sanctum buscaría el Bearer que trajera cualquier petición
+        // en personal_access_tokens, que ya no existe, y respondería un 500.
         Sanctum::getAccessTokenFromRequestUsing(fn () => null);
 
         // Con una cuenta que no existe el login no llega a comprobar ninguna contraseña: se calcula un hash igual
