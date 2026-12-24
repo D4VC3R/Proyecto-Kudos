@@ -97,6 +97,13 @@ test('getAttributeEntries da separador de miles a population', () => {
   assert.deepEqual(entries[0].values, ['3.305.408']);
 });
 
+test('getAttributeEntries pone la unidad a la superficie y a la altitud, también si es 0 o negativa', () => {
+  const schema = [{ key: 'area', label: 'Superficie', type: 'number' }, { key: 'elevation', label: 'Altitud', type: 'integer' }];
+  const valuesOf = (attributes) => getAttributeEntries(schema, attributes).map((entry) => entry.values[0]);
+  assert.deepEqual(valuesOf({ area: 357587.77, elevation: 0 }), ['357.587,77\u00a0km²', '0\u00a0m']);
+  assert.deepEqual(valuesOf({ elevation: -28 }), ['-28\u00a0m']);
+});
+
 test('getAttributeEntries quita las cadenas vacías de las etiquetas', () => {
   const entries = getAttributeEntries([{ key: 'genres', label: 'Géneros', type: 'tags' }], { genres: ['drama', '', '  ', 'cine'] });
   assert.deepEqual(entries[0].values, ['drama', 'cine']);

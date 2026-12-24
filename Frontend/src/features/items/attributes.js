@@ -30,6 +30,9 @@ export const formatPopulation = (value) => {
   return total.toLocaleString('es-ES');
 };
 
+// Cantidad con su unidad ("505.990 km²", "-28 m"), sin salto de línea entre las dos.
+const formatQuantity = (value, unit) => (typeof value === 'number' ? `${value.toLocaleString('es-ES')}\u00a0${unit}` : null);
+
 const toText = (value) => {
   if (typeof value === 'number' && Number.isFinite(value)) return String(value);
   return hasText(value) ? value.trim() : null;
@@ -47,6 +50,8 @@ const VALUE_FORMATTERS = {
 // Atributos con un formato propio por clave, que manda sobre el de su tipo (population es integer, como year, pero lleva separador de miles).
 const KEY_FORMATTERS = {
   population: (value) => [formatPopulation(value)],
+  area: (value) => [formatQuantity(value, 'km²')],
+  elevation: (value) => [formatQuantity(value, 'm')],
 };
 
 // Atributos que hay que pintar, en el orden del attribute_schema: [{ key, label, type, values }].
