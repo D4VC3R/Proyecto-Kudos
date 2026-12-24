@@ -9,6 +9,13 @@ const confirm = async (page, name) => {
   await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 };
+// La primera búsqueda de un texto espera a su respuesta: sale con retardo y, si coincide con un guardado, la tabla
+// se queda con los datos de antes de guardar. Las siguientes salen de la caché.
+const search = async (page, placeholder, text) => {
+  const response = page.waitForResponse((r) => new URL(r.url()).searchParams.get('search') === text);
+  await page.getByPlaceholder(placeholder).fill(text);
+  await response;
+};
 
 test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desde el detalle', async ({ page }) => {
   const user = await registerUser();
@@ -17,7 +24,7 @@ test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desd
 
   await page.goto('/admin');
   await expect(page).toHaveURL(/\/admin\/users$/);
-  await page.getByPlaceholder('Buscar...').fill(user.username);
+  await search(page, 'Buscar...', user.username);
   const row = rowOf(page, user.username);
   await row.getByRole('button', { name: 'Banear', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Motivo').fill('Publicidad.');
@@ -52,7 +59,7 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await page.getByRole('dialog').getByLabel('Nombre de la categoría').fill(categoryName);
   await page.getByRole('dialog').getByLabel('Descripción').fill('Una categoría de prueba.');
   await confirm(page, 'Crear categoría');
-  await page.getByPlaceholder('Buscar categoría...').fill(categoryName);
+  await search(page, 'Buscar categoría...', categoryName);
   const category = rowOf(page, categoryName);
   await category.getByRole('button', { name: 'Editar' }).click();
   await page.getByRole('dialog').getByLabel('Descripción').fill('Otra descripción.');
@@ -83,7 +90,7 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
 
   await openSection(page, 'Ítems');
-  await page.getByPlaceholder('Buscar ítem...').fill(itemName);
+  await search(page, 'Buscar ítem...', itemName);
   await item.getByRole('button', { name: 'Eliminar' }).click();
   await confirm(page, 'Eliminar');
   await expect(item).toHaveCount(0);
@@ -103,7 +110,7 @@ test('listas editoriales: crear una, añadirle un ítem y borrarla', async ({ pa
   await page.getByRole('button', { name: 'Nueva' }).click();
   await page.getByRole('dialog').getByLabel('Título').fill(title);
   await confirm(page, 'Crear lista');
-  await page.getByPlaceholder('Buscar lista...').fill(title);
+  await search(page, 'Buscar lista...', title);
   const row = rowOf(page, title);
   await row.getByRole('link', { name: 'Ítems' }).click();
 
@@ -135,7 +142,7 @@ test('propuestas y reportes: rechazar una propuesta y eliminar un comentario rep
   await login(page, ADMIN_USER);
 
   await page.goto('/admin/proposals');
-  await page.getByPlaceholder('Buscar propuesta...').fill(proposalName);
+  await search(page, 'Buscar propuesta...', proposalName);
   const proposal = rowOf(page, proposalName);
   await proposal.getByRole('button', { name: 'Rechazar' }).click();
   await page.getByRole('dialog').getByLabel('Notas de revisión').fill('Ya existe.');
