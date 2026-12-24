@@ -19,7 +19,7 @@
 ```
 Backend/tests/
 ├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
-├── Concerns/        # helpers: seedRoles, actingAsUser, actingAsAdmin, CreatesItems, FakesRemoteImages, LoadsFixtures
+├── Concerns/        # helpers que usan dos carpetas o más (§3)
 ├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1); un helper que solo use una va dentro
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
 └── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
@@ -68,25 +68,29 @@ El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), as
 
 **Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
 - `seedRoles()`: ejecuta `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
-- `actingAsUser(array $attrs = [])`: crea un usuario sin ban, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
-- `actingAsAdmin(array $attrs = [])`: igual, con el rol `admin` (siembra los roles si hace falta).
+- `actingAsUser(array $attrs = [])`: crea un usuario, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
+- `createAdmin(array $attrs = [])`: crea un usuario con el rol `admin` (siembra los roles si hace falta) sin autenticarlo.
+- `actingAsAdmin(array $attrs = [])`: lo mismo, autenticado.
+- `affine(User $user, User $other, int $percentage = 80)`: guarda que `$other` es afín a `$user`, solo en ese sentido, sin crear los votos.
 
 `tests/Concerns/BrowsesAsFrontend.php` (la sesión con cookie de Sanctum, sin `actingAs`):
 - `setUpFrontendSession()`: hace *stateful* `kudos.test` y guarda las sesiones en la tabla `sessions` (`phpunit.xml` usa `array`).
 - `browse($method, $uri, &$jar, $data = [], $headers = [])`: petición desde el frontend con las cookies del dispositivo (`$jar`) y guarda las de sesión y "Recordarme" que devuelve. Antes y después olvida los guards, la sesión en memoria y las cookies en cola: en los tests la aplicación no se reconstruye y lo de la petición anterior seguiría autenticando.
 - `loginFromFrontend($email, $remember = false)`, `recallerName()`, `sessionRowsOf($userId)` y `assertDeviceLoggedOut($jar)` (ni con todas las cookies ni solo con la de "Recordarme").
 
-**Helpers de catálogo** (`tests/Concerns/CreatesItems.php`, **no** está en `TestCase`: cada clase lo usa con `use CreatesItems;`):
-- `createCategory(string $slug = 'peliculas', string $name = 'Películas')`: crea una categoría con `name` y `slug` explícitos.
-- `createItem(Category $category, array $attrs = [])`: crea un ítem activo y sin votos en la categoría (y un usuario si no hay ninguno, porque `ItemFactory` lo necesita). Los `$attrs` pisan los valores por defecto.
+**Los demás no están en `TestCase`**; cada clase usa los que necesita:
+- `CreatesItems`: `createCategory($slug, $name, $attrs)`, con el nombre y el slug explícitos, y `createItem($category, $attrs)`, un ítem activo, sin votos y con la ficha completa.
+- `CreatesLists`: `addEntry($list, $item, $position, $note)` añade el ítem y actualiza `items_count`; `ListItem::factory()` no lo actualiza.
+- `CreatesConversations`: `person($username)` (perfil público y «Almas gemelas» activado), `connected($user, $other)`, `as($user)` para cambiar de persona, `send(…)` y `messagesUrl($partner)`.
+- `CountsQueries`: `countQueries($request)` y `countColdQueries($request)`, que antes vacía la caché. Un test de consultas constantes mide con pocos datos y con muchos, y compara.
 
 ## 4. Convenciones
 
 - **Feature:** contra endpoints reales (`$this->postJson('/api/votes', …)`) con `RefreshDatabase`. Comprueba el estado HTTP, el JSON (`assertJsonPath`, `assertJsonStructure`) y la base de datos (`assertDatabaseHas`).
 - **Unit:** solo lógica pura.
 - **Nombres:** `test_<comportamiento_en_snake_case>` o `#[Test]`. Por ejemplo, `test_cambiar_un_voto_mantiene_los_medios_puntos`.
-- **Factories:** existen `Category`, `Item`, `ItemComment`, `ListItem`, `Profile`, `Proposal`, `Report`, `User`, `UserList` y `Vote`. `VoteFactory` ya tiene `->rated(float)` (nota decimal, tipo `vote`; `->withScore(int)` trunca los medios puntos). Añade *states* (`->want()`, …) en lugar de repetir arrays.
-- **Trampa de las factories:** `ItemFactory::definition()` elige categoría (`Category::inRandomOrder()`) y creador (`User::inRandomOrder()`), y `VoteFactory::definition()` elige usuario e ítem activo, **siempre**, aunque pases *overrides*. Antes de crear un ítem o un voto tiene que existir en la base de datos al menos un usuario (y una categoría, o un ítem activo). Usa `CreatesItems`.
+- **Factories:** cada una crea las relaciones que no se le pasan; ninguna busca filas que ya existan. Pasa siempre las que el test comprueba.
+- **Estados** en lugar de repetir atributos: `Vote::factory()` tiene `rated(8.5)`, `want()`, `notInterested()` y `unrated($type)`; `User::factory()`, `publicProfile([...])`; `UserList::factory()`, `public()` y `editorial()`. Un voto sin nota se crea siempre con su estado, nunca con `'score' => null`.
 - **Tiempo:** `$this->travelTo(...)` o `Carbon::setTestNow`.
 - **Caché:** `Cache::flush()` al probar `NextCategoryItemService`. El azar de la cola usa `mt_rand()`: para un orden reproducible, `mt_srand(semilla)` **después** de crear los datos (Faker también consume `mt_rand`) y `mt_srand()` al terminar para no dejar la semilla fijada.
 
