@@ -2,6 +2,7 @@ import { Info } from 'lucide-react';
 import AttributeChips from './AttributeChips.jsx';
 import CircleRatings from './CircleRatings.jsx';
 import ItemActionBar from './ItemActionBar.jsx';
+import ItemClimate from './ItemClimate.jsx';
 import ItemFacts from './ItemFacts.jsx';
 import ItemHeading from './ItemHeading.jsx';
 import ItemLandmarks from './ItemLandmarks.jsx';
@@ -103,6 +104,8 @@ const ItemDetailColumn = ({ item }) => {
           className="mt-10"
         />
       )}
+
+      {item.climate && <ItemClimate item={item} className="mt-10" />}
 
       <CommentBox itemId={item.id} userVote={item.user_vote} className="mt-10" />
     </article>
