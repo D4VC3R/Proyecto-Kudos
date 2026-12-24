@@ -7,7 +7,6 @@ use App\Models\ItemComment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -66,7 +65,7 @@ class CommentQueryCountTest extends TestCase
         $viewer = User::factory()->create();
         $request = function () use ($viewer, $item) {
             // Otra instancia en cada medición: los roles quedan cargados en el usuario.
-            Sanctum::actingAs($viewer->fresh());
+            $this->actingAs($viewer->fresh(), 'sanctum');
             $this->getJson("/api/items/{$item->id}/comments?per_page=50")->assertOk()->assertJsonCount(6, 'data');
         };
 

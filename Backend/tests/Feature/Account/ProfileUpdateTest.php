@@ -6,7 +6,6 @@ use App\Actions\Account\UpdateProfileAction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -38,7 +37,7 @@ class ProfileUpdateTest extends TestCase
         ])->assertCreated();
 
         $registered = User::query()->where('username', 'usuario_nuevo')->firstOrFail();
-        Sanctum::actingAs($registered);
+        $this->actingAs($registered, 'sanctum');
 
         $this->getJson('/api/profile')
             ->assertOk()

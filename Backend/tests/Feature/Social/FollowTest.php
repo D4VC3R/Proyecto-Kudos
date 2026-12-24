@@ -5,7 +5,6 @@ namespace Tests\Feature\Social;
 use App\Models\User;
 use App\Notifications\NewFollowerNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -26,7 +25,7 @@ class FollowTest extends TestCase
 
         $this->ana = $this->publicUser('ana');
         $this->berto = $this->publicUser('berto');
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
     }
 
     private function publicUser(string $username): User
@@ -59,7 +58,7 @@ class FollowTest extends TestCase
         $this->deleteJson("/api/follows/{$this->berto->id}")->assertOk();
         $this->postJson("/api/follows/{$this->berto->id}")->assertOk();
         $this->publicUser('carla')->profile->update(['is_public' => false]);
-        Sanctum::actingAs(User::firstWhere('username', 'carla'));
+        $this->actingAs(User::firstWhere('username', 'carla'), 'sanctum');
         $this->postJson("/api/follows/{$this->berto->id}")->assertOk();
 
         $notifications = $this->berto->notifications()->where('type', NewFollowerNotification::class)->get();
@@ -124,7 +123,7 @@ class FollowTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/users/berto')->assertJsonPath('data.followers_count', 2)->assertDontSee('carla_seguidora');
 
-        Sanctum::actingAs($this->berto);
+        $this->actingAs($this->berto, 'sanctum');
         $this->assertEqualsCanonicalizing(['ana', 'carla_seguidora'], $this->getJson('/api/profile/followers')->assertOk()->json('data.*.username'));
 
         $this->deleteJson("/api/profile/followers/{$this->ana->id}")->assertOk();
@@ -134,11 +133,11 @@ class FollowTest extends TestCase
     public function test_al_bloquear_se_borra_el_aviso_y_la_persona_bloqueada_no_lo_nota_en_su_exportacion(): void
     {
         $this->postJson("/api/follows/{$this->berto->id}")->assertOk();
-        Sanctum::actingAs($this->berto);
+        $this->actingAs($this->berto, 'sanctum');
         $this->postJson("/api/profile/blocks/{$this->ana->id}")->assertOk();
         $this->assertSame(0, $this->berto->notifications()->count());
 
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
         $this->getJson('/api/profile/export')->assertJsonPath('data.following.0.username', 'berto');
     }
 

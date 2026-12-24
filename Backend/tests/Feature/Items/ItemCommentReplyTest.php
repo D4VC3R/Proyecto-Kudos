@@ -10,7 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -191,7 +190,7 @@ class ItemCommentReplyTest extends TestCase
         $this->assertSame([], $ids($this->getJson($url)->assertOk()));
 
         // Su autor.
-        Sanctum::actingAs($replyAuthor);
+        $this->actingAs($replyAuthor, 'sanctum');
         $this->assertSame([$hidden->id], $ids($this->getJson($url)->assertOk()));
 
         // Admin.

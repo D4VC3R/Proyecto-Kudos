@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -85,7 +84,7 @@ class AdminUserBanTest extends TestCase
         $this->patchJson("/api/admin/users/{$target->id}/ban", ['days' => 7, 'reason' => 'Spam reiterado'])
             ->assertOk();
 
-        Sanctum::actingAs($target->fresh());
+        $this->actingAs($target->fresh(), 'sanctum');
 
         $this->getJson('/api/profile')
             ->assertForbidden()
@@ -117,7 +116,7 @@ class AdminUserBanTest extends TestCase
         $this->assertNull($fresh->ban_reason);
         $this->assertNull($fresh->banned_by);
 
-        Sanctum::actingAs($fresh);
+        $this->actingAs($fresh, 'sanctum');
         $this->getJson('/api/profile')->assertOk();
     }
 

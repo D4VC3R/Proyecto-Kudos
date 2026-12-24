@@ -9,7 +9,6 @@ use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\Cursor;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -35,7 +34,7 @@ class ActivityTest extends TestCase
         $this->berto = $this->publicUser('berto');
         $this->ana->following()->attach($this->berto);
         $this->item = $this->createItem($this->createCategory(), ['name' => 'Dune']);
-        Sanctum::actingAs($this->ana);
+        $this->actingAs($this->ana, 'sanctum');
     }
 
     private function publicUser(string $username): User

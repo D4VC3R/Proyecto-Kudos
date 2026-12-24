@@ -7,7 +7,6 @@ use App\Models\UserList;
 use App\Notifications\ListLikedNotification;
 use App\Services\Site\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -105,7 +104,7 @@ class ListLikeTest extends TestCase
         $this->postJson("/api/lists/{$list->id}/like")->assertOk();
 
         // Quita y vuelve a dar me gusta el mismo día: sin aviso nuevo
-        Sanctum::actingAs($first);
+        $this->actingAs($first, 'sanctum');
         $this->deleteJson("/api/lists/{$list->id}/like")->assertOk();
         $this->postJson("/api/lists/{$list->id}/like")->assertOk();
 

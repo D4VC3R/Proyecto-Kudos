@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -68,7 +67,7 @@ class PublicProfileTest extends TestCase
     public function test_un_perfil_privado_es_visible_para_su_dueno(): void
     {
         $owner = $this->profileUser(false);
-        Sanctum::actingAs($owner);
+        $this->actingAs($owner, 'sanctum');
 
         $this->getJson('/api/users/ana_99')
             ->assertOk()

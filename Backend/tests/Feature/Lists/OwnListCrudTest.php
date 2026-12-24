@@ -7,7 +7,6 @@ use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
@@ -292,7 +291,7 @@ class OwnListCrudTest extends TestCase
         $this->assertNotNull($hidden->hidden_by_moderation_at);
 
         // El dueño no puede volver a publicarla ni dejarla con enlace
-        Sanctum::actingAs($owner);
+        $this->actingAs($owner, 'sanctum');
         $this->putJson("/api/profile/lists/{$list->id}", ['visibility' => 'public'])
             ->assertStatus(422)
             ->assertJsonStructure(['error' => ['details' => ['visibility']]]);

@@ -6,7 +6,6 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Support\Facades\DB;
-use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
@@ -23,7 +22,7 @@ trait InteractsWithUsers
             return;
         }
 
-        // Sanctum::actingAs() cambia el guard por defecto a 'sanctum'; los roles deben crearse
+        // actingAs() cambia el guard por defecto a 'sanctum'; los roles deben crearse
         // con el guard 'web', como cuando se siembran desde la consola.
         $guard = config('auth.defaults.guard');
         config(['auth.defaults.guard' => 'web']);
@@ -38,18 +37,18 @@ trait InteractsWithUsers
     }
 
     /**
-     * Crea un usuario y lo autentica con Sanctum. No le asigna rol: el registro de la app tampoco lo hace.
+     * Crea un usuario y lo autentica. No le asigna rol: el registro de la app tampoco lo hace.
      */
     protected function actingAsUser(array $attrs = []): User
     {
         $user = User::factory()->create($attrs);
-        Sanctum::actingAs($user);
+        $this->actingAs($user, 'sanctum');
 
         return $user;
     }
 
     /**
-     * Crea un usuario con el rol 'admin', sin autenticarlo: para las policies y las sesiones o tokens reales.
+     * Crea un usuario con el rol 'admin', sin autenticarlo: para las policies y las sesiones reales.
      */
     protected function createAdmin(array $attrs = []): User
     {
@@ -61,7 +60,7 @@ trait InteractsWithUsers
     protected function actingAsAdmin(array $attrs = []): User
     {
         $admin = $this->createAdmin($attrs);
-        Sanctum::actingAs($admin);
+        $this->actingAs($admin, 'sanctum');
 
         return $admin;
     }
