@@ -75,7 +75,7 @@ class SitemapTest extends TestCase
     public function test_excluye_fichas_inactivas_y_de_categorias_inactivas(): void
     {
         $category = $this->createCategory();
-        $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactiveCategory = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
         $visible = $this->indexableItem($category, ['name' => 'Visible']);
         $inactive = $this->indexableItem($category, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]);
         $hidden = $this->indexableItem($inactiveCategory, ['name' => 'En categoría oculta']);

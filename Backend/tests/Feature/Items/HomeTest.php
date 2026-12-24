@@ -38,7 +38,7 @@ class HomeTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $series = $this->createCategory('series', 'Series');
-        $inactive = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactive = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $p1 = $this->createItem($peliculas, ['name' => 'P1', 'popularity' => 90]);
         $p2 = $this->createItem($peliculas, ['name' => 'P2', 'popularity' => 50]);
@@ -147,7 +147,7 @@ class HomeTest extends TestCase
     public function test_new_releases_filtra_por_fecha_categoria_activa_y_calidad(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $inactive = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactive = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $in59 = $this->createItem($peliculas, ['name' => 'Hace 59', 'released_at' => today()->subDays(59), 'popularity' => 10]);
         $today = $this->createItem($peliculas, ['name' => 'Hoy', 'released_at' => today(), 'popularity' => 30]);
@@ -169,8 +169,8 @@ class HomeTest extends TestCase
     /** Películas (sort_order 1) con popularity de miles y videojuegos (sort_order 2) con decenas, todos de hoy. */
     private function crearNovedadesDeDosEscalas(): array
     {
-        $peliculas = Category::factory()->create(['slug' => 'peliculas', 'name' => 'Películas', 'sort_order' => 1]);
-        $videojuegos = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos', 'sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $videojuegos = $this->createCategory('videojuegos', 'Videojuegos', ['sort_order' => 2]);
 
         $crear = fn (Category $category, string $name, int $popularity) => $this->createItem($category, [
             'name' => $name, 'released_at' => today(), 'popularity' => $popularity,
@@ -267,7 +267,7 @@ class HomeTest extends TestCase
     public function test_editorial_lists_ocultan_items_inactivos_y_omiten_listas_sin_items_visibles(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactiveCategory = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $ok = $this->createItem($peliculas, ['name' => 'Visible']);
         $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
@@ -313,10 +313,10 @@ class HomeTest extends TestCase
 
     public function test_categories_devuelve_solo_las_activas_en_orden(): void
     {
-        Category::factory()->create(['slug' => 'zeta', 'name' => 'Zeta', 'sort_order' => 1]);
-        Category::factory()->create(['slug' => 'beta', 'name' => 'Beta', 'sort_order' => 2]);
-        Category::factory()->create(['slug' => 'alfa', 'name' => 'Alfa', 'sort_order' => 2]);
-        Category::factory()->create(['slug' => 'oculta', 'name' => 'Oculta', 'sort_order' => 0, 'is_active' => false]);
+        $this->createCategory('zeta', 'Zeta', ['sort_order' => 1]);
+        $this->createCategory('beta', 'Beta', ['sort_order' => 2]);
+        $this->createCategory('alfa', 'Alfa', ['sort_order' => 2]);
+        $this->createCategory('oculta', 'Oculta', ['sort_order' => 0, 'is_active' => false]);
 
         $response = $this->getJson('/api/home')->assertOk();
 

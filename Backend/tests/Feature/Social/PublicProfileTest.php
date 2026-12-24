@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Social;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
@@ -110,7 +109,7 @@ class PublicProfileTest extends TestCase
         $user = $this->profileUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $libros = $this->createCategory('libros', 'Libros');
-        $juegos = Category::factory()->create(['slug' => 'juegos', 'name' => 'Juegos', 'is_active' => false]);
+        $juegos = $this->createCategory('juegos', 'Juegos', ['is_active' => false]);
 
         $scores = [10, 9, 8, 7, 6, 5];
         foreach ($scores as $score) {

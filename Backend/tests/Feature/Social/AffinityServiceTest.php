@@ -183,8 +183,7 @@ class AffinityServiceTest extends TestCase
 
     public function test_solo_cuentan_las_fichas_visibles_que_han_valorado_los_dos(): void
     {
-        $inactiveCategory = $this->createCategory('libros', 'Libros');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('libros', 'Libros', ['is_active' => false]);
         $this->rateAll([[90, 90]], $inactiveCategory);
 
         [$inactive, $deleted, $visible] = $this->rateAll([[90, 90], [90, 90], [90, 90]]);

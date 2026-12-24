@@ -14,9 +14,9 @@ trait CreatesItems
     /**
      * Crea una categoría con nombre y slug explícitos.
      */
-    protected function createCategory(string $slug = 'peliculas', string $name = 'Películas'): Category
+    protected function createCategory(string $slug = 'peliculas', string $name = 'Películas', array $attrs = []): Category
     {
-        return Category::factory()->create(['slug' => $slug, 'name' => $name]);
+        return Category::factory()->create(['slug' => $slug, 'name' => $name, ...$attrs]);
     }
 
     /**

@@ -143,10 +143,8 @@ class AffinityRecommendationsTest extends TestCase
     public function test_pesa_la_afinidad_de_cada_persona_y_las_categorias_se_turnan(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         [$first, $second, $third] = array_map(fn (int $i) => $this->createItem($peliculas, ['name' => "Película {$i}"]), [1, 2, 3]);
         $show = $this->createItem($series, ['name' => 'Serie']);
 

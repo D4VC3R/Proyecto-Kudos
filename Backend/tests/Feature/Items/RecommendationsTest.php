@@ -237,8 +237,7 @@ class RecommendationsTest extends TestCase
         $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $series = $this->createCategory('series', 'Series');
-        $inactive = $this->createCategory('libros', 'Libros');
-        $inactive->update(['is_active' => false]);
+        $inactive = $this->createCategory('libros', 'Libros', ['is_active' => false]);
 
         $movie = $this->createItem($peliculas, ['name' => 'Película', 'popularity' => 10]);
         $show = $this->createItem($series, ['name' => 'Serie', 'popularity' => 20]);

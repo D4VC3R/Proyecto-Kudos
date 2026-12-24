@@ -109,8 +109,7 @@ class WishlistReleaseNotificationsTest extends TestCase
         $inactive = $this->createItem($category, ['released_at' => '2026-12-18', 'status' => Item::STATUS_INACTIVE]);
         $deleted = $this->createItem($category, ['released_at' => '2026-12-18']);
         $withoutDate = $this->createItem($category, ['released_at' => null]);
-        $inactiveCategory = $this->createCategory('series', 'Series');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('series', 'Series', ['is_active' => false]);
         $ofInactiveCategory = $this->createItem($inactiveCategory, ['released_at' => '2026-12-18']);
 
         foreach ([$inactive, $deleted, $withoutDate, $ofInactiveCategory] as $item) {

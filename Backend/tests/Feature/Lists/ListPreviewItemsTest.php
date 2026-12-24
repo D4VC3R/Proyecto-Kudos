@@ -47,8 +47,7 @@ class ListPreviewItemsTest extends TestCase
     {
         $user = $this->actingAsUser();
         $category = $this->createCategory();
-        $inactiveCategory = $this->createCategory('series', 'Series');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('series', 'Series', ['is_active' => false]);
         $list = UserList::factory()->create(['user_id' => $user->id]);
 
         $this->addEntry($list, $this->createItem($category, ['status' => Item::STATUS_INACTIVE]), 1);

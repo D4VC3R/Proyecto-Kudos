@@ -49,7 +49,7 @@ class ProfileInterestsTest extends TestCase
     {
         $user = $this->actingAsUser();
         $user->profile->update(['interests' => ['peliculas']]);
-        $this->createCategory('juegos', 'Juegos')->update(['is_active' => false]);
+        $this->createCategory('juegos', 'Juegos', ['is_active' => false]);
 
         $this->putJson('/api/profile', ['interests' => ['peliculas', 'no-existe']])
             ->assertStatus(422)

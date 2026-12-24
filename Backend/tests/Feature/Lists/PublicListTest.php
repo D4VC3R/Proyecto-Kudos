@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Lists;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\UserList;
@@ -46,7 +45,7 @@ class PublicListTest extends TestCase
     public function test_oculta_items_inactivos_borrados_y_de_categorias_inactivas(): void
     {
         $category = $this->createCategory();
-        $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactiveCategory = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
         $list = UserList::factory()->editorial()->create(['title' => 'Filtrada']);
 
         $ok = $this->createItem($category, ['name' => 'Visible']);

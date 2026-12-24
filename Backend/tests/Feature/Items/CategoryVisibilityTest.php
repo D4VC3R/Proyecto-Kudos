@@ -17,11 +17,7 @@ class CategoryVisibilityTest extends TestCase
 
     private function createInactiveCategory(): Category
     {
-        return Category::factory()->create([
-            'slug' => 'videojuegos',
-            'name' => 'Videojuegos',
-            'is_active' => false,
-        ]);
+        return $this->createCategory('videojuegos', 'Videojuegos', ['is_active' => false]);
     }
 
     public function test_el_listado_solo_devuelve_las_categorias_activas(): void
@@ -39,10 +35,10 @@ class CategoryVisibilityTest extends TestCase
 
     public function test_el_listado_se_ordena_por_sort_order_y_despues_por_nombre(): void
     {
-        Category::factory()->create(['slug' => 'animacion', 'name' => 'Animación', 'sort_order' => 2]);
-        Category::factory()->create(['slug' => 'series', 'name' => 'Series', 'sort_order' => 0]);
-        Category::factory()->create(['slug' => 'peliculas', 'name' => 'Películas', 'sort_order' => 1]);
-        Category::factory()->create(['slug' => 'documentales', 'name' => 'Documentales', 'sort_order' => 1]);
+        $this->createCategory('animacion', 'Animación', ['sort_order' => 2]);
+        $this->createCategory('series', 'Series', ['sort_order' => 0]);
+        $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $this->createCategory('documentales', 'Documentales', ['sort_order' => 1]);
 
         $response = $this->getJson('/api/categories')->assertOk();
 

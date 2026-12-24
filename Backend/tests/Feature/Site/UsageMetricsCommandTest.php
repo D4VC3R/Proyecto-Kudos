@@ -169,8 +169,7 @@ class UsageMetricsCommandTest extends TestCase
         $inactive = $this->createItem($category, ['status' => 'inactive']);
         $deleted = $this->createItem($category);
         $deleted->delete();
-        $inactiveCategory = $this->createCategory('politicos', 'Políticos');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('politicos', 'Políticos', ['is_active' => false]);
         $ofInactiveCategory = $this->createItem($inactiveCategory);
 
         $at = '2026-03-09 10:00:00';

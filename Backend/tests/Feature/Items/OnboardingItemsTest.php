@@ -52,10 +52,8 @@ class OnboardingItemsTest extends TestCase
     public function test_reparte_los_items_por_turnos_entre_las_categorias(): void
     {
         $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         $moviesItems = $this->createItems($peliculas, 8);
         $seriesItems = $this->createItems($series, 8);
 
@@ -78,10 +76,8 @@ class OnboardingItemsTest extends TestCase
     public function test_si_una_categoria_tiene_pocos_items_las_demas_completan_el_cupo(): void
     {
         $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         $moviesItems = $this->createItems($peliculas, 2);
         $this->createItems($series, 10);
 
@@ -196,8 +192,7 @@ class OnboardingItemsTest extends TestCase
     {
         $this->actingAsUser();
         $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $series->update(['is_active' => false]);
+        $series = $this->createCategory('series', 'Series', ['is_active' => false]);
 
         $this->getJson('/api/onboarding/items?categories=peliculas,no-existe')
             ->assertStatus(422)
