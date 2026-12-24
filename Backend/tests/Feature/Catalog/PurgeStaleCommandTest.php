@@ -63,6 +63,8 @@ class PurgeStaleCommandTest extends TestCase
             'popularity' => 50,
             'gallery' => [['thumb' => 'https://image.tmdb.org/t/p/w780/a.jpg', 'large' => 'https://image.tmdb.org/t/p/w1280/a.jpg']],
             'trailer' => ['youtube_id' => 'Zd8Jw1Z_j4w', 'name' => 'Tráiler', 'language' => 'es'],
+            'watch_providers' => ['link' => 'https://www.themoviedb.org/movie/1/watch?locale=ES', 'rent' => [['id' => 2, 'name' => 'Apple TV', 'logo_url' => null]]],
+            'watch_providers_synced_at' => now(),
         ]);
         $item->setAttribute('attributes', ['year' => 1999, 'genres' => ['Drama']]);
         $item->images = [$this->imageEntry($item, 'abc', 'https://www.themoviedb.org/movie/1')];
@@ -99,6 +101,8 @@ class PurgeStaleCommandTest extends TestCase
         $this->assertSame(0.0, $fresh->popularity);
         $this->assertNull($fresh->gallery);
         $this->assertNull($fresh->trailer);
+        $this->assertNull($fresh->watch_providers);
+        $this->assertNull($fresh->watch_providers_synced_at);
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $fresh->quality_score);
         $this->assertSame('Película 1', $fresh->name);
         $this->assertSame($slug, $fresh->slug);

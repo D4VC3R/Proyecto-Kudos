@@ -51,6 +51,15 @@ return [
         'batch' => 2000,
     ],
 
+    // «Dónde verla» (plataformas de películas y series). Cambia mucho antes que el resto de la ficha, así que se
+    // actualiza aparte.
+    'watch_providers' => [
+        'refresh_days' => 7,
+        // Títulos que encola cada catalog:sync-watch-providers, uno por petición: en 7 días caben 35.000, por encima de
+        // los ~26.000 ítems del catálogo a largo plazo, y a 20 peticiones/s son unos 4 minutos de la cuota de TMDB.
+        'batch' => 5000,
+    ],
+
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
     'tmdb_max_age_days' => 180,
 

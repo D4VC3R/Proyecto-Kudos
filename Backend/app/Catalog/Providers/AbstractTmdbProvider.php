@@ -40,6 +40,9 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public const GALLERY_LARGE_SIZE = 'w1280';
 
+    /** Los logotipos se ven a 40 px. */
+    public const WATCH_PROVIDER_LOGO_SIZE = 'w92';
+
     public const MAX_CAST = 10;
 
     /**
@@ -52,7 +55,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     /** Máximo de candidatos de search() (pipeline §3: ~10). */
     public const SEARCH_LIMIT = 10;
 
-    /** Región de los listados de novedades (fuentes-externas §4). */
+    /** Región de los listados de novedades y de «Dónde verla» (fuentes-externas §4). */
     public const REGION = 'ES';
 
     /** TMDB no sirve páginas por encima de la 500. */
@@ -179,6 +182,24 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         return $data;
     }
 
+    /**
+     * Plataformas de un título, sin pedir el resto de la ficha. Vacío si no tiene en España o si TMDB ya no tiene el
+     * título: de desactivarlo se encarga el refresco de la ficha.
+     *
+     * @return array<string, mixed> como CatalogItemData::$watchProviders
+     */
+    public function fetchWatchProviders(string $externalId): array
+    {
+        $response = $this->client->get(static::MEDIA_TYPE."/{$this->tmdbId($externalId)}/watch/providers");
+
+        if ($response->notFound()) {
+            return [];
+        }
+
+        return $this->watchProviders($response->throw()->json())
+            ?? throw new UnexpectedValueException("TMDB devolvió unas plataformas sin 'results' para '{$externalId}'.");
+    }
+
     public function fetchNew(): iterable
     {
         return InterleavedPager::take(
@@ -256,6 +277,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
             images: $this->images($payload, $sourceUrl),
             gallery: $this->gallery($payload),
             trailer: $this->trailer($payload),
+            watchProviders: $this->watchProviders($payload['watch/providers'] ?? null),
             people: $this->people($payload),
         );
     }
@@ -321,6 +343,52 @@ abstract class AbstractTmdbProvider implements CatalogProvider
             'name' => $this->text($video['name'] ?? null),
             'language' => $video['iso_639_1'],
         ];
+    }
+
+    /**
+     * Las plataformas de España, por grupos. null si la respuesta no las trae, como la de los listados.
+     *
+     * @return array<string, mixed>|null como CatalogItemData::$watchProviders
+     */
+    protected function watchProviders(mixed $payload): ?array
+    {
+        if (! is_array($payload['results'] ?? null)) {
+            return null;
+        }
+
+        $region = $payload['results'][self::REGION] ?? [];
+        $link = $this->text($region['link'] ?? null);
+        $groups = [
+            'subscription' => $this->platforms($region['flatrate'] ?? []),
+            'free' => $this->platforms([...$region['free'] ?? [], ...$region['ads'] ?? []]),
+            'rent' => $this->platforms($region['rent'] ?? []),
+            'buy' => $this->platforms($region['buy'] ?? []),
+        ];
+
+        return $link === null || array_filter($groups) === [] ? [] : ['link' => $link, ...$groups];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $platforms
+     * @return list<array{id: int, name: string, logo_url: ?string}>
+     */
+    private function platforms(array $platforms): array
+    {
+        return collect($platforms)
+            ->filter(fn (array $platform) => $this->positiveInt($platform['provider_id'] ?? null) !== null && $this->text($platform['provider_name'] ?? null) !== null)
+            ->unique('provider_id')
+            ->sortBy('display_priority')
+            ->map(function (array $platform) {
+                $logo = $this->tmdbImagePath($platform['logo_path'] ?? null);
+
+                return [
+                    'id' => $platform['provider_id'],
+                    'name' => $this->text($platform['provider_name']),
+                    'logo_url' => $logo === null ? null : self::IMAGE_BASE_URL.'/'.self::WATCH_PROVIDER_LOGO_SIZE.$logo,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**
