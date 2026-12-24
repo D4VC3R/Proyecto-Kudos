@@ -79,17 +79,18 @@ class ItemCommentController extends Controller
     {
         $payload = $request->validated();
 
-        $comment = $createComment->execute(
+        ['comment' => $comment, 'rewards' => $rewards] = $createComment->execute(
             item: $item,
             author: $request->user(),
             content: $payload['content'],
             parent: $request->parentComment(),
             reviewVote: $request->reviewVote(),
-        )->load([...ItemComment::AUTHOR_RELATIONS, 'vote:id,type,rating']);
+        );
 
         return $this->respondMutation(
             message: 'Comentario registrado correctamente.',
-            data: new ItemCommentResource($comment),
+            data: new ItemCommentResource($comment->load([...ItemComment::AUTHOR_RELATIONS, 'vote:id,type,rating'])),
+            meta: $this->kudosMeta($request->user(), $rewards),
             status: 201,
         );
     }

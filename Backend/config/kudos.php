@@ -5,8 +5,29 @@
 $positiveInt = fn (string $name, int $default): int => filter_var(env($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: $default;
 
 return [
+    // Kudos de cada acción. Cada recompensa se da una sola vez (action_key de kudos_transactions).
     'rewards' => [
         'proposal_accepted' => 1000,
+        // Se suma a voting.reward si el título estaba en la wishlist.
+        'wishlist_rated' => 5,
+        'first_rating_in_category' => 50,
+        // Valoraciones que hay que reunir => kudos.
+        'rating_milestones' => [
+            10 => 50,
+            50 => 100,
+            100 => 200,
+            250 => 400,
+            500 => 800,
+            1000 => 1500,
+        ],
+        'review' => 20,
+        'first_import' => 200,
+        'profile_completed' => 100,
+        // Solo las max_lists primeras listas públicas que llegan a min_items títulos.
+        'list_published' => ['amount' => 50, 'min_items' => 5, 'max_lists' => 5],
+        'list_liked' => 5,
+        // Para cada una de las dos personas.
+        'connection' => 25,
         // Por día de racha; a partir del último, se repite.
         'daily_login_streak' => [
             1 => ['base' => 10,  'bonus_chance' => 50,  'bonus_multiplier' => 2],
@@ -18,11 +39,11 @@ return [
     ],
 
     // Recompensa por votar un ítem por primera vez. Valores bajos a propósito: los kudos no deben
-    // premiar el voto masivo, sino valorar lo que de verdad se conoce. A partir del voto daily_cap + 1
-    // del día, el voto ya no da kudos.
+    // premiar el voto masivo, sino valorar lo que de verdad se conoce. No hay tope de kudos al día:
+    // per_minute limita el ritmo al que se puede votar.
     'voting' => [
         'reward' => 2,
-        'daily_cap' => 20,
+        'per_minute' => 60,
     ],
 
     // Ranking bayesiano: bayes = (v·R + m·C) / (v + m) si v > 0; 0 si v = 0.

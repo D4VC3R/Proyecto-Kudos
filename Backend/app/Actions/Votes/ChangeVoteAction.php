@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Transiciones permitidas:
  * - want / not_interested / skip (heredado) -> vote: guarda la nota, recalcula la media del ítem y otorga los kudos
- *   de primera valoración (idempotentes por usuario e ítem).
+ *   de primera valoración (idempotentes por usuario e ítem), con un extra si venía de want.
  * - want <-> not_interested (y skip -> cualquiera de los dos): sin nota, sin recalcular y sin kudos.
  * - vote -> vote: cambia la nota y recalcula, sin kudos.
  * vote -> want / not_interested / skip lo rechaza UpdateVoteRequest (hay que borrar el voto y crearlo de nuevo).
@@ -31,7 +31,7 @@ class ChangeVoteAction
         return DB::transaction(function () use ($vote, $payload) {
             $previousType = $vote->type;
             $newType = $payload['type'] ?? $previousType;
-            $kudosAwarded = 0;
+            $rewards = [];
 
             if (! in_array($newType, Vote::RATED_TYPES, true)) {
                 // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos
@@ -40,17 +40,17 @@ class ChangeVoteAction
                 // Sin nota en la petición se conserva la que había
                 $vote->update(['type' => $newType, 'rating' => $payload['rating'] ?? $vote->rating]);
 
+                // Antes que los kudos: bloquea el ítem y luego la persona, en el mismo orden que al emitir un voto.
+                $this->itemStatsService->recalculate($vote->item_id);
+
                 // Primera valoración desde want/not_interested: kudos idempotentes por (usuario, ítem), como al emitir.
-                // vote -> vote no llama a KudosService: incrementaría el contador diario sin dar nada.
                 if (! in_array($previousType, Vote::RATED_TYPES, true)) {
-                    $kudosAwarded = $this->kudosService->processFirstTimeVote($vote->user, $vote->item_id);
+                    $rewards = $this->kudosService->processRating($vote->user, $vote->item_id, fromWishlist: $previousType === Vote::TYPE_WANT);
                     $this->userAffinityService->itemRated($vote->user_id);
                 }
-
-                $this->itemStatsService->recalculate($vote->item_id);
             }
 
-            return new VoteResult($vote->fresh(), wasExisting: true, kudosAwarded: $kudosAwarded);
+            return new VoteResult($vote->fresh(), wasExisting: true, rewards: $rewards);
         });
     }
 }

@@ -98,6 +98,7 @@ class ConnectionTest extends TestCase
         $this->assertDatabaseCount('connections', 1);
         $this->assertSame(1, $this->ana->notifications()->count());
         $this->assertSame(1, $this->berto->notifications()->count());
+        $this->assertSame([25, 25], [$this->ana->fresh()->total_kudos, $this->berto->fresh()->total_kudos]);
     }
 
     public function test_se_puede_retirar_el_interes(): void

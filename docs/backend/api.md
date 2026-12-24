@@ -100,7 +100,15 @@ Códigos usados:
 
 `data` lleva el ítem en `item`, igual que en `GET /api/votes/my-votes` pero sin su `category`. También en `PUT /api/votes/{vote}`.
 
-`meta` trae `total_kudos`, `kudos_awarded`, `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested` y `skip`; `null` si se crea).
+`meta` trae los kudos (abajo), `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested` y `skip`; `null` si se crea).
+
+#### Kudos en `meta`
+
+Las acciones con recompensa dicen lo que se ha ganado con la petición: `POST /api/votes`, `PUT /api/votes/{vote}`, `POST /api/items/{item}/comments`, `PUT /api/profile`, `PUT /api/profile/lists/{list}` y `POST /api/profile/lists/{list}/items`.
+
+- `total_kudos`: el total de la persona después de la petición.
+- `kudos_awarded`: la suma de lo ganado; 0 si nada.
+- `kudos_rewards`: una entrada por recompensa, `{ "reason": "first_rating_in_category", "kudos_amount": 50 }`, o `[]`. Un motivo puede repetirse (dos hitos a la vez). Los motivos, en [dominios.md](dominios.md) («Kudos»).
 
 Ejemplo `200` idempotente (con `skip` heredado):
 
@@ -118,6 +126,7 @@ Ejemplo `200` idempotente (con `skip` heredado):
   "meta": {
     "total_kudos": 0,
     "kudos_awarded": 0,
+    "kudos_rewards": [],
     "vote_type": "not_interested",
     "was_existing": true,
     "idempotent_hit": true,
@@ -134,7 +143,9 @@ Ejemplo `200` idempotente (con `skip` heredado):
 - Entre `want` y `not_interested` no hay nota ni efectos (la nota está prohibida).
 - De `vote` a otro tipo se rechaza con `422`: hay que borrar el voto y crearlo de nuevo.
 - Si el ítem está borrado o inactivo, responde `422` con `details.vote`.
-- `meta`: `kudos_awarded`, `total_kudos` y `vote_type`.
+- `meta`: los kudos (arriba) y `vote_type`.
+
+`POST` y `PUT` comparten un límite por minuto (`429`).
 
 ### `GET /api/votes/my-votes`
 

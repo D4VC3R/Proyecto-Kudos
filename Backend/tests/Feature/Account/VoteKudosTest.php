@@ -3,7 +3,6 @@
 namespace Tests\Feature\Account;
 
 use App\Models\Item;
-use App\Models\KudosTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
@@ -12,14 +11,6 @@ use Tests\TestCase;
 class VoteKudosTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        // Congela el tiempo: el contador diario de votos caduca con endOfDay() y no debe hacerlo a mitad de un bucle.
-        $this->travelTo('2026-01-15 12:00:00');
-    }
 
     /**
      * Vota un ítem por HTTP con la nota indicada y devuelve la respuesta.
@@ -30,16 +21,25 @@ class VoteKudosTest extends TestCase
     }
 
     /**
-     * Fija una decisión de producto: las recompensas de config/kudos.php (voto, propuesta aceptada y rachas).
+     * Fija una decisión de producto: las recompensas de config/kudos.php.
      * Si falla, cambiar estos valores tiene que ser deliberado, y este test se actualiza a la vez.
      */
-    public function test_los_valores_de_recompensa_por_voto_son_los_acordados(): void
+    public function test_los_valores_de_las_recompensas_son_los_acordados(): void
     {
         // Recompensas bajas para no premiar el voto masivo.
         $this->assertSame(2, config('kudos.voting.reward'));
-        $this->assertSame(20, config('kudos.voting.daily_cap'));
+        $this->assertSame(60, config('kudos.voting.per_minute'));
 
         $this->assertSame(1000, config('kudos.rewards.proposal_accepted'));
+        $this->assertSame(5, config('kudos.rewards.wishlist_rated'));
+        $this->assertSame(50, config('kudos.rewards.first_rating_in_category'));
+        $this->assertSame([10 => 50, 50 => 100, 100 => 200, 250 => 400, 500 => 800, 1000 => 1500], config('kudos.rewards.rating_milestones'));
+        $this->assertSame(20, config('kudos.rewards.review'));
+        $this->assertSame(200, config('kudos.rewards.first_import'));
+        $this->assertSame(100, config('kudos.rewards.profile_completed'));
+        $this->assertSame(['amount' => 50, 'min_items' => 5, 'max_lists' => 5], config('kudos.rewards.list_published'));
+        $this->assertSame(5, config('kudos.rewards.list_liked'));
+        $this->assertSame(25, config('kudos.rewards.connection'));
         $this->assertSame(10, config('kudos.rewards.daily_login_streak.1.base'));
         $this->assertSame(200, config('kudos.rewards.daily_login_streak.5.base'));
     }
@@ -52,10 +52,8 @@ class VoteKudosTest extends TestCase
 
         $this->vote($item)
             ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', $reward)
-            ->assertJsonPath('meta.total_kudos', $reward);
+            ->assertJsonPath('meta.kudos_rewards.0', ['reason' => 'vote_first_time_item', 'kudos_amount' => $reward]);
 
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
         $this->assertDatabaseHas('kudos_transactions', [
             'user_id' => $user->id,
             'reason' => 'vote_first_time_item',
@@ -68,12 +66,11 @@ class VoteKudosTest extends TestCase
 
     public function test_repetir_el_voto_no_da_mas_kudos(): void
     {
-        $reward = config('kudos.voting.reward');
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
         $first = $this->vote($item);
-        $first->assertCreated()->assertJsonPath('meta.kudos_awarded', $reward);
+        $total = $first->assertCreated()->json('meta.total_kudos');
         $voteId = $first->json('data.id');
 
         // Voto duplicado: devuelve el existente y no da kudos.
@@ -87,51 +84,37 @@ class VoteKudosTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('meta.kudos_awarded', 0);
 
-        $this->assertSame($reward, (int) $user->fresh()->total_kudos);
-        $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
+        $this->assertSame($total, (int) $user->fresh()->total_kudos);
     }
 
-    public function test_volver_a_votar_un_item_ya_premiado_no_gasta_el_cupo_diario(): void
+    public function test_no_hay_tope_diario_y_la_decima_valoracion_alcanza_un_hito(): void
     {
-        config(['kudos.voting.daily_cap' => 2]);
-
-        $reward = config('kudos.voting.reward');
-        $user = $this->actingAsUser();
+        $this->actingAsUser();
         $category = $this->createCategory();
-        $itemA = $this->createItem($category, ['name' => 'Ítem A']);
-        $itemB = $this->createItem($category, ['name' => 'Ítem B']);
+        $awarded = [];
 
-        $first = $this->vote($itemA);
-        $first->assertCreated()->assertJsonPath('meta.kudos_awarded', $reward);
-
-        // Borrar y repetir el voto del ítem A no da kudos y tampoco debe gastar cupo.
-        $this->deleteJson('/api/votes/'.$first->json('data.id'))->assertOk();
-        $this->vote($itemA)
-            ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
-        $this->vote($itemB)
-            ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', $reward);
-
-        $this->assertSame(2 * $reward, (int) $user->fresh()->total_kudos);
-    }
-
-    public function test_por_encima_del_tope_diario_el_voto_cuenta_pero_no_da_kudos(): void
-    {
-        config(['kudos.voting.reward' => 5, 'kudos.voting.daily_cap' => 2]);
-
-        $user = $this->actingAsUser();
-        $category = $this->createCategory();
-
-        foreach ([5, 5, 0] as $i => $expected) {
-            $item = $this->createItem($category, ['name' => "Ítem {$i}"]);
-            $this->vote($item)->assertCreated()->assertJsonPath('meta.kudos_awarded', $expected);
+        foreach (range(1, 21) as $i) {
+            $awarded[$i] = $this->vote($this->createItem($category))->assertCreated()->json('meta.kudos_awarded');
         }
 
-        $this->assertSame(10, (int) $user->fresh()->total_kudos);
-        $this->assertSame(2, KudosTransaction::where('user_id', $user->id)->count());
-        $this->assertSame(1, (int) $item->fresh()->vote_count);
+        // La 1.ª estrena categoría y la 10.ª alcanza un hito.
+        $this->assertSame(array_replace(array_fill(1, 21, 2), [1 => 52, 10 => 52]), $awarded);
+    }
+
+    public function test_votar_y_cambiar_la_nota_comparten_un_limite_de_ritmo(): void
+    {
+        config(['kudos.voting.per_minute' => 2]);
+        $this->actingAsUser();
+        $category = $this->createCategory();
+
+        $voteId = $this->vote($this->createItem($category))->assertCreated()->json('data.id');
+        $this->putJson("/api/votes/{$voteId}", ['rating' => 60])->assertOk();
+        $this->vote($this->createItem($category))
+            ->assertTooManyRequests()
+            ->assertJsonPath('error.message', 'Has votado demasiadas veces seguidas. Espera un minuto y vuelve a intentarlo.');
+
+        $this->travel(61)->seconds();
+        $this->vote($this->createItem($category))->assertCreated();
     }
 
     public function test_la_auditoria_de_kudos_no_detecta_desajustes_tras_votar(): void

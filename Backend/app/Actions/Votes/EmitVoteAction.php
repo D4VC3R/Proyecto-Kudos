@@ -33,7 +33,7 @@ class EmitVoteAction
 
             $existingVote = Vote::where('user_id', $user->id)->where('item_id', $voteData['item_id'])->first();
             if ($existingVote) {
-                return new VoteResult($existingVote, wasExisting: true, kudosAwarded: 0);
+                return new VoteResult($existingVote, wasExisting: true, rewards: []);
             }
 
             $voteData['user_id'] = $user->id;
@@ -41,17 +41,17 @@ class EmitVoteAction
 
             $vote = Vote::create($voteData);
 
-            $kudosAwarded = 0;
+            $rewards = [];
 
             if ($voteData['type'] === Vote::TYPE_VOTE) {
-                $kudosAwarded = $this->kudosService->processFirstTimeVote($user, $voteData['item_id']);
+                $rewards = $this->kudosService->processRating($user, $voteData['item_id'], fromWishlist: false);
 
                 $this->itemStatsService->recalculate($voteData['item_id']);
 
                 $this->userAffinityService->itemRated($user->id);
             }
 
-            return new VoteResult($vote, wasExisting: false, kudosAwarded: $kudosAwarded);
+            return new VoteResult($vote, wasExisting: false, rewards: $rewards);
         });
     }
 }

@@ -44,7 +44,6 @@ class VoteController extends Controller
         $user = $request->user();
 
         $result = $this->emitVoteAction->execute($user, $request->validated());
-        $user->refresh();
 
         $vote = $result->vote;
         $wasExisting = $result->wasExisting;
@@ -59,8 +58,7 @@ class VoteController extends Controller
                 },
             data: new VoteResource($vote->load('item')),
             meta: [
-                'total_kudos' => $user->total_kudos,
-                'kudos_awarded' => $result->kudosAwarded,
+                ...$this->kudosMeta($user, $result->rewards),
                 'vote_type' => $vote->type,
                 'was_existing' => $wasExisting,
                 'idempotent_hit' => $wasExisting,
@@ -78,10 +76,7 @@ class VoteController extends Controller
 
     public function update(UpdateVoteRequest $request, Vote $vote): JsonResponse
     {
-        $user = $request->user();
-
         $result = $this->changeVoteAction->execute($vote, $request->validated());
-        $user->refresh();
 
         return $this->respondMutation(
             message: match ($result->vote->type) {
@@ -91,8 +86,7 @@ class VoteController extends Controller
             },
             data: new VoteResource($result->vote->load('item')),
             meta: [
-                'total_kudos' => $user->total_kudos,
-                'kudos_awarded' => $result->kudosAwarded,
+                ...$this->kudosMeta($request->user(), $result->rewards),
                 'vote_type' => $result->vote->type,
             ],
         );

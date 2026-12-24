@@ -80,6 +80,12 @@ class Profile extends Model
         return $this->soulmates_enabled && $this->ageGroup() !== null;
     }
 
+    /** Con foto y biografía: lo que piden los kudos de «Completar el perfil». */
+    public function isComplete(): bool
+    {
+        return filled($this->avatar) && filled($this->biography);
+    }
+
     /**
      * Perfiles del grupo de edad: la misma regla que ageGroup().
      */

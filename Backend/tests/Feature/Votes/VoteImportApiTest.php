@@ -266,16 +266,23 @@ class VoteImportApiTest extends TestCase
         $this->assertSame([Vote::TYPE_VOTE], $votes->pluck('type')->unique()->values()->all());
     }
 
-    public function test_no_da_kudos_ni_racha(): void
+    public function test_no_da_kudos_por_voto_ni_racha_y_solo_la_primera_importacion_tiene_recompensa(): void
     {
         $this->item('Matrix');
+        $this->item('Alien');
         $before = $this->user->profile->fresh()->getAttributes();
 
         $this->postJson("/api/imports/{$this->readyImport("Matrix,9\n")->id}/confirm")->assertOk();
 
         $this->assertSame(1, Vote::query()->count());
-        $this->assertSame(0, KudosTransaction::query()->count());
+        $this->assertSame(['first_import_completed' => 200], KudosTransaction::query()->pluck('kudos_amount', 'reason')->all());
         $this->assertSame($before, $this->user->profile->fresh()->getAttributes());
+
+        // Como quien importó antes de que hubiera recompensa: la segunda no la da.
+        KudosTransaction::query()->delete();
+        $this->postJson("/api/imports/{$this->readyImport("Alien,8\n")->id}/confirm")->assertOk();
+        $this->assertSame(2, Vote::query()->count());
+        $this->assertDatabaseCount('kudos_transactions', 0);
     }
 
     public function test_recalcula_las_medias_una_vez_al_final_y_confirmar_dos_veces_no_duplica_nada(): void

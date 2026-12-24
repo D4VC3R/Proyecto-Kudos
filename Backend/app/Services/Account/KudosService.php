@@ -2,12 +2,14 @@
 
 namespace App\Services\Account;
 
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\KudosTransaction;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Models\UserList;
+use App\Models\Vote;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -42,17 +44,14 @@ class KudosService
             $rewardData = $this->getDailyLoginReward($newStreak);
             $kudosAmount = $rewardData['amount'];
 
-            $reason = KudosTransaction::REASON_DAILY_LOGIN;
-            $actionKey = $this->buildActionKey($reason, $lockedUser->id, $todayYmd);
-
-            $awarded = $this->awardIfFirst(
+            $awarded = $this->award(
                 user: $lockedUser,
                 amount: $kudosAmount,
-                reason: $reason,
-                actionKey: $actionKey,
+                reason: KudosTransaction::REASON_DAILY_LOGIN,
+                identifiers: [$lockedUser->id, $todayYmd],
                 referenceType: User::class,
                 referenceId: $lockedUser->id
-            );
+            ) !== [];
 
             return [
                 'awarded' => $awarded,
@@ -68,57 +67,152 @@ class KudosService
     }
 
     /**
-     * Recompensa cuando un usuario vota por primera vez un ítem, con un tope diario.
+     * Recompensas por valorar un título por primera vez: la del voto, la de la wishlist, la de estrenar
+     * categoría y las de los hitos de valoraciones. Se llama con el voto ya guardado.
      *
-     * @return int Los kudos otorgados.
+     * @return list<array{reason: string, kudos_amount: int}>
      */
-    public function processFirstTimeVote(User $user, string $itemId): int
+    public function processRating(User $user, string $itemId, bool $fromWishlist): array
     {
-        $reason = KudosTransaction::REASON_VOTE;
-        $actionKey = $this->buildActionKey($reason, $user->id, $itemId);
+        return DB::transaction(function () use ($user, $itemId, $fromWishlist) {
+            $this->serializeRewards($user);
 
-        // Un ítem que ya dio kudos (voto borrado y repetido) no gasta el cupo diario: el cupo cuenta recompensas nuevas.
-        if (KudosTransaction::where('action_key', $actionKey)->exists()) {
-            return 0;
+            $rewards = $this->award($user, config('kudos.voting.reward'), KudosTransaction::REASON_VOTE, [$user->id, $itemId], Item::class, $itemId);
+
+            // Solo acompaña a la primera valoración: si no, borrar el voto y pasar por la wishlist volvería a dar kudos.
+            if ($fromWishlist && $rewards !== []) {
+                $rewards = [...$rewards, ...$this->award($user, config('kudos.rewards.wishlist_rated'), KudosTransaction::REASON_WISHLIST_RATED, [$user->id, $itemId], Item::class, $itemId)];
+            }
+
+            return [...$rewards, ...$this->awardCategory($user, $itemId), ...$this->awardMilestones($user)];
+        });
+    }
+
+    /**
+     * @return list<array{reason: string, kudos_amount: int}>
+     */
+    public function processReview(User $user, string $itemId): array
+    {
+        return $this->award($user, config('kudos.rewards.review'), KudosTransaction::REASON_REVIEW, [$user->id, $itemId], Item::class, $itemId);
+    }
+
+    public function processFirstImport(User $user): void
+    {
+        $this->award($user, config('kudos.rewards.first_import'), KudosTransaction::REASON_IMPORT, [$user->id], User::class, $user->id);
+    }
+
+    /**
+     * @return list<array{reason: string, kudos_amount: int}>
+     */
+    public function processProfileCompleted(User $user): array
+    {
+        return $this->award($user, config('kudos.rewards.profile_completed'), KudosTransaction::REASON_PROFILE, [$user->id], User::class, $user->id);
+    }
+
+    /**
+     * Las listas premiadas se cuentan por sus movimientos: borrar una lista no deja sitio para otra.
+     *
+     * @return list<array{reason: string, kudos_amount: int}>
+     */
+    public function processListPublished(UserList $list): array
+    {
+        return DB::transaction(function () use ($list) {
+            $user = $list->user;
+            $this->serializeRewards($user);
+
+            $reason = KudosTransaction::REASON_LIST_PUBLISHED;
+            $rewarded = KudosTransaction::where('user_id', $user->id)->where('reason', $reason)->count();
+
+            if ($rewarded >= config('kudos.rewards.list_published.max_lists')) {
+                return [];
+            }
+
+            return $this->award($user, config('kudos.rewards.list_published.amount'), $reason, [$list->id], UserList::class, $list->id);
+        });
+    }
+
+    /** Los kudos son para la persona dueña de la lista. */
+    public function processListLiked(User $owner, string $listId, string $likerId): void
+    {
+        $this->award($owner, config('kudos.rewards.list_liked'), KudosTransaction::REASON_LIST_LIKED, [$listId, $likerId], UserList::class, $listId);
+    }
+
+    public function processConnection(User $user, User $other): void
+    {
+        foreach ([[$user, $other], [$other, $user]] as [$receiver, $contact]) {
+            $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], User::class, $contact->id);
         }
-
-        $amount = $this->calculateVoteReward($user);
-
-        if ($amount <= 0) {
-            return 0; // Límite alcanzado
-        }
-
-        $awarded = $this->awardIfFirst($user, $amount, $reason, $actionKey, Item::class, $itemId);
-
-        if (! $awarded) {
-            // Otra petición se ha llevado la recompensa: se devuelve el hueco del cupo.
-            Cache::decrement($this->voteCounterKey($user));
-        }
-
-        return $awarded ? $amount : 0;
     }
 
     public function processProposalAccepted(User $user, string $proposalId): bool
     {
-        $reason = KudosTransaction::REASON_PROPOSAL;
-        $amount = config('kudos.rewards.proposal_accepted');
-        $actionKey = $this->buildActionKey($reason, $proposalId);
-
-        return $this->awardIfFirst($user, $amount, $reason, $actionKey, Proposal::class, $proposalId);
+        return $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId) !== [];
     }
 
     /**
-     * Da los kudos una sola vez por `action_key`, que es única en la tabla.
+     * @return list<array{reason: string, kudos_amount: int}>
      */
-    private function awardIfFirst(User $user, int $amount, string $reason, string $actionKey, string $referenceType, string $referenceId): bool
+    private function awardCategory(User $user, string $itemId): array
     {
-        return DB::transaction(function () use ($user, $amount, $reason, $actionKey, $referenceType, $referenceId) {
+        $categoryId = Item::withTrashed()->whereKey($itemId)->value('category_id');
+
+        $hasOtherRatings = Vote::where('user_id', $user->id)
+            ->whereIn('type', Vote::RATED_TYPES)
+            ->where('item_id', '!=', $itemId)
+            ->whereIn('item_id', Item::withTrashed()->where('category_id', $categoryId)->select('id'))
+            ->exists();
+
+        if ($hasOtherRatings) {
+            return [];
+        }
+
+        return $this->award($user, config('kudos.rewards.first_rating_in_category'), KudosTransaction::REASON_CATEGORY, [$user->id, $categoryId], Category::class, $categoryId);
+    }
+
+    /**
+     * Da todos los hitos alcanzados y no cobrados: quien ya los había pasado, o ha importado sus notas,
+     * los recibe con su siguiente valoración.
+     *
+     * @return list<array{reason: string, kudos_amount: int}>
+     */
+    private function awardMilestones(User $user): array
+    {
+        $ratings = Vote::where('user_id', $user->id)->whereIn('type', Vote::RATED_TYPES)->count();
+        $rewards = [];
+
+        foreach (config('kudos.rewards.rating_milestones') as $milestone => $amount) {
+            if ($ratings >= $milestone) {
+                $rewards = [...$rewards, ...$this->award($user, $amount, KudosTransaction::REASON_MILESTONE, [$user->id, $milestone], User::class, $user->id)];
+            }
+        }
+
+        return $rewards;
+    }
+
+    /**
+     * Pone en fila las recompensas que dependen de cuánto lleva hecho la persona: sin esto, dos votos a la vez
+     * no se verían entre sí y un hito podría perderse. NO KEY UPDATE y no lockForUpdate(): el INSERT en votes ya
+     * tiene un KEY SHARE sobre la fila por la FK, y dos votos simultáneos se esperarían el uno al otro.
+     */
+    private function serializeRewards(User $user): void
+    {
+        User::whereKey($user->id)->lock('for no key update')->value('id');
+    }
+
+    /**
+     * Da los kudos una sola vez: el motivo y los identificadores forman `action_key`, que es única en la tabla.
+     *
+     * @return list<array{reason: string, kudos_amount: int}> Vacío si ya se habían dado.
+     */
+    private function award(User $user, int $amount, string $reason, array $identifiers, string $referenceType, string $referenceId): array
+    {
+        return DB::transaction(function () use ($user, $amount, $reason, $identifiers, $referenceType, $referenceId) {
             $inserted = KudosTransaction::query()->insertOrIgnore([
                 'id' => Str::uuid(),
                 'user_id' => $user->id,
                 'kudos_amount' => $amount,
                 'reason' => $reason,
-                'action_key' => $actionKey,
+                'action_key' => implode(':', [$reason, ...$identifiers]),
                 'reference_type' => $referenceType,
                 'reference_id' => $referenceId,
                 'created_at' => now(),
@@ -126,12 +220,12 @@ class KudosService
             ]);
 
             if ($inserted === 0) {
-                return false;
+                return [];
             }
 
             $user->increment('total_kudos', $amount);
 
-            return true;
+            return [['reason' => $reason, 'kudos_amount' => $amount]];
         });
     }
 
@@ -167,34 +261,5 @@ class KudosService
             'multiplier' => $multiplier,
             'is_critical' => $isCritical,
         ];
-    }
-
-    private function voteCounterKey(User $user): string
-    {
-        return "user:{$user->id}:votes_today";
-    }
-
-    private function calculateVoteReward(User $user): int
-    {
-        $cacheKey = $this->voteCounterKey($user);
-
-        if (Cache::add($cacheKey, 1, now()->endOfDay())) {
-            $votesToday = 1;
-        } else {
-            $votesToday = Cache::increment($cacheKey);
-        }
-
-        $config = config('kudos.voting');
-
-        if ($votesToday > $config['daily_cap']) {
-            return 0; // Limite
-        }
-
-        return $config['reward'];
-    }
-
-    private function buildActionKey(string ...$identifiers): string
-    {
-        return implode(':', $identifiers);
     }
 }

@@ -7,6 +7,7 @@ use App\Models\ItemComment;
 use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\CommentRepliedNotification;
+use App\Services\Account\KudosService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,10 +17,14 @@ use Illuminate\Validation\ValidationException;
  */
 class CreateItemCommentAction
 {
+    public function __construct(private readonly KudosService $kudosService) {}
+
     /**
+     * @return array{comment: ItemComment, rewards: list<array{reason: string, kudos_amount: int}>}
+     *
      * @throws ValidationException si otra petición simultánea ya creó la reseña (índice único item_comments_review_unique).
      */
-    public function execute(Item $item, User $author, string $content, ?ItemComment $parent = null, ?Vote $reviewVote = null): ItemComment
+    public function execute(Item $item, User $author, string $content, ?ItemComment $parent = null, ?Vote $reviewVote = null): array
     {
         try {
             return DB::transaction(function () use ($item, $author, $content, $parent, $reviewVote) {
@@ -36,7 +41,10 @@ class CreateItemCommentAction
                     $parent->user?->notify(new CommentRepliedNotification($comment));
                 }
 
-                return $comment;
+                return [
+                    'comment' => $comment,
+                    'rewards' => $reviewVote ? $this->kudosService->processReview($author, $item->id) : [],
+                ];
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['is_review' => [ItemComment::REVIEW_DUPLICATE_MESSAGE]]);
