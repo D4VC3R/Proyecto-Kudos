@@ -5,7 +5,7 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 ## Empezar
 
 - [infra/entorno-local.md](infra/entorno-local.md): levantar la API y la web con Docker, tests y problemas frecuentes.
-- [guia-agentes.md](guia-agentes.md): reglas de trabajo, definición de "hecho", commits y PR (resumen en [../CONTRIBUTING.md](../CONTRIBUTING.md)).
+- [guia-agentes.md](guia-agentes.md): reglas de trabajo, definición de "hecho", commits y PR.
 - [producto/vision.md](producto/vision.md): qué es Kudos, decisiones de producto, funciones aplazadas y métricas.
 
 ## Arquitectura
