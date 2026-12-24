@@ -4,43 +4,29 @@ namespace Tests\Unit\Catalog\Clients;
 
 use App\Catalog\Clients\IgdbClient;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use RuntimeException;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class IgdbClientTest extends TestCase
 {
+    use FakesCatalogSources;
+
     private const BODY = 'fields name; where id = 1; limit 1;';
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
-        Cache::flush();
     }
 
     /** @return array<string, mixed> */
     private function token(string $token = 'token-igdb-de-prueba', int $expiresIn = 5000000): array
     {
         return ['access_token' => $token, 'expires_in' => $expiresIn, 'token_type' => 'bearer'];
-    }
-
-    private function twitchRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_starts_with($request->url(), 'https://id.twitch.tv/'))->count();
-    }
-
-    private function igdbRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_starts_with($request->url(), 'https://api.igdb.com/'))->count();
     }
 
     public function test_pide_el_token_de_twitch_y_consulta_igdb_con_client_id_y_bearer(): void
@@ -99,12 +85,12 @@ class IgdbClientTest extends TestCase
         $client->query('games', self::BODY);
         $client->query('games', self::BODY);
 
-        $this->assertSame(1, $this->twitchRequests());
+        $this->assertSame(1, $this->countRequests('id.twitch.tv'));
 
         $this->travel(3600)->seconds();
         $client->query('games', self::BODY);
 
-        $this->assertSame(2, $this->twitchRequests());
+        $this->assertSame(2, $this->countRequests('id.twitch.tv'));
     }
 
     public function test_con_un_401_renueva_el_token_y_repite_una_vez(): void
@@ -121,8 +107,8 @@ class IgdbClientTest extends TestCase
         $response = app(IgdbClient::class)->query('games', self::BODY);
 
         $this->assertSame(200, $response->status());
-        $this->assertSame(2, $this->twitchRequests());
-        $this->assertSame(2, $this->igdbRequests());
+        $this->assertSame(2, $this->countRequests('id.twitch.tv'));
+        $this->assertSame(2, $this->countRequests('api.igdb.com'));
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.igdb.com/')
             && $request->hasHeader('Authorization', 'Bearer token-nuevo'));
     }
@@ -154,7 +140,7 @@ class IgdbClientTest extends TestCase
         $response = app(IgdbClient::class)->query('games', self::BODY);
 
         $this->assertTrue($response->ok());
-        $this->assertSame(3, $this->igdbRequests());
+        $this->assertSame(3, $this->countRequests('api.igdb.com'));
     }
 
     public function test_respeta_el_limite_de_peticiones_por_segundo(): void
@@ -172,7 +158,7 @@ class IgdbClientTest extends TestCase
         $client->query('games', self::BODY);
         $client->query('games', self::BODY);
 
-        $this->assertSame(3, $this->igdbRequests());
+        $this->assertSame(3, $this->countRequests('api.igdb.com'));
         Sleep::assertSleptTimes(1); // la tercera espera a la ventana siguiente
     }
 }

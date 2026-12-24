@@ -10,19 +10,68 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Campos nuevos del catálogo en items, item_sources y categories.
+ * El modelo Item: el slug que se genera al crearlo (nombre en slug + año, con sufijo si colisiona), los casts y sus fuentes.
  */
-class ItemCatalogFieldsTest extends TestCase
+class ItemModelTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_un_item_puede_guardarse_sin_descripcion(): void
+    public function test_dos_items_con_el_mismo_nombre_y_anio_tienen_slugs_distintos(): void
     {
-        $item = $this->createItem($this->createCategory(), ['description' => null, 'images' => []]);
+        $category = $this->createCategory();
+        $first = $this->createItem($category, ['name' => 'El Padrino', 'released_at' => '1972-03-24']);
+        $second = $this->createItem($category, ['name' => 'El Padrino', 'released_at' => '1972-03-24']);
 
-        $item = $item->fresh();
-        $this->assertNull($item->description);
-        $this->assertSame(0, $item->quality_score);
+        $this->assertSame('el-padrino-1972', $first->fresh()->slug);
+        $this->assertSame('el-padrino-1972-2', $second->fresh()->slug);
+    }
+
+    public function test_el_slug_sin_anio_es_el_nombre_en_slug(): void
+    {
+        $category = $this->createCategory();
+        $perpetua = $this->createItem($category, ['name' => 'Cadena Perpetua']);
+        $amelie = $this->createItem($category, ['name' => 'Amélie']);
+
+        $this->assertSame('cadena-perpetua', $perpetua->fresh()->slug);
+        $this->assertSame('amelie', $amelie->fresh()->slug);
+    }
+
+    public function test_el_anio_del_slug_sale_de_attributes_si_no_hay_released_at(): void
+    {
+        $category = $this->createCategory();
+        $item = $this->createItem($category, ['name' => 'Matrix', 'attributes' => ['year' => 1999]]);
+
+        $this->assertSame('matrix-1999', $item->fresh()->slug);
+    }
+
+    public function test_no_sobrescribe_un_slug_explicito(): void
+    {
+        $category = $this->createCategory();
+        $item = $this->createItem($category, ['name' => 'Matrix', 'slug' => 'mi-slug']);
+
+        $this->assertSame('mi-slug', $item->fresh()->slug);
+    }
+
+    public function test_el_slug_tiene_en_cuenta_los_items_borrados(): void
+    {
+        $category = $this->createCategory();
+        $first = $this->createItem($category, ['name' => 'Matrix']);
+        $first->delete();
+
+        $second = $this->createItem($category, ['name' => 'Matrix']);
+
+        $this->assertSame('matrix', $first->slug);
+        $this->assertSame('matrix-2', $second->fresh()->slug);
+    }
+
+    public function test_cambiar_el_nombre_no_cambia_el_slug(): void
+    {
+        $category = $this->createCategory();
+        $item = $this->createItem($category, ['name' => 'Matrix']);
+
+        $item->update(['name' => 'Otro']);
+
+        $this->assertSame('matrix', $item->fresh()->slug);
     }
 
     public function test_los_campos_del_catalogo_se_castean(): void
@@ -44,17 +93,6 @@ class ItemCatalogFieldsTest extends TestCase
 
         $plain = $this->createItem($category, ['name' => 'Sin atributos'])->fresh();
         $this->assertSame([], $plain->getAttribute('attributes'));
-    }
-
-    public function test_released_at_suma_20_al_quality_score_al_guardar(): void
-    {
-        $item = $this->createItem($this->createCategory(), [
-            'images' => [],
-            'description' => 'Item importado.',
-            'released_at' => '2001-05-05',
-        ]);
-
-        $this->assertSame(20, $item->fresh()->quality_score);
     }
 
     public function test_sources_devuelve_las_fuentes_del_item(): void
@@ -99,25 +137,5 @@ class ItemCatalogFieldsTest extends TestCase
         $item->forceDelete();
 
         $this->assertSame(0, ItemSource::query()->count());
-    }
-
-    public function test_los_campos_nuevos_de_categoria_tienen_valores_por_defecto(): void
-    {
-        $category = $this->createCategory()->fresh();
-
-        $this->assertSame([], $category->attribute_schema);
-        $this->assertTrue($category->is_active);
-        $this->assertSame(0, $category->sort_order);
-        $this->assertNull($category->icon);
-
-        $schema = [
-            ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
-            ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],
-        ];
-        $category->update(['attribute_schema' => $schema, 'icon' => 'clapperboard']);
-
-        // jsonb no conserva el orden de las claves de cada objeto, así que se compara sin orden.
-        $this->assertEquals($schema, $category->fresh()->attribute_schema);
-        $this->assertSame('clapperboard', $category->fresh()->icon);
     }
 }

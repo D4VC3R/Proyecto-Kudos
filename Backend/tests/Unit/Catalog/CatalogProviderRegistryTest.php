@@ -99,10 +99,6 @@ class CatalogProviderRegistryTest extends TestCase
     public function test_resuelve_el_proveedor_de_igdb_para_videojuegos(): void
     {
         Http::fake();
-        config([
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
 
         $registry = app(CatalogProviderRegistry::class);
 

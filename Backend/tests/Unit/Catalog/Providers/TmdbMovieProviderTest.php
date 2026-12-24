@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class TmdbMovieProviderTest extends TestCase
 {
-    use LoadsFixtures;
+    use FakesCatalogSources;
 
     private const DESCRIPTION = 'Thomas Anderson lleva una doble vida: de día es programador y de noche, un hacker llamado Neo. Un desconocido le revela la verdad sobre el mundo en el que vive.';
 
@@ -22,24 +22,12 @@ class TmdbMovieProviderTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
     }
 
     private function provider(): TmdbMovieProvider
     {
         return app(TmdbMovieProvider::class);
-    }
-
-    /** @return array<string, mixed> */
-    private function queryOf(Request $request): array
-    {
-        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-        return $query;
     }
 
     /**
@@ -67,8 +55,8 @@ class TmdbMovieProviderTest extends TestCase
     private function fakeList(array $pages, int $totalPages = 1): \Closure
     {
         return fn (Request $request) => Http::response(
-            isset($pages[$this->queryOf($request)['page']])
-                ? $this->listPage($pages[$this->queryOf($request)['page']], $totalPages)
+            isset($pages[$request['page']])
+                ? $this->listPage($pages[$request['page']], $totalPages)
                 : $this->listPage([], $totalPages)
         );
     }
@@ -129,13 +117,9 @@ class TmdbMovieProviderTest extends TestCase
 
         $this->provider()->fetch('movie:603');
 
-        Http::assertSent(function (Request $request) {
-            $query = $this->queryOf($request);
-
-            return str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
-                && $query['language'] === 'es-ES'
-                && $query['append_to_response'] === 'external_ids,credits';
-        });
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
+            && $request['language'] === 'es-ES'
+            && $request['append_to_response'] === 'external_ids,credits');
         Http::assertSentCount(1); // el detalle no pide la lista de géneros
     }
 
@@ -162,7 +146,7 @@ class TmdbMovieProviderTest extends TestCase
         ], $data->attributes);
 
         // Nunca se pide otro idioma para rellenar la sinopsis.
-        Http::assertNotSent(fn (Request $request) => ($this->queryOf($request)['language'] ?? null) !== 'es-ES');
+        Http::assertNotSent(fn (Request $request) => ($request['language'] ?? null) !== 'es-ES');
         Http::assertSentCount(1);
     }
 
@@ -246,14 +230,10 @@ class TmdbMovieProviderTest extends TestCase
         $this->assertSame(['Acción', 'Ciencia ficción', 'Aventura'], $results[1]->attributes['genres']);
         $this->assertCount(1, $results[1]->images);
 
-        Http::assertSent(function (Request $request) {
-            $query = $this->queryOf($request);
-
-            return str_starts_with($request->url(), 'https://api.themoviedb.org/3/search/movie?')
-                && $query['query'] === 'matrix'
-                && $query['include_adult'] === 'false'
-                && $query['language'] === 'es-ES';
-        });
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/search/movie?')
+            && $request['query'] === 'matrix'
+            && $request['include_adult'] === 'false'
+            && $request['language'] === 'es-ES');
     }
 
     public function test_search_limita_a_diez_candidatos(): void
@@ -280,17 +260,16 @@ class TmdbMovieProviderTest extends TestCase
             'api.themoviedb.org/3/search/movie*' => Http::response($this->fixture('catalog/tmdb/search-movie-matrix-es.json')),
             'api.themoviedb.org/3/genre/movie/list*' => Http::response($this->fixture('catalog/tmdb/genre-movie-list-es.json')),
         ]);
-        $genreRequests = fn () => Http::recorded(fn (Request $request) => str_contains($request->url(), '/genre/movie/list'))->count();
 
         $this->provider()->search('matrix');
         $this->provider()->search('matrix');
 
-        $this->assertSame(1, $genreRequests());
+        $this->assertSame(1, $this->countRequests('/genre/movie/list'));
 
         $this->travel(8)->days();
         $this->provider()->search('matrix');
 
-        $this->assertSame(2, $genreRequests());
+        $this->assertSame(2, $this->countRequests('/genre/movie/list'));
     }
 
     public function test_fetch_new_combina_los_listados_sin_duplicados(): void
@@ -310,11 +289,9 @@ class TmdbMovieProviderTest extends TestCase
 
         foreach (['now_playing', 'upcoming', 'popular'] as $list) {
             Http::assertSent(function (Request $request) use ($list) {
-                $query = $this->queryOf($request);
-
                 return str_starts_with($request->url(), "https://api.themoviedb.org/3/movie/{$list}?")
-                    && $query['region'] === 'ES'
-                    && $query['page'] === '1';
+                    && $request['region'] === 'ES'
+                    && $request['page'] === 1;
             });
         }
     }
@@ -333,8 +310,8 @@ class TmdbMovieProviderTest extends TestCase
             ['movie:1', 'movie:2', 'movie:10', 'movie:11', 'movie:12'],
             $items
         );
-        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $this->queryOf($request)['page'] === '2');
-        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $this->queryOf($request)['page'] === '3');
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $request['page'] === 2);
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/movie/popular?') && $request['page'] === 3);
     }
 
     public function test_fetch_new_se_detiene_al_agotar_los_listados(): void
@@ -348,8 +325,7 @@ class TmdbMovieProviderTest extends TestCase
         $this->assertCount(6, iterator_to_array($this->provider()->fetchNew(), false));
 
         foreach (['now_playing', 'upcoming', 'popular'] as $list) {
-            $count = Http::recorded(fn (Request $request) => str_contains($request->url(), "/movie/{$list}?"))->count();
-            $this->assertSame(1, $count, "El listado {$list} se pide una sola vez.");
+            $this->assertSame(1, $this->countRequests("/movie/{$list}?"), "El listado {$list} se pide una sola vez.");
         }
     }
 

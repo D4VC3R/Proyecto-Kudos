@@ -48,7 +48,7 @@ class SimilarItemsTest extends TestCase
             'attributes' => ['genres' => ['Comedia'], 'year' => 2003],
         ]);
         // Nada en común = 0
-        $e = $this->createItem($peliculas, [
+        $this->createItem($peliculas, [
             'name' => 'E',
             'attributes' => ['genres' => ['Comedia']],
             'released_at' => '1950-01-01',
@@ -57,7 +57,6 @@ class SimilarItemsTest extends TestCase
         $ids = $this->getJson("/api/items/{$origin->id}/similar")->assertOk()->json('data.*.id');
 
         $this->assertSame([$b->id, $a->id, $c->id, $d->id], $ids);
-        $this->assertNotContains($e->id, $ids);
     }
 
     public function test_comparte_creacion_en_series_suma_dos_puntos(): void
@@ -95,8 +94,8 @@ class SimilarItemsTest extends TestCase
         $attributes = ['genres' => ['Drama', 'Crimen']];
 
         $origin = $this->createItem($peliculas, ['name' => 'Origen', 'attributes' => $attributes]);
-        $otherCategory = $this->createItem($series, ['name' => 'De otra categoría', 'attributes' => $attributes]);
-        $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'attributes' => $attributes, 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($series, ['name' => 'De otra categoría', 'attributes' => $attributes]);
+        $this->createItem($peliculas, ['name' => 'Inactivo', 'attributes' => $attributes, 'status' => Item::STATUS_INACTIVE]);
         $poor = $this->createItem($peliculas, ['name' => 'Ficha pobre', 'attributes' => $attributes, 'images' => [], 'description' => 'Item importado.']);
         $deleted = $this->createItem($peliculas, ['name' => 'Borrado', 'attributes' => $attributes]);
         $eligible = $this->createItem($peliculas, ['name' => 'Elegible', 'attributes' => $attributes]);
@@ -107,9 +106,6 @@ class SimilarItemsTest extends TestCase
         $ids = $this->getJson("/api/items/{$origin->id}/similar")->assertOk()->json('data.*.id');
 
         $this->assertSame([$eligible->id], $ids);
-        foreach ([$origin, $otherCategory, $inactive, $poor, $deleted] as $excluded) {
-            $this->assertNotContains($excluded->id, $ids);
-        }
     }
 
     public function test_devuelve_como_mucho_doce_items(): void

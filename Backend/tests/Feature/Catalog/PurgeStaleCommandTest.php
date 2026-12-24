@@ -5,7 +5,6 @@ namespace Tests\Feature\Catalog;
 use App\Jobs\Catalog\PurgeStaleCatalogItemsJob;
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -65,14 +64,7 @@ class PurgeStaleCommandTest extends TestCase
         $item->images = [$this->imageEntry($item, 'abc', 'https://www.themoviedb.org/movie/1')];
         $item->save();
 
-        ItemSource::create([
-            'item_id' => $item->id,
-            'provider' => 'tmdb',
-            'external_id' => "movie:{$number}",
-            'url' => null,
-            'is_primary' => true,
-            'last_synced_at' => $syncedAt,
-        ]);
+        $item->sources()->create(['provider' => 'tmdb', 'external_id' => "movie:{$number}", 'is_primary' => true, 'last_synced_at' => $syncedAt]);
 
         return $item;
     }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Items;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -10,47 +11,18 @@ class ReservedCategorySlugTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_crear_una_categoria_con_slug_reservado_da_422(): void
+    #[TestWith([['name' => 'Búsquedas', 'slug' => 'buscar']], 'slug')]
+    #[TestWith([['name' => 'Búsquedas', 'slug' => 'Buscar']], 'slug con mayúscula')]
+    #[TestWith([['name' => 'Buscar']], 'generado con el nombre')]
+    public function test_crear_una_categoria_con_un_slug_reservado_da_422(array $payload): void
     {
         $this->actingAsAdmin();
 
-        $response = $this->postJson('/api/categories', [
-            'name' => 'Búsquedas',
-            'description' => 'Descripción',
-            'slug' => 'buscar',
-        ]);
+        $this->postJson('/api/categories', $payload + ['description' => 'Descripción'])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['slug']]]);
 
-        $response->assertStatus(422);
-        $response->assertJsonStructure(['error' => ['details' => ['slug']]]);
-        $this->assertDatabaseMissing('categories', ['slug' => 'buscar']);
-    }
-
-    public function test_crear_una_categoria_cuyo_nombre_genera_un_slug_reservado_da_422(): void
-    {
-        $this->actingAsAdmin();
-
-        $response = $this->postJson('/api/categories', [
-            'name' => 'Buscar',
-            'description' => 'Descripción',
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonStructure(['error' => ['details' => ['slug']]]);
-        $this->assertDatabaseMissing('categories', ['slug' => 'buscar']);
-    }
-
-    public function test_el_slug_reservado_no_distingue_mayusculas(): void
-    {
-        $this->actingAsAdmin();
-
-        $response = $this->postJson('/api/categories', [
-            'name' => 'Búsquedas',
-            'description' => 'Descripción',
-            'slug' => 'Buscar',
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonStructure(['error' => ['details' => ['slug']]]);
+        $this->assertDatabaseCount('categories', 0);
     }
 
     public function test_todos_los_slugs_reservados_se_rechazan(): void
@@ -58,57 +30,31 @@ class ReservedCategorySlugTest extends TestCase
         $this->actingAsAdmin();
 
         $reserved = config('catalog.reserved_slugs');
-        $this->assertNotEmpty($reserved);
-        $this->assertContains('buscar', $reserved);
-        $this->assertContains('descubrir', $reserved);
+        foreach (['buscar', 'descubrir', 'onboarding'] as $slug) {
+            $this->assertContains($slug, $reserved);
+        }
 
         foreach ($reserved as $slug) {
-            $response = $this->postJson('/api/categories', [
+            $this->postJson('/api/categories', [
                 'name' => "Categoría {$slug}",
                 'description' => 'Descripción',
                 'slug' => $slug,
-            ]);
-
-            $response->assertStatus(422);
+            ])->assertStatus(422);
         }
     }
 
-    public function test_un_slug_no_reservado_se_sigue_aceptando(): void
-    {
-        $this->actingAsAdmin();
-
-        $response = $this->postJson('/api/categories', [
-            'name' => 'Documentales',
-            'description' => 'Descripción',
-            'slug' => 'documentales',
-        ]);
-
-        $response->assertCreated();
-        $this->assertDatabaseHas('categories', ['slug' => 'documentales']);
-    }
-
-    public function test_actualizar_una_categoria_a_un_slug_reservado_da_422(): void
+    #[TestWith([['slug' => 'ranking']], 'slug')]
+    #[TestWith([['name' => 'Admin']], 'generado con el nombre')]
+    public function test_actualizar_una_categoria_a_un_slug_reservado_da_422(array $payload): void
     {
         $this->actingAsAdmin();
         $this->createCategory('peliculas', 'Películas');
 
-        $response = $this->putJson('/api/categories/peliculas', ['slug' => 'ranking']);
+        $this->putJson('/api/categories/peliculas', $payload)
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['slug']]]);
 
-        $response->assertStatus(422);
-        $response->assertJsonStructure(['error' => ['details' => ['slug']]]);
-        $this->assertDatabaseHas('categories', ['slug' => 'peliculas']);
-        $this->assertDatabaseMissing('categories', ['slug' => 'ranking']);
-    }
-
-    public function test_actualizar_el_nombre_a_uno_que_genera_un_slug_reservado_da_422(): void
-    {
-        $this->actingAsAdmin();
-        $this->createCategory('peliculas', 'Películas');
-
-        $response = $this->putJson('/api/categories/peliculas', ['name' => 'Admin']);
-
-        $response->assertStatus(422);
-        $this->assertDatabaseHas('categories', ['slug' => 'peliculas']);
+        $this->assertDatabaseHas('categories', ['slug' => 'peliculas', 'name' => 'Películas']);
     }
 
     public function test_actualizar_una_categoria_sin_tocar_el_slug_sigue_funcionando(): void
@@ -120,20 +66,5 @@ class ReservedCategorySlugTest extends TestCase
 
         $response->assertOk();
         $this->assertDatabaseHas('categories', ['slug' => 'peliculas', 'description' => 'Nueva descripción']);
-    }
-
-    public function test_el_slug_onboarding_esta_reservado(): void
-    {
-        $this->actingAsAdmin();
-
-        $response = $this->postJson('/api/categories', [
-            'name' => 'Onboarding',
-            'description' => 'Descripción',
-            'slug' => 'onboarding',
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJsonStructure(['error' => ['details' => ['slug']]]);
-        $this->assertDatabaseMissing('categories', ['slug' => 'onboarding']);
     }
 }

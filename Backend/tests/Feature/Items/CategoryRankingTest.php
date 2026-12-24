@@ -3,15 +3,16 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class CategoryRankingTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_el_ranking_ordena_por_media_y_desempata_por_numero_de_votos(): void
     {
@@ -73,66 +74,31 @@ class CategoryRankingTest extends TestCase
         }
     }
 
-    public function test_el_ranking_acepta_hasta_100_por_pagina(): void
+    #[TestWith(['', 10])]
+    #[TestWith(['?per_page=', 10])]
+    #[TestWith(['?per_page=100', 100])]
+    public function test_el_ranking_usa_10_por_pagina_por_defecto_y_acepta_hasta_100(string $query, int $perPage): void
     {
         $this->createCategory('peliculas', 'Películas');
 
-        $this->getJson('/api/categories/peliculas/ranking?per_page=100')
+        $this->getJson("/api/categories/peliculas/ranking{$query}")
             ->assertOk()
-            ->assertJsonPath('meta.per_page', 100);
+            ->assertJsonPath('meta.per_page', $perPage);
     }
 
-    public function test_el_ranking_usa_10_por_pagina_por_defecto(): void
-    {
-        $this->createCategory('peliculas', 'Películas');
-
-        foreach (['', '?per_page='] as $query) {
-            $this->getJson("/api/categories/peliculas/ranking{$query}")
-                ->assertOk()
-                ->assertJsonPath('meta.per_page', 10);
-        }
-    }
-
-    public function test_el_ranking_incluye_el_recuento_de_items_activos_de_la_categoria(): void
+    public function test_el_ranking_cuenta_una_sola_vez_los_items_activos_y_no_borrados(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $this->createItem($peliculas);
         $this->createItem($peliculas);
         $this->createItem($peliculas, ['status' => Item::STATUS_INACTIVE]);
-
-        $this->getJson('/api/categories/peliculas/ranking')
-            ->assertOk()
-            ->assertJsonPath('data.category.items_count', 2);
-    }
-
-    public function test_el_recuento_del_ranking_excluye_los_items_borrados(): void
-    {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($peliculas);
         $this->createItem($peliculas)->delete();
 
-        $this->getJson('/api/categories/peliculas/ranking')
-            ->assertOk()
-            ->assertJsonPath('data.category.items_count', 1)
-            ->assertJsonPath('meta.total', 1);
-    }
-
-    public function test_el_ranking_cuenta_los_items_de_la_categoria_una_sola_vez(): void
-    {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($peliculas);
-        $this->createItem($peliculas);
-
-        $counts = 0;
-        DB::listen(function (QueryExecuted $query) use (&$counts) {
-            $counts += substr_count($query->sql, 'count(*)');
-        });
-
-        $this->getJson('/api/categories/peliculas/ranking')
+        $this->countQueries(fn () => $this->getJson('/api/categories/peliculas/ranking')
             ->assertOk()
             ->assertJsonPath('data.category.items_count', 2)
-            ->assertJsonPath('meta.total', 2);
+            ->assertJsonPath('meta.total', 2));
 
-        $this->assertSame(1, $counts);
+        $this->assertSame(1, substr_count(implode(array_column(DB::getQueryLog(), 'query')), 'count(*)'));
     }
 }

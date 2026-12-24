@@ -4,6 +4,7 @@ namespace Tests\Feature\Votes;
 
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -42,175 +43,65 @@ class VoteTypesTest extends TestCase
         return $user;
     }
 
-    public function test_un_voto_want_se_guarda_sin_puntuacion_y_no_cambia_la_media(): void
+    #[TestWith(['want', 'want'])]
+    #[TestWith(['not_interested', 'not_interested'])]
+    #[TestWith(['skip', 'not_interested'])]
+    public function test_un_voto_sin_nota_se_guarda_sin_cambiar_la_media_ni_dar_kudos(string $type, string $saved): void
     {
         $user = $this->actingAsUser();
         $item = $this->itemWithFakeStats();
 
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'want'])
+        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => $type])
             ->assertCreated()
-            ->assertJsonPath('data.type', 'want')
-            ->assertJsonPath('meta.vote_type', 'want')
+            ->assertJsonPath('data.type', $saved)
+            ->assertJsonPath('meta.vote_type', $saved)
             ->assertJsonPath('meta.kudos_awarded', 0);
 
-        $this->assertDatabaseHas('votes', [
-            'user_id' => $user->id,
-            'item_id' => $item->id,
-            'type' => 'want',
-            'score' => null,
-        ]);
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-    }
-
-    public function test_un_voto_not_interested_se_guarda_y_no_cambia_la_media(): void
-    {
-        $user = $this->actingAsUser();
-        $item = $this->itemWithFakeStats();
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'not_interested'])
-            ->assertCreated()
-            ->assertJsonPath('data.type', 'not_interested')
-            ->assertJsonPath('meta.vote_type', 'not_interested')
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
-        $this->assertDatabaseHas('votes', [
-            'user_id' => $user->id,
-            'item_id' => $item->id,
-            'type' => 'not_interested',
-            'score' => null,
-        ]);
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-    }
-
-    public function test_un_skip_se_guarda_como_not_interested(): void
-    {
-        $this->actingAsUser();
-        $item = $this->itemWithFakeStats();
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip'])
-            ->assertCreated()
-            ->assertJsonPath('data.type', 'not_interested')
-            ->assertJsonPath('meta.vote_type', 'not_interested');
-
-        $this->assertDatabaseHas('votes', ['type' => 'not_interested']);
-        $this->assertDatabaseMissing('votes', ['type' => 'skip']);
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-    }
-
-    public function test_want_con_puntuacion_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'want', 'score' => 8])
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['score']]]);
-
-        $this->assertDatabaseCount('votes', 0);
-    }
-
-    public function test_not_interested_con_puntuacion_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'not_interested', 'score' => 8])
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['score']]]);
-
-        $this->assertDatabaseCount('votes', 0);
-    }
-
-    public function test_skip_con_puntuacion_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip', 'score' => 8])
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['score']]]);
-
-        $this->assertDatabaseCount('votes', 0);
-    }
-
-    public function test_vote_sin_puntuacion_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote'])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['score']]]);
-    }
-
-    public function test_un_tipo_desconocido_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'favorite'])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['type']]]);
-    }
-
-    public function test_want_y_not_interested_no_dan_kudos(): void
-    {
-        $user = $this->actingAsUser();
-        $category = $this->createCategory();
-        $wanted = $this->createItem($category);
-        $discarded = $this->createItem($category);
-
-        $this->postJson('/api/votes', ['item_id' => $wanted->id, 'type' => 'want'])
-            ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', 0);
-        $this->postJson('/api/votes', ['item_id' => $discarded->id, 'type' => 'not_interested'])
-            ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
+        $this->assertDatabaseHas('votes', ['user_id' => $user->id, 'item_id' => $item->id, 'type' => $saved, 'score' => null]);
+        $this->assertDatabaseCount('votes', 1);
         $this->assertDatabaseCount('kudos_transactions', 0);
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
+
+        $item = $item->fresh();
+        $this->assertSame(2, (int) $item->vote_count);
+        $this->assertEquals(7.0, (float) $item->vote_avg);
     }
 
-    public function test_un_want_repetido_devuelve_el_existente(): void
+    #[TestWith([['type' => 'want', 'score' => 8], 'score'])]
+    #[TestWith([['type' => 'not_interested', 'score' => 8], 'score'])]
+    #[TestWith([['type' => 'skip', 'score' => 8], 'score'])]
+    #[TestWith([['type' => 'vote'], 'score'])]
+    #[TestWith([['type' => 'favorite'], 'type'])]
+    #[TestWith([['type' => 'vote', 'score' => 8, 'item_id' => '123'], 'item_id'])]
+    public function test_un_voto_no_valido_devuelve_422(array $payload, string $field): void
     {
         $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
-        $voteId = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'want'])
-            ->assertCreated()
-            ->json('data.id');
+        $this->postJson('/api/votes', ['item_id' => $item->id, ...$payload])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonStructure(['error' => ['details' => [$field]]]);
 
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'want'])
+        $this->assertDatabaseCount('votes', 0);
+    }
+
+    #[TestWith(['want', 'already_wanted'])]
+    #[TestWith(['not_interested', 'already_skipped'])]
+    public function test_un_voto_sin_nota_repetido_devuelve_el_existente(string $type, string $reason): void
+    {
+        $this->actingAsUser();
+        $payload = ['item_id' => $this->createItem($this->createCategory())->id, 'type' => $type];
+
+        $voteId = $this->postJson('/api/votes', $payload)->assertCreated()->json('data.id');
+
+        $this->postJson('/api/votes', $payload)
             ->assertOk()
             ->assertJsonPath('data.id', $voteId)
             ->assertJsonPath('meta.was_existing', true)
-            ->assertJsonPath('meta.reason', 'already_wanted');
+            ->assertJsonPath('meta.reason', $reason);
 
         $this->assertDatabaseCount('votes', 1);
-    }
-
-    public function test_un_not_interested_repetido_mantiene_el_motivo_heredado(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'not_interested'])->assertCreated();
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'not_interested'])
-            ->assertOk()
-            ->assertJsonPath('meta.reason', 'already_skipped');
     }
 
     public function test_las_medias_solo_cuentan_los_votos_valorados(): void

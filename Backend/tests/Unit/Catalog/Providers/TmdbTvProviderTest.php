@@ -18,24 +18,12 @@ class TmdbTvProviderTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
     }
 
     private function provider(): TmdbTvProvider
     {
         return app(TmdbTvProvider::class);
-    }
-
-    /** @return array<string, mixed> */
-    private function queryOf(Request $request): array
-    {
-        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-        return $query;
     }
 
     /**
@@ -108,13 +96,9 @@ class TmdbTvProviderTest extends TestCase
 
         $this->provider()->fetch('tv:1399');
 
-        Http::assertSent(function (Request $request) {
-            $query = $this->queryOf($request);
-
-            return str_starts_with($request->url(), 'https://api.themoviedb.org/3/tv/1399?')
-                && $query['append_to_response'] === 'external_ids'
-                && $query['language'] === 'es-ES';
-        });
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/tv/1399?')
+            && $request['append_to_response'] === 'external_ids'
+            && $request['language'] === 'es-ES');
     }
 
     public function test_fetch_de_un_404_devuelve_null(): void

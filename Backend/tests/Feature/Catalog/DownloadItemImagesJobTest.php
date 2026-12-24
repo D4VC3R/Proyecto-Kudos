@@ -6,18 +6,18 @@ use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
 
 class DownloadItemImagesJobTest extends TestCase
 {
-    use CreatesItems, FakesRemoteImages, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     private const POSTER = 'https://image.tmdb.org/t/p/w780/poster.jpg';
 
@@ -68,11 +68,6 @@ class DownloadItemImagesJobTest extends TestCase
         Http::fake($rules);
     }
 
-    private function imageRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_starts_with($request->url(), 'https://image.tmdb.org/'))->count();
-    }
-
     private function newItem(): Item
     {
         return $this->createItem($this->category, ['images' => []]);
@@ -119,9 +114,7 @@ class DownloadItemImagesJobTest extends TestCase
         $item = $item->fresh();
         $this->assertCount(1, $item->images);
         $this->assertSame('poster', $item->images[0]['role']);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no se pudo descargar una imagen'))
-            ->once();
+        $this->assertLogged('no se pudo descargar una imagen');
     }
 
     public function test_no_vuelve_a_descargar_las_imagenes_que_ya_tiene(): void
@@ -132,7 +125,7 @@ class DownloadItemImagesJobTest extends TestCase
         DownloadItemImagesJob::dispatchSync($item->id, $this->both());
         DownloadItemImagesJob::dispatchSync($item->id, $this->both());
 
-        $this->assertSame(2, $this->imageRequests()); // las dos imágenes, solo la primera vez
+        $this->assertSame(2, $this->countRequests('image.tmdb.org')); // las dos imágenes, solo la primera vez
         $this->assertCount(2, $item->fresh()->images);
     }
 
@@ -229,9 +222,7 @@ class DownloadItemImagesJobTest extends TestCase
 
         $this->assertEquals($before, $item->fresh()->images);
         Storage::disk('public')->assertExists($before[0]['variants']['thumb']);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'fallaron todas las imágenes'))
-            ->once();
+        $this->assertLogged('fallaron todas las imágenes');
     }
 
     public function test_si_fallan_todas_y_no_tenia_imagenes_lanza_para_reintentar(): void
@@ -286,8 +277,6 @@ class DownloadItemImagesJobTest extends TestCase
 
         $this->assertSame([], $item->fresh()->images);
         Http::assertNothingSent();
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no se pudo descargar una imagen'))
-            ->twice();
+        $this->assertLogged('no se pudo descargar una imagen', times: 2);
     }
 }

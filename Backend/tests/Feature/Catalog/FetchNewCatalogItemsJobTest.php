@@ -6,15 +6,14 @@ use App\Catalog\CatalogProviderRegistry;
 use App\Jobs\Catalog\FetchNewCatalogItemsJob;
 use App\Jobs\Catalog\ImportCatalogItemJob;
 use App\Models\Category;
-use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 /**
@@ -22,7 +21,7 @@ use Tests\TestCase;
  */
 class FetchNewCatalogItemsJobTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private Category $peliculas;
 
@@ -34,16 +33,9 @@ class FetchNewCatalogItemsJobTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         // Tiempo congelado y sincronizado con las esperas: el límite de IGDB avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
         Queue::fake([ImportCatalogItemJob::class]);
 
         $this->peliculas = $this->createCategory('peliculas', 'Películas');
@@ -61,14 +53,7 @@ class FetchNewCatalogItemsJobTest extends TestCase
     {
         $item = $this->createItem($category);
 
-        ItemSource::create([
-            'item_id' => $item->id,
-            'provider' => $provider,
-            'external_id' => $externalId,
-            'url' => null,
-            'is_primary' => true,
-            'last_synced_at' => now(),
-        ]);
+        $item->sources()->create(['provider' => $provider, 'external_id' => $externalId, 'is_primary' => true, 'last_synced_at' => now()]);
 
         if ($trashed) {
             $item->delete();
@@ -106,8 +91,7 @@ class FetchNewCatalogItemsJobTest extends TestCase
     {
         Http::fake([
             'api.themoviedb.org/3/movie/popular*' => function (Request $request) use ($totalPages) {
-                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-                $page = (int) $query['page'];
+                $page = $request['page'];
 
                 return Http::response($this->listPage(range($page * 100 + 1, $page * 100 + 20), $page, $totalPages));
             },
@@ -149,7 +133,7 @@ class FetchNewCatalogItemsJobTest extends TestCase
         $maxOffset = 0;
 
         Http::fake([
-            'id.twitch.tv/oauth2/token*' => Http::response(['access_token' => 'token-igdb-de-prueba', 'expires_in' => 5000000, 'token_type' => 'bearer']),
+            'id.twitch.tv/oauth2/token*' => $this->twitchToken(),
             'api.igdb.com/v4/games' => function (Request $request) use (&$requests, &$maxOffset) {
                 $requests++;
                 preg_match('/offset (\d+);/', $request->body(), $matches);

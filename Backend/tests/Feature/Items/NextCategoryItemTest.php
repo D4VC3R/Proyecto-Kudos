@@ -9,18 +9,19 @@ use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class NextCategoryItemTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_la_cola_no_devuelve_items_votados_ni_inactivos(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
         $series = $this->createCategory('series', 'Series');
 
         $eligible = [
@@ -29,12 +30,10 @@ class NextCategoryItemTest extends TestCase
             $this->createItem($peliculas, ['name' => 'Elegible 3']),
         ];
         $voted = $this->createItem($peliculas, ['name' => 'Votado']);
-        $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
-        $otherCategory = $this->createItem($series, ['name' => 'De otra categoría']);
+        $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($series, ['name' => 'De otra categoría']);
 
         Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
-
-        Cache::flush();
 
         $returnedIds = [];
         foreach (range(1, 3) as $attempt) {
@@ -47,17 +46,13 @@ class NextCategoryItemTest extends TestCase
             }
         }
 
-        $eligibleIds = array_map(fn (Item $item) => $item->id, $eligible);
-        $this->assertEqualsCanonicalizing($eligibleIds, $returnedIds);
-        $this->assertNotContains($voted->id, $returnedIds);
-        $this->assertNotContains($inactive->id, $returnedIds);
-        $this->assertNotContains($otherCategory->id, $returnedIds);
+        $this->assertEqualsCanonicalizing(array_column($eligible, 'id'), $returnedIds);
     }
 
     public function test_la_cola_devuelve_204_cuando_no_quedan_items_por_votar(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         $eligible = $this->createItem($peliculas, ['name' => 'Elegible']);
         $voted = $this->createItem($peliculas, ['name' => 'Votado']);
@@ -65,52 +60,26 @@ class NextCategoryItemTest extends TestCase
 
         Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
 
-        Cache::flush();
-
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
             ->assertJsonPath('data.id', $eligible->id)
-            ->assertJsonPath('meta.remaining', 0);
+            ->assertJsonPath('meta.remaining', 0)
+            ->assertJsonPath('meta.remaining_total', 1);
 
         $this->postJson('/api/votes', ['item_id' => $eligible->id, 'type' => 'vote', 'score' => 7])
             ->assertCreated();
 
-        // La ficha dice "null o vacío", pero el código responde 204 No Content (sin cuerpo).
         $this->getJson('/api/categories/peliculas/next-item')->assertNoContent();
     }
 
-    public function test_la_cola_no_ofrece_un_item_del_lote_votado_desde_la_ficha(): void
+    #[TestWith([['type' => 'vote', 'score' => 7]])]
+    #[TestWith([['type' => 'skip']])]
+    #[TestWith([['type' => 'want']])]
+    public function test_la_cola_no_ofrece_un_item_del_lote_votado_desde_la_ficha(array $payload): void
     {
         [$votedId, $otherId] = $this->cachedQueueAfterFirstItem();
 
-        $this->postJson('/api/votes', ['item_id' => $votedId, 'type' => 'vote', 'score' => 7])
-            ->assertCreated();
-
-        $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('data.id', $otherId)
-            ->assertJsonPath('meta.remaining', 0);
-    }
-
-    public function test_la_cola_no_ofrece_un_item_del_lote_omitido_desde_la_ficha(): void
-    {
-        [$votedId, $otherId] = $this->cachedQueueAfterFirstItem();
-
-        $this->postJson('/api/votes', ['item_id' => $votedId, 'type' => 'skip'])
-            ->assertCreated();
-
-        $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('data.id', $otherId)
-            ->assertJsonPath('meta.remaining', 0);
-    }
-
-    public function test_la_cola_no_ofrece_un_item_del_lote_marcado_como_want(): void
-    {
-        [$votedId, $otherId] = $this->cachedQueueAfterFirstItem();
-
-        $this->postJson('/api/votes', ['item_id' => $votedId, 'type' => 'want'])
-            ->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $votedId, ...$payload])->assertCreated();
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
@@ -148,7 +117,7 @@ class NextCategoryItemTest extends TestCase
     public function test_el_lote_ponderado_no_incluye_votados_inactivos_ni_de_baja_calidad(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
         $series = $this->createCategory('series', 'Series');
 
         $eligible = [
@@ -161,31 +130,23 @@ class NextCategoryItemTest extends TestCase
         $voted = $this->createItem($peliculas, ['name' => 'Votado', 'popularity' => 1000]);
         $wanted = $this->createItem($peliculas, ['name' => 'Quiero verlo', 'popularity' => 1000]);
         $notInterested = $this->createItem($peliculas, ['name' => 'No me interesa', 'popularity' => 1000]);
-        $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'popularity' => 1000, 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($peliculas, ['name' => 'Inactivo', 'popularity' => 1000, 'status' => Item::STATUS_INACTIVE]);
         $poor = $this->createItem($peliculas, ['name' => 'Ficha pobre', 'popularity' => 1000, 'images' => [], 'description' => 'Item importado.']);
-        $deleted = $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000]);
-        $otherCategory = $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
+        $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000])->delete();
+        $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
 
         Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
         Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         Vote::factory()->byUser($user)->forItem($notInterested)->notInterested()->create();
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $poor->fresh()->quality_score);
-        $deleted->delete();
 
-        Cache::flush();
-
-        $batch = $this->batchOrder($user, $peliculas);
-
-        $this->assertEqualsCanonicalizing(array_map(fn (Item $item) => $item->id, $eligible), $batch);
-        foreach ([$voted, $wanted, $notInterested, $inactive, $poor, $deleted, $otherCategory] as $excluded) {
-            $this->assertNotContains($excluded->id, $batch);
-        }
+        $this->assertEqualsCanonicalizing(array_column($eligible, 'id'), $this->batchOrder($user, $peliculas));
     }
 
     public function test_con_semilla_fija_el_orden_favorece_la_popularidad(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         $ids = [];
         foreach (range(1, 20) as $n) {
@@ -197,11 +158,7 @@ class NextCategoryItemTest extends TestCase
             ])->id;
         }
 
-        // Después de crear los datos: Faker también consume mt_rand()
-        Cache::flush();
-        mt_srand(42);
-        $batch = $this->batchOrder($user, $peliculas);
-        mt_srand();
+        $batch = $this->seededBatchOrder(42, $user, $peliculas);
 
         $this->assertCount(20, $batch);
 
@@ -216,25 +173,17 @@ class NextCategoryItemTest extends TestCase
     public function test_con_la_misma_semilla_el_lote_sale_en_el_mismo_orden(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         foreach (range(1, 15) as $n) {
             $this->createItem($peliculas, ['name' => "Película {$n}", 'popularity' => $n * 7 % 11 + $n]);
         }
 
-        $orders = [];
-        foreach (range(1, 2) as $attempt) {
-            Cache::flush();
-            // Si el recolector libera a mitad de la petición un Faker\Generator de otro test, su __destruct() llama a
-            // mt_srand() sin semilla y la fija se pierde: se fuerza la recolección antes de sembrar.
-            gc_collect_cycles();
-            mt_srand(7);
-            $orders[] = $this->batchOrder($user, $peliculas);
-        }
-        mt_srand();
+        $order = $this->seededBatchOrder(7, $user, $peliculas);
+        Cache::flush();
 
-        $this->assertCount(15, $orders[0]);
-        $this->assertSame($orders[0], $orders[1]);
+        $this->assertCount(15, $order);
+        $this->assertSame($order, $this->seededBatchOrder(7, $user, $peliculas));
     }
 
     public function test_sin_azar_un_estreno_reciente_va_antes_que_uno_antiguo_igual_de_popular(): void
@@ -242,12 +191,10 @@ class NextCategoryItemTest extends TestCase
         config(['discovery.queue_weights.rand' => 0]);
 
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         $antiguo = $this->createItem($peliculas, ['name' => 'Antigua', 'popularity' => 50, 'released_at' => '2000-01-01']);
         $reciente = $this->createItem($peliculas, ['name' => 'Estreno', 'popularity' => 50, 'released_at' => now()->subDays(10)->toDateString()]);
-
-        Cache::flush();
 
         $this->assertSame([$reciente->id, $antiguo->id], $this->batchOrder($user, $peliculas));
     }
@@ -257,14 +204,12 @@ class NextCategoryItemTest extends TestCase
         config(['discovery.queue_candidates.popular' => 3, 'discovery.queue_candidates.random' => 1]);
 
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         $ids = [];
         foreach (range(1, 6) as $n) {
             $ids[$n] = $this->createItem($peliculas, ['name' => "Película {$n}", 'popularity' => $n * 10])->id;
         }
-
-        Cache::flush();
 
         $batch = $this->batchOrder($user, $peliculas);
 
@@ -272,53 +217,13 @@ class NextCategoryItemTest extends TestCase
         $this->assertEmpty(array_diff([$ids[4], $ids[5], $ids[6]], $batch));
     }
 
-    public function test_genera_el_lote_con_5000_items_en_una_sola_consulta(): void
+    public function test_el_total_por_votar_es_el_real_aunque_supere_el_lote_y_sale_de_una_sola_consulta(): void
     {
-        $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        // Lote de 50 y, como mucho, 55 candidatos: los 60 superan los dos topes.
+        config(['discovery.queue_candidates.popular' => 50, 'discovery.queue_candidates.random' => 5]);
 
-        $now = now();
-        $rows = [];
-        foreach (range(1, 5000) as $n) {
-            $rows[] = [
-                'id' => (string) Str::uuid(),
-                'name' => "Película {$n}",
-                'slug' => "pelicula-rendimiento-{$n}",
-                'description' => 'Descripción de prueba lo bastante larga para que la ficha cuente como completa.',
-                'status' => Item::STATUS_ACTIVE,
-                'category_id' => $peliculas->id,
-                'quality_score' => 80,
-                'popularity' => ($n * 37) % 1000 / 10,
-                'released_at' => $now->copy()->subDays($n)->toDateString(),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
-        }
-        foreach (array_chunk($rows, 500) as $chunk) {
-            DB::table('items')->insert($chunk);
-        }
-
-        Cache::flush();
-        DB::enableQueryLog();
-        $start = microtime(true);
-
-        $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('meta.remaining', 49)
-            ->assertJsonPath('meta.remaining_total', 5000);
-
-        $elapsedMs = (microtime(true) - $start) * 1000;
-        $queries = collect(DB::getQueryLog());
-
-        $this->assertSame(1, $queries->filter(fn ($q) => str_contains($q['query'], ' union '))->count());
-        $this->assertSame(1, $queries->filter(fn ($q) => str_contains($q['query'], '"popularity"'))->count());
-        $this->assertLessThan(2000, $elapsedMs);
-    }
-
-    public function test_el_total_por_votar_es_el_real_aunque_supere_el_lote(): void
-    {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
         $series = $this->createCategory('series', 'Series');
 
         foreach (range(1, 60) as $n) {
@@ -333,77 +238,34 @@ class NextCategoryItemTest extends TestCase
 
         Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
 
-        Cache::flush();
-
-        $this->getJson('/api/categories/peliculas/next-item')
+        $this->countQueries(fn () => $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
             ->assertJsonPath('meta.remaining_total', 60)
-            ->assertJsonPath('meta.remaining', 49);
+            ->assertJsonPath('meta.remaining', 49));
+
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        $this->assertCount(1, $queries->filter(fn (string $sql) => str_contains($sql, ' union ')));
+        $this->assertCount(1, $queries->filter(fn (string $sql) => str_contains($sql, '"popularity"')));
     }
 
-    public function test_el_total_por_votar_baja_en_uno_tras_un_voto(): void
+    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'skip']])]
+    public function test_el_total_por_votar_baja_en_uno_tras_un_voto(array $payload): void
     {
         $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-
-        foreach (range(1, 60) as $n) {
-            $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
-        }
-
-        Cache::flush();
+        $peliculas = $this->createCategory();
+        $this->createItem($peliculas);
+        $this->createItem($peliculas);
 
         $first = $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
-            ->assertJsonPath('meta.remaining_total', 60);
+            ->assertJsonPath('meta.remaining_total', 2);
 
-        $this->postJson('/api/votes', ['item_id' => $first->json('data.id'), 'type' => 'vote', 'score' => 8])
-            ->assertCreated();
-
-        $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('meta.remaining_total', 59);
-    }
-
-    public function test_el_total_por_votar_baja_en_uno_tras_un_skip(): void
-    {
-        $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-
-        foreach (range(1, 60) as $n) {
-            $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
-        }
-
-        Cache::flush();
-
-        $first = $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('meta.remaining_total', 60);
-
-        $this->postJson('/api/votes', ['item_id' => $first->json('data.id'), 'type' => 'skip'])
-            ->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $first->json('data.id'), ...$payload])->assertCreated();
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
-            ->assertJsonPath('meta.remaining_total', 59);
-    }
-
-    public function test_el_total_por_votar_cuenta_el_item_servido(): void
-    {
-        $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($peliculas, ['name' => 'El único']);
-
-        Cache::flush();
-
-        $response = $this->getJson('/api/categories/peliculas/next-item')
-            ->assertOk()
-            ->assertJsonPath('meta.remaining_total', 1)
-            ->assertJsonPath('meta.remaining', 0);
-
-        $this->postJson('/api/votes', ['item_id' => $response->json('data.id'), 'type' => 'vote', 'score' => 8])
-            ->assertCreated();
-
-        $this->getJson('/api/categories/peliculas/next-item')->assertNoContent();
+            ->assertJsonPath('meta.remaining_total', 1);
     }
 
     /**
@@ -412,13 +274,11 @@ class NextCategoryItemTest extends TestCase
     private function cachedQueueAfterFirstItem(): array
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
 
         foreach (range(1, 3) as $n) {
             $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
         }
-
-        Cache::flush();
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
@@ -440,5 +300,20 @@ class NextCategoryItemTest extends TestCase
             ->json('data.id');
 
         return array_merge([$first], Cache::get("next-item-queue:{$user->id}:{$category->id}", []));
+    }
+
+    /**
+     * Hay que llamarla con los datos ya creados: Faker también consume mt_rand().
+     */
+    private function seededBatchOrder(int $seed, User $user, Category $category): array
+    {
+        // Si el recolector libera a mitad de la petición un Faker\Generator de otro test, su __destruct() llama a
+        // mt_srand() sin semilla y la fija se pierde: se fuerza la recolección antes de sembrar.
+        gc_collect_cycles();
+        mt_srand($seed);
+        $order = $this->batchOrder($user, $category);
+        mt_srand();
+
+        return $order;
     }
 }

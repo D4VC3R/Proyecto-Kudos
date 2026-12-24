@@ -37,7 +37,6 @@ class TemporaryUploadStoreTest extends TestCase
     public function test_una_url_se_descarga_a_temp_uploads(): void
     {
         $this->fakeHostResolver();
-        Http::preventStrayRequests();
         Http::fake(['example.com/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
 
         $path = app(TemporaryUploadStore::class)->resolve('https://example.com/a.png');
@@ -50,7 +49,6 @@ class TemporaryUploadStoreTest extends TestCase
     public function test_una_url_con_demasiados_pixeles_no_deja_temporal(): void
     {
         $this->fakeHostResolver();
-        Http::preventStrayRequests();
         Http::fake(['example.com/*' => Http::response($this->fakeFlatPng(8000, 8000), 200, ['Content-Type' => 'image/png'])]);
 
         $this->assertThrows(

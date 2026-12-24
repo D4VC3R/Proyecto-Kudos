@@ -22,36 +22,17 @@ class CategoryItemsCountTest extends TestCase
         $this->createItem($category);
         $this->createItem($category);
         $this->createItem($category, ['status' => Item::STATUS_INACTIVE]);
+        $this->createItem($category)->delete();
 
         return $category;
     }
 
-    public function test_el_listado_de_categorias_cuenta_solo_los_items_activos(): void
+    public function test_el_listado_y_el_detalle_cuentan_solo_los_items_activos_y_no_borrados(): void
     {
         $this->createCategoryWithItems();
 
-        $this->getJson('/api/categories')
-            ->assertOk()
-            ->assertJsonPath('data.0.items_count', 2);
-    }
-
-    public function test_el_detalle_de_una_categoria_cuenta_solo_los_items_activos(): void
-    {
-        $this->createCategoryWithItems();
-
-        $this->getJson('/api/categories/peliculas')
-            ->assertOk()
-            ->assertJsonPath('data.items_count', 2);
-    }
-
-    public function test_el_listado_de_categorias_no_cuenta_los_items_borrados(): void
-    {
-        $category = $this->createCategoryWithItems();
-        $this->createItem($category)->delete();
-
-        $this->getJson('/api/categories')
-            ->assertOk()
-            ->assertJsonPath('data.0.items_count', 2);
+        $this->getJson('/api/categories')->assertOk()->assertJsonPath('data.0.items_count', 2);
+        $this->getJson('/api/categories/peliculas')->assertOk()->assertJsonPath('data.items_count', 2);
     }
 
     public function test_el_recuento_tiene_un_indice_parcial_sobre_los_items_no_borrados(): void
@@ -81,14 +62,12 @@ class CategoryItemsCountTest extends TestCase
 
     public function test_actualizar_una_categoria_devuelve_su_recuento_de_items_activos(): void
     {
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category);
-        $this->createItem($category, ['status' => Item::STATUS_INACTIVE]);
+        $this->createCategoryWithItems();
         $this->actingAsAdmin();
 
         $this->putJson('/api/categories/peliculas', ['description' => 'Nueva descripción'])
             ->assertOk()
-            ->assertJsonPath('data.items_count', 1);
+            ->assertJsonPath('data.items_count', 2);
     }
 
     public function test_borrar_una_categoria_con_items_da_409_con_el_numero_total_de_items(): void
