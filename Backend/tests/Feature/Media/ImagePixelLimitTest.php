@@ -15,8 +15,8 @@ use Tests\TestCase;
 
 /**
  * Avatares e imágenes de propuestas: una imagen con más píxeles que `media.max_pixels` se rechaza con un 422 antes
- * de decodificarla, venga subida o por URL; las normales se siguen procesando. PUT /profile y POST /proposals
- * comparten el límite `image-uploads`.
+ * de decodificarla, venga subida o por URL; las normales se siguen procesando. PUT /profile, POST /proposals
+ * y PUT /proposals/{id} comparten el límite `image-uploads`.
  */
 class ImagePixelLimitTest extends TestCase
 {
@@ -135,6 +135,24 @@ class ImagePixelLimitTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
+    #[TestWith([true], 'subida')]
+    #[TestWith([false], 'por URL')]
+    public function test_editar_una_propuesta_con_una_imagen_de_demasiados_pixeles_se_rechaza_sin_cambiarla(bool $uploaded): void
+    {
+        $proposal = Proposal::factory()->create([
+            'name' => 'Nombre anterior',
+            'creator_id' => $this->actingAsUser()->id,
+            'category_id' => $this->category->id,
+        ]);
+
+        $this->putJson("/api/proposals/{$proposal->id}", $this->proposalPayload($this->hugeImage($uploaded)))
+            ->assertUnprocessable()
+            ->assertJsonPath('error.details.image_path.0', self::MESSAGE);
+
+        $this->assertSame('Nombre anterior', $proposal->fresh()->name);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
     public function test_una_imagen_de_propuesta_normal_por_url_se_sigue_procesando(): void
     {
         $this->actingAsUser();
@@ -162,15 +180,17 @@ class ImagePixelLimitTest extends TestCase
 
     public function test_perfil_y_propuestas_comparten_el_limite_por_minuto(): void
     {
-        config(['kudos.image_uploads.per_minute' => 2]);
+        config(['kudos.image_uploads.per_minute' => 3]);
         $this->actingAsUser();
 
         $this->putJson('/api/profile', ['biography' => 'Uno'])->assertOk();
-        $this->postJson('/api/proposals', $this->proposalPayload(null))->assertCreated();
+        $proposalId = $this->postJson('/api/proposals', $this->proposalPayload(null))->assertCreated()->json('data.id');
+        $this->putJson("/api/proposals/{$proposalId}", ['name' => 'Tres'])->assertOk();
 
-        $this->putJson('/api/profile', ['biography' => 'Tres'])
+        $this->putJson('/api/profile', ['biography' => 'Cuatro'])
             ->assertTooManyRequests()
             ->assertJsonPath('error.code', 'too_many_requests');
         $this->postJson('/api/proposals', $this->proposalPayload(null))->assertTooManyRequests();
+        $this->putJson("/api/proposals/{$proposalId}", ['name' => 'Seis'])->assertTooManyRequests();
     }
 }

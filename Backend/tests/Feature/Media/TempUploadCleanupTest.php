@@ -8,7 +8,6 @@ use App\Models\Proposal;
 use App\Models\User;
 use App\Services\Media\MediaManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use RuntimeException;
@@ -79,7 +78,7 @@ class TempUploadCleanupTest extends TestCase
         $proposal = $this->proposalFor(User::factory()->create());
         $this->putTempImage();
 
-        app()->call([new ProcessProposalImagesJob($proposal, [self::TEMP_PATH]), 'handle']);
+        app()->call([new ProcessProposalImagesJob($proposal, self::TEMP_PATH), 'handle']);
 
         Storage::disk('local')->assertMissing(self::TEMP_PATH);
         $images = $proposal->fresh()->images;
@@ -94,12 +93,14 @@ class TempUploadCleanupTest extends TestCase
         $this->putTempImage();
         $this->mock(MediaManager::class, fn (MockInterface $mock) => $mock
             ->shouldReceive('processItemVariants')->once()->andThrow(new RuntimeException('Imagen corrupta')));
-        Log::spy();
 
-        app()->call([new ProcessProposalImagesJob($proposal, [self::TEMP_PATH]), 'handle']);
+        try {
+            app()->call([new ProcessProposalImagesJob($proposal, self::TEMP_PATH), 'handle']);
+            $this->fail('El job debía propagar el fallo del procesado.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Imagen corrupta', $e->getMessage());
+        }
 
-        Log::shouldHaveReceived('warning')->once();
-        $this->assertSame([], $proposal->fresh()->images);
         Storage::disk('local')->assertMissing(self::TEMP_PATH);
     }
 }

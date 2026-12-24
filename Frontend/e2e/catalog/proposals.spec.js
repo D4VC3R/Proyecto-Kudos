@@ -15,4 +15,5 @@ test('editar una propuesta: la cabecera lo dice y el formulario trae sus datos',
   await page.goto(`/${LIST_ITEM.category}/proposals/${id}/edit`);
   await expect(page.getByRole('heading', { level: 1, name: 'Editar propuesta' })).toBeVisible();
   await expect(page.getByLabel('Título / Nombre')).toHaveValue('Propuesta para editar E2E');
+  await expect(page.getByLabel('URL de la imagen (opcional)')).toHaveAccessibleDescription(/se mantiene la imagen actual/);
 });

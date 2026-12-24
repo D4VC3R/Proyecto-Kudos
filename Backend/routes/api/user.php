@@ -142,7 +142,7 @@ Route::prefix('proposals')->group(function () {
     Route::post('/', [ProposalController::class, 'store'])->middleware('throttle:image-uploads');
     Route::get('/my-proposals', [ProposalController::class, 'myProposals']);
     Route::get('/{proposal}', [ProposalController::class, 'show'])->can('view', 'proposal');
-    Route::put('/{proposal}', [ProposalController::class, 'update'])->can('update', 'proposal');
+    Route::put('/{proposal}', [ProposalController::class, 'update'])->can('update', 'proposal')->middleware('throttle:image-uploads');
     Route::delete('/{proposal}', [ProposalController::class, 'destroy'])->can('delete', 'proposal');
 });
 

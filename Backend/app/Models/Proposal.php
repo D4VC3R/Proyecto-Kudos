@@ -26,6 +26,9 @@ class Proposal extends Model
 
     public const STATUS_CHANGES_REQUESTED = 'changes_requested';
 
+    /** Estados en los que el autor aún puede cambiarla o borrarla. */
+    public const OPEN_STATUSES = [self::STATUS_PENDING, self::STATUS_CHANGES_REQUESTED];
+
     /** Lo que muestra ProposalResource de la propuesta completa. */
     public const DETAIL_RELATIONS = ['creator:id,username', 'category:id,name,slug', 'reviewer:id,username'];
 
@@ -62,6 +65,18 @@ class Proposal extends Model
                 $q->where(fn ($sub) => $sub->where('name', 'ilike', $pattern)
                     ->orWhere('description', 'ilike', $pattern));
             });
+    }
+
+    /**
+     * Archivos de sus imágenes que guarda ProcessProposalImagesJob, los únicos que se borran: nunca los de un ítem.
+     *
+     * @return list<string>
+     */
+    public function ownImagePaths(): array
+    {
+        return collect($this->images)->pluck('variants')->flatten()
+            ->filter(fn ($path) => is_string($path) && str_starts_with($path, 'proposals/'))
+            ->values()->all();
     }
 
     public function creator(): BelongsTo

@@ -97,11 +97,9 @@ class ReviewProposalAction
      */
     private function handleRejectedProposal(Proposal $proposal): void
     {
-        // Solo lo que guarda el pipeline de propuestas: nunca la imagen de un ítem.
-        $paths = collect($this->publicImages($proposal))->pluck('variants')->flatten()
-            ->filter(fn (string $path) => str_starts_with($path, 'proposals/'));
+        $paths = $proposal->ownImagePaths();
 
-        if ($paths->isEmpty()) {
+        if ($paths === []) {
             return;
         }
 
@@ -109,9 +107,11 @@ class ReviewProposalAction
         $proposal->update(['images' => []]);
 
         // Después del commit, como al aceptar: si la transacción se deshace, la propuesta conserva sus imágenes.
-        DB::afterCommit(fn () => $paths->each(function (string $path) {
-            rescue(fn () => $this->mediaStorage->delete($path));
-        }));
+        DB::afterCommit(function () use ($paths) {
+            foreach ($paths as $path) {
+                rescue(fn () => $this->mediaStorage->delete($path));
+            }
+        });
     }
 
     /**
