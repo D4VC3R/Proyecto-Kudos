@@ -34,6 +34,8 @@ class Item extends Model
         'name',
         'description',
         'images',
+        'gallery',
+        'trailer',
         'status',
         'vote_avg',
         'vote_count',
@@ -53,6 +55,8 @@ class Item extends Model
 
     protected $casts = [
         'images' => 'array',
+        'gallery' => 'array',
+        'trailer' => 'array',
         'vote_avg' => 'float',
         'vote_count' => 'integer',
         'bayes_score' => 'float',

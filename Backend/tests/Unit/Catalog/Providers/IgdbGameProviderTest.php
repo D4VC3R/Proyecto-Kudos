@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -140,6 +141,50 @@ class IgdbGameProviderTest extends TestCase
         $this->assertStringContainsString('where id = 113112;', $body);
         $this->assertStringNotContainsString('summary', $body);
         $this->assertStringNotContainsString('storyline', $body);
+    }
+
+    /** @param  array<string, mixed>  $overrides */
+    private function fetchHades(array $overrides): CatalogItemData
+    {
+        $this->fakeHades(games: [[...$this->fixture('catalog/igdb/game-113112-hades.json')[0], ...$overrides]]);
+
+        return $this->provider()->fetch('113112');
+    }
+
+    public function test_la_galeria_lleva_hasta_diez_imagenes_primero_las_capturas_y_sin_repetir_el_banner(): void
+    {
+        $images = fn (string $prefix, int $count) => array_map(fn (int $i) => ['image_id' => $prefix.$i], range(1, $count));
+
+        $gallery = $this->fetchHades(['screenshots' => $images('sc', 5), 'artworks' => $images('ar', 8)])->gallery;
+
+        // sc1 es el banner.
+        $this->assertSame(array_map(fn (string $id) => [
+            'thumb' => "https://images.igdb.com/igdb/image/upload/t_screenshot_med/{$id}.jpg",
+            'large' => "https://images.igdb.com/igdb/image/upload/t_1080p/{$id}.jpg",
+        ], ['sc2', 'sc3', 'sc4', 'sc5', 'ar1', 'ar2', 'ar3', 'ar4', 'ar5', 'ar6']), $gallery);
+    }
+
+    public function test_sin_imagenes_ni_videos_no_hay_galeria_ni_trailer(): void
+    {
+        $this->fakeHades(games: $this->fixture('catalog/igdb/game-119388-sin-steam.json'));
+
+        $data = $this->provider()->fetch('119388');
+
+        $this->assertSame([], $data->gallery);
+        $this->assertNull($data->trailer);
+    }
+
+    /** @param  array<string, string>  $videos  nombre => ID */
+    #[TestWith([['Gameplay Video' => 'gameplay000', 'Trailer' => 'trailer0000'], 'trailer0000'], 'el que se llama Trailer')]
+    #[TestWith([['Teaser' => 'teaser00000', 'Launch Trailer' => 'launch00000'], 'teaser00000'], 'el primero')]
+    #[TestWith([['Trailer' => '76979871', 'Teaser' => 'teaser00000'], 'teaser00000'], 'solo de YouTube')]
+    public function test_elige_el_trailer(array $videos, string $expected): void
+    {
+        $trailer = $this->fetchHades([
+            'videos' => array_map(fn (string $name, string $id) => ['name' => $name, 'video_id' => $id], array_keys($videos), $videos),
+        ])->trailer;
+
+        $this->assertSame(['youtube_id' => $expected, 'name' => array_search($expected, $videos, true), 'language' => null], $trailer);
     }
 
     #[TestWith([5000, 5000.0])]

@@ -35,6 +35,10 @@ class ItemDetailResource extends ItemListResource
                     'author' => $image['author'] ?? null,
                     'source_url' => $image['source_url'] ?? null,
                 ])->toArray(),
+            /** @var list<array{thumb: string, large: string}> */
+            'gallery' => $item->gallery ?? [],
+            /** @var array{youtube_id: string, name: string|null, language: string|null}|null */
+            'trailer' => $item->trailer,
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [
                 'data_source' => ItemAttribution::dataSource($item),

@@ -47,13 +47,15 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 ## 4. Endpoints
 
 **TMDB** (`https://api.themoviedb.org/3`, `Authorization: Bearer {TMDB_API_TOKEN}`):
-- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits` (las series solo necesitan `external_ids`: creadores y cadenas vienen en el propio detalle). `external_ids.wikidata_id` da el QID.
+- Detalle: `GET /movie/{id}` y `GET /tv/{id}`, con `?language=es-ES&append_to_response=external_ids,credits,images,videos` (las series no necesitan `credits`: creadores y cadenas vienen en el propio detalle). `external_ids.wikidata_id` da el QID.
 - Novedades y populares: `/movie/now_playing`, `/movie/upcoming`, `/movie/popular`, `/tv/on_the_air` y `/tv/popular`, con `language=es-ES&region=ES`.
 - Búsqueda: `/search/movie` y `/search/tv`, con `?query=…&language=es-ES`.
 - Por ID de IMDb: `/find/{imdb_id}?external_source=imdb_id&language=es-ES` (importación de valoraciones).
 - La misma búsqueda con `language=en-US`, solo en esa importación y solo para comparar títulos: los archivos suelen traer el título en inglés y es-ES responde con el español y el original. Nada de esa respuesta se guarda.
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
+- Galería: `include_image_language=null` deja solo los fondos sin texto. Se enlazan en `w780` y `w1280`.
+- Tráiler: el de tipo `Trailer` en español o, si no hay, en el idioma original o en inglés; dentro del mismo idioma, el oficial. `include_video_language` lleva una lista fija de idiomas (`AbstractTmdbProvider::VIDEO_LANGUAGES`) porque el original aún no se conoce al pedir el detalle. No admite todos: con los 187 de TMDB responde 200 sin ningún vídeo.
 - Si `overview` es-ES está vacío, se usa la cadena de la descripción. **Nunca** se guarda la sinopsis en inglés.
 
 **Cuenta de TMDB** (`https://api.themoviedb.org/4`), para importar las notas de quien da permiso:
@@ -73,13 +75,15 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 
 **IGDB** (`POST https://api.igdb.com/v4/{endpoint}` con Apicalypse; cabeceras `Client-ID` y `Authorization: Bearer {token}`):
 - Token: `POST https://id.twitch.tv/oauth2/token` con `client_id`, `client_secret` y `grant_type=client_credentials` en el **cuerpo** del formulario (nunca en la URL), cacheado hasta un minuto antes de que caduque; ante un 401 se renueva y se repite una vez.
-- `games`: `fields name,slug,first_release_date,cover.image_id,screenshots.image_id,genres.name,platforms.name,involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,external_games.external_game_source,external_games.uid;`.
+- `games`: `fields name,slug,first_release_date,cover.image_id,screenshots.image_id,artworks.image_id,videos.name,videos.video_id,genres.name,platforms.name,involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,external_games.external_game_source,external_games.uid;`.
 - Popularidad: `popularity = max(hypes, total_rating_count)`. Un juego sin estrenar no tiene valoraciones; sus `hypes` (seguidores antes del lanzamiento) son la única señal de interés.
 - Steam en `external_games`: el `uid` de la entrada cuyo `external_game_source` es Steam, que es el ID **1** en `/external_game_sources` (el campo `category` está deprecado). Confirmado con la API real el 02-11-2026.
 - Qué juegos entran: `game_type = (0,4,8,9,10)` (juego principal, expansión independiente, remake, remaster y juego ampliado; IDs de `/game_types`, confirmados con la API real el 02-11-2026) y `version_parent = null` (fuera DLC, mods, packs, ediciones y ports).
 - `fetchNew`: dos listados intercalados por páginas de 50. Novedades: `first_release_date` entre hoy − 90 días y hoy + 90 días y `(hypes > 0 | total_rating_count > 0)`, `sort hypes desc`. Populares: `total_rating_count > 0`, `sort total_rating_count desc`.
 - QID de Wikidata: Action API con `list=search&srsearch=haswbstatement:P5794={slug}` y, si no hay resultado único, `haswbstatement:P1733={appid}` (probado con Hades el 02-11-2026: ambas dan Q59756366).
 - Imágenes: `https://images.igdb.com/igdb/image/upload/t_1080p/{image_id}.jpg` para la portada (~810×1080) y para la captura (1920×1080). Se pide `t_1080p` porque la columna del póster de la ficha (360 px) necesita ≥ 540 px y 720 a densidad 2: `t_cover_big` (264) se veía pixelada y `t_cover_big_2x` (528) o `t_720p` (540) no llegan. `MediaManager` reduce después a `thumb` (400) y `banner` (1280) y nunca amplía.
+- Galería: primero las capturas y después las ilustraciones (`artworks`), enlazadas en `t_screenshot_med` y `t_1080p`.
+- Tráiler: el vídeo que se llama «Trailer» o, si no, el primero. IGDB no da el idioma ni el sitio: `video_id` es el ID de YouTube.
 
 **Steam Store** (sin clave):
 - `GET https://store.steampowered.com/api/appdetails?appids={appid}&l=spanish&cc=es` → `{"<appid>": {"success": true, "data": {…}}}`; `success: false` equivale a un 404. Un solo *appid* por petición.

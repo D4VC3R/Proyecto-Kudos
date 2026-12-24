@@ -27,4 +27,30 @@ class ItemDetailTest extends TestCase
         $this->assertEquals(80, $response->json('data.user_vote.rating'));
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
     }
+
+    public function test_el_detalle_incluye_la_galeria_y_el_trailer_y_los_listados_no(): void
+    {
+        $category = $this->createCategory();
+        $gallery = [['thumb' => 'https://image.tmdb.org/t/p/w780/a.jpg', 'large' => 'https://image.tmdb.org/t/p/w1280/a.jpg']];
+        $trailer = ['youtube_id' => 'Zd8Jw1Z_j4w', 'name' => 'Tráiler', 'language' => 'es'];
+        $item = $this->createItem($category, ['gallery' => $gallery, 'trailer' => $trailer]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertEquals($gallery, $data['gallery']);
+        $this->assertEquals($trailer, $data['trailer']);
+
+        $this->getJson('/api/items')->assertOk()
+            ->assertJsonPath('data.0.id', $item->id)
+            ->assertJsonMissingPath('data.0.gallery')
+            ->assertJsonMissingPath('data.0.trailer');
+    }
+
+    public function test_sin_galeria_ni_trailer_el_detalle_lleva_una_lista_vacia_y_null(): void
+    {
+        $item = $this->createItem($this->createCategory());
+
+        $this->getJson("/api/items/{$item->id}")->assertOk()
+            ->assertJsonPath('data.gallery', [])
+            ->assertJsonPath('data.trailer', null);
+    }
 }

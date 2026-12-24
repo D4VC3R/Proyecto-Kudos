@@ -38,6 +38,10 @@ final class IgdbGameProvider implements CatalogProvider
     /** Captura a 1920×1080 para que la variante banner llegue a sus 1280 px (t_screenshot_big da 940). */
     public const BANNER_SIZE = 't_1080p';
 
+    public const GALLERY_THUMB_SIZE = 't_screenshot_med';
+
+    public const GALLERY_LARGE_SIZE = 't_1080p';
+
     public const SEARCH_LIMIT = 10;
 
     public const MAX_DEVELOPERS = 3;
@@ -57,7 +61,8 @@ final class IgdbGameProvider implements CatalogProvider
     public const WIKIDATA_STEAM_PROPERTY = 'P1733';
 
     /** Nunca se piden summary ni storyline (solo en inglés, fuentes-externas §1.8). */
-    public const FIELDS = 'name,slug,first_release_date,cover.image_id,screenshots.image_id,genres.name,platforms.name,'
+    public const FIELDS = 'name,slug,first_release_date,cover.image_id,screenshots.image_id,artworks.image_id,'
+        .'videos.name,videos.video_id,genres.name,platforms.name,'
         .'involved_companies.company.name,involved_companies.developer,hypes,total_rating_count,'
         .'external_games.external_game_source,external_games.uid';
 
@@ -250,6 +255,8 @@ final class IgdbGameProvider implements CatalogProvider
             wikidataId: $wikidataId,
             sourceUrl: $sourceUrl,
             images: $this->images($game, $sourceUrl),
+            gallery: $this->gallery($game),
+            trailer: $this->trailer($game),
             secondarySources: [Sources::STEAM => $appId !== null ? ['external_id' => $appId, 'url' => $storeUrl] : null],
             fallbackDescription: $fallback,
             fallbackDescriptionSource: $fallback !== null ? Sources::STEAM : null,
@@ -285,14 +292,61 @@ final class IgdbGameProvider implements CatalogProvider
             $images[] = $this->igdbImage(self::POSTER_SIZE, $cover, 'poster', $sourceUrl);
         }
 
-        $screenshots = $game['screenshots'] ?? null;
-        $screenshot = is_array($screenshots) ? $this->imageId($screenshots[0] ?? null) : null;
+        $banner = $this->bannerId($game);
 
-        if ($screenshot !== null) {
-            $images[] = $this->igdbImage(self::BANNER_SIZE, $screenshot, 'banner', $sourceUrl);
+        if ($banner !== null) {
+            $images[] = $this->igdbImage(self::BANNER_SIZE, $banner, 'banner', $sourceUrl);
         }
 
         return $images;
+    }
+
+    /** @param  array<string, mixed>  $game */
+    private function bannerId(array $game): ?string
+    {
+        return $this->imageId(data_get($game, 'screenshots.0'));
+    }
+
+    /**
+     * Primero las capturas y después las ilustraciones.
+     *
+     * @param  array<string, mixed>  $game
+     * @return list<array{thumb: string, large: string}>
+     */
+    private function gallery(array $game): array
+    {
+        return collect($game['screenshots'] ?? [])
+            ->concat($game['artworks'] ?? [])
+            ->map($this->imageId(...))
+            ->filter()
+            ->diff([$this->bannerId($game)])
+            ->unique()
+            ->take(CatalogItemData::MAX_GALLERY_IMAGES)
+            ->map(fn (string $imageId) => [
+                'thumb' => self::IMAGE_BASE_URL.'/'.self::GALLERY_THUMB_SIZE."/{$imageId}.jpg",
+                'large' => self::IMAGE_BASE_URL.'/'.self::GALLERY_LARGE_SIZE."/{$imageId}.jpg",
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * El que se llama «Trailer» o, si no, el primero. IGDB no dice el idioma ni el sitio, pero sus vídeos son de YouTube:
+     * un ID con otro formato es de otro sitio.
+     *
+     * @param  array<string, mixed>  $game
+     * @return array{youtube_id: string, name: ?string, language: ?string}|null
+     */
+    private function trailer(array $game): ?array
+    {
+        $videos = collect($game['videos'] ?? [])->filter(fn ($video) => $this->isYoutubeId($video['video_id'] ?? null));
+        $video = $videos->firstWhere('name', 'Trailer') ?? $videos->first();
+
+        return $video === null ? null : [
+            'youtube_id' => $video['video_id'],
+            'name' => $this->text($video['name'] ?? null),
+            'language' => null,
+        ];
     }
 
     /** @return array{url: string, role: string, license: string, author: null, source_url: ?string} */
