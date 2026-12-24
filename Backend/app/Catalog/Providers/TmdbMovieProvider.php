@@ -19,7 +19,7 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
 
     protected const RELEASE_DATE_FIELD = 'release_date';
 
-    protected const DETAIL_APPENDS = 'external_ids,credits,images,videos';
+    protected const DETAIL_APPENDS = 'external_ids,credits,images,videos,watch/providers';
 
     protected const NEW_LISTS = ['movie/now_playing', 'movie/upcoming', 'movie/popular'];
 

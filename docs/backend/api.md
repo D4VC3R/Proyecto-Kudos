@@ -240,6 +240,8 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `landmarks` es una lista de hasta 12 lugares de interés de un destino, `{name, is_world_heritage, wikipedia_url, image_url, license, license_url, author, source_url}`, vacía si no hay. `wikipedia_url`, `license_url` y `author` pueden ser `null`, y `source_url` es la página de la foto en Commons. Los listados no la llevan.
 
+`watch_providers` dice dónde ver una película o serie en España: `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}` (vacías si no hay; `logo_url` puede ser `null`), o `null` si no está en ninguna plataforma. `link` es la página de TMDB con las opciones. Quien lo muestre tiene que citar a JustWatch ([cumplimiento](../legal/cumplimiento.md) §1). Los listados no lo llevan.
+
 `people` es la dirección, la creación y los 10 primeros del reparto, ya en orden: `{id, name, slug, role, character, photo}`. `role` es `director`, `creator` o `cast`; `slug` es `null` si la persona no tiene ficha, y entonces no se enlaza. Solo va en este endpoint, no en los demás que usan el recurso. `attributes.directors` y `attributes.creators` siguen siendo listas de nombres.
 
 ```json

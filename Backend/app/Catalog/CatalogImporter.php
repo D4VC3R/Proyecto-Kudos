@@ -201,6 +201,11 @@ final class CatalogImporter
             $attributes['landmarks'] = $data->landmarks;
         }
 
+        if ($data->watchProviders !== null) {
+            $attributes['watch_providers'] = $data->watchProviders;
+            $attributes['watch_providers_synced_at'] = now();
+        }
+
         // Si el proveedor ya no trae descripción, se conserva una de otra fuente (Wikipedia, Wikidata, manual)
         // en lugar de borrarla por un fallo temporal; la del propio proveedor sí se borra (términos de TMDB).
         $keep = $data->description === null && $item->exists

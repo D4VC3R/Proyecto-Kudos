@@ -83,4 +83,32 @@ class ItemDetailTest extends TestCase
 
         $this->getJson("/api/items/{$item->id}")->assertOk()->assertJsonPath('data.landmarks', []);
     }
+
+    public function test_el_detalle_incluye_donde_verla_y_los_listados_no(): void
+    {
+        $platforms = [
+            'link' => 'https://www.themoviedb.org/movie/603-matrix/watch?locale=ES',
+            'subscription' => [],
+            'free' => [],
+            'rent' => [['id' => 2, 'name' => 'Apple TV', 'logo_url' => 'https://image.tmdb.org/t/p/w92/apple.jpg']],
+            'buy' => [],
+        ];
+        $item = $this->createItem($this->createCategory(), ['watch_providers' => $platforms]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertEquals($platforms, $data['watch_providers']);
+
+        $this->getJson('/api/items')->assertOk()
+            ->assertJsonPath('data.0.id', $item->id)
+            ->assertJsonMissingPath('data.0.watch_providers');
+    }
+
+    public function test_sin_plataformas_el_detalle_lleva_null(): void
+    {
+        $item = $this->createItem($this->createCategory(), ['watch_providers' => []]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+        $this->assertArrayHasKey('watch_providers', $data);
+        $this->assertNull($data['watch_providers']);
+    }
 }

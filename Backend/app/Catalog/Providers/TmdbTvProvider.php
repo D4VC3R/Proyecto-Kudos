@@ -19,7 +19,7 @@ final class TmdbTvProvider extends AbstractTmdbProvider
 
     protected const RELEASE_DATE_FIELD = 'first_air_date';
 
-    protected const DETAIL_APPENDS = 'external_ids,aggregate_credits,images,videos';
+    protected const DETAIL_APPENDS = 'external_ids,aggregate_credits,images,videos,watch/providers';
 
     protected const NEW_LISTS = ['tv/on_the_air', 'tv/popular'];
 
