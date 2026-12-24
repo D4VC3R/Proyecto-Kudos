@@ -176,7 +176,7 @@ class PruneNotificationsTest extends TestCase
         config(['kudos.notifications.read_retention_days' => 1]);
         $user = User::factory()->create();
         $item = $this->createItem($this->createCategory(), ['released_at' => '2026-12-12']);
-        Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($item)->want()->create();
 
         $this->travelTo(Carbon::parse('2026-12-12 06:00:00'));
         $this->artisan('wishlist:notify-releases')->assertSuccessful();

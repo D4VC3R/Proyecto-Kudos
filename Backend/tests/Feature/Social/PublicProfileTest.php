@@ -120,7 +120,7 @@ class PublicProfileTest extends TestCase
             $this->rate($user, $this->createItem($peliculas, ['name' => "Peli {$score}"]), $score);
         }
         // Un want, un ítem inactivo y un ítem borrado no cuentan
-        Vote::factory()->forItem($this->createItem($peliculas))->byUser($user)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($this->createItem($peliculas))->byUser($user)->want()->create();
         $this->rate($user, $this->createItem($peliculas, ['status' => Item::STATUS_INACTIVE]), 10);
         $borrado = $this->createItem($peliculas);
         $this->rate($user, $borrado, 10);

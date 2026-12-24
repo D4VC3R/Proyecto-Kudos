@@ -44,7 +44,7 @@ class CulturalDnaTest extends TestCase
         $movies = $this->createCategory();
         $this->rateMany($user, $movies, 8, 90, ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9]);
         $this->rate($user, $movies, 90, ['status' => Item::STATUS_INACTIVE]);
-        Vote::factory()->byUser($user)->forItem($this->createItem($movies))->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($this->createItem($movies))->want()->create();
 
         $this->getJson('/api/profile/dna')->assertOk()->assertExactJson(['data' => [
             'rated' => 8,

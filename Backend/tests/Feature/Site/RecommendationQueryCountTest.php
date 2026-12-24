@@ -5,6 +5,7 @@ namespace Tests\Feature\Site;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\Vote;
+use Database\Factories\VoteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
@@ -41,7 +42,7 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addLikedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
-        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_VOTE, 'score' => 9]);
+        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->rated(9));
     }
 
     /**
@@ -49,13 +50,13 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addWantedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
-        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_WANT, 'score' => null]);
+        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->want());
     }
 
-    private function addSeed(User $user, Category $category, string $genre, int $daysAgo, array $vote): void
+    private function addSeed(User $user, Category $category, string $genre, int $daysAgo, VoteFactory $votes): void
     {
         $seed = $this->createItem($category, ['name' => "Origen {$genre}", 'attributes' => ['genres' => [$genre]]]);
-        $vote = Vote::factory()->byUser($user)->forItem($seed)->create($vote);
+        $vote = $votes->byUser($user)->forItem($seed)->create();
         DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
 
         $this->createItem($category, ['name' => "Candidato {$genre}", 'attributes' => ['genres' => [$genre]]]);

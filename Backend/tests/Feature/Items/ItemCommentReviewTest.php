@@ -62,7 +62,7 @@ class ItemCommentReviewTest extends TestCase
     {
         $item = $this->newItem();
         $user = $this->actingAsUser();
-        Vote::factory()->forItem($item)->byUser($user)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($item)->byUser($user)->want()->create();
 
         $this->postComment($item, ['content' => 'Reseña con un want', 'is_review' => true])
             ->assertStatus(422)

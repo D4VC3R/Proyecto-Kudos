@@ -60,7 +60,7 @@ class AffinityRecommendationsTest extends TestCase
         $this->affinePerson($user, [$loved, $almost], score: 8);
         $this->affinePerson($user, [$almost], score: 7.9);
         // Le encanta, pero no es afín
-        Vote::factory()->byUser(User::factory()->create())->forItem($almost)->rated(10)->create();
+        Vote::factory()->forItem($almost)->rated(10)->create();
         $this->assertNull($this->row());
 
         $this->affinePerson($user, [$loved], score: 8);
@@ -103,9 +103,9 @@ class AffinityRecommendationsTest extends TestCase
         $inactiveCategory = $this->createCategory('libros', 'Libros');
         $new = $this->createItem($peliculas, ['name' => 'Nueva']);
         $voted = [];
-        foreach (['vote' => 3, 'want' => null, 'not_interested' => null] as $type => $score) {
-            $voted[] = $item = $this->createItem($peliculas, ['name' => $type]);
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => $type, 'score' => $score]);
+        foreach ([Vote::factory()->rated(3), Vote::factory()->want(), Vote::factory()->notInterested()] as $vote) {
+            $voted[] = $item = $this->createItem($peliculas);
+            $vote->byUser($user)->forItem($item)->create();
         }
         $hidden = [
             $this->createItem($peliculas, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]),
@@ -129,7 +129,7 @@ class AffinityRecommendationsTest extends TestCase
         $similar = $this->createItem($peliculas, ['name' => 'Similar', ...$genre('Drama')]);
         $loved = $this->createItem($peliculas, ['name' => 'Les encanta', ...$genre('Terror')]);
         $popular = $this->createItem($peliculas, ['name' => 'Popular', ...$genre('Comedia')]);
-        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         foreach (range(1, 3) as $ignored) {
             $this->affinePerson($user, [$similar, $loved]);
         }

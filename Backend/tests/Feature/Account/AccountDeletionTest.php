@@ -85,7 +85,7 @@ class AccountDeletionTest extends TestCase
         $created = $this->createItem($category, ['creator_id' => $a->id]);
 
         $vote = $this->rate($a, $itemOne, 8);
-        Vote::factory()->forItem($itemTwo)->byUser($a)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         $this->comment($a, $itemOne);
         $list = $this->publicList($a);
         ListItem::factory()->create(['list_id' => $list->id, 'item_id' => $itemOne->id]);
@@ -174,7 +174,7 @@ class AccountDeletionTest extends TestCase
         $this->rate($b, $x, 8);
         $this->rate($a, $x, 4);
         $this->rate($a, $y, 6);
-        Vote::factory()->forItem($z)->byUser($a)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($z)->byUser($a)->want()->create();
         $this->rate($a, $w, 5);
         $w->delete();
         $zBefore = $z->fresh()->only(['vote_count', 'vote_avg', 'bayes_score']);

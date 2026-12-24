@@ -129,7 +129,7 @@ class HomeTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $wanted = $this->createItem($peliculas, ['name' => 'Pendiente', 'attributes' => ['genres' => ['Terror']]]);
         $similar = $this->createItem($peliculas, ['name' => 'Similar', 'attributes' => ['genres' => ['Terror']]]);
-        $vote = Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        $vote = Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
 
         $this->getJson('/api/home')
             ->assertOk()

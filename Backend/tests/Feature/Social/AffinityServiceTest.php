@@ -127,7 +127,7 @@ class AffinityServiceTest extends TestCase
         $this->rateAll(array_fill(0, 5, [90, 90]));
         $item = $this->createItem($this->peliculas);
         foreach ([$this->ana, $this->luis] as $user) {
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+            Vote::factory()->byUser($user)->forItem($item)->notInterested()->create();
         }
 
         $this->assertSame(75, $this->compare()['percentage']);
@@ -249,6 +249,6 @@ class AffinityServiceTest extends TestCase
 
     private function want(User $user, Item $item): void
     {
-        Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($item)->want()->create();
     }
 }

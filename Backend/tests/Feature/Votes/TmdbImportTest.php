@@ -159,16 +159,13 @@ class TmdbImportTest extends TestCase
 
     public function test_un_pendiente_nunca_cambia_un_voto(): void
     {
-        $types = ['Matrix' => Vote::TYPE_VOTE, 'Alien' => Vote::TYPE_WANT, 'Tron' => Vote::TYPE_NOT_INTERESTED, 'Dune' => null];
+        $votes = ['Matrix' => Vote::factory()->rated(2), 'Alien' => Vote::factory()->want(), 'Tron' => Vote::factory()->notInterested(), 'Dune' => null];
         $watchlist = [];
 
-        foreach (array_keys($types) as $i => $name) {
+        foreach (array_keys($votes) as $i => $name) {
             $item = $this->linkedItem('movie:'.($i + 1), $name);
             $watchlist[] = $this->movie($i + 1, $name, $name, 2000);
-
-            if ($types[$name] !== null) {
-                Vote::factory()->create(['user_id' => $this->user->id, 'item_id' => $item->id, 'type' => $types[$name], 'rating' => $types[$name] === Vote::TYPE_VOTE ? 20 : null]);
-            }
+            $votes[$name]?->byUser($this->user)->forItem($item)->create();
         }
 
         $this->fakeTmdb(['movie/watchlist' => [$watchlist]]);
@@ -176,12 +173,12 @@ class TmdbImportTest extends TestCase
         $this->assertSame([3, 1], [$import->counts()['already_rated'], $import->counts()['found']]);
 
         // Descartado entre la búsqueda y la confirmación: tampoco se toca.
-        Vote::factory()->create(['user_id' => $this->user->id, 'item_id' => $item->id, 'type' => Vote::TYPE_NOT_INTERESTED, 'rating' => null]);
+        Vote::factory()->byUser($this->user)->forItem($item)->notInterested()->create();
         $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
 
         $this->assertSame(0, Vote::query()->whereNotNull('imported_at')->count());
         $this->assertEquals(
-            ['Dune' => 'not_interested'] + $types,
+            ['Matrix' => 'vote', 'Alien' => 'want', 'Tron' => 'not_interested', 'Dune' => 'not_interested'],
             Vote::query()->with('item')->get()->pluck('type', 'item.name')->all(),
         );
     }

@@ -32,7 +32,7 @@ class AccountExportTest extends TestCase
         $itemTwo = $this->createItem($category);
 
         $vote = Vote::factory()->forItem($itemOne)->byUser($a)->rated(8)->create();
-        Vote::factory()->forItem($itemTwo)->byUser($a)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         ItemComment::factory()->create(['item_id' => $itemOne->id, 'user_id' => $a->id]);
         ItemComment::factory()->create(['item_id' => $itemTwo->id, 'user_id' => $a->id])->delete();
         $list = UserList::factory()->create(['user_id' => $a->id, 'title' => 'Favoritas']);

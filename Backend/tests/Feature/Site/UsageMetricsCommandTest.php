@@ -36,9 +36,9 @@ class UsageMetricsCommandTest extends TestCase
      */
     private function vote(User $user, Item $item, string $createdAt, string $type = Vote::TYPE_VOTE, ?string $updatedAt = null, ?string $importedAt = null): Vote
     {
-        return Vote::factory()->byUser($user)->forItem($item)->create([
-            'type' => $type,
-            'score' => $type === Vote::TYPE_VOTE ? 8 : null,
+        $vote = $type === Vote::TYPE_VOTE ? Vote::factory() : Vote::factory()->unrated($type);
+
+        return $vote->byUser($user)->forItem($item)->create([
             'created_at' => $createdAt,
             'updated_at' => $updatedAt ?? $createdAt,
             'imported_at' => $importedAt,

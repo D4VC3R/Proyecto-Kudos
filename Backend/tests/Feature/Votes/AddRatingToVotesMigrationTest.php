@@ -45,7 +45,7 @@ class AddRatingToVotesMigrationTest extends TestCase
 
     public function test_la_base_de_datos_rechaza_una_nota_fuera_de_la_escala(): void
     {
-        $vote = Vote::factory()->byUser(User::factory()->create())->forItem($this->createItem($this->createCategory()))->rated(8)->create();
+        $vote = Vote::factory()->forItem($this->createItem($this->createCategory()))->rated(8)->create();
 
         $this->expectException(QueryException::class);
         DB::table('votes')->where('id', $vote->id)->update(['rating' => 101]);

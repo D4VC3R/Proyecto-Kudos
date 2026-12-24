@@ -80,7 +80,7 @@ class ActivityTest extends TestCase
         $category = $this->item->category;
         $this->rate($this->berto, $this->item, ['imported_at' => now()]);
         foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED] as $type) {
-            Vote::factory()->forItem($this->createItem($category))->byUser($this->berto)->create(['type' => $type, 'score' => null]);
+            Vote::factory()->forItem($this->createItem($category))->byUser($this->berto)->unrated($type)->create();
         }
         $vote = $this->rate($this->berto, $this->createItem($category, ['status' => 'inactive']));
         $comment = ['item_id' => $this->item->id, 'user_id' => $this->berto->id];
@@ -94,8 +94,8 @@ class ActivityTest extends TestCase
 
     public function test_valorar_un_titulo_de_la_wishlist_sale_con_la_fecha_de_la_nota(): void
     {
-        $wanted = Vote::factory()->forItem($this->item)->byUser($this->berto)
-            ->create(['type' => Vote::TYPE_WANT, 'score' => null, 'created_at' => now()->subYear(), 'updated_at' => now()->subYear()]);
+        $wanted = Vote::factory()->forItem($this->item)->byUser($this->berto)->want()
+            ->create(['created_at' => now()->subYear(), 'updated_at' => now()->subYear()]);
         $yesterday = $this->rate($this->berto, $this->createItem($this->item->category), ['updated_at' => now()->subDay()]);
 
         $wanted->update(['type' => Vote::TYPE_VOTE, 'rating' => 90]);

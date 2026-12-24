@@ -191,7 +191,7 @@ class CircleRatingsTest extends TestCase
 
     private function wants(User $user): void
     {
-        Vote::factory()->byUser($user)->forItem($this->item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($this->item)->want()->create();
     }
 
     /** Persona afín a Ana, con su nota si se indica. */

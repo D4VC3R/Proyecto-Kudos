@@ -32,12 +32,12 @@ class ProfileStatisticsTest extends TestCase
         $other2 = $this->createItem($categoryB, ['name' => 'Otro 2']);
         $other3 = $this->createItem($categoryB, ['name' => 'Otro 3']);
 
-        Vote::factory()->byUser($user)->forItem($itemA1)->withScore(8)->create();
-        Vote::factory()->byUser($user)->forItem($itemA2)->withScore(9)->create();
-        Vote::factory()->byUser($user)->forItem($itemB)->withScore(8)->create();
-        Vote::factory()->byUser($user)->forItem($other)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($other2)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($other3)->create(['type' => Vote::TYPE_SKIP, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($itemA1)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($itemA2)->rated(9)->create();
+        Vote::factory()->byUser($user)->forItem($itemB)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($other)->want()->create();
+        Vote::factory()->byUser($user)->forItem($other2)->notInterested()->create();
+        Vote::factory()->byUser($user)->forItem($other3)->unrated(Vote::TYPE_SKIP)->create();
 
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id]);
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id])->delete();

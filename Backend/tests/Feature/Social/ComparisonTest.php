@@ -121,7 +121,7 @@ class ComparisonTest extends TestCase
         $this->want($this->ana, $this->createItem($this->peliculas, ['popularity' => 1000]));
         $dismissed = $this->createItem($this->peliculas, ['popularity' => 1000]);
         $this->rate($this->ana, $dismissed, 90);
-        Vote::factory()->byUser($this->luis)->forItem($dismissed)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($this->luis)->forItem($dismissed)->notInterested()->create();
         $this->createItem($this->peliculas, ['popularity' => 1000]);
 
         Sanctum::actingAs($this->luis);
@@ -221,6 +221,6 @@ class ComparisonTest extends TestCase
 
     private function want(User $user, Item $item): void
     {
-        Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($item)->want()->create();
     }
 }

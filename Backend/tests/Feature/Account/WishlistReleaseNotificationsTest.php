@@ -23,7 +23,7 @@ class WishlistReleaseNotificationsTest extends TestCase
 
     private function wantFor(User $user, Item $item): Vote
     {
-        return Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        return Vote::factory()->byUser($user)->forItem($item)->want()->create();
     }
 
     private function wishlistNotificationsFor(User $user)
@@ -89,8 +89,8 @@ class WishlistReleaseNotificationsTest extends TestCase
 
         $this->wantFor($want, $item);
         Vote::factory()->byUser($voted)->forItem($item)->rated(8)->create();
-        Vote::factory()->byUser($notInterested)->forItem($item)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
-        Vote::factory()->byUser($skipped)->forItem($item)->create(['type' => Vote::TYPE_SKIP, 'score' => null]);
+        Vote::factory()->byUser($notInterested)->forItem($item)->notInterested()->create();
+        Vote::factory()->byUser($skipped)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
 
         $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
         $this->runCommand();

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
-use App\Models\User;
 use App\Models\Vote;
 use App\Services\Items\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,7 +32,7 @@ class ItemVoteDistributionTest extends TestCase
     private function rateAs(Item $item, array $scores): void
     {
         foreach ($scores as $score) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->rated($score)->create();
+            Vote::factory()->forItem($item)->rated($score)->create();
         }
     }
 
@@ -81,7 +80,7 @@ class ItemVoteDistributionTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
         foreach ([0, 9, 10, 19, 55, 89, 90, 99, 100] as $rating) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->create(['type' => Vote::TYPE_VOTE, 'rating' => $rating]);
+            Vote::factory()->forItem($item)->create(['rating' => $rating]);
         }
 
         $distribution = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.rating_distribution');
@@ -108,7 +107,7 @@ class ItemVoteDistributionTest extends TestCase
 
         $this->rateAs($item, [8]);
         foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->create(['type' => $type, 'score' => null]);
+            Vote::factory()->forItem($item)->unrated($type)->create();
         }
 
         $this->assertSame(

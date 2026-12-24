@@ -33,7 +33,7 @@ class RecommendationsTest extends TestCase
      */
     private function want(User $user, Item $item, int $daysAgo = 0): Vote
     {
-        $vote = Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        $vote = Vote::factory()->byUser($user)->forItem($item)->want()->create();
         DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
 
         return $vote;
@@ -83,8 +83,8 @@ class RecommendationsTest extends TestCase
         $comedyIgnored = $this->movie($peliculas, 'Comedia no interesa', ['Comedia']);
         $horrorOk = $this->movie($peliculas, 'Terror ok', ['Terror']);
 
-        Vote::factory()->byUser($user)->forItem($dramaWanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($comedyIgnored)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($dramaWanted)->want()->create();
+        Vote::factory()->byUser($user)->forItem($comedyIgnored)->notInterested()->create();
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
 
@@ -133,8 +133,8 @@ class RecommendationsTest extends TestCase
         }
         $wanted = $this->movie($peliculas, 'Quiero', ['Drama']);
         $ignored = $this->movie($peliculas, 'No me interesa', ['Drama']);
-        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($ignored)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
+        Vote::factory()->byUser($user)->forItem($ignored)->notInterested()->create();
 
         $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'popular');
     }
@@ -418,7 +418,7 @@ class RecommendationsTest extends TestCase
         $shared = $this->movie($peliculas, 'Drama', ['Drama']);
         $onlyWanted = $this->movie($peliculas, 'Comedia', ['Comedia']);
         $ignored = $this->movie($peliculas, 'Comedia descartada', ['Comedia']);
-        Vote::factory()->byUser($user)->forItem($ignored)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($ignored)->notInterested()->create();
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonCount(4, 'data');
 
