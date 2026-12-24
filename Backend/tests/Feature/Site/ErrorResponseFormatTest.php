@@ -76,7 +76,7 @@ class ErrorResponseFormatTest extends TestCase
         $this->getJson('/api/pruebas/error-inesperado')
             ->assertStatus(500)
             ->assertJsonPath('error.code', 'server_error')
-            ->assertJsonPath('error.message', 'Ha ocurrido un error inesperado. Inténtalo de nuevo más tarde.')
+            ->assertJsonPath('error.message', 'No se ha podido completar la acción. Inténtalo de nuevo más tarde.')
             ->assertJsonPath('error.details.exception', RuntimeException::class);
     }
 

@@ -12,7 +12,7 @@ use Throwable;
 class RemoteImageException extends RuntimeException
 {
     public function __construct(
-        string $message = 'No se pudo descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.',
+        string $message = 'No se ha podido descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.',
         ?Throwable $previous = null,
     ) {
         parent::__construct($message, previous: $previous);
