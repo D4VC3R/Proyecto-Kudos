@@ -2,9 +2,10 @@ import clsx from 'clsx';
 import Avatar from '../../components/ui/Avatar.jsx';
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
+import LevelName from './LevelName.jsx';
 
 // Fila del ranking de usuarios a partir del cuarto. La barra compara sus kudos con los del primero (`leaderKudos`): va
-// bajo el nombre si no hay sitio al lado.
+// con el nivel, bajo el nombre si no hay sitio al lado.
 const UserRankingRow = ({ user, leaderKudos }) => (
   <li className={clsx(
     'flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0 @md:gap-3.5',
@@ -19,11 +20,15 @@ const UserRankingRow = ({ user, leaderKudos }) => (
         <UserLink username={user.username} className="truncate">{user.name}</UserLink>
         {user.isMe && <span className="ml-1 shrink-0 font-sans text-caption text-ink-muted">(tú)</span>}
       </span>
-      <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-line @md:w-2/5">
-        <span
-          className="block h-full origin-left rounded-full bg-kudos motion-safe:animate-grow"
-          style={{ width: `${leaderKudos ? (user.total_kudos / leaderKudos) * 100 : 0}%` }}
-        />
+      <span className="flex items-center gap-2 @md:w-1/2 @md:gap-4">
+        {/* Ancho fijo para el nivel más largo, por lo mismo que el de los kudos. */}
+        <LevelName level={user.level} className="min-w-16" />
+        <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+          <span
+            className="block h-full origin-left rounded-full bg-kudos motion-safe:animate-grow"
+            style={{ width: `${leaderKudos ? (user.total_kudos / leaderKudos) * 100 : 0}%` }}
+          />
+        </span>
       </span>
     </div>
     {/* Ancho fijo para cinco cifras: las barras de todas las filas miden lo mismo y se pueden comparar. */}
