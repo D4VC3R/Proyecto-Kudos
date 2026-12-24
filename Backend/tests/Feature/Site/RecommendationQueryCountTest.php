@@ -108,10 +108,7 @@ class RecommendationQueryCountTest extends TestCase
         $add = function (int $people, int $items) use ($user, $categories): void {
             $loved = array_map(fn (int $i) => $this->createItem($categories[$i % 2], ['name' => "Les encanta {$i}"]), range(1, $items));
             foreach (User::factory()->count($people)->create() as $person) {
-                DB::table('user_affinities')->insert([
-                    'user_id' => $user->id, 'affine_user_id' => $person->id,
-                    'percentage' => 80, 'common' => 5, 'calculated_at' => now(),
-                ]);
+                $this->affine($user, $person);
                 foreach ($loved as $item) {
                     Vote::factory()->byUser($person)->forItem($item)->rated(9)->create();
                 }

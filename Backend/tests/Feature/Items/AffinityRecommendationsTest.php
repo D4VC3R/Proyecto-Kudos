@@ -25,10 +25,7 @@ class AffinityRecommendationsTest extends TestCase
     private function affinePerson(User $user, array $items, int $percentage = 80, float $score = 9): User
     {
         $person = User::factory()->create();
-        DB::table('user_affinities')->insert([
-            'user_id' => $user->id, 'affine_user_id' => $person->id,
-            'percentage' => $percentage, 'common' => 5, 'calculated_at' => now(),
-        ]);
+        $this->affine($user, $person, $percentage);
         foreach ($items as $item) {
             Vote::factory()->byUser($person)->forItem($item)->rated($score)->create();
         }

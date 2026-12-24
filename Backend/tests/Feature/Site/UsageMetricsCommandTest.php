@@ -290,9 +290,7 @@ class UsageMetricsCommandTest extends TestCase
         }
         // Luis tiene a alguien afín, pero no ha estado activo.
         foreach ([[$ana, $luis], [$ana, $eva], [$luis, $ana]] as [$user, $affine]) {
-            DB::table('user_affinities')->insert([
-                'user_id' => $user->id, 'affine_user_id' => $affine->id, 'percentage' => 80, 'common' => 20, 'calculated_at' => now(),
-            ]);
+            $this->affine($user, $affine);
         }
 
         $from = $service->periodStart(7, now());

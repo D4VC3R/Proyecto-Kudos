@@ -5,11 +5,12 @@ namespace Tests\Concerns;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
- * Helpers para crear usuarios autenticados y sembrar los roles en los tests.
+ * Helpers para crear usuarios autenticados, sembrar los roles y hacer afines a dos personas en los tests.
  */
 trait InteractsWithUsers
 {
@@ -63,5 +64,16 @@ trait InteractsWithUsers
         Sanctum::actingAs($admin);
 
         return $admin;
+    }
+
+    /**
+     * Guarda que dos personas son afines, sin los votos que harían falta para que lo calcule el servicio.
+     */
+    protected function affine(User $user, User $other, int $percentage = 80): void
+    {
+        DB::table('user_affinities')->insert([
+            'user_id' => $user->id, 'affine_user_id' => $other->id,
+            'percentage' => $percentage, 'common' => 5, 'calculated_at' => now(),
+        ]);
     }
 }

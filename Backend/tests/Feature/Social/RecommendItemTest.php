@@ -59,13 +59,13 @@ class RecommendItemTest extends TestCase
         $this->assertNotNull($sent->json('data.item.user_vote'));
 
         // El voto de quien la envía no se le enseña a quien la recibe
-        $this->as($this->berto)->getJson($this->url($this->ana))->assertOk()
+        $this->as($this->berto)->getJson($this->messagesUrl($this->ana))->assertOk()
             ->assertJsonPath('data.0.item.name', 'Arrival')
             ->assertJsonPath('data.0.item.category.slug', $this->item->category->slug)
             ->assertJsonMissingPath('data.0.item.user_vote');
 
         $this->postJson('/api/votes', ['item_id' => $this->item->id, 'type' => 'want'])->assertCreated();
-        $this->getJson($this->url($this->ana))->assertJsonPath('data.0.item.user_vote.type', 'want');
+        $this->getJson($this->messagesUrl($this->ana))->assertJsonPath('data.0.item.user_vote.type', 'want');
     }
 
     public function test_puede_ir_sin_frase_y_un_mensaje_normal_no_lleva_ficha(): void
@@ -73,7 +73,7 @@ class RecommendItemTest extends TestCase
         $this->recommend(null)->assertJsonPath('data.body', '');
         $this->send($this->ana, $this->berto, 'Hola')->assertJsonMissingPath('data.item');
 
-        $this->as($this->ana)->postJson($this->url($this->berto), ['client_id' => (string) Str::uuid(), 'item_id' => null])
+        $this->as($this->ana)->postJson($this->messagesUrl($this->berto), ['client_id' => (string) Str::uuid(), 'item_id' => null])
             ->assertUnprocessable()
             ->assertJsonPath('error.details.body.0', 'Escribe un mensaje.');
     }
@@ -96,7 +96,7 @@ class RecommendItemTest extends TestCase
         $this->recommend('Mira esto');
         $withdraw($this->item);
 
-        $response = $this->as($this->berto)->getJson($this->url($this->ana))->assertOk()
+        $response = $this->as($this->berto)->getJson($this->messagesUrl($this->ana))->assertOk()
             ->assertJsonPath('data.0.body', 'Mira esto');
         $this->assertArrayHasKey('item', $response->json('data.0'));
         $this->assertNull($response->json('data.0.item'));
@@ -108,7 +108,7 @@ class RecommendItemTest extends TestCase
     public function test_solo_se_recomienda_a_una_conexion(): void
     {
         $carla = $this->person('carla');
-        $this->as($carla)->postJson($this->url($this->berto), $this->payload('Hola'))->assertNotFound();
+        $this->as($carla)->postJson($this->messagesUrl($this->berto), $this->payload('Hola'))->assertNotFound();
 
         app(ConnectionService::class)->disconnect($this->berto, $this->ana);
         $this->recommend('Hola', 404);
@@ -127,7 +127,7 @@ class RecommendItemTest extends TestCase
 
     public function test_leer_muchas_recomendaciones_cuesta_lo_mismo_que_una(): void
     {
-        $read = fn () => $this->as($this->berto)->getJson($this->url($this->ana))->assertOk();
+        $read = fn () => $this->as($this->berto)->getJson($this->messagesUrl($this->ana))->assertOk();
         $this->recommend(null);
         $one = $this->countQueries($read);
         foreach (range(1, 4) as $ignored) {
@@ -167,7 +167,7 @@ class RecommendItemTest extends TestCase
 
     private function recommend(?string $body, int $status = 201): TestResponse
     {
-        return $this->as($this->ana)->postJson($this->url($this->berto), $this->payload($body))->assertStatus($status);
+        return $this->as($this->ana)->postJson($this->messagesUrl($this->berto), $this->payload($body))->assertStatus($status);
     }
 
     /**
@@ -176,10 +176,5 @@ class RecommendItemTest extends TestCase
     private function payload(?string $body): array
     {
         return ['client_id' => (string) Str::uuid(), 'body' => $body, 'item_id' => $this->item->id];
-    }
-
-    private function url(User $partner): string
-    {
-        return "/api/conversations/{$partner->id}/messages";
     }
 }

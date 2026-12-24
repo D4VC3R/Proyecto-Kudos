@@ -9,7 +9,6 @@ use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
@@ -185,20 +184,15 @@ class ActivityTest extends TestCase
 
     public function test_propone_perfiles_publicos_afines_que_aun_no_sigue(): void
     {
-        $affine = function (User $user, int $percentage): void {
-            DB::table('user_affinities')->insert([
-                'user_id' => $this->ana->id, 'affine_user_id' => $user->id, 'percentage' => $percentage, 'common' => 5, 'calculated_at' => now(),
-            ]);
-        };
-        $affine($this->berto, 99);
-        $affine($this->publicUser('carla'), 70);
-        $affine($this->publicUser('dario'), 90);
+        $this->affine($this->ana, $this->berto, 99);
+        $this->affine($this->ana, $this->publicUser('carla'), 70);
+        $this->affine($this->ana, $this->publicUser('dario'), 90);
         $private = $this->publicUser('elena');
         $private->profile->update(['is_public' => false]);
-        $affine($private, 95);
+        $this->affine($this->ana, $private, 95);
         $dismissed = $this->publicUser('fran');
         $this->ana->dismissedSoulmates()->attach($dismissed);
-        $affine($dismissed, 95);
+        $this->affine($this->ana, $dismissed, 95);
 
         $response = $this->getJson('/api/activity/suggestions')->assertOk()->assertJsonMissingPath('data.0.percentage');
 
