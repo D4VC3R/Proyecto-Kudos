@@ -41,22 +41,69 @@ final class CommonsClient
             return null;
         }
 
+        // Un archivo que no existe llega como una página sin imageinfo.
+        $info = $this->queryImageInfo([$fileName])[0]['imageinfo'][0] ?? null;
+
+        return is_array($info) ? self::credit($info, $fileName) : null;
+    }
+
+    /**
+     * Lo mismo que imageInfo() de varios archivos con una sola petición (50 como mucho), más la URL de su miniatura en la
+     * CDN de Wikimedia. Un original más estrecho que $thumbWidth no se amplía: la URL es la del original.
+     *
+     * @param  list<string>  $fileNames
+     * @return array<string, array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string, thumb_url: string}> por nombre de archivo; sin los que no existen
+     *
+     * @throws RequestException ante un 429/5xx persistente
+     * @throws RuntimeException si la API devuelve un error
+     */
+    public function thumbnails(array $fileNames, int $thumbWidth): array
+    {
+        if ($fileNames === []) {
+            return [];
+        }
+
+        $thumbnails = [];
+
+        foreach ($this->queryImageInfo($fileNames, ['iiurlwidth' => $thumbWidth]) as $page) {
+            $info = $page['imageinfo'][0] ?? null;
+
+            if (is_string($info['thumburl'] ?? null)) {
+                $fileName = self::normalize($page['title']);
+                // La API añade parámetros de seguimiento (utm_…) que la CDN no necesita.
+                $thumbnails[$fileName] = [...self::credit($info, $fileName), 'thumb_url' => Str::before($info['thumburl'], '?')];
+            }
+        }
+
+        return $thumbnails;
+    }
+
+    /**
+     * @param  list<string>  $fileNames
+     * @param  array<string, mixed>  $extra
+     * @return list<array<string, mixed>> una página por archivo, sin orden fijo
+     */
+    private function queryImageInfo(array $fileNames, array $extra = []): array
+    {
         $data = $this->mediaWiki(self::API_URL, [
             'action' => 'query',
             'prop' => 'imageinfo',
             'iiprop' => 'extmetadata|url|user',
             'iiextmetadatafilter' => 'LicenseShortName|Artist|AttributionRequired',
-            'titles' => 'File:'.$fileName,
+            'titles' => implode('|', array_map(fn (string $fileName) => 'File:'.$fileName, $fileNames)),
             'formatversion' => 2,
+            ...$extra,
         ]);
 
-        // Un archivo que no existe llega como una página sin imageinfo.
-        $info = $data['query']['pages'][0]['imageinfo'][0] ?? null;
+        return $data['query']['pages'] ?? [];
+    }
 
-        if (! is_array($info)) {
-            return null;
-        }
-
+    /**
+     * @param  array<string, mixed>  $info
+     * @return array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string}
+     */
+    private static function credit(array $info, string $fileName): array
+    {
         $author = Html::plainText($info['extmetadata']['Artist']['value'] ?? null);
         $uploader = Html::plainText($info['user'] ?? null);
         $url = $info['descriptionurl'] ?? null;
@@ -79,6 +126,12 @@ final class CommonsClient
     public static function filePageUrl(string $fileName): string
     {
         return self::FILE_PAGE_URL.self::encodeTitle(self::normalize($fileName));
+    }
+
+    /** Nombre del archivo de una URL de Special:FilePath, como las que da el SPARQL de Wikidata en P18. */
+    public static function fileNameFromUrl(string $url): string
+    {
+        return rawurldecode(Str::after($url, '/Special:FilePath/'));
     }
 
     /** Nombre del archivo sin el prefijo File: y sin espacios sobrantes. */
