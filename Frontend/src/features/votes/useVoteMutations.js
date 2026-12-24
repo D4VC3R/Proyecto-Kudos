@@ -8,13 +8,14 @@ import { USER_KEYS } from '../profile/useUserQueries';
 import { HOME_KEYS } from '../home/useHomeQueries';
 import { LIST_KEYS } from '../lists/useListQueries';
 import { COMPARISON_KEYS } from '../comparison/useComparisonQueries';
+import { PERSON_KEYS } from '../people/usePersonQueries';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
 
 // Cachés que cambian al votar: la cola y las categorías, "Mis votos" y la wishlist (my-votes?type=want),
-// las fichas, el ranking de usuarios, el perfil (incluye las estadísticas y el perfil mínimo), la portada, las listas
-// y las comparaciones de gustos.
-export const VOTE_INVALIDATE_KEYS = [VOTE_KEYS.myVotesList(), CATEGORIES_KEYS.all, ITEM_KEYS.all, USER_KEYS.ranking, USER_KEYS.profile, HOME_KEYS.all, LIST_KEYS.all, COMPARISON_KEYS.all];
+// las fichas, el ranking de usuarios, el perfil (incluye las estadísticas y el perfil mínimo), la portada, las listas,
+// las comparaciones de gustos y las páginas de personas.
+export const VOTE_INVALIDATE_KEYS = [VOTE_KEYS.myVotesList(), CATEGORIES_KEYS.all, ITEM_KEYS.all, USER_KEYS.ranking, USER_KEYS.profile, HOME_KEYS.all, LIST_KEYS.all, COMPARISON_KEYS.all, PERSON_KEYS.all];
 
 // Lleva el total de kudos de la respuesta a la sesión y al perfil mínimo, para que la píldora de la cabecera suba al momento.
 const syncTotalKudos = (queryClient, response) => {

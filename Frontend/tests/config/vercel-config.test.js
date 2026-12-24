@@ -13,6 +13,7 @@ const CRAWLER_ROUTES = {
   '/peliculas/item/01a18c59-f943-7066-a3eb-c6abc586883b': '/api/meta?type=item&itemId=01a18c59-f943-7066-a3eb-c6abc586883b',
   '/listas/mi-lista': '/api/meta?type=list&slug=mi-lista',
   '/u/ana_f309': '/api/meta?type=profile&username=ana_f309',
+  '/persona/ana-actriz': '/api/meta?type=person&slug=ana-actriz',
   '/comparar/Ab3dEf6hIj9kLm2nOp5q': '/api/meta?type=comparison&code=Ab3dEf6hIj9kLm2nOp5q',
 };
 const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url)));
@@ -61,7 +62,7 @@ test('browsers_get_the_spa_on_the_same_routes', () => {
 test('other_routes_get_the_spa_for_crawlers_too', () => {
   const headers = { 'user-agent': 'facebookexternalhit/1.1' };
   const pathnames = [
-    '/peliculas/explore', '/listas', '/u', '/mis-listas/abc', '/listas/mi-lista/extra', '/u/ana/extra', '/peliculas/item/x/extra',
+    '/peliculas/explore', '/listas', '/u', '/persona', '/mis-listas/abc', '/listas/mi-lista/extra', '/u/ana/extra', '/peliculas/item/x/extra',
     '/esto-no-existe-xyz', '/login',
   ];
   for (const pathname of pathnames) {
@@ -79,6 +80,7 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
       '/:categorySlug/item/:itemId',
       '/listas/:slug',
       '/u/:username',
+      '/persona/:slug',
       '/comparar/:code',
     ],
   );
