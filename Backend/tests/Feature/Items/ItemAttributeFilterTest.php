@@ -5,12 +5,11 @@ namespace Tests\Feature\Items;
 use App\Catalog\Providers\IgdbGameProvider;
 use App\Catalog\Providers\TmdbMovieProvider;
 use App\Models\Category;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -19,7 +18,7 @@ use Tests\TestCase;
  */
 class ItemAttributeFilterTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private const PLACES_SCHEMA = [
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
@@ -113,18 +112,11 @@ class ItemAttributeFilterTest extends TestCase
     {
         $this->categoryWithSchema('videojuegos', IgdbGameProvider::ATTRIBUTE_SCHEMA);
 
-        $queries = [];
-        DB::listen(function (QueryExecuted $query) use (&$queries) {
-            if (Str::startsWith($query->sql, 'select * from "items"')) {
-                $queries[] = $query;
-            }
-        });
+        $this->countQueries(fn () => $this->listItems(['category_slug' => 'videojuegos', 'filters' => ['genres' => 'Acción', 'platforms' => 'PC']])->assertOk());
 
-        $this->listItems(['category_slug' => 'videojuegos', 'filters' => ['genres' => 'Acción', 'platforms' => 'PC']])->assertOk();
-
-        $this->assertCount(1, $queries);
-        $this->assertStringContainsString('("attributes")::jsonb @> ?', $queries[0]->sql);
-        $this->assertContains('{"genres":["Acción"],"platforms":["PC"]}', $queries[0]->bindings);
+        $query = collect(DB::getQueryLog())->sole(fn (array $query) => str_starts_with($query['query'], 'select * from "items"'));
+        $this->assertStringContainsString('("attributes")::jsonb @> ?', $query['query']);
+        $this->assertContains('{"genres":["Acción"],"platforms":["PC"]}', $query['bindings']);
     }
 
     /**

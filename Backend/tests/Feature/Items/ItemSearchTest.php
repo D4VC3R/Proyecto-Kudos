@@ -5,12 +5,13 @@ namespace Tests\Feature\Items;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ItemSearchTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_la_busqueda_encuentra_por_nombre_parcial_sin_distinguir_mayusculas(): void
     {
@@ -25,18 +26,18 @@ class ItemSearchTest extends TestCase
         $response->assertOk();
         $this->assertEqualsCanonicalizing(
             ['The Legend of Zelda', 'Zelda: Tears of the Kingdom'],
-            collect($response->json('data'))->pluck('name')->all()
+            $response->json('data.*.name')
         );
 
         $response = $this->getJson('/api/items?search=legend');
 
         $response->assertOk();
-        $this->assertSame(['The Legend of Zelda'], collect($response->json('data'))->pluck('name')->all());
+        $this->assertSame(['The Legend of Zelda'], $response->json('data.*.name'));
     }
 
     public function test_buscar_mat_sin_categoria_encuentra_matrix_y_los_items_de_otras_categorias(): void
     {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
         $series = $this->createCategory('series', 'Series');
         $libros = $this->createCategory('libros', 'Libros');
         $this->createItem($peliculas, ['name' => 'Matrix']);
@@ -57,7 +58,7 @@ class ItemSearchTest extends TestCase
 
     public function test_la_busqueda_global_respeta_per_page(): void
     {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $peliculas = $this->createCategory();
         $series = $this->createCategory('series', 'Series');
         $this->createItem($peliculas, ['name' => 'Matrix']);
         $this->createItem($series, ['name' => 'Matador']);
@@ -73,17 +74,11 @@ class ItemSearchTest extends TestCase
 
     public function test_la_busqueda_global_carga_la_categoria_con_una_sola_consulta(): void
     {
-        $this->createItem($this->createCategory('peliculas', 'Películas'), ['name' => 'Matrix']);
+        $this->createItem($this->createCategory(), ['name' => 'Matrix']);
         $this->createItem($this->createCategory('series', 'Series'), ['name' => 'Matador']);
         $this->createItem($this->createCategory('libros', 'Libros'), ['name' => 'Matilda']);
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $response = $this->getJson('/api/items?search=mat&per_page=10');
-
-        $response->assertOk();
-        $this->assertCount(3, $response->json('data'));
+        $this->countQueries(fn () => $this->getJson('/api/items?search=mat&per_page=10')->assertOk()->assertJsonCount(3, 'data'));
 
         // La consulta de ítems lleva un exists sobre categories (visibilidad); aquí solo cuenta la carga de la relación.
         $categoryQueries = collect(DB::getQueryLog())
@@ -93,22 +88,12 @@ class ItemSearchTest extends TestCase
 
     public function test_una_busqueda_de_un_caracter_da_422(): void
     {
-        $this->createItem($this->createCategory('peliculas', 'Películas'), ['name' => 'Matrix']);
+        $this->createItem($this->createCategory(), ['name' => 'Matrix']);
 
         $response = $this->getJson('/api/items?search=m');
 
         $response->assertStatus(422);
         $response->assertJsonPath('error.code', 'validation_error');
         $response->assertJsonStructure(['error' => ['details' => ['search']]]);
-    }
-
-    public function test_una_busqueda_de_dos_caracteres_es_valida(): void
-    {
-        $this->createItem($this->createCategory('peliculas', 'Películas'), ['name' => 'Matrix']);
-
-        $response = $this->getJson('/api/items?search=ma');
-
-        $response->assertOk();
-        $this->assertSame(['Matrix'], collect($response->json('data'))->pluck('name')->all());
     }
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Items;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,69 +16,20 @@ class ItemSearchWildcardsTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_buscar_un_porcentaje_en_items_solo_devuelve_los_que_lo_contienen(): void
-    {
-        $category = $this->createCategory('videojuegos', 'Videojuegos');
-        $this->createItem($category, ['name' => 'Descuento del 100%']);
-        $this->createItem($category, ['name' => 'Episodio 1000']);
-        $this->createItem($category, ['name' => 'Elden Ring']);
-
-        $response = $this->getJson('/api/items?'.http_build_query(['search' => '0%']));
-
-        $response->assertOk();
-        $this->assertSame(['Descuento del 100%'], collect($response->json('data'))->pluck('name')->all());
-    }
-
-    public function test_buscar_un_guion_bajo_en_items_solo_devuelve_los_que_lo_contienen(): void
-    {
-        $category = $this->createCategory('videojuegos', 'Videojuegos');
-        $this->createItem($category, ['name' => 'Pack_1']);
-        $this->createItem($category, ['name' => 'Pack 1']);
-        $this->createItem($category, ['name' => 'Elden Ring']);
-
-        $response = $this->getJson('/api/items?'.http_build_query(['search' => '_1']));
-
-        $response->assertOk();
-        $this->assertSame(['Pack_1'], collect($response->json('data'))->pluck('name')->all());
-    }
-
-    public function test_buscar_un_porcentaje_en_admin_items_solo_devuelve_los_que_lo_contienen(): void
+    #[TestWith(['/api/items', '0%', 'Descuento del 100%', 'Episodio 1000'])]
+    #[TestWith(['/api/items', '_1', 'Pack_1', 'Pack 1'])]
+    #[TestWith(['/api/admin/items', '%', 'Rebajas 100%', 'Matrix'])]
+    #[TestWith(['/api/admin/items', '_', 'snake_case', 'Matrix'])]
+    #[TestWith(['/api/admin/items', '\\', 'C:\\Juegos', 'Rebajas 100%'])]
+    public function test_buscar_un_comodin_solo_devuelve_los_items_que_lo_contienen(string $uri, string $search, string $found, string $other): void
     {
         $this->actingAsAdmin();
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category, ['name' => 'Rebajas 100%']);
-        $this->createItem($category, ['name' => 'Matrix']);
+        $category = $this->createCategory();
+        $this->createItem($category, ['name' => $found]);
+        $this->createItem($category, ['name' => $other]);
 
-        $response = $this->getJson('/api/admin/items?'.http_build_query(['search' => '%']));
+        $response = $this->getJson($uri.'?'.http_build_query(['search' => $search]))->assertOk();
 
-        $response->assertOk();
-        $this->assertSame(['Rebajas 100%'], collect($response->json('data'))->pluck('name')->all());
-    }
-
-    public function test_buscar_un_guion_bajo_en_admin_items_solo_devuelve_los_que_lo_contienen(): void
-    {
-        $this->actingAsAdmin();
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category, ['name' => 'snake_case']);
-        $this->createItem($category, ['name' => 'Matrix']);
-
-        $response = $this->getJson('/api/admin/items?'.http_build_query(['search' => '_']));
-
-        $response->assertOk();
-        $this->assertSame(['snake_case'], collect($response->json('data'))->pluck('name')->all());
-    }
-
-    public function test_buscar_una_barra_invertida_en_admin_items_solo_devuelve_los_que_la_contienen(): void
-    {
-        $this->actingAsAdmin();
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category, ['name' => 'C:\\Juegos']);
-        $this->createItem($category, ['name' => 'Rebajas 100%']);
-        $this->createItem($category, ['name' => 'Matrix']);
-
-        $response = $this->getJson('/api/admin/items?'.http_build_query(['search' => '\\']));
-
-        $response->assertOk();
-        $this->assertSame(['C:\\Juegos'], collect($response->json('data'))->pluck('name')->all());
+        $this->assertSame([$found], $response->json('data.*.name'));
     }
 }

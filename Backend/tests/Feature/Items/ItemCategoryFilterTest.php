@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Items;
 
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -15,51 +15,32 @@ use Tests\TestCase;
  */
 class ItemCategoryFilterTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
-    public function test_filtrar_por_slug_devuelve_solo_los_items_de_esa_categoria(): void
+    #[TestWith(['category_slug', 'slug'])]
+    #[TestWith(['category_id', 'id'])]
+    public function test_filtrar_por_categoria_devuelve_solo_sus_items(string $parameter, string $column): void
     {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $pelicula = $this->createItem($peliculas, ['name' => 'Matrix']);
-        $this->createItem($series, ['name' => 'Dark']);
+        $category = $this->createCategory();
+        $item = $this->createItem($category, ['name' => 'Matrix']);
+        $this->createItem($this->createCategory('series', 'Series'), ['name' => 'Dark']);
 
-        $this->getJson('/api/items?category_slug=peliculas')
+        $this->getJson("/api/items?{$parameter}={$category->$column}")
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $pelicula->id);
+            ->assertJsonPath('data.0.id', $item->id);
     }
 
     public function test_la_consulta_de_items_filtra_por_category_id_y_no_por_el_slug(): void
     {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($peliculas);
+        $this->createItem($this->createCategory());
 
-        $itemQueries = [];
-        DB::listen(function (QueryExecuted $query) use (&$itemQueries) {
-            if (Str::startsWith($query->sql, 'select * from "items"')) {
-                $itemQueries[] = $query->sql;
-            }
-        });
+        $this->countQueries(fn () => $this->getJson('/api/items?category_slug=peliculas')->assertOk());
 
-        $this->getJson('/api/items?category_slug=peliculas')->assertOk();
-
+        $itemQueries = array_values(preg_grep('/^select \* from "items"/', array_column(DB::getQueryLog(), 'query')));
         $this->assertCount(1, $itemQueries);
         $this->assertStringContainsString('"category_id" in (?)', $itemQueries[0]);
         $this->assertStringNotContainsString('"slug"', $itemQueries[0]);
-    }
-
-    public function test_filtrar_por_id_devuelve_solo_los_items_de_esa_categoria(): void
-    {
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $pelicula = $this->createItem($peliculas, ['name' => 'Matrix']);
-        $this->createItem($series, ['name' => 'Dark']);
-
-        $this->getJson("/api/items?category_id={$peliculas->id}")
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $pelicula->id);
     }
 
     #[DataProvider('ids_no_validos')]
