@@ -2,14 +2,15 @@ import { Link } from 'react-router-dom';
 import Button from '../../components/ui/Button.jsx';
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import RankingBand from '../ranking/RankingBand.jsx';
-import UserRankingRow from '../ranking/UserRankingRow.jsx';
+import UserPodium from '../ranking/UserPodium.jsx';
+import { missingKudosText } from '../ranking/ranking.js';
 
 // Banda del ranking global de la portada: texto con la posición del usuario y podio. Sin ranking no pinta nada.
 const HomeRankingBand = ({ ranking, isAuthenticated }) => {
-  if (!ranking?.podium?.length) return null;
-  const { podium, me, myKudos, kudosToNext } = ranking;
+  if (!ranking.podium.length) return null;
   // La caché del ranking se vacía al entrar y salir, pero la posición solo cuenta con sesión.
-  const myRank = isAuthenticated ? ranking.myRank : null;
+  const position = isAuthenticated ? ranking.position : null;
+  const missing = position && missingKudosText(position);
 
   return (
     <RankingBand
@@ -19,21 +20,17 @@ const HomeRankingBand = ({ ranking, isAuthenticated }) => {
       description={(
         <>
           Votar, entrar cada día y conseguir que acepten tus propuestas suma kudos.
-          {myRank && ` Vas el #${myRank}`}
-          {myRank && (kudosToNext ? `: te faltan ${kudosToNext} para el #${myRank - 1}.` : '.')}
+          {position && ` Vas el ${position.rank}${missing ? `: ${missing}` : ''}.`}
         </>
       )}
       aside={(
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          {myRank && <KudosBadge value={myKudos} size="lg" />}
+          {position && <KudosBadge value={position.total_kudos} size="lg" />}
           <Button as={Link} to="/ranking" variant="link">Ver ranking completo</Button>
         </div>
       )}
     >
-      <ol>
-        {podium.map((user) => <UserRankingRow key={user.id} user={user} />)}
-        {me && <UserRankingRow user={me} />}
-      </ol>
+      <UserPodium users={ranking.podium} />
     </RankingBand>
   );
 };
