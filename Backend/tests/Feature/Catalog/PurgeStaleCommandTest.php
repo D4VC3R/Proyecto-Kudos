@@ -5,16 +5,18 @@ namespace Tests\Feature\Catalog;
 use App\Jobs\Catalog\PurgeStaleCatalogItemsJob;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesPeople;
 use Tests\TestCase;
 
 class PurgeStaleCommandTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, CreatesPeople, RefreshDatabase;
 
     private Category $peliculas;
 
@@ -213,5 +215,36 @@ class PurgeStaleCommandTest extends TestCase
 
         Log::shouldNotHaveReceived('warning');
         $this->assertEquals($updatedAt, $item->fresh()->updated_at);
+    }
+
+    public function test_borra_las_personas_sin_refrescar_o_sin_titulos_y_las_relaciones_de_los_items_purgados(): void
+    {
+        $recent = $this->tmdbItem(1, 10);
+        $stale = $this->tmdbItem(2, 181);
+        $kept = $this->createPerson(1, [$recent, $stale]);
+        $this->createPerson(2, [$recent], ['last_synced_at' => now()->subDays(181)]);
+        $this->createPerson(3);
+
+        $this->artisan('catalog:purge-stale')->assertSuccessful();
+
+        $this->assertSame([1], Person::query()->pluck('id')->all());
+        $this->assertSame([$recent->id], $kept->credits()->pluck('item_id')->all());
+    }
+
+    public function test_vacia_la_ficha_caducada_de_quien_sigue_en_un_item_al_dia(): void
+    {
+        $data = ['biography' => 'Actor.', 'biography_source' => 'tmdb', 'biography_url' => 'https://www.themoviedb.org/person/1', 'birthday' => '1964-09-02', 'place_of_birth' => 'Beirut'];
+        $item = $this->tmdbItem(1, 10);
+        $expired = $this->createPerson(1, [$item], [...$data, 'profile_synced_at' => now()->subDays(181)]);
+        $recent = $this->createPerson(2, [$item], [...$data, 'profile_synced_at' => now()->subDays(179)]);
+
+        $this->artisan('catalog:purge-stale')->assertSuccessful();
+
+        $fresh = $expired->fresh();
+        foreach ([...array_keys($data), 'profile_synced_at'] as $field) {
+            $this->assertNull($fresh->{$field}, $field);
+        }
+        $this->assertSame('persona-1', $fresh->slug);
+        $this->assertSame('Actor.', $recent->fresh()->biography);
     }
 }
