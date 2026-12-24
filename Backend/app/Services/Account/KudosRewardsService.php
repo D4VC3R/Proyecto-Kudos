@@ -45,7 +45,7 @@ class KudosRewardsService
             ),
             $this->reward(KudosTransaction::REASON_REVIEW, 'Escribe una reseña', 'Una vez por título.', $rewards['review']),
             $this->reward(
-                KudosTransaction::REASON_LIST_PUBLISHED, 'Publica una lista', "Pública y con {$lists['min_items']} títulos o más.", $lists['amount'],
+                KudosTransaction::REASON_LIST_PUBLISHED, 'Publica una lista', "Las {$lists['max_lists']} primeras, si son públicas y tienen {$lists['min_items']} títulos o más.", $lists['amount'],
                 progress: ['current' => $times(KudosTransaction::REASON_LIST_PUBLISHED), 'goal' => $lists['max_lists']],
             ),
             $this->reward(KudosTransaction::REASON_LIST_LIKED, 'Recibe un «me gusta» en una lista', 'Una vez por persona y lista.', $rewards['list_liked']),
