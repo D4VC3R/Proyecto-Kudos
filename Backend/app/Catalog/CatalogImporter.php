@@ -6,7 +6,9 @@ use App\Catalog\Support\Sources;
 use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemCredit;
 use App\Models\ItemSource;
+use App\Models\Person;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +90,7 @@ final class CatalogImporter
             $item->save(); // slug al crear (Item::booted) y quality_score en saving
 
             $this->syncSources($item, $data, $sourceExists);
+            $this->syncPeople($item, $data);
 
             return $item;
         });
@@ -252,6 +255,35 @@ final class CatalogImporter
         }
 
         $this->syncSecondarySources($item, $data, $now);
+    }
+
+    /**
+     * Guarda las personas del ítem. Quien ya no sale en su detalle conserva el título en su filmografía, sin posición:
+     * puede haber bajado del reparto que se guarda. Si ya no participa, lo quita el refresco de su ficha.
+     */
+    private function syncPeople(Item $item, CatalogItemData $data): void
+    {
+        $item->credits()->update(['position' => null, 'character' => null]);
+
+        // Por id: dos importaciones a la vez con personas en común se bloquearían entre sí si las guardan en otro orden.
+        $people = collect($data->people)->unique('id')->sortBy('id')->map(fn (array $person) => [
+            'id' => $person['id'],
+            'name' => $person['name'],
+            'photo_path' => $person['photo_path'],
+            'last_synced_at' => now(),
+        ]);
+
+        Person::query()->upsert($people->all(), ['id'], ['name', 'photo_path', 'last_synced_at']);
+
+        $credits = collect($data->people)->map(fn (array $person) => [
+            'item_id' => $item->id,
+            'person_id' => $person['id'],
+            'role' => $person['role'],
+            'character' => $person['character'],
+            'position' => $person['position'],
+        ]);
+
+        ItemCredit::query()->upsert($credits->all(), ['item_id', 'person_id', 'role'], ['character', 'position']);
     }
 
     /**

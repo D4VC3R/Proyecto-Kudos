@@ -5,7 +5,7 @@ namespace App\Models\Concerns;
 use Illuminate\Support\Str;
 
 /**
- * Algoritmo único de slugs para los modelos con índice único sobre `slug` (ítems y listas).
+ * Algoritmo único de slugs para los modelos con índice único sobre `slug` (ítems, listas y personas).
  */
 trait HasUniqueSlug
 {
@@ -26,7 +26,7 @@ trait HasUniqueSlug
     protected static function uniqueSlug(string $base): string
     {
         // El slug solo contiene [a-z0-9-], así que el patrón LIKE no necesita escaparse.
-        $taken = static::withTrashed()
+        $taken = static::withoutGlobalScopes()
             ->where(fn ($q) => $q->where('slug', $base)->orWhere('slug', 'like', $base.'-%'))
             ->pluck('slug')
             ->all();

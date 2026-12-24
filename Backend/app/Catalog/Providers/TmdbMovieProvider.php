@@ -2,6 +2,8 @@
 
 namespace App\Catalog\Providers;
 
+use App\Models\ItemCredit;
+
 /**
  * Proveedor de la categoría `peliculas` con TMDB (external_id `movie:{id}`).
  */
@@ -35,20 +37,28 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
 
     protected function detailAttributes(array $payload): array
     {
-        $crew = data_get($payload, 'credits.crew');
-        $directors = [];
-
-        foreach (is_array($crew) ? $crew : [] as $member) {
-            if (is_array($member) && ($member['job'] ?? null) === 'Director') {
-                $directors[] = $member;
-            }
-        }
-
         return [
             'runtime' => $this->positiveInt($payload['runtime'] ?? null),
-            'directors' => $this->names($directors, self::MAX_DIRECTORS),
+            'directors' => $this->names($this->directors($payload), self::MAX_DIRECTORS),
             'countries' => $this->countryNames($payload['production_countries'] ?? []),
             'original_language' => $this->languageName($payload['original_language'] ?? null),
         ];
+    }
+
+    protected function people(array $payload): array
+    {
+        return [
+            ...$this->peopleWithRole(ItemCredit::ROLE_DIRECTOR, $this->directors($payload)),
+            ...$this->peopleWithRole(ItemCredit::ROLE_CAST, data_get($payload, 'credits.cast'), self::MAX_CAST),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return list<array<string, mixed>>
+     */
+    private function directors(array $payload): array
+    {
+        return collect(data_get($payload, 'credits.crew'))->where('job', 'Director')->values()->all();
     }
 }
