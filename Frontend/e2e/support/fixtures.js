@@ -234,7 +234,7 @@ export const userPill = (page) => page.getByLabel(/kudos, posición/);
 export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir Mi Kudos/ });
 
 // Con 15 o 16 años, para no llenar la primera página de «Almas gemelas» de los tests que la miran, que son de adultos.
-const CONNECTED = { soulmates_enabled: true, birthdate: `${new Date().getFullYear() - 16}-06-15` };
+export const CONNECTED = { soulmates_enabled: true, birthdate: `${new Date().getFullYear() - 16}-06-15` };
 
 // Dos personas conectadas, cada una con su sesión en su página.
 export const connectPeople = async ({ page, browser }) => {
