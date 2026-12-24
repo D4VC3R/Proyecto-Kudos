@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
- * Perfil de un usuario. `interests` son slugs de categoría, y los interruptores deciden qué ven los demás:
+ * Perfil de un usuario. `interests` son slugs de categoría; `watch_provider_ids`, los ids de sus
+ * plataformas de vídeo, que solo ve él. Los interruptores deciden qué ven los demás:
  * `is_public`, si se abre /u/{username}; `show_dna`, su ADN cultural; `soulmates_enabled`, si sale en «Almas gemelas»,
  * solo ante su mismo grupo de edad; `wishlist_matches_enabled`, si sus conexiones ven lo que coincide de las dos
  * wishlist cuando ambas partes lo activan; `ratings_visible_to_connections`, si ven sus notas en cada ficha.
@@ -29,6 +30,7 @@ class Profile extends Model
         'city',
         'birthdate',
         'interests',
+        'watch_provider_ids',
         'is_public',
         'show_dna',
         'soulmates_enabled',
@@ -49,6 +51,7 @@ class Profile extends Model
         'social_links' => 'array',
         'birthdate' => 'date',
         'interests' => 'array',
+        'watch_provider_ids' => 'array',
         'is_public' => 'boolean',
         'show_dna' => 'boolean',
         'soulmates_enabled' => 'boolean',

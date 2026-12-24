@@ -33,7 +33,7 @@ class PublicProfileTest extends TestCase
     public function test_un_perfil_publico_se_ve_sin_sesion(): void
     {
         $user = $this->profileUser();
-        $user->profile->update(['birthdate' => '1990-01-01', 'social_links' => ['https://example.test/ana'], 'interests' => []]);
+        $user->profile->update(['birthdate' => '1990-01-01', 'social_links' => ['https://example.test/ana'], 'interests' => [], 'watch_provider_ids' => [8]]);
 
         $this->getJson('/api/users/ana_99')
             ->assertOk()
@@ -48,7 +48,8 @@ class PublicProfileTest extends TestCase
             ->assertJsonMissingPath('data.city')
             ->assertJsonMissingPath('data.birthdate')
             ->assertJsonMissingPath('data.social_links')
-            ->assertJsonMissingPath('data.interests');
+            ->assertJsonMissingPath('data.interests')
+            ->assertJsonMissingPath('data.watch_provider_ids');
     }
 
     public function test_un_perfil_privado_da_404_a_terceros(): void

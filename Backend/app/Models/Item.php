@@ -168,8 +168,24 @@ class Item extends Model
             ->when(! empty($filters['category_slug']), fn ($q) => $q->whereIn('category_id', Category::where('slug', $filters['category_slug'])->pluck('id')))
             ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search']))
             ->when(! empty($filters['attributes']), fn ($q) => $q->whereJsonContains('attributes', $filters['attributes']))
+            ->when(! empty($filters['watch_providers']), fn ($q) => $q->onWatchProviders($filters['watch_providers']))
             ->when(! empty($filters['exclude_voted_by']), fn ($q) => $q->whereDoesntHave('votes', fn ($v) => $v->where('user_id', $filters['exclude_voted_by'])))
             ->when(! empty($filters['discoverable']), fn ($q) => $q->discoverable());
+    }
+
+    /**
+     * Ítems que están, por suscripción o gratis, en alguna de las plataformas.
+     *
+     * @param  array<int, int|string>  $providerIds
+     */
+    public function scopeOnWatchProviders($query, array $providerIds)
+    {
+        $conditions = array_map(
+            fn (int|string $id) => sprintf('$.subscription[*].id == %1$d || $.free[*].id == %1$d', $id),
+            $providerIds,
+        );
+
+        return $query->whereRaw('watch_providers @@ CAST(? AS jsonpath)', [implode(' || ', $conditions)]);
     }
 
     public function scopeApplySorting($query, string $sortBy = 'vote_avg', string $sortOrder = 'desc')

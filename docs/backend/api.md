@@ -213,6 +213,7 @@ Respuesta `200`:
 - `username` y `email` sirven para iniciar sesión: si alguno cambia, `password` (la contraseña actual) es obligatorio. Si falta o no es correcta, `422` con el error en `details.password`.
 - `email` es opcional y único, y se guarda en minúsculas. `null` o una cadena vacía lo borran.
 - `email` solo sale en las respuestas a su dueño (`login`, `profile` y `profile/export`) y en las de administración. `GET /api/users/{username}` nunca lo incluye.
+- `watch_provider_ids` son ids de `GET /api/watch-providers`, los mismos que admite `GET /api/items?watch_providers[]=8`. Tampoco salen en `GET /api/users/{username}`.
 
 ## 6) Grupos de rutas
 
