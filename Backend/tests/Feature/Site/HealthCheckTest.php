@@ -25,6 +25,11 @@ class HealthCheckTest extends TestCase
         config(['queue.default' => 'database']);
     }
 
+    public function test_el_endpoint_de_salud_de_laravel_responde(): void
+    {
+        $this->get('/up')->assertOk();
+    }
+
     public function test_responde_200_si_la_base_de_datos_redis_y_la_cola_responden(): void
     {
         $this->pushJob('default', minutesAgo: 5);
@@ -55,9 +60,7 @@ class HealthCheckTest extends TestCase
         config(['database.default' => 'pgsql']);
 
         $this->assertUnavailable($response);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context) => array_keys($context['failures']) === ['database'])
-            ->once();
+        $this->assertLoggedFailure('database');
     }
 
     public function test_responde_503_sin_detalles_si_redis_no_responde(): void
@@ -66,9 +69,7 @@ class HealthCheckTest extends TestCase
         Redis::shouldReceive('connection->ping')->andThrow(new RuntimeException('Connection refused'));
 
         $this->assertUnavailable($this->get('/api/health'));
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context) => array_keys($context['failures']) === ['redis'])
-            ->once();
+        $this->assertLoggedFailure('redis');
     }
 
     public function test_responde_503_si_el_worker_no_atiende_la_cola_default(): void
@@ -77,9 +78,7 @@ class HealthCheckTest extends TestCase
         $this->pushJob('default', minutesAgo: 16);
 
         $this->assertUnavailable($this->get('/api/health'));
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context) => array_keys($context['failures']) === ['queue'])
-            ->once();
+        $this->assertLoggedFailure('queue');
     }
 
     public function test_responde_503_si_la_cola_catalog_supera_su_margen(): void
@@ -109,6 +108,13 @@ class HealthCheckTest extends TestCase
             'available_at' => now()->subMinutes($minutesAgo)->getTimestamp(),
             'created_at' => now()->subMinutes(max($minutesAgo, 0))->getTimestamp(),
         ]);
+    }
+
+    private function assertLoggedFailure(string $check): void
+    {
+        Log::shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context) => array_keys($context['failures']) === [$check])
+            ->once();
     }
 
     private function assertUnavailable($response): void

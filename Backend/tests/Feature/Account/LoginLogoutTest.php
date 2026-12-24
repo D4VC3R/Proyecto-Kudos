@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /**
- * Caracterización: login, logout y logout-all desde fuera del frontend (sin sesión). El login ya no emite
+ * Login, logout y logout-all desde fuera del frontend (sin sesión). El login ya no emite
  * tokens; el logout todavía revoca el token Bearer con el que llegue (Sanctum los sigue aceptando).
  * Con la cookie de sesión: SessionLoginTest y SessionRevocationTest.
  */
