@@ -129,13 +129,6 @@ class DailyClaimTest extends TestCase
         $this->assertContains($response->json('meta.kudos_awarded'), $this->possibleRewards(8));
     }
 
-    public function test_reclamar_sin_sesion_da_401(): void
-    {
-        $this->postJson('/api/profile/daily-claim')
-            ->assertUnauthorized()
-            ->assertJsonPath('error.code', 'unauthenticated');
-    }
-
     public function test_un_usuario_baneado_recibe_403(): void
     {
         $user = $this->actingAsUser(['is_banned' => true, 'banned_until' => null]);

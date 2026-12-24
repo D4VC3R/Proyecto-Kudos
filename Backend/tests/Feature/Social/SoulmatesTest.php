@@ -58,13 +58,9 @@ class SoulmatesTest extends TestCase
         $this->assertSees([]);
     }
 
-    public function test_esta_apagado_por_defecto_y_exige_sesion(): void
+    public function test_esta_apagado_por_defecto(): void
     {
         $this->assertFalse(User::factory()->create()->profile->soulmates_enabled);
-
-        $this->app['auth']->forgetGuards();
-        $this->getJson('/api/soulmates')->assertUnauthorized();
-        $this->postJson("/api/soulmates/{$this->ana->id}/dismiss")->assertUnauthorized();
     }
 
     /**

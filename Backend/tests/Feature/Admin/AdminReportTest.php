@@ -50,18 +50,6 @@ class AdminReportTest extends TestCase
         return $this->postJson("/api/admin/reports/{$report->id}/resolve", $payload);
     }
 
-    public function test_un_usuario_normal_no_accede_a_la_cola(): void
-    {
-        $report = $this->reportOf($this->commentBy(User::factory()->create()));
-        $this->seedRoles();
-        $this->actingAsUser();
-
-        $this->getJson('/api/admin/reports')->assertForbidden();
-        $this->resolve($report, ['action' => 'dismiss'])->assertForbidden();
-
-        $this->assertSame(Report::STATUS_PENDING, $report->fresh()->status);
-    }
-
     public function test_lista_los_reportes_y_filtra_por_estado(): void
     {
         $author = User::factory()->create(['username' => 'autora']);

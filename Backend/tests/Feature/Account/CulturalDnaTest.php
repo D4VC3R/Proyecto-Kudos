@@ -33,11 +33,6 @@ class CulturalDnaTest extends TestCase
         }
     }
 
-    public function test_el_adn_exige_sesion(): void
-    {
-        $this->getJson('/api/profile/dna')->assertUnauthorized();
-    }
-
     public function test_con_menos_de_10_titulos_valorados_solo_dice_cuantos_faltan(): void
     {
         $user = $this->actingAsUser();

@@ -177,9 +177,6 @@ class WatchTogetherTest extends TestCase
         $this->watchTogether($carla, $this->ana)->assertNotFound();
         $this->watchTogether($this->ana, $carla)->assertNotFound();
         $this->watchTogether($this->ana, $this->ana)->assertNotFound();
-
-        $this->app['auth']->forgetGuards();
-        $this->getJson($this->url($this->ana))->assertUnauthorized();
     }
 
     private function url(User $partner): string

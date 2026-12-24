@@ -9,23 +9,11 @@ use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Caracterización: baneos, revocación de sesiones, listado y detalle de usuarios del panel de administración.
+ * Baneos, revocación de sesiones, listado y detalle de usuarios del panel de administración.
  */
 class AdminUserBanTest extends TestCase
 {
     use RefreshDatabase;
-
-    /** Las cinco rutas de usuarios del panel para un usuario objetivo: [método, uri, payload]. */
-    private function panelRoutes(User $target): array
-    {
-        return [
-            ['GET', '/api/admin/users', []],
-            ['GET', "/api/admin/users/{$target->id}", []],
-            ['PATCH', "/api/admin/users/{$target->id}/ban", ['days' => 7, 'reason' => 'x']],
-            ['PATCH', "/api/admin/users/{$target->id}/unban", []],
-            ['POST', "/api/admin/users/{$target->id}/sessions/revoke", []],
-        ];
-    }
 
     public function test_un_ban_temporal_suspende_al_usuario_y_revoca_sus_tokens(): void
     {
@@ -216,32 +204,6 @@ class AdminUserBanTest extends TestCase
         $this->getJson("/api/admin/users/{$target->id}")
             ->assertOk()
             ->assertJsonPath('data.email', null);
-    }
-
-    public function test_un_usuario_normal_recibe_403_en_las_rutas_de_usuarios_del_panel(): void
-    {
-        $target = User::factory()->create();
-        $this->seedRoles();
-        $this->actingAsUser();
-
-        foreach ($this->panelRoutes($target) as [$method, $uri, $payload]) {
-            $this->json($method, $uri, $payload)
-                ->assertForbidden()
-                ->assertJsonPath('error.code', 'forbidden');
-        }
-
-        $this->assertFalse($target->fresh()->is_banned);
-    }
-
-    public function test_un_invitado_recibe_401_en_las_rutas_de_usuarios_del_panel(): void
-    {
-        $target = User::factory()->create();
-
-        foreach ($this->panelRoutes($target) as [$method, $uri, $payload]) {
-            $this->json($method, $uri, $payload)
-                ->assertUnauthorized()
-                ->assertJsonPath('error.code', 'unauthenticated');
-        }
     }
 
     public function test_un_admin_baneado_recibe_403_en_el_panel(): void

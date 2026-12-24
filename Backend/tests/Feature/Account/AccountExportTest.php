@@ -143,9 +143,4 @@ class AccountExportTest extends TestCase
             ->assertJsonPath('data.votes.0.item_name', 'Película retirada')
             ->assertJsonPath('data.votes.0.category', 'peliculas');
     }
-
-    public function test_la_exportacion_exige_sesion(): void
-    {
-        $this->getJson('/api/profile/export')->assertUnauthorized();
-    }
 }

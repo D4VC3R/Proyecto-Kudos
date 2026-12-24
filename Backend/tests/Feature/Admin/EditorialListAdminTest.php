@@ -35,17 +35,6 @@ class EditorialListAdminTest extends TestCase
         return [$list->fresh(), $items];
     }
 
-    public function test_un_invitado_recibe_401_y_un_usuario_sin_rol_403(): void
-    {
-        $this->getJson('/api/admin/lists')->assertUnauthorized();
-        $this->postJson('/api/admin/lists', ['title' => 'X'])->assertUnauthorized();
-
-        $this->actingAsUser();
-
-        $this->getJson('/api/admin/lists')->assertForbidden();
-        $this->postJson('/api/admin/lists', ['title' => 'X'])->assertForbidden();
-    }
-
     public function test_el_admin_crea_una_lista_editorial_publica(): void
     {
         $admin = $this->actingAsAdmin();

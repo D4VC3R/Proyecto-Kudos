@@ -35,15 +35,6 @@ class ReportApiTest extends TestCase
         return ItemComment::factory()->create(['item_id' => $item->id, 'user_id' => $author->id]);
     }
 
-    public function test_sin_sesion_da_401(): void
-    {
-        $comment = $this->commentOf(User::factory()->create());
-
-        $this->report(['reportable_id' => $comment->id])
-            ->assertStatus(401)
-            ->assertJsonPath('error.code', 'unauthenticated');
-    }
-
     public function test_reporta_un_comentario(): void
     {
         $comment = $this->commentOf(User::factory()->create());

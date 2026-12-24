@@ -2,14 +2,18 @@
 
 namespace Tests\Feature\Site;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Sesión y suspensión en las rutas de la API: solo las de estas listas pueden prescindir de ellas.
+ * Sesión, suspensión y administración en las rutas de la API: solo las de estas listas se salen de la norma.
+ * Por eso las demás clases no repiten el 401 y el 403 de cada ruta.
  */
 class RouteProtectionTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const PUBLIC = [
         'GET api/categories',
         'GET api/categories/{category}',
@@ -35,10 +39,20 @@ class RouteProtectionTest extends TestCase
     /** Una cuenta suspendida también puede cerrar sus sesiones. */
     private const ONLY_SESSION = ['POST api/logout', 'POST api/logout-all'];
 
-    public function test_las_demas_rutas_piden_sesion_y_cuenta_no_suspendida(): void
+    /** Las demás rutas de administración cuelgan de api/admin. */
+    private const ADMIN_OUTSIDE_PREFIX = [
+        'DELETE api/categories/{category}',
+        'DELETE api/items/{item}',
+        'POST api/categories',
+        'POST api/items',
+        'PUT api/categories/{category}',
+    ];
+
+    public function test_las_demas_rutas_piden_sesion_cuenta_no_suspendida_y_rol_de_admin_en_el_panel(): void
     {
         $public = [];
         $onlySession = [];
+        $adminExceptions = [];
 
         foreach (Route::getRoutes()->getRoutes() as $route) {
             if (! str_starts_with($route->uri(), 'api/')) {
@@ -53,9 +67,24 @@ class RouteProtectionTest extends TestCase
             } elseif (! in_array('not_banned', $middleware, true)) {
                 $onlySession[] = $name;
             }
+
+            if (in_array('admin', $middleware, true) !== str_starts_with($route->uri(), 'api/admin/')) {
+                $adminExceptions[] = $name;
+            }
         }
 
         $this->assertEqualsCanonicalizing(self::PUBLIC, $public);
         $this->assertEqualsCanonicalizing(self::ONLY_SESSION, $onlySession);
+        $this->assertEqualsCanonicalizing(self::ADMIN_OUTSIDE_PREFIX, $adminExceptions);
+    }
+
+    public function test_el_panel_rechaza_a_un_usuario_normal(): void
+    {
+        $this->actingAsUser();
+
+        $this->getJson('/api/admin/items')
+            ->assertForbidden()
+            ->assertJsonPath('error.code', 'forbidden')
+            ->assertJsonPath('error.message', 'Acceso denegado, se necesitan permisos de administrador para esta acción.');
     }
 }
