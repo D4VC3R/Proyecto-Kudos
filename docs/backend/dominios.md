@@ -57,6 +57,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 
 - Seguir, comentar sin reseña y enviar mensajes no dan nada.
 - **Hitos:** cuentan todas las valoraciones, también las importadas, y se comprueban al valorar: quien ya los había pasado los recibe con su siguiente valoración. Es lo único que se da por lo ya hecho.
+- ***Wishlist*:** el +5 solo acompaña a la primera valoración premiada. Borrar el voto de un título ya premiado, guardarlo en la *wishlist* y volver a valorarlo no da nada.
 - **Categoría:** una valoración importada cuenta como la primera, así que después ya no hay recompensa.
 - **Importación:** es la primera terminada que ha guardado algún título.
 - **Listas:** se da al pasar a pública con los títulos suficientes o al llegar a ellos siendo pública, nunca en una editorial. Las cinco se cuentan por sus movimientos, no por las listas que siguen existiendo.

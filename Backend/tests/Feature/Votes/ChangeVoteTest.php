@@ -102,9 +102,8 @@ class ChangeVoteTest extends TestCase
 
         $this->putJson("/api/votes/{$wantId}", ['type' => 'vote', 'rating' => 60])
             ->assertOk()
-            // Lo único nuevo es haberlo tenido en la wishlist.
-            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'wishlist_item_rated', 'kudos_amount' => 5]])
-            ->assertJsonPath('meta.total_kudos', $total + 5);
+            ->assertJsonPath('meta.kudos_rewards', [])
+            ->assertJsonPath('meta.total_kudos', $total);
 
         $this->assertSame(1, KudosTransaction::where('user_id', $user->id)
             ->where('action_key', "vote_first_time_item:{$user->id}:{$item->id}")

@@ -79,7 +79,8 @@ class KudosService
 
             $rewards = $this->award($user, config('kudos.voting.reward'), KudosTransaction::REASON_VOTE, [$user->id, $itemId], Item::class, $itemId);
 
-            if ($fromWishlist) {
+            // Solo acompaña a la primera valoración: si no, borrar el voto y pasar por la wishlist volvería a dar kudos.
+            if ($fromWishlist && $rewards !== []) {
                 $rewards = [...$rewards, ...$this->award($user, config('kudos.rewards.wishlist_rated'), KudosTransaction::REASON_WISHLIST_RATED, [$user->id, $itemId], Item::class, $itemId)];
             }
 
