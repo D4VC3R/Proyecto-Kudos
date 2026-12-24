@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Actions\Account\RegisterUserAction;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemRelation;
 use App\Notifications\UsernameAssignedNotification;
 use Illuminate\Database\Seeder;
 use RuntimeException;
@@ -19,7 +20,7 @@ class E2eSeeder extends Seeder
     /** Único ítem de la categoría series: es el que sale en la cola de votación. */
     public const VOTE_ITEM_ID = '0e2e0000-0000-4000-8000-000000000001';
 
-    /** Ítem de películas que los tests añaden a una lista. */
+    /** Ítem de películas que los tests añaden a una lista. Está ambientado en el destino. */
     public const LIST_ITEM_ID = '0e2e0000-0000-4000-8000-000000000002';
 
     /**
@@ -82,6 +83,9 @@ class E2eSeeder extends Seeder
                 default => null,
             });
         }
+
+        Item::query()->whereKey(self::PLACE_ITEM_ID)->update(['wikidata_id' => 'Q1']);
+        ItemRelation::query()->insert(['item_id' => self::LIST_ITEM_ID, 'type' => ItemRelation::TYPE_SET_IN, 'target_wikidata_id' => 'Q1']);
 
         [$user] = app(RegisterUserAction::class)->execute(self::EMAIL_USER);
         // Una cuenta anterior a los nombres de usuario: con correo y sin código de recuperación.
