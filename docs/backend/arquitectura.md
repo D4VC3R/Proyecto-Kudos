@@ -50,7 +50,7 @@ En [dominios.md](dominios.md).
 | `DatabaseSeeder` usa `WithoutModelEvents`: los hooks de `Item` no se ejecutan al sembrar | Los seeders no crean ítems. Uno que lo haga calcula `slug`, `quality_score` y `bayes_score` por su cuenta, como `VolumeSeeder` |
 | La caché no deserializa objetos (`serializable_classes => false`): se leen como `__PHP_Incomplete_Class` | Se cachean solo arrays, cadenas y números; IDs en vez de modelos. Lo comprueba `CacheSerializationTest` |
 | Filtrar por el slug de la categoría con `whereHas` impide usar los índices que empiezan por `category_id` | El slug se resuelve antes a su id |
-| Scramble (OpenAPI) no entiende los `respond*` del controlador base ni el formato de error | Lo resuelven las dos extensiones de `app/OpenApi/`: si cambia un *helper* o el formato, se cambian también. `config/scramble.php` no puede usar clases del paquete, que no existe en producción |
+| Scramble (OpenAPI) no entiende los `respond*` del controlador base ni el formato de error | Lo resuelven `RespondHelpersReturnType` y `KudosErrorResponses`, en `app/OpenApi/`: si cambia un *helper* o el formato, se cambian también. `config/scramble.php` no puede usar clases del paquete, que no existe en producción |
 
 ## 4. Patrones
 

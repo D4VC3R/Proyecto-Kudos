@@ -93,11 +93,15 @@ class OpenApiDocumentationTest extends TestCase
         $this->assertArrayNotHasKey('details', $error['properties']);
     }
 
-    public function test_las_rutas_autenticadas_piden_el_token_bearer(): void
+    public function test_las_rutas_autenticadas_piden_la_cookie_de_sesion(): void
     {
         $spec = $this->spec();
 
-        $this->assertSame('bearer', $spec['components']['securitySchemes']['http']['scheme']);
+        $this->assertSame(
+            ['apiKey' => ['type' => 'apiKey', 'in' => 'cookie', 'name' => config('session.cookie')]],
+            $spec['components']['securitySchemes'],
+        );
+        $this->assertSame([['apiKey' => []]], $spec['security']);
         $this->assertSame([], $spec['paths']['/items']['get']['security']);
         $this->assertArrayNotHasKey('security', $spec['paths']['/profile']['get']);
     }
