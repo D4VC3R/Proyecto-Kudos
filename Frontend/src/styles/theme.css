@@ -158,6 +158,9 @@
 
   /* Distancia a la que se queda fijo el póster de la ficha al desplazarla: la cabecera (64 px) más 24 px de aire. */
   --inset-sticky-offset: 5.5rem;
+  /* Con la galería debajo, el póster y ella miden 43 rem: en una ventana más baja se quedan fijos más arriba, para que
+     las miniaturas no queden siempre por debajo del borde. */
+  --inset-sticky-gallery: min(5.5rem, 100vh - 44rem);
 
   --ease-soft: cubic-bezier(.2, .7, .2, 1);
   /* Entrada con un pequeño rebote (el botón «Volver arriba»). */
@@ -170,6 +173,8 @@
   --container-panel: 80rem;
   /* El `Modal`: 32 rem, con 1 rem de aire a cada lado en pantallas estrechas. */
   --container-modal: min(32rem, calc(100% - 2rem));
+  /* El que enseña imágenes grandes (`isWide`). */
+  --container-modal-wide: min(64rem, calc(100% - 2rem));
 
   /* Alto de la barra inferior del móvil (`h-mobile-nav`) y el hueco que le dejan la página y las hojas; desde `md`, 0. */
   --spacing-mobile-nav: var(--mobile-nav-space);
@@ -187,6 +192,8 @@
   --height-chat-wide: max(28rem, 100dvh - 15rem);
   /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */
   --max-height-modal: calc(100% - 2rem);
+  /* La imagen del visor de la galería: lo que dejan la cabecera y los botones del `Modal`, para verla entera. */
+  --max-height-viewer: max(10rem, 100vh - 15rem);
 
   /* Alto mínimo de los estados de carga, vacío o error. */
   --min-height-state: 60vh;

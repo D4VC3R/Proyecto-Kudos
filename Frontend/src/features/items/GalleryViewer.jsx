@@ -1,0 +1,64 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Modal from '../../components/ui/Modal.jsx';
+import Button from '../../components/ui/Button.jsx';
+import ItemImageCredit from './ItemImageCredit.jsx';
+import { getCommonsImageCredit } from './attribution.js';
+
+const ARROW_STEPS = { ArrowLeft: -1, ArrowRight: 1 };
+
+// Visor de la galería. Da la vuelta al llegar al final: un botón que se desactivara en el extremo perdería el foco.
+// El pie sale si la imagen trae `title` o el crédito de Commons, con los mismos campos que las de `images`.
+const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, onMove, onError }) => {
+  const credit = getCommonsImageCredit(image);
+  const hasSeveral = total > 1;
+
+  const handleKeyDown = (event) => {
+    const step = ARROW_STEPS[event.key];
+    // Con un modificador es un atajo del navegador (Alt + ← vuelve atrás).
+    if (!step || !hasSeveral || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    onMove(step);
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      isWide
+      onKeyDown={handleKeyDown}
+      footer={hasSeveral && (
+        // En el móvil los tres no caben en una línea: la posición va encima de los botones.
+        <div className="grid w-full grid-cols-2 items-center gap-3 sm:flex sm:justify-between">
+          <Button variant="secondary" icon={ChevronLeft} onClick={() => onMove(-1)} className="px-2 sm:px-4">Anterior</Button>
+          <p role="status" className="order-first col-span-2 text-center text-small tabular-nums text-ink-muted sm:order-none">{position} de {total}</p>
+          <Button variant="secondary" onClick={() => onMove(1)} className="px-2 sm:px-4">
+            Siguiente
+            <ChevronRight size={18} className="shrink-0" />
+          </Button>
+        </div>
+      )}
+    >
+      <figure>
+        <div className="aspect-video max-h-viewer w-full overflow-hidden rounded-md bg-line">
+          {/* Con `key`, al cambiar no se queda a la vista la anterior mientras carga la nueva. */}
+          <img
+            key={image.large}
+            src={image.large}
+            alt={alt}
+            onError={() => onError(image.thumb)}
+            className="h-full w-full object-contain"
+          />
+        </div>
+        {(image.title || credit) && (
+          <figcaption className="mt-3">
+            {image.title && <p className="text-small font-semibold text-ink">{image.title}</p>}
+            {credit && <ItemImageCredit credit={credit} />}
+          </figcaption>
+        )}
+      </figure>
+    </Modal>
+  );
+};
+
+export default GalleryViewer;

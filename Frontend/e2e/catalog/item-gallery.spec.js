@@ -1,0 +1,139 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, holdResponse, nextFrames } from '../support/fixtures.js';
+import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
+
+const ITEM_PATH = itemPath(LIST_ITEM);
+const ITEM_URL = `${API_URL}/api/items/${LIST_ITEM.id}`;
+const CDN = 'https://image.tmdb.org/t/p';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#456"/></svg>';
+
+const COMMONS_CREDIT = {
+  title: 'Escena del rodaje',
+  author: 'Ana Autora',
+  license: 'CC BY-SA 4.0',
+  license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  source_url: 'https://commons.wikimedia.org/wiki/File:Escena.jpg',
+};
+const GALLERY = Array.from({ length: 8 }, (_, index) => ({
+  thumb: `${CDN}/w780/${index + 1}.jpg`,
+  large: `${CDN}/w1280/${index + 1}.jpg`,
+  ...(index === 1 && COMMONS_CREDIT),
+}));
+
+const patchJson = (page, url, patch) => page.route(url, async (route) => {
+  const response = await route.fetch();
+  const json = await response.json();
+  patch(json.data);
+  await route.fulfill({ response, json });
+});
+
+// La ficha con galería y un CDN simulado que falla con las rutas de `broken`. Devuelve las rutas que se le han pedido.
+const mockGallery = async (page, { broken = [] } = {}) => {
+  const requested = [];
+  await page.route(`${CDN}/**`, (route) => {
+    const path = route.request().url().slice(CDN.length + 1);
+    requested.push(path);
+    return broken.includes(path) ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: SVG });
+  });
+  await patchJson(page, ITEM_URL, (item) => Object.assign(item, { gallery: GALLERY, has_gallery: true }));
+  return requested;
+};
+
+const galleryOf = (page) => page.getByRole('region', { name: 'Imágenes' });
+const thumbOf = (page, position, total = GALLERY.length) =>
+  galleryOf(page).getByRole('button', { name: `${LIST_ITEM.name}, imagen ${position} de ${total}` });
+const viewerOf = (page) => page.getByRole('dialog', { name: `Imágenes de ${LIST_ITEM.name}` });
+
+const expectAccessible = async (page, selector) => {
+  const { violations } = await new AxeBuilder({ page }).include(selector).analyze();
+  expect(violations).toEqual([]);
+};
+
+for (const mode of ['light', 'dark']) {
+  test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, el visor se abre, cambia de imagen y se cierra, sin fallos de axe`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem('kudos.theme', JSON.stringify({ palette: 'azulejo', mode: value })), mode);
+    const requested = await mockGallery(page);
+    await page.goto(ITEM_PATH);
+
+    await expect(thumbOf(page, 1)).toBeVisible();
+    await expectAccessible(page, 'section[aria-labelledby="item-gallery"]');
+    expect(requested.filter((path) => path.startsWith('w1280/'))).toEqual([]);
+
+    await thumbOf(page, 1).click();
+    const viewer = viewerOf(page);
+    await viewer.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(viewer.getByRole('status')).toHaveText('2 de 8');
+    await expect(viewer.getByRole('img', { name: `${LIST_ITEM.name}, imagen 2 de 8` })).toBeVisible();
+    await expect(viewer.getByText('Escena del rodaje')).toBeVisible();
+    await expect(viewer.getByText('Foto: Ana Autora, CC BY-SA 4.0, vía Wikimedia Commons')).toBeVisible();
+    await expectAccessible(page, 'dialog[open]');
+
+    await viewer.getByRole('button', { name: 'Anterior' }).click();
+    await expect(viewer.getByRole('status')).toHaveText('1 de 8');
+    await viewer.getByRole('button', { name: 'Cerrar modal' }).click();
+    await expect(viewer).toBeHidden();
+  });
+}
+
+test('con el teclado, las flechas cambian de imagen, Escape cierra y el foco vuelve a la miniatura', async ({ page }) => {
+  await mockGallery(page);
+  await page.goto(ITEM_PATH);
+
+  await thumbOf(page, 2).press('Enter');
+  const position = viewerOf(page).getByRole('status');
+  await expect(position).toHaveText('2 de 8');
+  await page.keyboard.press('ArrowRight');
+  await expect(position).toHaveText('3 de 8');
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press('ArrowLeft');
+  await expect(position).toHaveText('8 de 8');
+
+  await page.keyboard.press('Escape');
+  await expect(viewerOf(page)).toBeHidden();
+  await expect(thumbOf(page, 2)).toBeFocused();
+});
+
+test('una imagen que no carga desaparece de la galería y del visor', async ({ page }) => {
+  await mockGallery(page, { broken: ['w780/1.jpg', 'w1280/3.jpg'] });
+  await page.goto(ITEM_PATH);
+  await expect(galleryOf(page).getByRole('button')).toHaveCount(7);
+
+  await thumbOf(page, 1, 7).click();
+  await page.keyboard.press('ArrowRight');
+  // La tercera falla en grande: se pasa a la siguiente y ya solo quedan seis.
+  await expect(viewerOf(page).getByRole('status')).toHaveText('2 de 6');
+  await expect(viewerOf(page).getByRole('img')).toHaveAttribute('src', GALLERY[3].large);
+});
+
+test('sin imágenes no hay galería', async ({ page }) => {
+  await page.goto(ITEM_PATH);
+
+  await expect(page.getByText('Nota de la comunidad')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Imágenes' })).toHaveCount(0);
+});
+
+test.describe('en un móvil', () => {
+  test.use({ viewport: MOBILE, isMobile: true, hasTouch: true });
+
+  test('la fila se desplaza sin mover la página y guarda su sitio mientras llega la ficha', async ({ page }) => {
+    await patchJson(page, (url) => url.href.startsWith(`${API_URL}/api/items?`), (items) => {
+      items.find(({ id }) => id === LIST_ITEM.id).has_gallery = true;
+    });
+    await mockGallery(page);
+    const release = await holdResponse(page, ITEM_URL);
+    await page.goto(`/${LIST_ITEM.category}/explore`);
+    await page.locator(`a[href="${ITEM_PATH}"]`).tap();
+
+    const title = page.getByRole('heading', { level: 1, name: LIST_ITEM.name });
+    await expect(title).toBeVisible();
+    await expect(galleryOf(page)).toBeVisible();
+    const before = await title.boundingBox();
+    release();
+    await expect(thumbOf(page, 1)).toBeVisible();
+    await nextFrames(page);
+    expect((await title.boundingBox()).y).toBe(before.y);
+
+    await thumbOf(page, 8).scrollIntoViewIfNeeded();
+    await expect(thumbOf(page, 8)).toBeInViewport();
+    expect(await page.evaluate(() => [window.scrollX, document.documentElement.scrollWidth - document.documentElement.clientWidth])).toEqual([0, 0]);
+  });
+});

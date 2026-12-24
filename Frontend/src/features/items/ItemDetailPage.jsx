@@ -1,10 +1,12 @@
 import {useState} from 'react';
+import clsx from 'clsx';
 import {AlertTriangle} from 'lucide-react';
 // Componentes
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import ItemDetailColumn from './ItemDetailColumn.jsx';
 import ItemDetailPoster from './ItemDetailPoster.jsx';
 import ItemDetailColumnSkeleton from './ItemDetailColumnSkeleton.jsx';
+import ItemGallery from './ItemGallery.jsx';
 import ItemAttribution from './ItemAttribution.jsx';
 import ItemRowSection from './ItemRowSection.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
@@ -70,7 +72,11 @@ const ItemDetailPage = () => {
       ) : (
         <>
           <div className="grid gap-6 lg:grid-cols-detail lg:items-start lg:gap-14">
-            <ItemDetailPoster key={`poster-${item.id}`} item={item} preview={isPlaceholderData}/>
+            {/* Se queda fijo mientras se desplaza el texto. */}
+            <div className={clsx('flex min-w-0 flex-col gap-4 lg:sticky', item.has_gallery ? 'lg:top-sticky-gallery' : 'lg:top-sticky-offset')}>
+              <ItemDetailPoster key={`poster-${item.id}`} item={item} preview={isPlaceholderData}/>
+              <ItemGallery key={`gallery-${item.id}`} item={item} preview={isPlaceholderData}/>
+            </div>
             {isPlaceholderData ? (
               <ItemDetailColumnSkeleton key={`detail-${item.id}`} item={item}/>
             ) : (

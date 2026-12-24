@@ -153,7 +153,8 @@ export const holdResponse = async (page, url) => {
   const { promise, resolve } = Promise.withResolvers();
   await page.route(url, async (route) => {
     await promise;
-    await route.continue();
+    // Sigue por la ruta que el test tenga ya para esa URL, si la hay.
+    await route.fallback();
   });
   return resolve;
 };
