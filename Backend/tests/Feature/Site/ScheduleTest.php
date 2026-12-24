@@ -22,6 +22,7 @@ class ScheduleTest extends TestCase
         'catalog:sync-people' => '30 4 * * *',
         'catalog:refresh' => '0 5 * * *',
         'catalog:purge-stale' => '30 5 * * 0',
+        'catalog:sync-relations' => '30 5 * * 2',
         'wishlist:notify-releases' => '0 6 * * *',
     ];
 

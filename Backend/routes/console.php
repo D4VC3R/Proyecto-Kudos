@@ -42,6 +42,11 @@ Schedule::command('catalog:refresh')->dailyAt('05:00')->withoutOverlapping();
 Schedule::command('catalog:purge-stale')->weeklyOn(0, '05:30')->withoutOverlapping();
 
 /**
+ * Relaciones entre ítems según Wikidata (martes): una petición por cada 50 ítems.
+ */
+Schedule::command('catalog:sync-relations')->weeklyOn(2, '05:30')->withoutOverlapping();
+
+/**
  * Aviso de estreno de la wishlist: después del refresco del catálogo, que puede fijar o mover released_at.
  * Solo encola en 'default'; el job no repite avisos.
  */
