@@ -9,8 +9,8 @@ const confirm = async (page, name) => {
   await page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 };
-// La primera búsqueda de un texto espera a su respuesta: sale con retardo y, si coincide con un guardado, la tabla
-// se queda con los datos de antes de guardar. Las siguientes salen de la caché.
+// En las tablas que buscan en la API, espera a la respuesta: sale con retardo y, si coincide con un guardado, la tabla se
+// queda con los datos de antes de guardar.
 const search = async (page, placeholder, text) => {
   const response = page.waitForResponse((r) => new URL(r.url()).searchParams.get('search') === text);
   await page.getByPlaceholder(placeholder).fill(text);
@@ -59,7 +59,7 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await page.getByRole('dialog').getByLabel('Nombre de la categoría').fill(categoryName);
   await page.getByRole('dialog').getByLabel('Descripción').fill('Una categoría de prueba.');
   await confirm(page, 'Crear categoría');
-  await search(page, 'Buscar categoría...', categoryName);
+  await page.getByPlaceholder('Buscar categoría...').fill(categoryName);
   const category = rowOf(page, categoryName);
   await category.getByRole('button', { name: 'Editar' }).click();
   await page.getByRole('dialog').getByLabel('Descripción').fill('Otra descripción.');
@@ -110,7 +110,7 @@ test('listas editoriales: crear una, añadirle un ítem y borrarla', async ({ pa
   await page.getByRole('button', { name: 'Nueva' }).click();
   await page.getByRole('dialog').getByLabel('Título').fill(title);
   await confirm(page, 'Crear lista');
-  await search(page, 'Buscar lista...', title);
+  await page.getByPlaceholder('Buscar lista...').fill(title);
   const row = rowOf(page, title);
   await row.getByRole('link', { name: 'Ítems' }).click();
 

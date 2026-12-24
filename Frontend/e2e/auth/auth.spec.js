@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, login, newUserData, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
+import { test, expect, apiSession, login, newUserData, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
 import { API_URL, EMAIL_USER } from '../support/env.js';
 
 // El código de recuperación recién creado, en el registro, la recuperación o el perfil.
@@ -156,11 +156,10 @@ test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', as
 
 test('si la API tiene una sesión que la SPA no conoce, el login la cierra y entra', async ({ page }) => {
   const user = await registerUser();
-  await login(page, user);
-
-  // La SPA olvida el usuario (otro navegador, localStorage borrado), pero la cookie de sesión sigue valiendo.
-  await page.evaluate(() => localStorage.removeItem('kudos_session'));
-  await page.reload();
+  // Solo las cookies, sin el usuario en localStorage: la SPA no sabe que hay sesión.
+  const { cookies } = await apiSession(user);
+  await page.context().addCookies(await cookies());
+  await page.goto('/');
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 
   const statuses = [];
