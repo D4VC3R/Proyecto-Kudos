@@ -35,20 +35,63 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 
 ## 4. RGPD
 
-| Requisito | Implementación |
+### Textos aprobados
+
+Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprobó el humano:
+
+| Fecha | Qué se aprobó |
 |---|---|
-| Política de privacidad | `/privacidad`: responsable, datos tratados (cuenta, votos, comentarios, listas, IP en los logs), finalidad, base legal (ejecución del servicio), conservación, derechos y contacto. Texto aprobado por el humano el 2026-11-01; la §7 (teselas de OpenStreetMap y fuente autoalojada), el 2026-12-01; los datos de la cuenta y el correo como dato opcional del perfil (§2), «Almas gemelas» y los mensajes privados (§3), la conservación de los mensajes (§5) y «Almas gemelas» (§9), el 2026-12-22; la afinidad con su nota media, las notas que ven las conexiones (§3) y el consentimiento (§4), el 2026-12-23. «No enviamos correos» es cierto porque ningún código los envía (lo comprueba `NoMailTest`): si eso cambia, hay que revisar el texto. La rotación de los logs (json-file, 3 × 10 MB) está en `Backend/compose.prod.yml`. El correo de contacto (`LEGAL_CONTACT_EMAIL`) se pone en el paso 1 del *runbook* ([../infra/puesta-en-marcha.md](../infra/puesta-en-marcha.md)) |
-| Conservación | Notificaciones dentro de la app, contados los plazos desde su envío (`created_at`): las leídas, 90 días; las no leídas, 180; los avisos de contenido retirado u ocultado, leídos o no, 12 meses (`config/kudos.php` → `notifications`; las borra `notifications:prune` a diario). Plazos decididos en la épica #190 (2026-12-12) y recogidos en el §5 de `/privacidad`. Los jobs fallidos de la cola (`failed_jobs`, con el *payload* del job) se borran a los 30 días (`queue:prune-failed --hours=720`). De una importación de valoraciones no se guarda el archivo; sus filas se borran al confirmarla o cancelarla y, si se abandona, a los 7 días (`imports:prune`); el resumen se conserva con la cuenta. El permiso de una cuenta de TMDB se retira al terminar de leerla. Si la lectura falla del todo, la retirada se encola justo antes de que el job pase a `failed_jobs` con el token cifrado, y el token solo sigue valiendo hasta que esa retirada se ejecuta; se reintenta durante más de tres días. Quién rompió una conexión con quién se borra a los 90 días (`config/affinity.php` → `connections`; `connection-breaks:prune` a diario). Mensajes privados: mientras exista la conexión; al romperla dejan de verse y se borran a los 30 días (`conversations:prune`). Si una de las dos personas borra su cuenta, la otra conserva la conversación, sin nada que identifique a quien se fue, hasta que la borre o borre su cuenta; la que ya no se veía se borra a los 30 días. La copia de un mensaje reportado, 12 meses desde el reporte (`reported-messages:prune`). Los dos plazos están en `config/kudos.php` → `chat` y en el §5 de `/privacidad` |
-| Aceptación en el registro | Casilla **sin marcar** + declaración de tener **14 años o más** (edad de consentimiento digital en España). Se guarda `users.privacy_accepted_at`; las cuentas anteriores quedan con `null` sin volver a pedirles la aceptación |
-| Privacidad por defecto | `profiles.is_public`, `profiles.show_dna` y `lists.visibility` son privados por defecto, y `profiles.soulmates_enabled`, `profiles.wishlist_matches_enabled` y `profiles.ratings_visible_to_connections` están desactivados |
-| Seguir perfiles | Solo se puede seguir a quien tiene el perfil público, y se ven sus valoraciones, reseñas y listas públicas nuevas, nunca los votos importados, la *wishlist* ni «No me interesa». Son todas las valoraciones nuevas y no solo las mejores, como en el perfil; lo avisa la casilla «Hacer público mi perfil». Al ponerlo privado, su actividad desaparece al momento. El número de seguidores es público; quiénes son solo lo ve el dueño, que puede quitarlos |
-| Consentimiento para comparar gustos | Crear el enlace de «Compara tus gustos», con el aviso aprobado a la vista (perfil → pestaña "Compara tus gustos"); anularlo lo retira. Sin enlace no hay comparación |
-| Consentimiento para «Almas gemelas» | Activarla en `/almas-gemelas`, con el aviso aprobado a la vista; desactivarla lo retira al momento. Solo se ve a quien también la ha activado, y nunca su edad, fecha de nacimiento, ciudad ni correo. Vale también para conectar: sin activarla no se puede, y al desactivarla se rompen las conexiones y se retiran los intereses propios |
-| Consentimiento para «Qué vemos juntos» | Activar «Mostrar coincidencias de mi wishlist a mis conexiones», en el perfil o en la propia página, con el aviso aprobado a la vista; apagarlo lo retira al momento. Solo funciona entre dos personas conectadas que lo tengan activado las dos, y solo enseña los títulos que están en las dos *wishlist*. Si falta el de alguna, no se dice de cuál. La base legal está en el §4 de `/privacidad` |
-| Consentimiento para enseñar las notas | Activar «Mis conexiones pueden ver mis notas» en el perfil; apagarlo lo retira al momento. Enseña el nombre y la nota en la ficha de cada título valorado, solo a las conexiones. La nota media de las personas afines es anónima y no depende de este ajuste: sale a partir de 5 personas, redondeada a múltiplos de 5, y no dice quiénes ni cuántas son. Las dos cosas están en el §3 de `/privacidad` y el consentimiento, en el §4 |
-| Menores en «Almas gemelas» | Quienes tienen de 14 a 17 años y los adultos no aparecen entre sí ni pueden conectar, tampoco desde una comparación. Si una de las dos personas de una conexión cumple 18 años, deja de tener efecto hasta que los cumpla la otra. Lo impone la API con la fecha de nacimiento declarada, que no se comprueba con un documento. Pasar de un grupo al otro solo se permite una vez; después hay que escribir al contacto legal ([../backend/dominios.md](../backend/dominios.md)) |
-| Supresión | `DELETE /api/profile` con contraseña (perfil → pestaña "Privacidad"): borra la cuenta, el perfil y el avatar, los votos, las importaciones de valoraciones, las listas, los tokens, los *likes*, los bloqueos, los descartes de «Almas gemelas» y los seguimientos (los hechos y los recibidos), las conexiones, los intereses y las rupturas (en los dos sentidos), las afinidades calculadas con otras personas, las transacciones de kudos y las notificaciones que nombran al usuario; los comentarios con respuestas se **anonimizan** y los reportes que envió se conservan sin denunciante. Sus conversaciones privadas se conservan para la otra persona con los mensajes de las dos, sin su nombre, su avatar ni su id, hasta que esa persona las borre o borre su cuenta (decisión del humano, 2026-12-22); el texto no se revisa, así que puede contener datos que alguien escribiera en él. La confirmación del borrado y el §5 de `/privacidad` lo avisan. La copia de un mensaje suyo ya reportado se conserva hasta su plazo, sin su nombre. Los administradores no pueden borrarse desde el perfil |
-| Acceso y portabilidad | `GET /api/profile/export` (JSON; perfil → pestaña "Privacidad" → "Descargar mis datos"): cuenta, perfil, votos, resumen de las importaciones, comentarios, listas, "me gusta", propuestas, kudos, el código del enlace de comparación, las personas que ha bloqueado, sigue o ha descartado en «Almas gemelas», sus conexiones, con quién ha pulsado «Conectar» y con quién ha roto hace menos de 90 días y los mensajes privados que ha enviado y siguen guardados, con su destinatario (salvo si borró su cuenta) y el título que recomiendan, sin contraseña, código de recuperación ni datos de otros usuarios. Quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él no se incluye: es un dato de esa otra persona. Tampoco los mensajes recibidos ni sus personas afines, que se calculan también con los votos de ellas |
-| Avisos | Solo dentro de la app |
-| Cookies | La sesión va en cookies propias y técnicas ([../adr/0007-cookie-sanctum.md](../adr/0007-cookie-sanctum.md)) y no hay analítica de terceros, así que no hace falta banner. **Si se añade analítica, se vuelve a evaluar**. La API pone dos cookies de `.kudos.dcerdan.es` en cuanto se carga la SPA: la de sesión (`httpOnly`) y `XSRF-TOKEN` (protección CSRF); con "Recordarme" (la casilla del login), también `remember_web_…` (`httpOnly`, 30 días). La tabla `sessions` guarda la IP y el navegador de cada sesión. `localStorage` (`kudos_session`) ya no guarda ningún token, solo los datos del usuario para pintar la interfaz. El nombre de la cookie de sesión sale de `APP_NAME` (`Kudos` → `kudos-session`) mientras no se fije `SESSION_COOKIE`. La §10 de `/privacidad` lo recoge todo, también el tema (`kudos.theme`) en `localStorage`; texto aprobado por el humano el 2026-12-14 |
-| Encargados | Vercel (frontend) y OVH (VPS), citados en la política |
+| 2026-11-01 | El texto completo |
+| 2026-12-01 | §7: teselas de OpenStreetMap y fuente autoalojada |
+| 2026-12-14 | §10: cookies y `localStorage` |
+| 2026-12-22 | Datos de la cuenta y correo opcional del perfil (§2), «Almas gemelas» (§3 y §9), mensajes privados (§3) y su conservación (§5) |
+| 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
+
+**Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
+
+### Qué se guarda y cuánto tiempo
+
+La base legal general es la ejecución del servicio; lo que depende de un consentimiento está en el apartado siguiente. El §5 de `/privacidad` recoge los plazos: si cambia uno, cambia también el texto.
+
+| Dato | Plazo | Dónde se fija |
+|---|---|---|
+| Cuenta, perfil, votos, comentarios, listas y resumen de las importaciones | Mientras exista la cuenta | `DeleteAccountAction` |
+| Notificaciones, desde su envío | Leídas, 90 días; no leídas, 180; avisos de contenido retirado u ocultado, 12 meses, leídos o no (épica #190, 2026-12-12) | `config/kudos.php` → `notifications` |
+| Mensajes privados | Mientras exista la conexión; al romperla dejan de verse y se borran a los 30 días | `config/kudos.php` → `chat` |
+| Copia de un mensaje reportado | 12 meses desde el reporte | `config/kudos.php` → `chat` |
+| Quién rompió una conexión con quién | 90 días | `config/affinity.php` → `connections` |
+| Filas de una importación de valoraciones | Hasta confirmarla o cancelarla; abandonada, 7 días. El archivo no se guarda | `imports:prune` |
+| Permiso de una cuenta de TMDB | Se retira al terminar de leerla. Si la lectura falla, la retirada se encola y se reintenta más de tres días; el token, cifrado, solo vale hasta entonces | [fuentes-externas.md](../integraciones/fuentes-externas.md) |
+| Jobs fallidos, con su *payload* | 30 días | `queue:prune-failed` |
+| IP y navegador de cada sesión (`sessions`) | Hasta que se cierra o caduca | [ADR 0007](../adr/0007-cookie-sanctum.md) |
+| IP en los logs | Rotación de 3 × 10 MB por contenedor | `Backend/compose.prod.yml` |
+
+### Consentimientos
+
+Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled`, `ratings_visible_to_connections` y `lists.visibility`. Cada consentimiento se da con el aviso aprobado a la vista y se retira al momento donde se dio. Las reglas de cada función están en [dominios.md](../backend/dominios.md).
+
+| Consentimiento | Cómo se da | Qué permite, y qué no |
+|---|---|---|
+| Aceptar la privacidad | Casilla **sin marcar** del registro, con la declaración de tener **14 años o más** (edad de consentimiento digital en España) | Se guarda `users.privacy_accepted_at`; las cuentas anteriores quedan con `null`, sin volver a pedírsela |
+| Hacer público el perfil | Casilla del perfil, que lo avisa | Que cualquiera lo siga y vea todas sus valoraciones, reseñas y listas públicas nuevas; nunca los votos importados, la *wishlist* ni «No me interesa». El número de seguidores es público; quiénes son solo lo ve el dueño, que puede quitarlos |
+| Comparar gustos | Crear el enlace; anularlo lo retira | Sin enlace no hay comparación |
+| «Almas gemelas» | Activarla en `/almas-gemelas` | Verse solo con quien también la ha activado, y conectar; nunca enseña la edad, la fecha de nacimiento, la ciudad ni el correo. Al desactivarla se rompen las conexiones y se retiran los intereses propios |
+| «Qué vemos juntos» | Activar «Mostrar coincidencias de mi wishlist a mis conexiones» | Entre dos conexiones que lo tengan activado las dos, solo los títulos que están en ambas *wishlist*. Si falta el de alguna, no se dice de cuál |
+| Enseñar las notas | Activar «Mis conexiones pueden ver mis notas» | El nombre y la nota en la ficha de cada título, solo a las conexiones |
+
+La nota media de las personas afines no necesita consentimiento porque es anónima: sale a partir de 5 personas, redondeada a múltiplos de 5, y no dice quiénes ni cuántas son.
+
+**Menores:** quienes tienen de 14 a 17 años y los adultos no aparecen entre sí en «Almas gemelas» ni pueden conectar, tampoco desde una comparación. Si una de las dos personas de una conexión cumple 18 años, la conexión deja de tener efecto hasta que los cumpla la otra. Lo impone la API con la fecha de nacimiento declarada, que no se comprueba con un documento. Pasar de un grupo al otro solo se permite una vez; después hay que escribir al contacto legal.
+
+### Derechos
+
+- **Supresión** (perfil → «Privacidad», `DELETE /api/profile` con contraseña): borra la cuenta y todo lo que creó o la nombra, con estas excepciones:
+  - los comentarios con respuestas se **anonimizan**, y los reportes que envió se conservan sin denunciante;
+  - la otra persona conserva la conversación privada, con los mensajes de las dos y sin el nombre, el avatar ni el id de quien se fue, hasta que la borre o borre su cuenta (decisión del humano, 2026-12-22); la que ya no se veía se borra a los 30 días. El texto no se revisa, así que puede contener datos que alguien escribiera en él: lo avisan la confirmación del borrado y el §5 de `/privacidad`;
+  - la copia de un mensaje suyo ya reportado se conserva hasta su plazo, sin su nombre;
+  - los administradores no pueden borrarse desde el perfil.
+- **Acceso y portabilidad** (perfil → «Privacidad» → «Descargar mis datos», `GET /api/profile/export`): un JSON con todo lo suyo; los campos están en `AccountExportResource`. No incluye la contraseña, el código de recuperación ni datos de otras personas: los mensajes recibidos, sus personas afines (que se calculan también con los votos de ellas) y quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él.
+
+### Cookies
+
+Solo hay cookies propias y técnicas, de `.kudos.dcerdan.es` y desde que se carga la SPA: la de sesión (`httpOnly`) y `XSRF-TOKEN` (protección CSRF); con «Recordarme», también `remember_web_…` (`httpOnly`, 30 días). El nombre de la de sesión sale de `APP_NAME` (`Kudos` → `kudos-session`) mientras no se fije `SESSION_COOKIE`; cambiarlo obliga a revisar la §10 de `/privacidad`. En `localStorage` solo están los datos del usuario para pintar la interfaz (`kudos_session`) y el tema (`kudos.theme`).
