@@ -72,7 +72,7 @@ api_healthy() {
 rollback() {
     echo "==> $1" >&2
     # Volver a la imagen anterior no deshace las migraciones: hay que avisarlo antes de intentar nada.
-    echo "AVISO: las migraciones de $KUDOS_TAG NO se han deshecho. Si la versión anterior falla con el esquema nuevo, restaura la copia de antes de migrar (docs/infra/produccion.md §7)." >&2
+    echo "AVISO: las migraciones de $KUDOS_TAG NO se han deshecho. Si la versión anterior falla con el esquema nuevo, restaura la copia de antes de migrar (docs/infra/operacion.md §2)." >&2
     if [[ -z "$running_tag" || "$running_tag" == "$KUDOS_TAG" ]]; then
         echo "No hay una versión anterior distinta en $DEPLOYED_TAG_FILE: no se vuelve atrás." >&2
         exit 1
@@ -132,7 +132,7 @@ echo "==> Aplicando migraciones"
 # Con el código nuevo y ANTES de reemplazar los contenedores: el esquema ya está listo cuando
 # la versión nueva empieza a atender peticiones. --force evita la confirmación de producción.
 if ! dc run --rm app php artisan migrate --force; then
-    echo "Las migraciones han fallado: los contenedores siguen con la versión anterior. Si el esquema ha quedado a medias, restaura la copia (docs/infra/produccion.md §7)." >&2
+    echo "Las migraciones han fallado: los contenedores siguen con la versión anterior. Si el esquema ha quedado a medias, restaura la copia (docs/infra/operacion.md §2)." >&2
     exit 1
 fi
 

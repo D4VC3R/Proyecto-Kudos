@@ -85,23 +85,7 @@ La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": 
 
 CORS: `FRONTEND_URL` en `Backend/.env` ya incluye `http://localhost:5174`.
 
-**SEO de la portada, las categorías, las fichas, las listas y los perfiles, sin la CLI de Vercel** (que exige cuenta). Desde `Frontend/`, con la API local levantada y `pnpm build` hecho:
-
-```bash
-docker run --rm -d --name kudos-seo-local --network host -v "$PWD":/app -v frontend_frontend-node_modules:/app/node_modules -w /app -e PORT=4175 \
-  -e VITE_API_URL=http://localhost:8095/api -e VITE_STORAGE_URL=http://localhost:8095/storage/ \
-  node:22-alpine node scripts/vercel-local.mjs         # emula el enrutado de Vercel sobre dist/ en http://localhost:4175
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/<slug>/item/<id> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # rastreador: meta tags (noindex con menos de INDEX_MIN_VOTES votos)
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/listas/<slug> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # lista (las no listadas llevan noindex)
-curl -s -A "facebookexternalhit/1.1" http://localhost:4175/u/<username> | grep -E '<title>|og:|twitter:|ld\+json'   # perfil público
-curl -s -o /tmp/kudos-imagen.png "http://localhost:4175/api/share-image?type=profile&username=<username>"   # su imagen, si enseña el ADN (404 si no)
-curl -s -A "Googlebot" http://localhost:4175/ | grep -E '<title>|description|ld\+json|<h1>|/item/'   # portada: meta, JSON-LD WebSite y enlaces a fichas en #root
-curl -s -A "Googlebot" http://localhost:4175/peliculas | grep -E '<title>|description|ld\+json|<h1>|/item/'   # categoría: meta, ItemList y enlaces
-curl -sI http://localhost:4175/robots.txt | grep -i content-type    # text/plain (archivo de public/)
-curl -sI http://localhost:4175/sitemap.xml | grep -i content-type   # application/xml (lo pide a la API de VITE_API_URL)
-diff <(curl -s -A "Mozilla/5.0 Chrome/130.0 Safari/537.36" http://localhost:4175/) dist/app.html && echo SPA_OK   # navegador: la SPA (el build la publica como app.html)
-docker stop kudos-seo-local
-```
+Para probar en local lo que reciben los rastreadores: [seo.md](../frontend/seo.md).
 
 ## 6. Comandos frecuentes (desde `Backend/`)
 

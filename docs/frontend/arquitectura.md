@@ -9,15 +9,9 @@ Decisiones, reglas y trampas de la SPA. No es un inventario: qué hay en cada ca
 
 **Despliegue:** Vercel, en `kudos.dcerdan.es`.
 
-- El *build* publica la SPA como `dist/app.html`, no como `index.html`: Vercel sirve los archivos antes que las reescrituras, y con un `index.html` estático la regla de `/` nunca se aplicaría.
-- **SEO:** los rastreadores (por *user-agent*, en `vercel.json`) reciben la portada, las categorías, las fichas, las listas y los perfiles públicos de la función `api/meta.js`, que devuelve la SPA con sus meta y su JSON-LD (`api/_lib/seo.js`). Una página pública nueva que se comparta o se indexe necesita su reescritura y su caso ahí. Los slugs de las categorías están fijados en `vercel.json`: una categoría nueva se añade a mano.
-- **Imagen para compartir:** los perfiles que enseñan su ADN y los enlaces de comparación llevan una `og:image` de 1200 × 630 que dibuja `api/share-image.js` con `@napi-rs/canvas`. La vertical (1080 × 1920) la dibuja el navegador al pulsar el botón. Las dos salen del mismo código: `src/lib/share/shareImageContent.js` (qué dicen) y `src/lib/share/shareImage.js` (cómo se dibuja, con Canvas 2D). Reglas:
-  - La `og:image` la ve cualquiera a quien le llegue el enlace, así que solo lleva lo que la API da sin sesión. Ninguna imagen lleva notas, carátulas ni avatares; la afinidad solo sale en la vertical, que comparte quien ya la ha visto.
-  - El parámetro `v` de la URL es un resumen del contenido: si cambian los datos, cambia la URL y las redes piden la imagen nueva. La función no lo lee: dibuja siempre los datos actuales.
-  - Se guarda un minuto en el CDN y sin `stale-while-revalidate`, para que al anular un enlace u ocultar el ADN deje de salir enseguida. Sin perfil público, sin ADN a la vista o con el enlace anulado, la función responde 404.
-- **`noindex`:** lo llevan las listas no listadas y las fichas con menos de `INDEX_MIN_VOTES` votos, porque sin votos solo repiten la descripción de la fuente. El sitemap de la API deja fuera las mismas fichas con `seo.index.min_votes` (`Backend/config/seo.php`): los dos valores deben coincidir, y un test de `tests/seo/items.test.js` lo comprueba (se salta en el contenedor, que solo monta `Frontend/`; en el CI no).
+Qué reciben los rastreadores y cómo se dibuja la imagen para compartir: [seo.md](seo.md).
 
-**Vistas previas:** Vercel construye las de las ramas que cambian `Frontend/` en algún commit desde que salieron de `main`; el resto salen como «Canceled by Ignored Build Step». Lo decide `scripts/vercel-ignore-build.sh` (el `ignoreCommand` de `vercel.json`), que explica sus casos. Ante la duda construye, y en producción siempre: `main` no se publica con cada push, sino con el *deploy hook* ([infra/produccion.md](../infra/produccion.md) §7).
+**Vistas previas:** Vercel construye las de las ramas que cambian `Frontend/` en algún commit desde que salieron de `main`; el resto salen como «Canceled by Ignored Build Step». Lo decide `scripts/vercel-ignore-build.sh` (el `ignoreCommand` de `vercel.json`), que explica sus casos. Ante la duda construye, y en producción siempre: `main` no se publica con cada push, sino con el *deploy hook* ([infra/operacion.md](../infra/operacion.md) §2).
 
 ## 1. Estructura
 

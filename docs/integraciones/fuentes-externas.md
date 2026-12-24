@@ -136,7 +136,7 @@ Qué permite cada uno para traer sus valoraciones (comprobado el 22-12-2026):
 | Filmaffinity y Metacritic | No se ha encontrado una API oficial con las notas del usuario | No se ha encontrado una exportación oficial | – |
 | IGDB y RAWG | Su API pública es solo de catálogo | No se ha encontrado una exportación oficial | [IGDB](https://api-docs.igdb.com/) y [RAWG](https://api.rawg.io/docs/) |
 
-- Un único importador de CSV reconoce IMDb y Letterboxd y acepta cualquier otro CSV con título y nota: [arquitectura.md](../backend/arquitectura.md) §2.
+- Un único importador de CSV reconoce IMDb y Letterboxd y acepta cualquier otro CSV con título y nota: [dominios.md](../backend/dominios.md).
 - **Prohibido** leer las páginas de otro servicio con *scrapers*, aunque el usuario dé permiso (R10).
 
 ## 6. Cobertura esperada en español

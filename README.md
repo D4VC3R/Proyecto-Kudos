@@ -61,7 +61,7 @@ Los tests del backend nunca usan SQLite ni llaman a APIs reales. El CI de GitHub
 
 - [docs/README.md](docs/README.md): índice de la documentación (arquitectura, base de datos, integraciones, producción y legal).
 - [docs/adr/](docs/adr/README.md): decisiones de arquitectura.
-- [Backend/docs/api-contract.md](Backend/docs/api-contract.md): contrato JSON de la API.
+- [docs/backend/api.md](docs/backend/api.md): contrato JSON de la API.
 - [CONTRIBUTING.md](CONTRIBUTING.md) y [docs/guia-agentes.md](docs/guia-agentes.md): cómo se trabaja en el repositorio.
 - [deploy/README.md](deploy/README.md): despliegue en el VPS.
 

@@ -151,7 +151,7 @@ El `down()` de `extend_votes_type_check` convierte `want` y `not_interested` en 
 
 La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota; sin nota, las dos son `null`. Al escribir una con el modelo se escribe la otra; con SQL directo hay que escribir las dos. Los cálculos leen `score`, porque la imagen anterior no actualiza `rating`: [../adr/0008-escala-0-100.md](../adr/0008-escala-0-100.md).
 
-`vote_imports.summary` empieza con lo que se sabe al leer el archivo o las listas de TMDB (`total`, `episodes`, `invalid`) y, al cerrarse la importación, añade las filas de cada estado. Mientras está en curso, ese recuento sale de `vote_import_rows`. El flujo: [arquitectura.md](arquitectura.md) §2.
+`vote_imports.summary` empieza con lo que se sabe al leer el archivo o las listas de TMDB (`total`, `episodes`, `invalid`) y, al cerrarse la importación, añade las filas de cada estado. Mientras está en curso, ese recuento sale de `vote_import_rows`. El flujo: [dominios.md](dominios.md).
 
 ### Listas
 
@@ -189,15 +189,15 @@ La nota se guarda en `rating` (0–100) y en `score` (0–10). Un 0 es una nota;
 - `profiles.soulmates_enabled`: bool, default **false**, por el mismo motivo. Solo puede ser `true` con fecha de nacimiento.
 - `profiles.wishlist_matches_enabled`: bool, default **false**, por el mismo motivo. Solo tiene efecto con las conexiones que también lo tengan activado.
 - `profiles.ratings_visible_to_connections`: bool, default **false**, por el mismo motivo. Al contrario que el anterior, no exige que la otra persona lo tenga activado.
-- `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [arquitectura.md](arquitectura.md) §2.
+- `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [dominios.md](dominios.md).
 - `user_blocks`: una fila por bloqueo hecho, no por pareja: si los dos se bloquean, hay dos y cada uno quita la suya. El índice `(blocked_id)` es para la búsqueda en el otro sentido.
-- `follows`: que haya una fila no significa que se vea la actividad, porque se conserva aunque el perfil pase a privado. Se consulta siempre con `FollowService` ([arquitectura.md](arquitectura.md) §2).
+- `follows`: que haya una fila no significa que se vea la actividad, porque se conserva aunque el perfil pase a privado. Se consulta siempre con `FollowService` ([dominios.md](dominios.md)).
 - `user_affinities`: las 100 personas más afines a cada usuario, y no todas las parejas, para que la tabla crezca con los usuarios y no con su cuadrado. Por el límite, una pareja puede estar en un solo sentido. No guarda quién no llega al mínimo: que falte una fila no dice por qué.
-- `connections`: una fila por pareja, con el id menor en `user_a_id`. Con el CHECK, la clave primaria impide que haya dos en sentidos opuestos. Que exista la fila no basta para decir que están conectadas: [arquitectura.md](arquitectura.md) §2.
+- `connections`: una fila por pareja, con el id menor en `user_a_id`. Con el CHECK, la clave primaria impide que haya dos en sentidos opuestos. Que exista la fila no basta para decir que están conectadas: [dominios.md](dominios.md).
 - `connection_interests`: los no correspondidos y los que se guardan mientras una conexión no tiene efecto; al conectar y al romper se borran los de los dos. `connection_breaks`: solo mientras dura el plazo en el que quien rompió no le sale a la otra persona.
 - `conversations`: una abierta por pareja, y las cerradas hasta que se purgan. `last_position` es la última posición repartida, no el número de mensajes: borrar uno deja el hueco. Un `null` en `user_a_id` o `user_b_id`, y en el `sender_id` de sus mensajes, es alguien que borró su cuenta. Lo pone `DeleteAccountAction` y no la FK: con `nullOnDelete`, al borrar también la otra cuenta quedaría una conversación de nadie.
 - `messages.client_id`: lo genera el cliente y lo repite al reintentar; su índice único impide que un envío se duplique. El índice `(conversation_id, position)` sirve la paginación y el sondeo. Un CHECK o un NOT NULL que dependiera de `body` escribiría el texto en los logs al fallar: el máximo lo pone el tipo de la columna. Por eso tampoco hay uno que exija texto o título: lo comprueba `SendMessageRequest`.
-- `users.affinity_signature`: huella de los votos con los que se hizo el último cálculo de afines; `null` si está pendiente o no hay nada que calcular. Cómo se usa: [arquitectura.md](arquitectura.md) §2.
+- `users.affinity_signature`: huella de los votos con los que se hizo el último cálculo de afines; `null` si está pendiente o no hay nada que calcular. Cómo se usa: [dominios.md](dominios.md).
 
 ## 4. Descartado (no crear)
 
