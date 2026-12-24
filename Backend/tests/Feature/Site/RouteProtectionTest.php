@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Site;
 
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsNotBanned;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -60,15 +63,16 @@ class RouteProtectionTest extends TestCase
             }
 
             $name = $route->methods()[0].' '.$route->uri();
-            $middleware = $route->gatherMiddleware();
+            // Con los alias resueltos y sin lo que la ruta excluye con withoutMiddleware().
+            $middleware = Route::gatherRouteMiddleware($route);
 
-            if (! in_array('auth:sanctum', $middleware, true)) {
+            if (! in_array(Authenticate::class.':sanctum', $middleware, true)) {
                 $public[] = $name;
-            } elseif (! in_array('not_banned', $middleware, true)) {
+            } elseif (! in_array(EnsureUserIsNotBanned::class, $middleware, true)) {
                 $onlySession[] = $name;
             }
 
-            if (in_array('admin', $middleware, true) !== str_starts_with($route->uri(), 'api/admin/')) {
+            if (in_array(EnsureUserIsAdmin::class, $middleware, true) !== str_starts_with($route->uri(), 'api/admin/')) {
                 $adminExceptions[] = $name;
             }
         }
