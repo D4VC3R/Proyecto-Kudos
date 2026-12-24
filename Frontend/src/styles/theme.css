@@ -8,6 +8,9 @@
  */
 @theme static {
   --color-kudos: #F2B33D;             /* el amarillo de los kudos en todas las paletas */
+  /* Medallas del segundo y el tercero de un podio; la del primero va en `kudos`. Su número va en `on-kudos`. */
+  --color-silver: #C9D0DA;
+  --color-bronze: #DB9A6B;
   --color-warning: #8A4B00;
   --color-danger: #B42318;
 
@@ -178,8 +181,10 @@
 
   /* Alto de la barra inferior del móvil (`h-mobile-nav`) y el hueco que le dejan la página y las hojas; desde `md`, 0. */
   --spacing-mobile-nav: var(--mobile-nav-space);
-  /* El botón «Volver arriba»: 2 rem sobre el borde de la ventana o sobre la barra inferior. */
-  --inset-above-nav: calc(2rem + var(--mobile-nav-space));
+  /* La posición propia del ranking, sobre el borde de la ventana o sobre la barra inferior. */
+  --inset-my-position: calc(0.75rem + var(--mobile-nav-space));
+  /* El botón «Volver arriba»: 2 rem sobre lo que haya fijo abajo. */
+  --inset-above-nav: calc(2rem + var(--mobile-nav-space) + var(--my-position-space));
 
   /* Alto máximo de una hoja del móvil: el hueco entre la cabecera (64 px) y la barra inferior. Así no se sale de la
      pantalla y su final se ve al desplazarla. */
