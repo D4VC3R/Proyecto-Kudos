@@ -131,7 +131,7 @@ SPARQL;
         return self::landmarks('VALUES ?country { '.self::values($countryQids).' } ?place wdt:P17 ?country ; wdt:P1435 wd:Q9259 .');
     }
 
-    /** Los 50 lugares con foto y con más Wikipedias que cumplen $condition: caben en una sola petición a Commons. */
+    /** Los 50 lugares con foto y con más enlaces que cumplen $condition: caben en una sola petición a Commons. */
     private static function landmarks(string $condition): string
     {
         return <<<SPARQL
