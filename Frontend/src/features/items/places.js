@@ -15,5 +15,7 @@ export const getPlaceCoordinates = (attributes) => {
   return { lat, lng };
 };
 
-// kind = 'país' → zoom de país; el resto (ciudad o sin kind) → zoom de ciudad.
-export const getPlaceMapZoom = (attributes) => (attributes?.kind === 'país' ? PLACE_MAP_ZOOM.country : PLACE_MAP_ZOOM.city);
+// Un destino sin `kind` se trata como una ciudad.
+export const isCountry = (attributes) => attributes?.kind === 'país';
+
+export const getPlaceMapZoom = (attributes) => (isCountry(attributes) ? PLACE_MAP_ZOOM.country : PLACE_MAP_ZOOM.city);
