@@ -80,8 +80,8 @@
 
   /*
    * `fade-in` es la entrada de las páginas. `bump` hace saltar el contador de Kudos al cambiar y `stamp` estampa el sello de la nota en la ficha. `rise` hace
-   * subir las tarjetas en cascada (el retraso sale de `--i`) y entrar los pasos de la votación. `grow` hace crecer las
-   * barras del reparto de notas de la ficha. `fly` hace subir y desvanecerse el «+N» del contador de Kudos y `draw`
+   * subir las tarjetas y el podio en cascada (el retraso sale de `--i`) y entrar los pasos de la votación. `grow` hace crecer las
+   * barras del reparto de notas de la ficha y las del ranking de usuarios. `fly` hace subir y desvanecerse el «+N» del contador de Kudos y `draw`
    * traza la marca de «¡Hecho!» al votar. `fade-up` (`FadeUp`), `stagger` (`FeedbackState`, con el retraso de `--i` que
    * pone `[data-stagger]` en `base.css`) y `zoom-in` (`AnimatedItem`, con un pequeño rebote) van con `backwards` y no
    * con `both` para no dejar un `transform` fijo al terminar.
