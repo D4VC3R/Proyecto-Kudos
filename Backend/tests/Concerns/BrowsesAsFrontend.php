@@ -34,15 +34,14 @@ trait BrowsesAsFrontend
      * Hace una petición desde el frontend con las cookies del dispositivo y guarda en $jar las que devuelve.
      *
      * @param  array<string, string>  $jar  Cookies del dispositivo (sin cifrar), por nombre.
-     * @param  array<string, string>  $headers  Cabeceras de esta petición (por ejemplo, el Bearer).
      */
-    protected function browse(string $method, string $uri, array &$jar, array $data = [], array $headers = []): TestResponse
+    protected function browse(string $method, string $uri, array &$jar, array $data = []): TestResponse
     {
         $this->forgetRequestState();
 
         $response = $this->withCredentials()
             ->withCookies($jar)
-            ->withHeaders(['Origin' => self::FRONTEND, 'Referer' => self::FRONTEND.'/', ...$headers])
+            ->withHeaders(['Origin' => self::FRONTEND, 'Referer' => self::FRONTEND.'/'])
             ->json($method, $uri, $data);
 
         foreach ([config('session.cookie'), $this->recallerName()] as $name) {

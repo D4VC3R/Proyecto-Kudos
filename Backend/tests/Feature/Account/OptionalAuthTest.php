@@ -4,27 +4,34 @@ namespace Tests\Feature\Account;
 
 use App\Models\Item;
 use App\Models\User;
-use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BrowsesAsFrontend;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Sesión opcional en las rutas públicas, con tokens reales: Sanctum::actingAs() ya cambia
- * el guard por defecto a sanctum y taparía el fallo. Una sola petición con token por test.
+ * Sesión opcional en las rutas públicas, con la cookie de sesión: actingAs($user, 'sanctum') ya cambia el
+ * guard por defecto a sanctum y taparía el fallo. El listado y el detalle de ítems están en SessionLoginTest.
  */
 class OptionalAuthTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use BrowsesAsFrontend, CreatesItems, RefreshDatabase;
 
-    public function test_un_admin_con_token_lista_los_comentarios_de_un_item_inactivo(): void
+    protected function setUp(): void
     {
-        $admin = $this->createAdmin();
+        parent::setUp();
+
+        $this->setUpFrontendSession();
+    }
+
+    public function test_un_admin_lista_los_comentarios_de_un_item_inactivo(): void
+    {
+        $this->createAdmin(['email' => 'admin@kudos.test']);
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
+        $jar = $this->loginFromFrontend('admin@kudos.test');
 
-        $token = $admin->createToken('test')->plainTextToken;
-
-        $this->withToken($token)->getJson("/api/items/{$item->id}/comments")->assertOk();
+        $this->browse('GET', "/api/items/{$item->id}/comments", $jar)->assertOk();
     }
 
     public function test_un_invitado_no_lista_los_comentarios_de_un_item_inactivo(): void
@@ -34,37 +41,36 @@ class OptionalAuthTest extends TestCase
         $this->getJson("/api/items/{$item->id}/comments")->assertForbidden();
     }
 
-    public function test_con_token_el_listado_de_items_trae_el_voto_del_usuario(): void
+    public function test_el_ranking_de_usuarios_trae_mi_posicion(): void
     {
-        $user = User::factory()->create();
-        $item = $this->createItem($this->createCategory());
-        Vote::factory()->byUser($user)->forItem($item)->rated(8)->create();
+        $user = User::factory()->create(['email' => 'ana@kudos.test']);
+        $jar = $this->loginFromFrontend('ana@kudos.test');
 
-        $token = $user->createToken('test')->plainTextToken;
-
-        $this->withToken($token)->getJson('/api/items')
-            ->assertOk()
-            ->assertJsonPath('data.0.id', $item->id)
-            ->assertJsonStructure(['data' => [['user_vote' => ['id']]]]);
-    }
-
-    public function test_con_token_el_ranking_de_usuarios_trae_mi_posicion(): void
-    {
-        $user = User::factory()->create();
-
-        $token = $user->createToken('test')->plainTextToken;
-
-        $this->withToken($token)->getJson('/api/users/ranking')
+        $this->browse('GET', '/api/users/ranking', $jar)
             ->assertOk()
             ->assertJsonPath('meta.my_position.user_id', $user->id);
     }
 
-    public function test_un_token_no_valido_se_trata_como_invitado(): void
+    public function test_un_token_bearer_guardado_no_autentica_ni_se_busca(): void
     {
-        $this->createItem($this->createCategory());
+        $user = User::factory()->create();
+        $id = DB::table('personal_access_tokens')->insertGetId([
+            'tokenable_type' => $user->getMorphClass(),
+            'tokenable_id' => $user->id,
+            'name' => 'web',
+            'token' => hash('sha256', 'secreto'),
+            'abilities' => '["*"]',
+        ]);
+        $tokenQueries = 0;
+        DB::listen(function ($query) use (&$tokenQueries) {
+            $tokenQueries += (int) str_contains($query->sql, 'personal_access_tokens');
+        });
 
-        $this->withToken('1|no-valido')->getJson('/api/items')
+        $this->withToken("{$id}|secreto")->getJson('/api/profile')->assertUnauthorized();
+        $this->withToken("{$id}|secreto")->getJson('/api/users/ranking')
             ->assertOk()
-            ->assertJsonMissingPath('data.0.user_vote');
+            ->assertJsonPath('meta.my_position', null);
+
+        $this->assertSame(0, $tokenQueries);
     }
 }

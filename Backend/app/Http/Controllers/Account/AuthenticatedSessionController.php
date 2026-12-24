@@ -8,11 +8,9 @@ use App\Http\Resources\Account\MeResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Inicio y cierre de sesión. El frontend se autentica con la cookie de sesión de Sanctum; el login ya no
- * emite tokens Bearer.
+ * Inicio y cierre de sesión, con la cookie de sesión de Sanctum.
  */
 class AuthenticatedSessionController extends Controller
 {
@@ -57,18 +55,10 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Cierra la sesión del dispositivo actual: su cookie de sesión o, si se autenticó con él, su token.
+     * Cierra la sesión del dispositivo actual.
      */
     public function destroy(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        // Con la cookie, Sanctum pone un TransientToken, que no hay que borrar.
-        $token = $user->currentAccessToken();
-        if ($token instanceof PersonalAccessToken) {
-            $user->tokens()->whereKey($token->getKey())->delete();
-        }
-
         $this->endCurrentSession($request);
 
         return $this->respondMutation('Sesión cerrada con éxito.');

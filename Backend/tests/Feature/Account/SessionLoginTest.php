@@ -12,7 +12,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Login y logout del frontend con la cookie de sesión de Sanctum, sin enviar el Bearer.
+ * Login y logout del frontend con la cookie de sesión de Sanctum.
  */
 class SessionLoginTest extends TestCase
 {
@@ -28,7 +28,7 @@ class SessionLoginTest extends TestCase
         $this->user = User::factory()->create(['email' => 'ana@kudos.test']);
     }
 
-    public function test_el_login_abre_una_sesion_que_autentica_sin_el_bearer(): void
+    public function test_el_login_abre_una_sesion_que_autentica(): void
     {
         $jar = $this->loginFromFrontend('ana@kudos.test');
 

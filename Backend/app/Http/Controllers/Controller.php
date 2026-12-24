@@ -121,7 +121,7 @@ abstract class Controller extends BaseController
      * Cierra la sesión de cookie de la petición en curso: saca al usuario, borra la cookie de "Recordarme"
      * del navegador, invalida la sesión (borra su fila y le da un id nuevo) y cambia el token CSRF.
      * No rota remember_token, así que el "Recordarme" de otros dispositivos sigue valiendo.
-     * Una petición que solo trae el Bearer no tiene sesión.
+     * Una petición que no viene del frontend (SANCTUM_STATEFUL_DOMAINS) no tiene sesión.
      */
     protected function endCurrentSession(Request $request): void
     {
