@@ -31,10 +31,12 @@ class RemoteImageDownloaderTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_descarga_la_imagen_si_el_host_resuelve_a_una_ip_publica(): void
+    #[TestWith(['image/png'])]
+    #[TestWith(['IMAGE/PNG; charset=binary'])]
+    public function test_descarga_la_imagen_si_el_host_resuelve_a_una_ip_publica(string $contentType): void
     {
         $this->fakeHostResolver('8.8.8.8');
-        Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
+        Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => $contentType])]);
 
         $path = app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg');
 
@@ -76,14 +78,6 @@ class RemoteImageDownloaderTest extends TestCase
             Http::response($this->fakePng(), 200, ['Content-Type' => $contentType]),
             'El recurso remoto no es un formato de imagen permitido (jpeg, png, webp).',
         );
-    }
-
-    public function test_acepta_un_tipo_permitido_con_parametros(): void
-    {
-        $this->fakeHostResolver('8.8.8.8');
-        Http::fake(['image.tmdb.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'IMAGE/PNG; charset=binary'])]);
-
-        Storage::disk('local')->assertExists(app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/imagen'));
     }
 
     public function test_rechaza_el_peso_declarado_antes_de_leer_el_cuerpo(): void
