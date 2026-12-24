@@ -41,7 +41,7 @@
           "value": ".*(facebookexternalhit|Facebot|meta-externalagent|Twitterbot|LinkedInBot|Slackbot|Slack-ImgProxy|WhatsApp|TelegramBot|Discordbot|Pinterestbot|redditbot|Embedly|Iframely|SkypeUriPreview|vkShare|Mastodon|Bluesky|Applebot|Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|YandexBot).*"
         }
       ],
-      "destination": "/api/meta?categorySlug=:categorySlug&itemId=:itemId"
+      "destination": "/api/meta?type=item&itemId=:itemId"
     },
     {
       "source": "/listas/:slug",

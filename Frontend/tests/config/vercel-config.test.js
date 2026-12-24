@@ -84,7 +84,7 @@ test('crawler_user_agents_are_rewritten_to_meta_function', () => {
   for (const ua of CRAWLER_AGENTS) {
     assert.equal(
       resolve(`/peliculas/item/${ITEM_ID}`, { 'user-agent': ua }),
-      `/api/meta?categorySlug=peliculas&itemId=${ITEM_ID}`,
+      `/api/meta?type=item&itemId=${ITEM_ID}`,
       ua,
     );
   }

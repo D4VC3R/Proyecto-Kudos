@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   CACHE_CONTROL_NONE,
   CACHE_CONTROL_OK,
-  DEFAULT_DESCRIPTION,
   buildListMeta,
   buildProfileMeta,
   createMetaHandler,
@@ -13,6 +12,7 @@ import {
   parseRoute,
   renderMetaTags,
 } from '../../api/_lib/seo.js';
+import { SITE_DESCRIPTION } from '../../src/lib/site.js';
 
 const ORIGIN = 'https://kudos.example.test';
 const FIRST_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
@@ -205,8 +205,8 @@ test('parse_route_detects_list_profile_comparison_and_item_routes', () => {
   assert.deepEqual(parseRoute({ url: comparisonUrl }), { type: 'comparison', code: COMPARISON_CODE });
   assert.deepEqual(parseRoute({ url: `/comparar/${COMPARISON_CODE}` }), { type: 'comparison', code: COMPARISON_CODE });
 
-  const item = { type: 'item', categorySlug: 'peliculas', itemId: FIRST_ID };
-  assert.deepEqual(parseRoute({ url: `/api/meta?categorySlug=peliculas&itemId=${FIRST_ID}` }), item);
+  const item = { type: 'item', itemId: FIRST_ID };
+  assert.deepEqual(parseRoute({ url: `/api/meta?type=item&itemId=${FIRST_ID}` }), item);
   assert.deepEqual(parseRoute({ url: `/peliculas/item/${FIRST_ID}` }), item);
 
   assert.deepEqual(parseRoute({ url: '/api/meta', query: { type: 'list', slug: 'mi-lista' } }), { type: 'list', slug: 'mi-lista' });
@@ -215,7 +215,7 @@ test('parse_route_detects_list_profile_comparison_and_item_routes', () => {
     { type: 'profile', username: 'ana' },
   );
   assert.deepEqual(
-    parseRoute({ url: '/api/meta', query: { categorySlug: 'peliculas', itemId: FIRST_ID } }),
+    parseRoute({ url: '/api/meta', query: { type: 'item', itemId: FIRST_ID } }),
     item,
   );
 });
@@ -427,7 +427,7 @@ test('handler_returns_404_for_private_or_missing_profile', async () => {
   const { res: missing } = await run(profileUrl, { fetch: { users: {} } });
   assert.equal(missing.statusCode, 404);
   assert.ok(missing.body.includes('<title>Kudos</title>'));
-  assert.ok(missing.body.includes(DEFAULT_DESCRIPTION));
+  assert.ok(missing.body.includes(SITE_DESCRIPTION));
   assert.equal(missing.headers['cache-control'], CACHE_CONTROL_NONE);
 
   const { res: hidden } = await run(profileUrl, {
@@ -452,7 +452,7 @@ test('handler_falls_back_to_generic_meta_when_list_or_profile_api_fails', async 
     const { res, fetchImpl } = await run(url, { fetch, env });
 
     assert.equal(res.statusCode, 200, url);
-    assert.ok(res.body.includes(DEFAULT_DESCRIPTION));
+    assert.ok(res.body.includes(SITE_DESCRIPTION));
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
     assert.equal(apiCalls(fetchImpl).length > 0, expectsApiCall);
   }

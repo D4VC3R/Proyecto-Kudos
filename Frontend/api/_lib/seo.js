@@ -6,25 +6,14 @@
 import { createHash } from 'node:crypto';
 import { LANDSCAPE } from '../../src/lib/share/shareImage.js';
 import { buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '../../src/lib/site.js';
 import { formatTitles } from '../../src/lib/text.js';
 
-/** Nombre del sitio en `og:site_name` y en el sufijo del título. */
-export const SITE_NAME = 'Kudos';
-
 /** Longitud máxima de la descripción (meta description y og:description). */
-export const DESCRIPTION_MAX_LENGTH = 160;
-
-/** Título por defecto de las páginas sin datos propios (404, errores de la API). La portada usa `HOME_TITLE`. */
-export const DEFAULT_TITLE = 'Kudos';
-
-/** Título de la portada: el mismo `<title>` que `index.html` y que `SITE_TITLE` de la SPA. */
-export const HOME_TITLE = 'Kudos · Vota y descubre las mejores películas, series, videojuegos y destinos';
-
-/** Descripción genérica para cuando no hay datos de la ficha. */
-export const DEFAULT_DESCRIPTION = 'Puntúa pelis, series, videojuegos y destinos, crea listas y descubre qué opina la comunidad en Kudos.';
+const DESCRIPTION_MAX_LENGTH = 160;
 
 /** Imagen del sitio (`public/og.png`, generada con `scripts/og-image/`) para las páginas sin imagen propia. */
-export const SITE_IMAGE = {
+const SITE_IMAGE = {
   path: '/og.png',
   width: 1200,
   height: 630,
@@ -40,16 +29,16 @@ export const SITE_IMAGE = {
 export const INDEX_MIN_VOTES = 3;
 
 /** Fichas que se enlazan por categoría en el cuerpo de la portada para los rastreadores. */
-export const HOME_LINKS_PER_CATEGORY = 5;
+const HOME_LINKS_PER_CATEGORY = 5;
 
 /** Fichas que se enlazan y se listan en el JSON-LD de una categoría. */
-export const CATEGORY_LINKS = 20;
+const CATEGORY_LINKS = 20;
 
 /** Tiempo máximo de espera de la API (ms). */
-export const API_TIMEOUT_MS = 3000;
+const API_TIMEOUT_MS = 3000;
 
 /** Tiempo máximo de espera de la plantilla `index.html` (ms). */
-export const TEMPLATE_TIMEOUT_MS = 2000;
+const TEMPLATE_TIMEOUT_MS = 2000;
 
 /** Cabecera de caché de las respuestas correctas: el CDN de Vercel las guarda 10 min; el navegador, nada. */
 export const CACHE_CONTROL_OK = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600';
@@ -58,38 +47,24 @@ export const CACHE_CONTROL_OK = 'public, max-age=0, s-maxage=600, stale-while-re
 export const CACHE_CONTROL_NONE = 'no-store';
 
 /** Tipo de schema.org según el slug de la categoría; cualquier otra categoría es CreativeWork. */
-export const SCHEMA_TYPES = { peliculas: 'Movie', series: 'TVSeries', videojuegos: 'VideoGame', destinos: 'Place' };
+const SCHEMA_TYPES = { peliculas: 'Movie', series: 'TVSeries', videojuegos: 'VideoGame', destinos: 'Place' };
 
 /** og:type según el tipo de schema.org; el resto, website. */
-export const OG_TYPES = { Movie: 'video.movie', TVSeries: 'video.tv_show' };
+const OG_TYPES = { Movie: 'video.movie', TVSeries: 'video.tv_show' };
 
 /** Plantilla mínima para cuando no se puede leer el `index.html` compilado. */
-export const FALLBACK_TEMPLATE = `<!doctype html>
+const FALLBACK_TEMPLATE = `<!doctype html>
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${DEFAULT_TITLE}</title>
+    <title>${SITE_NAME}</title>
   </head>
   <body>
     <div id="root"></div>
   </body>
 </html>
 `;
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Slugs de las listas: solo [a-z0-9-] (`UserList::generateUniqueSlug`). */
-const LIST_SLUG_PATTERN = /^[a-z0-9-]{1,255}$/;
-
-/** Slugs de las categorías: solo [a-z0-9-]. */
-const CATEGORY_SLUG_PATTERN = /^[a-z0-9-]{1,100}$/;
-
-/** Nombres de usuario que admite `GET /api/users/{username}`. */
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{1,30}$/;
-
-/** Código de un enlace de comparación (`User::issueComparisonCode`). */
-const COMPARISON_CODE_PATTERN = /^[A-Za-z0-9]{20}$/;
 
 /** Valor de `<meta name="robots">` y `X-Robots-Tag` para las páginas que no deben indexarse. */
 export const ROBOTS_NOINDEX = 'noindex';
@@ -104,30 +79,22 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-/** Indica si el valor es un UUID (los IDs de los ítems lo son). */
-export function isUuid(value) {
-  return typeof value === 'string' && UUID_PATTERN.test(value);
-}
+const matches = (pattern) => (value) => typeof value === 'string' && pattern.test(value);
 
-/** Indica si el valor tiene el formato de un slug de lista. */
-export function isListSlug(value) {
-  return typeof value === 'string' && LIST_SLUG_PATTERN.test(value);
-}
+/** Los IDs de los ítems son UUID. */
+export const isUuid = matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
-/** Indica si el valor tiene el formato de un slug de categoría. */
-export function isCategorySlug(value) {
-  return typeof value === 'string' && CATEGORY_SLUG_PATTERN.test(value);
-}
+/** Slug de una lista (`UserList::generateUniqueSlug`). */
+export const isListSlug = matches(/^[a-z0-9-]{1,255}$/);
 
-/** Indica si el valor tiene el formato de un nombre de usuario. */
-export function isUsername(value) {
-  return typeof value === 'string' && USERNAME_PATTERN.test(value);
-}
+/** Slug de una categoría. */
+export const isCategorySlug = matches(/^[a-z0-9-]{1,100}$/);
 
-/** Indica si el valor tiene el formato del código de un enlace de comparación. */
-export function isComparisonCode(value) {
-  return typeof value === 'string' && COMPARISON_CODE_PATTERN.test(value);
-}
+/** Nombre de usuario que admite `GET /api/users/{username}`. */
+export const isUsername = matches(/^[A-Za-z0-9_]{1,30}$/);
+
+/** Código de un enlace de comparación (`User::issueComparisonCode`). */
+export const isComparisonCode = matches(/^[A-Za-z0-9]{20}$/);
 
 /** Colapsa los espacios y recorta el texto sin partir palabras, añadiendo «…» si hace falta. */
 export function truncateText(text, maxLength = DESCRIPTION_MAX_LENGTH) {
@@ -142,7 +109,7 @@ export function truncateText(text, maxLength = DESCRIPTION_MAX_LENGTH) {
 }
 
 /** Primer valor de una cabecera (puede ser un array o una lista separada por comas). */
-export function firstHeader(value) {
+function firstHeader(value) {
   const raw = Array.isArray(value) ? value[0] : value;
   if (raw === undefined || raw === null) return null;
   const first = String(raw).split(',')[0].trim();
@@ -150,7 +117,7 @@ export function firstHeader(value) {
 }
 
 /** Origen público de la petición (se usa el de la petición, no VERCEL_URL, que puede estar protegido). */
-export function getSiteOrigin(headers = {}) {
+function getSiteOrigin(headers = {}) {
   const host = firstHeader(headers['x-forwarded-host']) ?? firstHeader(headers.host) ?? 'localhost';
   const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
   const proto = firstHeader(headers['x-forwarded-proto']) ?? (isLocal ? 'http' : 'https');
@@ -172,7 +139,7 @@ export function resolveStorageUrl(path, env = {}) {
 }
 
 /** Campos de meta de la imagen del sitio: apaisada, así que va con la tarjeta grande. */
-export function siteImageMeta(origin) {
+function siteImageMeta(origin) {
   return {
     image: `${origin}${SITE_IMAGE.path}`,
     imageAlt: SITE_IMAGE.alt,
@@ -194,18 +161,30 @@ export function getItemImage(item, env = {}) {
 }
 
 /** Tipo de schema.org de una categoría. */
-export function getSchemaType(categorySlug) {
+function getSchemaType(categorySlug) {
   return SCHEMA_TYPES[categorySlug] ?? 'CreativeWork';
 }
 
 /** Serializa JSON-LD de forma que el texto nunca pueda cerrar el `<script>`. */
-export function serializeJsonLd(data) {
+function serializeJsonLd(data) {
   return JSON.stringify(data)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
+}
+
+/** Enlace relativo a una ficha, con los segmentos codificados. */
+function itemPath(categorySlug, itemId) {
+  return `/${encodeURIComponent(categorySlug)}/item/${encodeURIComponent(itemId)}`;
+}
+
+/** Los `<li>` con los enlaces a las fichas de una categoría, para el cuerpo que leen los rastreadores. */
+function itemLinks(categorySlug, items) {
+  return items
+    .map((item) => `<li><a href="${escapeHtml(itemPath(categorySlug, item.id))}">${escapeHtml(item.name)}</a></li>`)
+    .join('');
 }
 
 /** Metadatos de una ficha de ítem. */
@@ -216,13 +195,9 @@ export function buildItemMeta(item, { origin, env = {} }) {
     ? item.released_at.slice(0, 4)
     : null;
   const ogTitle = year ? `${item.name} (${year})` : item.name;
-  const title = `${ogTitle} · ${SITE_NAME}`;
-  const description = truncateText(item.description)
-    || `${item.name} en Kudos: mira su nota media y deja tu valoración.`;
+  const description = truncateText(item.description);
   // URL canónica: si el slug de la petición no coincide, manda el de la categoría real.
-  const url = categorySlug
-    ? `${origin}/${encodeURIComponent(categorySlug)}/item/${encodeURIComponent(item.id)}`
-    : `${origin}/`;
+  const url = `${origin}${categorySlug ? itemPath(categorySlug, item.id) : '/'}`;
   const image = getItemImage(item, env);
 
   const jsonLd = {
@@ -230,7 +205,7 @@ export function buildItemMeta(item, { origin, env = {} }) {
     '@type': schemaType,
     name: item.name,
     url,
-    ...(truncateText(item.description) ? { description: truncateText(item.description) } : {}),
+    ...(description ? { description } : {}),
     ...(image ? { image: image.url } : {}),
     ...(item.original_title && item.original_title !== item.name ? { alternateName: item.original_title } : {}),
     ...(item.released_at && schemaType !== 'Place' ? { datePublished: item.released_at } : {}),
@@ -246,9 +221,9 @@ export function buildItemMeta(item, { origin, env = {} }) {
   };
 
   return {
-    title,
+    title: `${ogTitle} · ${SITE_NAME}`,
     ogTitle,
-    description,
+    description: description || `${item.name} en Kudos: mira su nota media y deja tu valoración.`,
     url,
     // Sin imagen propia, la del sitio.
     ...(image ? { image: image.url, imageAlt: image.alt ?? item.name, twitterCard: 'summary_large_image' } : siteImageMeta(origin)),
@@ -259,12 +234,12 @@ export function buildItemMeta(item, { origin, env = {} }) {
 }
 
 /** Número de títulos de una lista: cuenta solo los ítems visibles que devuelve la API. */
-export function getListCount(list) {
+function getListCount(list) {
   return Array.isArray(list?.items) ? list.items.length : (Number(list?.items_count) || 0);
 }
 
 /** Imagen de reserva de una lista con los datos de la propia lista: la miniatura de la portada o del primer ítem con imagen. */
-export function getListThumbImage(list, env = {}) {
+function getListThumbImage(list, env = {}) {
   const entries = Array.isArray(list?.items) ? list.items.filter((entry) => entry?.item) : [];
   const thumbOf = (entry) => entry?.item?.images?.[0]?.variants?.thumb;
   const entry = [
@@ -284,7 +259,7 @@ export function buildListMeta(list, { origin, image = null }) {
   const fallback = list.author?.name
     ? `Lista de ${list.author.name} en Kudos con ${countText}.`
     : list.is_editorial ? `Lista de Kudos con ${countText}.` : `Lista en Kudos con ${countText}.`;
-  const description = truncateText(list.description) || fallback;
+  const description = truncateText(list.description);
   const url = `${origin}/listas/${encodeURIComponent(list.slug)}`;
   const entries = (Array.isArray(list.items) ? list.items : []).filter((entry) => entry?.item);
 
@@ -293,7 +268,7 @@ export function buildListMeta(list, { origin, image = null }) {
     '@type': 'ItemList',
     name: list.title,
     url,
-    ...(truncateText(list.description) ? { description: truncateText(list.description) } : {}),
+    ...(description ? { description } : {}),
     numberOfItems: count,
     itemListOrder: list.is_ranked ? 'https://schema.org/ItemListOrderAscending' : 'https://schema.org/ItemListUnordered',
     ...(image ? { image: image.url } : {}),
@@ -308,16 +283,14 @@ export function buildListMeta(list, { origin, image = null }) {
       '@type': 'ListItem',
       position: index + 1,
       name: entry.item.name,
-      ...(entry.item.category?.slug
-        ? { url: `${origin}/${encodeURIComponent(entry.item.category.slug)}/item/${encodeURIComponent(entry.item.id)}` }
-        : {}),
+      ...(entry.item.category?.slug ? { url: `${origin}${itemPath(entry.item.category.slug, entry.item.id)}` } : {}),
     })),
   };
 
   return {
     title: `${list.title} · ${SITE_NAME}`,
     ogTitle: list.title,
-    description,
+    description: description || fallback,
     url,
     // Sin portada ni ítems con imagen, la del sitio.
     ...(image ? { image: image.url, imageAlt: image.alt ?? list.title, twitterCard: 'summary_large_image' } : siteImageMeta(origin)),
@@ -405,11 +378,11 @@ export function buildComparisonMeta(inviter, { origin, code }) {
 }
 
 /** Metadatos genéricos del sitio. */
-export function buildDefaultMeta({ origin }) {
+function buildDefaultMeta({ origin }) {
   return {
-    title: DEFAULT_TITLE,
+    title: SITE_NAME,
     ogTitle: SITE_NAME,
-    description: DEFAULT_DESCRIPTION,
+    description: SITE_DESCRIPTION,
     url: `${origin}/`,
     ...siteImageMeta(origin),
     ogType: 'website',
@@ -417,13 +390,8 @@ export function buildDefaultMeta({ origin }) {
   };
 }
 
-/** Enlace relativo a una ficha, con los segmentos codificados. */
-function itemPath(categorySlug, itemId) {
-  return `/${encodeURIComponent(categorySlug)}/item/${encodeURIComponent(itemId)}`;
-}
-
 /** Metadatos de la portada. `sections` = `[{ category, items }]`: las categorías con sus mejores fichas, que se enlazan en el cuerpo. */
-export function buildHomeMeta({ origin, sections = [] }) {
+function buildHomeMeta({ origin, sections = [] }) {
   const siteId = `${origin}/#website`;
   const organizationId = `${origin}/#organization`;
 
@@ -448,28 +416,26 @@ export function buildHomeMeta({ origin, sections = [] }) {
     ],
   };
 
-  const sectionsHtml = sections.map(({ category, items }) => {
-    const links = items
-      .map((item) => `<li><a href="${escapeHtml(itemPath(category.slug, item.id))}">${escapeHtml(item.name)}</a></li>`)
-      .join('');
-    return `<section><h2><a href="/${escapeHtml(encodeURIComponent(category.slug))}">${escapeHtml(category.name)}</a></h2><ul>${links}</ul></section>`;
-  }).join('');
+  const sectionsHtml = sections.map(({ category, items }) => (
+    `<section><h2><a href="/${escapeHtml(encodeURIComponent(category.slug))}">${escapeHtml(category.name)}</a></h2>`
+    + `<ul>${itemLinks(category.slug, items)}</ul></section>`
+  )).join('');
 
   return {
-    title: HOME_TITLE,
+    title: SITE_TITLE,
     ogTitle: SITE_NAME,
-    description: DEFAULT_DESCRIPTION,
+    description: SITE_DESCRIPTION,
     url: `${origin}/`,
     ...siteImageMeta(origin),
     ogType: 'website',
     jsonLd,
     robots: null,
-    bodyHtml: `<main><h1>${SITE_NAME}</h1><p>${escapeHtml(DEFAULT_DESCRIPTION)}</p>${sectionsHtml}</main>`,
+    bodyHtml: `<main><h1>${SITE_NAME}</h1><p>${escapeHtml(SITE_DESCRIPTION)}</p>${sectionsHtml}</main>`,
   };
 }
 
 /** Metadatos de una categoría con su ranking (`ranking` = `[{ id, name, … }]`, ya ordenado). */
-export function buildCategoryMeta(category, ranking, { origin }) {
+function buildCategoryMeta(category, ranking, { origin }) {
   const name = category.name;
   const description = truncateText(category.description)
     || `Las mejores ${String(name).toLowerCase()} según la comunidad de Kudos: ranking, fichas y valoraciones.`;
@@ -491,10 +457,6 @@ export function buildCategoryMeta(category, ranking, { origin }) {
     })),
   };
 
-  const links = items
-    .map((item) => `<li><a href="${escapeHtml(itemPath(category.slug, item.id))}">${escapeHtml(item.name)}</a></li>`)
-    .join('');
-
   return {
     title: `${name} · ${SITE_NAME}`,
     ogTitle: name,
@@ -504,7 +466,7 @@ export function buildCategoryMeta(category, ranking, { origin }) {
     ogType: 'website',
     jsonLd,
     robots: null,
-    bodyHtml: `<main><h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><ol>${links}</ol><p><a href="/">${SITE_NAME}</a></p></main>`,
+    bodyHtml: `<main><h1>${escapeHtml(name)}</h1><p>${escapeHtml(description)}</p><ol>${itemLinks(category.slug, items)}</ol><p><a href="/">${SITE_NAME}</a></p></main>`,
   };
 }
 
@@ -580,70 +542,40 @@ export function injectMeta(template, meta) {
   return html;
 }
 
-/** Lee `categorySlug` e `itemId` de la query, de la URL o de la ruta original. */
-export function parseItemParams(req) {
-  const pick = (value) => (Array.isArray(value) ? value[0] : value);
-  let categorySlug = pick(req.query?.categorySlug);
-  let itemId = pick(req.query?.itemId);
+/** Parámetro de cada tipo de página y la ruta de la que sale si la petición llega sin la query de `vercel.json`. */
+const ROUTES = {
+  home: {},
+  category: { param: 'categorySlug' },
+  list: { param: 'slug', path: /^\/listas\/([^/]+)\/?$/ },
+  profile: { param: 'username', path: /^\/u\/([^/]+)\/?$/ },
+  comparison: { param: 'code', path: /^\/comparar\/([^/]+)\/?$/ },
+  item: { param: 'itemId', path: /^\/[^/]+\/item\/([^/]+)\/?$/ },
+};
 
-  const url = new URL(req.url ?? '/', 'http://localhost');
-  categorySlug = categorySlug || url.searchParams.get('categorySlug');
-  itemId = itemId || url.searchParams.get('itemId');
-
-  if (!itemId) {
-    const match = url.pathname.match(/^\/([^/]+)\/item\/([^/]+)\/?$/);
-    if (match) {
-      try {
-        categorySlug = categorySlug || decodeURIComponent(match[1]);
-        itemId = decodeURIComponent(match[2]);
-      } catch {
-        // Ruta con codificación inválida: se ignora.
-      }
-    }
+const decodeSegment = (segment) => {
+  try {
+    return segment ? decodeURIComponent(segment) : null;
+  } catch {
+    return null; // ruta con codificación inválida
   }
+};
 
-  return { categorySlug: categorySlug || null, itemId: itemId || null };
-}
-
-/** Decide qué se pide: la portada, una categoría, una lista, un perfil, un enlace de comparación o una ficha de ítem (la query de `vercel.json`, `req.query` o la ruta original). */
+/** Decide qué se pide: el tipo de página y su parámetro (`null` si falta). Un tipo desconocido se trata como una ficha. */
 export function parseRoute(req) {
-  const pick = (value) => (Array.isArray(value) ? value[0] : value);
   const url = new URL(req.url ?? '/', 'http://localhost');
-  const param = (key) => pick(req.query?.[key]) || url.searchParams.get(key) || null;
-  const decode = (value) => {
-    try {
-      return decodeURIComponent(value);
-    } catch {
-      return null; // Ruta con codificación inválida: se ignora.
-    }
-  };
+  const query = (key) => [req.query?.[key]].flat()[0] || url.searchParams.get(key) || null;
 
-  const type = param('type');
-  if (type === 'list') return { type: 'list', slug: param('slug') };
-  if (type === 'profile') return { type: 'profile', username: param('username') };
-  if (type === 'comparison') return { type: 'comparison', code: param('code') };
-  if (type === 'home') return { type: 'home' };
-  if (type === 'category') return { type: 'category', categorySlug: param('categorySlug') };
+  const requested = query('type') ?? Object.keys(ROUTES).find((type) => ROUTES[type].path?.test(url.pathname));
+  const type = Object.hasOwn(ROUTES, requested) ? requested : 'item';
+  const { param, path } = ROUTES[type];
+  if (!param) return { type };
 
-  if (!type) {
-    const list = url.pathname.match(/^\/listas\/([^/]+)\/?$/);
-    if (list) return { type: 'list', slug: decode(list[1]) };
-    const profile = url.pathname.match(/^\/u\/([^/]+)\/?$/);
-    if (profile) return { type: 'profile', username: decode(profile[1]) };
-    const comparison = url.pathname.match(/^\/comparar\/([^/]+)\/?$/);
-    if (comparison) return { type: 'comparison', code: decode(comparison[1]) };
-  }
-
-  return { type: 'item', ...parseItemParams(req) };
+  return { type, [param]: query(param) ?? decodeSegment(url.pathname.match(path)?.[1]) };
 }
 
-/** Crea la función que consulta la API: `{ status: 'ok' | 'not_found' | 'error', data }`. */
-export function createApiFetcher({
-  fetchImpl = (...args) => globalThis.fetch(...args),
-  env = process.env,
-  apiTimeoutMs = API_TIMEOUT_MS,
-} = {}) {
-  return async function fetchApi(path) {
+/** Crea la función que consulta la API: `{ status: 'ok' | 'not_found' | 'error', data }`. Unos datos que no cumplen `isValid` son un error. */
+export function createApiFetcher({ fetchImpl = (...args) => globalThis.fetch(...args), env = process.env } = {}) {
+  return async function fetchApi(path, isValid = () => true) {
     const apiUrl = env.VITE_API_URL;
     if (!apiUrl) return { status: 'error' };
 
@@ -651,13 +583,13 @@ export function createApiFetcher({
       // Sin cabeceras de la petición: la API siempre se consulta como visitante anónimo.
       const response = await fetchImpl(`${apiUrl.replace(/\/+$/, '')}${path}`, {
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(apiTimeoutMs),
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
       });
       if (response.status === 404 || response.status === 403) return { status: 'not_found' };
       if (!response.ok) return { status: 'error' };
 
-      const body = await response.json();
-      return body?.data && typeof body.data === 'object' ? { status: 'ok', data: body.data } : { status: 'error' };
+      const data = (await response.json())?.data;
+      return data && typeof data === 'object' && isValid(data) ? { status: 'ok', data } : { status: 'error' };
     } catch {
       return { status: 'error' };
     }
@@ -665,13 +597,8 @@ export function createApiFetcher({
 }
 
 /** Crea el manejador de la función; la plantilla se cachea en memoria mientras viva la instancia. */
-export function createMetaHandler({
-  fetchImpl = (...args) => globalThis.fetch(...args),
-  env = process.env,
-  apiTimeoutMs = API_TIMEOUT_MS,
-  templateTimeoutMs = TEMPLATE_TIMEOUT_MS,
-} = {}) {
-  const fetchApi = createApiFetcher({ fetchImpl, env, apiTimeoutMs });
+export function createMetaHandler({ fetchImpl = (...args) => globalThis.fetch(...args), env = process.env } = {}) {
+  const fetchApi = createApiFetcher({ fetchImpl, env });
   let cachedTemplate = null;
 
   async function loadTemplate(origin, requestHeaders) {
@@ -689,7 +616,7 @@ export function createMetaHandler({
       // así `/` puede reescribirse a esta función aunque no exista un `index.html` estático.
       const response = await fetchImpl(`${origin}/index.html`, {
         headers,
-        signal: AbortSignal.timeout(templateTimeoutMs),
+        signal: AbortSignal.timeout(TEMPLATE_TIMEOUT_MS),
       });
       if (response.ok) {
         const html = await response.text();
@@ -704,29 +631,11 @@ export function createMetaHandler({
     return { html: FALLBACK_TEMPLATE, fromOrigin: false };
   }
 
-  async function fetchItem(itemId) {
-    const result = await fetchApi(`/items/${itemId}`);
-    if (result.status !== 'ok') return result;
-    return result.data.id ? { status: 'ok', item: result.data } : { status: 'error' };
-  }
-
-  async function fetchList(slug) {
-    const result = await fetchApi(`/lists/${encodeURIComponent(slug)}`);
-    if (result.status !== 'ok') return result;
-    return result.data.slug ? result : { status: 'error' };
-  }
-
-  async function fetchProfile(username) {
-    const result = await fetchApi(`/users/${encodeURIComponent(username)}`);
-    if (result.status !== 'ok') return result;
-    return result.data.username ? result : { status: 'error' };
-  }
-
-  async function fetchRanking(slug, perPage) {
-    const result = await fetchApi(`/categories/${encodeURIComponent(slug)}/ranking?per_page=${perPage}`);
-    if (result.status !== 'ok') return result;
-    return result.data.category?.slug && Array.isArray(result.data.ranking) ? result : { status: 'error' };
-  }
+  const fetchItem = (itemId) => fetchApi(`/items/${itemId}`, (item) => item.id);
+  const fetchRanking = (slug, perPage) => fetchApi(
+    `/categories/${slug}/ranking?per_page=${perPage}`,
+    (data) => data.category?.slug && Array.isArray(data.ranking),
+  );
 
   /** Banner de la portada o, si no hay o no está disponible, del primer ítem; reserva: la miniatura de la propia lista. */
   async function resolveListImage(list) {
@@ -739,64 +648,26 @@ export function createMetaHandler({
       if (result.status === 'error') failed = true;
       if (result.status !== 'ok') continue;
 
-      const image = getItemImage(result.item, env);
+      const image = getItemImage(result.data, env);
       if (image) return { image, failed };
     }
 
     return { image: getListThumbImage(list, env), failed };
   }
 
-  const genericPage = (statusCode, cacheable) => ({ statusCode, meta: null, cacheable });
+  const genericPage = (statusCode) => ({ statusCode, meta: null, cacheable: false });
 
-  async function resolveItemPage(itemId, origin) {
-    if (!isUuid(itemId)) return genericPage(404, true); // sin llamar a la API: un id que no es UUID provoca un 500 en PostgreSQL
+  /** Página con datos de la API. `build` da `{ meta, cacheable }`, o `null` si la página no puede verse. */
+  async function resolvePage(isValidParam, fetchData, build) {
+    if (!isValidParam) return genericPage(404); // sin llamar a la API: un id que no es UUID provoca un 500 en PostgreSQL
 
-    const result = await fetchItem(itemId);
-    if (result.status === 'ok') return { statusCode: 200, meta: buildItemMeta(result.item, { origin, env }), cacheable: true };
-    if (result.status === 'not_found') return genericPage(404, true);
-    return genericPage(200, false); // la API ha fallado: meta genéricas con 200, para no decir a los rastreadores que la ficha no existe
+    const { status, data } = await fetchData();
+    if (status === 'error') return genericPage(200); // con un 404, los rastreadores darían la página por borrada
+    const page = status === 'ok' ? await build(data) : null;
+    return page ? { statusCode: 200, cacheable: true, ...page } : genericPage(404);
   }
 
-  async function resolveListPage(slug, origin) {
-    if (!isListSlug(slug)) return genericPage(404, true); // sin llamar a la API
-
-    const result = await fetchList(slug);
-    if (result.status === 'not_found') return genericPage(404, true);
-    if (result.status !== 'ok') return genericPage(200, false);
-
-    const list = result.data;
-    // Defensa en profundidad: sin sesión la API no devuelve listas privadas ni ocultadas, pero no se usa nada de ellas.
-    if (list.visibility === 'private' || list.is_hidden_by_moderation === true) return genericPage(404, true);
-
-    const { image, failed } = await resolveListImage(list);
-    return { statusCode: 200, meta: buildListMeta(list, { origin, image }), cacheable: !failed };
-  }
-
-  async function resolveProfilePage(username, origin) {
-    if (!isUsername(username)) return genericPage(404, true); // sin llamar a la API
-
-    const result = await fetchProfile(username);
-    if (result.status === 'not_found') return genericPage(404, true);
-    if (result.status !== 'ok') return genericPage(200, false);
-
-    // Defensa en profundidad: la API devuelve 404 para los perfiles privados.
-    if (result.data.is_public !== true) return genericPage(404, true);
-
-    return { statusCode: 200, meta: buildProfileMeta(result.data, { origin, env }), cacheable: true };
-  }
-
-  async function resolveComparisonPage(code, origin) {
-    if (!isComparisonCode(code)) return genericPage(404, true); // sin llamar a la API
-
-    const result = await fetchApi(`/comparisons/${code}`);
-    if (result.status === 'not_found') return genericPage(404, true);
-    if (result.status !== 'ok') return genericPage(200, false);
-
-    // Sin caché: al anular el enlace, el nombre de quien invita no puede seguir saliendo desde el CDN.
-    return { statusCode: 200, meta: buildComparisonMeta(result.data.inviter, { origin, code }), cacheable: false };
-  }
-
-  async function resolveHomePage(origin) {
+  async function resolveHomePage(_route, origin) {
     const categories = await fetchApi('/categories');
     const list = categories.status === 'ok' && Array.isArray(categories.data) ? categories.data : null;
     if (!list) return { statusCode: 200, meta: buildHomeMeta({ origin }), cacheable: false };
@@ -818,19 +689,41 @@ export function createMetaHandler({
     };
   }
 
-  async function resolveCategoryPage(slug, origin) {
-    if (!isCategorySlug(slug)) return genericPage(404, true); // sin llamar a la API
-
-    const result = await fetchRanking(slug, CATEGORY_LINKS);
-    if (result.status === 'not_found') return genericPage(404, true);
-    if (result.status !== 'ok') return genericPage(200, false);
-
-    return {
-      statusCode: 200,
-      meta: buildCategoryMeta(result.data.category, result.data.ranking.slice(0, CATEGORY_LINKS), { origin }),
-      cacheable: true,
-    };
-  }
+  const resolvers = {
+    home: resolveHomePage,
+    category: ({ categorySlug }, origin) => resolvePage(
+      isCategorySlug(categorySlug),
+      () => fetchRanking(categorySlug, CATEGORY_LINKS),
+      ({ category, ranking }) => ({ meta: buildCategoryMeta(category, ranking.slice(0, CATEGORY_LINKS), { origin }) }),
+    ),
+    item: ({ itemId }, origin) => resolvePage(
+      isUuid(itemId),
+      () => fetchItem(itemId),
+      (item) => ({ meta: buildItemMeta(item, { origin, env }) }),
+    ),
+    list: ({ slug }, origin) => resolvePage(
+      isListSlug(slug),
+      () => fetchApi(`/lists/${slug}`, (list) => list.slug),
+      async (list) => {
+        // Defensa en profundidad: sin sesión la API no devuelve listas privadas ni ocultadas, pero no se usa nada de ellas.
+        if (list.visibility === 'private' || list.is_hidden_by_moderation === true) return null;
+        const { image, failed } = await resolveListImage(list);
+        return { meta: buildListMeta(list, { origin, image }), cacheable: !failed };
+      },
+    ),
+    profile: ({ username }, origin) => resolvePage(
+      isUsername(username),
+      () => fetchApi(`/users/${username}`, (profile) => profile.username),
+      // Defensa en profundidad: la API devuelve 404 para los perfiles privados.
+      (profile) => (profile.is_public === true ? { meta: buildProfileMeta(profile, { origin, env }) } : null),
+    ),
+    // Sin caché: al anular el enlace, el nombre de quien invita no puede seguir saliendo desde el CDN.
+    comparison: ({ code }, origin) => resolvePage(
+      isComparisonCode(code),
+      () => fetchApi(`/comparisons/${code}`),
+      ({ inviter }) => ({ meta: buildComparisonMeta(inviter, { origin, code }), cacheable: false }),
+    ),
+  };
 
   return async function handler(req, res) {
     const headers = req.headers ?? {};
@@ -838,21 +731,14 @@ export function createMetaHandler({
     const route = parseRoute(req);
     const template = await loadTemplate(origin, headers);
 
-    let page;
-    if (route.type === 'home') page = await resolveHomePage(origin);
-    else if (route.type === 'category') page = await resolveCategoryPage(route.categorySlug, origin);
-    else if (route.type === 'list') page = await resolveListPage(route.slug, origin);
-    else if (route.type === 'profile') page = await resolveProfilePage(route.username, origin);
-    else if (route.type === 'comparison') page = await resolveComparisonPage(route.code, origin);
-    else page = await resolveItemPage(route.itemId, origin);
-
+    const page = await resolvers[route.type](route, origin);
     const meta = page.meta ?? buildDefaultMeta({ origin });
     // Solo se cachea con la plantilla real: así, aunque el CDN sirviera la respuesta a un navegador, este recibiría la SPA completa.
     const cacheable = template.fromOrigin && page.cacheable;
 
     res.statusCode = page.statusCode;
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', cacheable && page.statusCode === 200 ? CACHE_CONTROL_OK : CACHE_CONTROL_NONE);
+    res.setHeader('Cache-Control', cacheable ? CACHE_CONTROL_OK : CACHE_CONTROL_NONE);
     if (meta.robots) res.setHeader('X-Robots-Tag', meta.robots);
     res.end(injectMeta(template.html, meta));
   };

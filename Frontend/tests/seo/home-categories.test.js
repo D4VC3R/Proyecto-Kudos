@@ -1,15 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CACHE_CONTROL_NONE,
   CACHE_CONTROL_OK,
-  DEFAULT_DESCRIPTION,
-  HOME_TITLE,
   createMetaHandler,
   injectMeta,
   isCategorySlug,
   parseRoute,
 } from '../../api/_lib/seo.js';
+import { SITE_DESCRIPTION, SITE_TITLE } from '../../src/lib/site.js';
 
 const ORIGIN = 'https://kudos.example.test';
 const ENV = { VITE_API_URL: 'https://api.example.test/api' };
@@ -101,7 +101,7 @@ test('home_returns_meta_jsonld_and_links_for_crawlers', async () => {
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_OK);
-  assert.match(res.body, new RegExp(`<title>${HOME_TITLE}</title>`));
+  assert.match(res.body, new RegExp(`<title>${SITE_TITLE}</title>`));
   assert.match(res.body, new RegExp(`<link rel="canonical" href="${ORIGIN}/">`));
   assert.match(res.body, /<meta property="og:title" content="Kudos">/);
   assert.match(res.body, /<meta name="twitter:card" content="summary_large_image">/);
@@ -133,7 +133,7 @@ test('home_keeps_meta_when_the_api_fails_and_is_not_cached', async () => {
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
-  assert.match(res.body, new RegExp(`<title>${HOME_TITLE}</title>`));
+  assert.match(res.body, new RegExp(`<title>${SITE_TITLE}</title>`));
   assert.ok(!res.body.includes('/item/'), 'sin la API no hay enlaces a fichas');
 });
 
@@ -167,7 +167,7 @@ test('category_not_found_in_api_returns_404', async () => {
   assert.equal(res.statusCode, 404);
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
   assert.match(res.body, /<title>Kudos<\/title>/);
-  assert.ok(res.body.includes(DEFAULT_DESCRIPTION));
+  assert.ok(res.body.includes(SITE_DESCRIPTION));
   // Las metas genéricas también llevan la imagen del sitio.
   assert.ok(res.body.includes(`<meta property="og:image" content="${ORIGIN}/og.png">`));
 });
@@ -207,4 +207,10 @@ test('parse_route_detects_home_and_category', () => {
     parseRoute({ url: '/api/meta?type=category&categorySlug=series' }),
     { type: 'category', categorySlug: 'series' },
   );
+});
+
+test('index_html_has_the_site_title_and_description', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes(`<title>${SITE_TITLE}</title>`));
+  assert.ok(html.includes(`<meta name="description" content="${SITE_DESCRIPTION}" />`));
 });

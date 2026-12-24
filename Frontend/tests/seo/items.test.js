@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import {
   CACHE_CONTROL_NONE,
   CACHE_CONTROL_OK,
-  DEFAULT_DESCRIPTION,
   INDEX_MIN_VOTES,
   ROBOTS_NOINDEX,
   buildItemMeta,
@@ -17,6 +16,7 @@ import {
   resolveStorageUrl,
   truncateText,
 } from '../../api/_lib/seo.js';
+import { SITE_DESCRIPTION } from '../../src/lib/site.js';
 
 const ITEM_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
 const ENV = {
@@ -104,7 +104,7 @@ function makeReq(url, headers = {}) {
   return { url, headers: { host: 'kudos.example.test', 'x-forwarded-proto': 'https', ...headers } };
 }
 
-const itemUrl = `/api/meta?categorySlug=peliculas&itemId=${ITEM_ID}`;
+const itemUrl = `/api/meta?type=item&itemId=${ITEM_ID}`;
 const itemCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.includes('/items/'));
 const templateCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.endsWith('/index.html'));
 
@@ -374,7 +374,7 @@ test('handler_returns_404_without_calling_api_for_invalid_id', async () => {
   const fetchImpl = makeFetch();
   const handler = createMetaHandler({ fetchImpl, env: ENV });
   const res = makeRes();
-  await handler(makeReq('/api/meta?categorySlug=peliculas&itemId=no-es-uuid'), res);
+  await handler(makeReq('/api/meta?type=item&itemId=no-es-uuid'), res);
 
   assert.equal(res.statusCode, 404);
   assert.equal(itemCalls(fetchImpl).length, 0);
@@ -393,7 +393,7 @@ test('handler_falls_back_to_generic_meta_when_api_fails', async () => {
     await handler(makeReq(itemUrl), res);
 
     assert.equal(res.statusCode, 200);
-    assert.ok(res.body.includes(DEFAULT_DESCRIPTION));
+    assert.ok(res.body.includes(SITE_DESCRIPTION));
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
     assert.equal(itemCalls(fetchImpl).length > 0, expectsApiCall);
   }
