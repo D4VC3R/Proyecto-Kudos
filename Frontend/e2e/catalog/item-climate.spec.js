@@ -54,20 +54,26 @@ test('sin clima no hay sección', async ({ page }) => {
 test.describe('en un móvil de 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 
-  test('las cifras del gráfico no se pisan y la página no se ensancha', async ({ page }) => {
-    await mockClimate(page);
+  test('las cifras del gráfico no se pegan ni se cortan, tampoco con mucha lluvia, y la página no se ensancha', async ({ page }) => {
+    const precipitation = [1130, 1070, 221, 205, 218, 236, 231, 205, 212, 208, 224, 1020];
+    await mockClimate(page, { climate: { ...CLIMATE, precipitation } });
     await page.goto(itemPath(PLACE_ITEM));
 
     const chart = section(page).locator('svg');
-    await expect(chart.getByText('151', { exact: true })).toBeVisible();
+    await expect(chart.getByText('1130', { exact: true })).toBeVisible();
     await expect(chart.getByText('-5', { exact: true })).toBeVisible();
-    const overlaps = await chart.locator('text').evaluateAll((texts) => {
-      const boxes = texts.map((text) => [text.textContent, text.getBoundingClientRect()]);
-      return boxes.flatMap(([a, p], index) => boxes.slice(index + 1)
-        .filter(([, q]) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)
+    const problems = await chart.evaluate((svg) => {
+      const edges = svg.getBoundingClientRect();
+      const boxes = [...svg.querySelectorAll('text')].map((text) => [text.textContent, text.getBoundingClientRect()]);
+      const cut = boxes.filter(([, p]) => p.left < edges.left || p.right > edges.right).map(([a]) => `${a} se corta`);
+      // Dos cifras de tres dígitos sin separación se leen como una de seis.
+      const gap = (a, b) => ([a, b].every((text) => /^\d{3}$/.test(text)) ? 2 : 0);
+      const close = boxes.flatMap(([a, p], index) => boxes.slice(index + 1)
+        .filter(([b, q]) => p.left < q.right + gap(a, b) && q.left < p.right + gap(a, b) && p.top < q.bottom && q.top < p.bottom)
         .map(([b]) => `${a} y ${b}`));
+      return [...cut, ...close];
     });
-    expect(overlaps).toEqual([]);
+    expect(problems).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
 });

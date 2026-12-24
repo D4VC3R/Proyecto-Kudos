@@ -7,6 +7,9 @@ import { isCountry } from './places.js';
 // Sin decimales, que no caben en el móvil: están en la tabla. El `|| 0` quita el signo a un -0,4 redondeado.
 const round = (value) => Math.round(value) || 0;
 
+// A 320 px cada mes tiene 24 px: con la letra normal se pegarían las cifras de tres dígitos y se pisarían las de cuatro.
+const getRainSize = (value) => `${round(value) < 1000 ? 'text-[0.6875rem]' : 'text-[0.625rem] tracking-tight'} sm:text-caption`;
+
 // La línea y las barras van en franjas separadas y con su cifra: no hacen falta dos ejes ni distinguir los colores. Con
 // `currentColor`, el dibujo se ve también en los modos de alto contraste del sistema, que no cambian `fill` ni `stroke`.
 const ClimateChart = ({ zeroY, months }) => (
@@ -34,7 +37,9 @@ const ClimateChart = ({ zeroY, months }) => (
         {/* Bajo cero, la cifra va debajo del punto: encima taparía la línea de los 0 °C. */}
         <text x={`${x}%`} y={temperatureY + (temperature < 0 ? 18 : -10)}>{round(temperature)}</text>
         <rect x={`${x - 2.5}%`} y={RAIN_BAND.bottom - rainHeight} width="5%" height={rainHeight} className="text-accent" />
-        <text x={`${x}%`} y={RAIN_BAND.bottom - rainHeight - 6}>{round(precipitation)}</text>
+        <text x={`${x}%`} y={RAIN_BAND.bottom - rainHeight - 6} className={getRainSize(precipitation)}>
+          {round(precipitation)}
+        </text>
         <text x={`${x}%`} y="296" className="text-ink-muted">{name[0]}</text>
       </g>
     ))}
