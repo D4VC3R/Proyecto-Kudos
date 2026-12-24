@@ -1,0 +1,28 @@
+# Busca cada semana avisos de seguridad y paquetes abandonados en las dependencias de Composer. Si hay
+# alguno, el workflow termina en rojo y GitHub avisa por correo a quien modificó por última vez el cron.
+name: Dependencias
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  composer:
+    name: Avisos de Composer
+    if: github.repository == 'D4VC3R/Proyecto-Kudos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Solo lee composer.lock: no hace falta instalar las dependencias ni la versión de PHP del proyecto.
+      - name: Revisar composer.lock
+        working-directory: Backend
+        run: composer audit --locked

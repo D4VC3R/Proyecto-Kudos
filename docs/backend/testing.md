@@ -94,9 +94,11 @@ Http::fake([
 
 ## 7. CI (GitHub Actions)
 
-`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano. El `push` a una rama de tarea no lo lanza, porque ya lo hace su PR. No usa secretos. Sus jobs:
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a mano. El `push` a una rama de tarea no lo lanza, porque ya lo hace su PR. No usa secretos. Sus jobs:
 
 - **`backend`:** formato con Pint, migraciones y tests. Antes de los tests aplica todas las migraciones, las deshace y las vuelve a aplicar, para que todo `down()` funcione (R5). Para probarlo en local, siempre sobre `testing`: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y lo mismo con `migrate:rollback` y `migrate`).
 - **`frontend`:** `pnpm lint`, `build`, `check:classes` (las clases de Tailwind de `src/` existen en el CSS compilado) y `test`.
 - **`e2e`:** Playwright contra la API real ([../frontend/e2e.md](../frontend/e2e.md)).
 - **`scripts`:** `shellcheck` y todos los `*.bash` de `deploy/tests/` y `Frontend/scripts/tests/`: uno nuevo se ejecuta sin tocar el workflow.
+
+`.github/workflows/audit.yml` pasa `composer audit` por `composer.lock` cada lunes. Si una dependencia tiene un aviso de seguridad o está abandonada, termina en rojo y GitHub avisa por correo.
