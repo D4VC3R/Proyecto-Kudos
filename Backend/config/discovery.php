@@ -53,6 +53,12 @@ return [
         ],
     ],
 
+    // Relaciones de la ficha (GET /api/items/{id}/relations, ItemRelationsService).
+    'relations' => [
+        // Ítems por grupo.
+        'limit' => 24,
+    ],
+
     // Filtros del catálogo (GET /api/categories/{slug}/filters, CategoryFiltersService).
     'filters' => [
         // Minutos que se cachean los valores de cada atributo. No se borran al importar ni al moderar: el

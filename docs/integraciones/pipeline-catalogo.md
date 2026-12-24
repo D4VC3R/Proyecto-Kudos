@@ -75,6 +75,7 @@ Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/C
   - Los créditos de la persona completan sus relaciones con ítems que ya están en el catálogo; nunca importan títulos. El detalle del ítem manda sobre ellos.
   - Si TMDB responde 404, la persona se borra: el siguiente refresco de sus ítems trae la correcta.
   - Los ítems que ya estaban en el catálogo no tienen personas hasta que se refrescan. Para no esperar, `catalog:refresh --older-than=0` con `--category=peliculas` y con `--category=series`, y `catalog:sync-people` cuando se vacíe la cola.
+- **`catalog:sync-relations`** (semanal): encola un `SyncItemRelationsJob` por cada 50 ítems con `wikidata_id`, que sustituye sus `item_relations` por las de Wikidata. Si el lote falla, conserva las que tenía. Un ítem recién importado sale enseguida en las relaciones de los demás; las suyas llegan en la siguiente pasada.
 - **`catalog:sync-watch-providers`** (diario): encola un `SyncWatchProvidersJob` por cada película o serie activa cuyas plataformas no se han consultado en `catalog.watch_providers.refresh_days` días, primero las que nunca se han consultado y hasta `catalog.watch_providers.batch`. Va aparte de `catalog:refresh` porque la disponibilidad cambia mucho antes que el resto de la ficha.
   - Solo cambia `watch_providers` y su fecha: ni `last_synced_at`, que cuenta para los 180 días, ni `updated_at`, que es la fecha del sitemap.
   - Un 404 vacía las plataformas, pero no desactiva el ítem: eso lo decide `catalog:refresh`. Con cualquier otro fallo se conservan las que había.
