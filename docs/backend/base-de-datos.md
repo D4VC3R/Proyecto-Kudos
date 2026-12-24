@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 18. Clave primaria UUID en todas las tablas. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
+PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo las que relacionan a dos (`follows`, `user_blocks`, `list_likes`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
 
 ## 1. Principios
 

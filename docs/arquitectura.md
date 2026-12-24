@@ -13,7 +13,7 @@ Navegador ─► kudos.dcerdan.es ─────► Vercel: la SPA (React) y su
 ```
 
 - La web no tiene servidor propio: habla con la API por JSON y se identifica con una cookie de sesión ([ADR 0007](adr/0007-cookie-sanctum.md)).
-- El catálogo se importa de fuentes externas en segundo plano y se guarda en la base de datos. Una petición solo llama a una de ellas cuando alguien busca o pide un título que falta.
+- El catálogo se importa de fuentes externas en segundo plano y se guarda en la base de datos. Una petición solo llama a una de ellas cuando alguien busca o pide un título que falta, o conecta su cuenta de TMDB.
 - Lo que tarda va a la cola: importar, descargar imágenes y recalcular medias y afinidades.
 
 | Carpeta | Qué hay |
@@ -49,9 +49,9 @@ Una lectura es igual sin Action: el controlador consulta el modelo o, si la cons
 | Action | `app/Actions/<Dominio>/` | Un caso de uso de escritura, transaccional, con `execute(...)` |
 | Service | `app/Services/<Dominio>/` | Lógica reutilizable y lecturas complejas |
 | Resource | `app/Http/Resources/<Dominio>/` | Toda respuesta JSON |
-| Model | `app/Models/` | Relaciones, *scopes* y *casts*. Todos usan UUID |
+| Model | `app/Models/` | Relaciones, *scopes* y *casts*. Clave UUID, salvo `VoteImportRow` |
 | Policy | `app/Policies/` | Quién puede hacer qué, por modelo |
-| Job | `app/Jobs/` | Trabajo en cola: `default` (avisos) o `catalog` (catálogo y recálculos) |
+| Job | `app/Jobs/` | Trabajo en cola: `default` (avisos e importación de valoraciones) o `catalog` (catálogo y recálculos) |
 | DTO | `app/Data/` | El resultado de una Action o un Service cuando es más que un modelo |
 | Support | `app/Support/` | Utilidades sin estado |
 
@@ -71,7 +71,7 @@ Las capas con `<Dominio>`, y `tests/Feature`, se dividen en los mismos siete:
 
 Dos módulos van aparte, porque no son de ningún dominio:
 
-- **`app/Catalog/`**, las fuentes externas. En la raíz, la importación, la búsqueda y sus datos; `Clients/`, el HTTP de cada fuente; `Providers/`, el contrato `CatalogProvider` y un proveedor por categoría; `Support/`, utilidades sin estado. Es lo único que conoce a TMDB, IGDB, Steam o Wikimedia ([pipeline-catalogo.md](integraciones/pipeline-catalogo.md)).
+- **`app/Catalog/`**, las fuentes externas. En la raíz, la importación, la búsqueda y sus datos; `Clients/`, el HTTP de cada fuente; `Providers/`, el contrato `CatalogProvider` y un proveedor por categoría; `Support/`, utilidades sin estado. Los clientes de TMDB, IGDB, Steam y Wikimedia solo están aquí; la importación de valoraciones usa el de TMDB ([pipeline-catalogo.md](integraciones/pipeline-catalogo.md)).
 - **`app/Services/Media/`**, las imágenes: recibirlas o descargarlas, procesarlas y guardarlas.
 
 ## Frontend

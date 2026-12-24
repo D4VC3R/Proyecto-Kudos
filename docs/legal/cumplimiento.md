@@ -68,7 +68,7 @@ La base legal general es la ejecución del servicio; lo que depende de un consen
 
 ### Consentimientos
 
-Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled`, `ratings_visible_to_connections` y `lists.visibility`. Cada consentimiento se da con el aviso aprobado a la vista y se retira al momento donde se dio. Las reglas de cada función están en [dominios.md](../backend/dominios.md).
+Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled`, `ratings_visible_to_connections` y `lists.visibility`. Salvo la aceptación de la privacidad, cada consentimiento se da con su aviso a la vista (el humano aprobó los de comparar gustos, «Almas gemelas» y «Qué vemos juntos») y se retira al momento donde se dio. Las reglas de cada función están en [dominios.md](../backend/dominios.md).
 
 | Consentimiento | Cómo se da | Qué permite, y qué no |
 |---|---|---|
