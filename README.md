@@ -9,7 +9,7 @@
   <a href="https://kudos.dcerdan.es">kudos.dcerdan.es</a>
 </p>
 
-Kudos es una comunidad para valorar películas, series, videojuegos y destinos, en español. Votas lo que conoces, guardas en tu *wishlist* lo que te falta, creas listas y comentas, y sumas kudos por participar. Cada valoración construye un perfil de gustos que sirve para descubrir contenido y, más adelante, personas afines.
+Kudos es una comunidad para valorar películas, series, videojuegos y destinos, en español. Votas lo que conoces, guardas en tu *wishlist* lo que te falta, creas listas y comentas, y sumas kudos por participar. Cada valoración construye un perfil de gustos que sirve para descubrir contenido y personas afines.
 
 El catálogo se importa de APIs gratuitas (TMDB, IGDB, Steam, Wikidata, Wikipedia y Wikimedia Commons) con su atribución, y el proyecto no tiene ánimo de lucro.
 
@@ -18,7 +18,7 @@ El catálogo se importa de APIs gratuitas (TMDB, IGDB, Steam, Wikidata, Wikipedi
 | Parte | Tecnologías |
 |---|---|
 | API | Laravel 13, PHP 8.5, PostgreSQL 18, Redis, Sanctum, spatie/laravel-permission, Intervention Image |
-| Web | React 19, Vite 8, React Router 7, TanStack Query, Zustand, React Hook Form + Zod, Tailwind CSS 3, Framer Motion, Leaflet |
+| Web | React 19, Vite 8, React Router 7, TanStack Query, Zustand, React Hook Form + Zod, Tailwind CSS 4, Motion, Leaflet |
 | Infraestructura | Docker (Laravel Sail en desarrollo), VPS con Docker Compose para la API, Vercel para la web, imágenes en GHCR, GitHub Actions |
 
 ## Arranque rápido
@@ -59,11 +59,9 @@ Los tests del backend nunca usan SQLite ni llaman a APIs reales. El CI de GitHub
 
 ## Documentación
 
-- [docs/README.md](docs/README.md): índice de la documentación (arquitectura, base de datos, integraciones, producción y legal).
-- [docs/adr/](docs/adr/README.md): decisiones de arquitectura.
-- [Backend/docs/api-contract.md](Backend/docs/api-contract.md): contrato JSON de la API.
-- [CONTRIBUTING.md](CONTRIBUTING.md) y [docs/guia-agentes.md](docs/guia-agentes.md): cómo se trabaja en el repositorio.
-- [deploy/README.md](deploy/README.md): despliegue en el VPS.
+- [docs/arquitectura.md](docs/arquitectura.md): qué piezas hay y dónde va cada cosa.
+- [docs/README.md](docs/README.md): índice de todo lo demás (API, base de datos, integraciones, producción y legal).
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja en el repositorio.
 
 ## Autor
 

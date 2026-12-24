@@ -8,68 +8,25 @@ Importar novedades, enriquecer la descripción en español y los IDs cruzados, r
 
 ## 2. Archivos
 
-```
-Backend/app/Catalog/
-├── CatalogImporter.php                    # upsert idempotente: DTO → Item + ItemSource
-├── CatalogProviderRegistry.php            # proveedor por categoría, según config
-├── CatalogSearch.php                      # candidatos de la fuente, cacheados, marcados con exists e item_id
-├── CatalogItemData.php                    # DTO readonly normalizado
-├── DescriptionResolver.php
-├── WikidataEntityCache.php                # resumen cacheado de la entidad de Wikidata (eswiki y descripción es)
-├── CallsProvidersOnDemand.php             # timeout corto y un solo intento (catalog.on_demand) y traducción de fallos a CatalogUnavailableException
-├── CatalogUnavailableException.php        # la fuente falla, no responde o no está configurada
-├── Providers/
-│   ├── CatalogProvider.php
-│   ├── NormalizesProviderPayload.php      # limpieza de payloads común a los proveedores
-│   ├── InterleavedPager.php               # recorre varios listados paginados a la vez, sin duplicados (`fetchNew` de TMDB e IGDB)
-│   ├── AbstractTmdbProvider.php           # base común (mapeo, imágenes, géneros, paginación)
-│   ├── TmdbMovieProvider.php
-│   ├── TmdbTvProvider.php                 # comparte TmdbClient
-│   ├── IgdbGameProvider.php               # videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
-│   ├── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
-│   └── WikidataPlaceQueries.php           # las consultas SPARQL de destinos
-├── Clients/
-│   ├── TmdbClient.php                     # token, rate limit, idioma
-│   ├── WikidataClient.php                 # wbgetentities (+ label()) y SPARQL
-│   ├── CommonsClient.php                  # imageinfo (licencia, autor y página)
-│   ├── WikipediaClient.php                # resumen ES con respaldo en la Action API
-│   ├── IgdbClient.php                     # token de Twitch (cacheado, renovado ante un 401) y Apicalypse
-│   ├── SteamStoreClient.php               # appdetails sin clave (solo short_description en español, 1 cada 2 s)
-│   ├── RetryPolicy.php                    # cuándo reintentar (429, 5xx, conexión) y la espera (lineal; respeta Retry-After con tope)
-│   ├── ThrottlesRequests.php              # RateLimiter por proveedor
-│   └── UsesWikimediaQuota.php             # la cuota compartida de Wikimedia (`catalog:wikimedia`) y la petición a MediaWiki con sus errores; la usan Wikidata, Wikipedia, Commons y las descargas de fotos de Commons (solo la cuota)
-└── Support/
-    ├── SoftFail.php                       # `attempt()`, `orNull()` y `rememberNullable()`/`putNullable()` (caché que también guarda null); nunca oculta una `StrayRequestException`
-    ├── Qid.php                            # validación de QID de Wikidata y extracción de la URI de entidad
-    ├── Sources.php                        # claves de las fuentes (`tmdb`, `igdb`, `steam`, `wikidata`, `wikipedia_es`) y constantes compartidas
-    └── Html.php                           # `plainText()` de un fragmento HTML (Commons y Steam)
+| Carpeta | Qué hay |
+|---|---|
+| `app/Catalog/` | La importación (`CatalogImporter`), la búsqueda bajo demanda (`CatalogSearch`), las descripciones (`DescriptionResolver`) y qué proveedor lleva cada categoría (`CatalogProviderRegistry`) |
+| `app/Catalog/Providers/` | El contrato y un proveedor por categoría: traducen la respuesta de la fuente a `CatalogItemData` |
+| `app/Catalog/Clients/` | El HTTP de cada fuente: credenciales, cuota, reintentos |
+| `app/Catalog/Support/` | Utilidades sin estado |
+| `app/Jobs/Catalog/` | Lo que va a la cola `catalog`: buscar novedades, importar o refrescar un ítem, descargar sus imágenes y retirar lo caducado |
+| `app/Console/Commands/Catalog/` | Los comandos `catalog:*`; sus opciones, con `--help` |
 
-Backend/app/Data/OnDemandImportResult.php                     # resultado de la importación bajo demanda (created, existing, unavailable, not_found)
-Backend/app/Actions/Items/ImportCatalogItemOnDemandAction.php # importación síncrona bajo demanda, con candado por título
-
-Backend/app/Jobs/Catalog/
-├── ImportCatalogItemJob.php           # cola "catalog": ImportCatalogItemJob(categorySlug, externalId); importa o refresca un ítem
-├── DownloadItemImagesJob.php          # cola "catalog": DownloadItemImagesJob(itemId, images); descarga las imágenes de un ítem
-├── FetchNewCatalogItemsJob.php        # cola "catalog": FetchNewCatalogItemsJob(categorySlug, limit); fetchNew() y un ImportCatalogItemJob por ítem **nuevo**
-└── PurgeStaleCatalogItemsJob.php      # cola "catalog": PurgeStaleCatalogItemsJob(itemIds); desactiva y limpia los datos de TMDB caducados
-
-Backend/app/Console/Commands/Catalog/
-├── FetchNewCommand.php                # catalog:fetch-new {--category=} {--all} {--limit=}
-├── RefreshCommand.php                 # catalog:refresh {--older-than=} {--category=} {--batch=}   (por defecto, catalog.refresh_older_than_days = 150 y catalog.refresh_batch = 2000)
-├── PurgeStaleCommand.php              # catalog:purge-stale
-├── ImportOneCommand.php               # catalog:import {provider} {externalId}
-└── RepairPlacesCommand.php            # catalog:repair-places {--dry-run}   (un solo uso, lo lanza el humano: retira destinos fuera del alcance y duplicados y reimporta los que no tienen foto o región)
-```
-
-El macro `Http::catalog()` (User-Agent, JSON, *timeout* y reintentos) se registra en `app/Providers/CatalogServiceProvider.php`.
-
-La calidad la calcula `app/Services/Items/ItemQualityScorer.php` ([../adr/0002-quality-score.md](../adr/0002-quality-score.md)). Una ficha sin descripción nunca llega al umbral (tope de `min_quality_for_discovery` − 1).
-
-El job de importación recibe la **categoría** y no la clave del proveedor: películas y series comparten la clave `tmdb`, y es la categoría (`CatalogProviderRegistry::forCategory()`) la que elige el proveedor. `DownloadItemImagesJob` recibe las URL de las imágenes porque el DTO no se persiste.
+- El macro `Http::catalog()` (User-Agent, JSON, *timeout* y reintentos) se registra en `app/Providers/CatalogServiceProvider.php`.
+- La calidad la calcula `app/Services/Items/ItemQualityScorer.php` ([../adr/0002-quality-score.md](../adr/0002-quality-score.md)). Una ficha sin descripción nunca llega al umbral.
+- El job de importación recibe la **categoría** y no la clave del proveedor: películas y series comparten la clave `tmdb`, y es la categoría la que elige el proveedor.
+- `DownloadItemImagesJob` recibe las URL de las imágenes porque el DTO no se guarda.
+- `SoftFail` convierte en `null` un fallo de una fuente secundaria, pero nunca oculta una `StrayRequestException` de los tests.
+- Los ajustes están en `config/catalog.php`, con su porqué al lado, y los del descubrimiento, en `config/discovery.php`.
 
 ## 3. Contratos
 
-Cada fuente implementa `CatalogProvider` y entrega `CatalogItemData`, un DTO inmutable que nunca lleva la respuesta en bruto (términos de TMDB):
+Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/CatalogProvider.php) y entrega [`CatalogItemData`](../../Backend/app/Catalog/CatalogItemData.php), un DTO inmutable que nunca lleva la respuesta en bruto (términos de TMDB):
 
 - `key()`: la clave de `item_sources.provider`. Películas y series comparten `tmdb`; `recognizes(externalId)` dice, sin peticiones, de cuál es un ID (`movie:603`, `tv:1399`).
 - `search(query)`: hasta unos 10 candidatos para la importación bajo demanda; pueden ser parciales.
@@ -111,32 +68,19 @@ Cada fuente implementa `CatalogProvider` y entrega `CatalogItemData`, un DTO inm
 ## 5. Refresco y cumplimiento de TMDB
 
 - **`catalog:fetch-new`** (diario): encola un `FetchNewCatalogItemsJob` por categoría (el comando no llama a TMDB); el job recorre `fetchNew()` y encola un `ImportCatalogItemJob` solo por los `external_id` **nuevos**: `--limit` (`CATALOG_IMPORT_LIMIT`) cuenta ítems nuevos. Los que ya existen en la categoría (borrados incluidos) se descartan con una consulta a `item_sources` por bloque de 50 candidatos, y se sigue paginando hasta reunir `limit` nuevos o hasta que el proveedor para solo (su `MAX_PAGES` o el fin del listado). El refresco de lo existente queda en `catalog:refresh`. `$timeout` de 170 s (TMDB puede recorrer sus 500 páginas en serie si casi todo lo popular ya existe; el `retry_after` de la cola es 180 s). Las categorías con `manual_fetch_new` (destinos) las omite `--all`; con `--category` el listado (una consulta SPARQL por país: el listado completo dura unos 25 minutos; con `--limit=40` solo se consulta España, unos segundos) se hace en el proceso del comando (`dispatchSync`) y solo las importaciones van a la cola, porque el job corta a los 170 s (`$timeout`). Al contar solo los nuevos, repetir el comando sigue por los países siguientes en lugar de volver a España.
-- **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch` (`CATALOG_REFRESH_BATCH`, 2000): `fetch-new` solo trae ítems nuevos (hasta ~600 de TMDB y ~300 juegos al día hasta agotar sus listados) y todos cumplen 150 días en la misma ventana de unos 30 antes de los 180 de TMDB, así que el pico llega a ~900 refrescos al día; a largo plazo (~26.000 ítems) bastan unos 170. El resto del lote es para los títulos que crean las importaciones de valoraciones (hasta 500 cada una): en el pico quedan ~1100 al día, unas 66 importaciones completas cada 30 días. Si sube `kudos.imports.max_new_items` o hay más importaciones, sube también el lote. Registra un aviso en el log si quedan pendientes tras el lote.
-- **`catalog:repair-places`** (lo lanza el humano cuando cambian las reglas del alcance de los destinos; ver [../infra/produccion.md](../infra/produccion.md) §8): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
+- **`catalog:refresh`** (diario): toma hasta `--batch` ítems con `last_synced_at` anterior a `--older-than` días (150 por defecto, con margen frente a los 180 de TMDB; cada categoría puede fijar el suyo con `catalog.categories.{slug}.refresh_older_than_days`: destinos, 90, refresco trimestral; `--older-than` lo fija para todas; `--older-than=0` toma todos los ya sincronizados y `--category=` limita a un slug con proveedor, de modo que `--category=videojuegos --older-than=0` reimporta una categoría entera y regenera sus imágenes cuando cambia el tamaño que se pide al proveedor), los más antiguos primero, y encola un `ImportCatalogItemJob` por cada uno. Incluye los inactivos (siguen inactivos) y excluye los borrados. El lote por defecto es `catalog.refresh_batch`, que explica de dónde sale su valor: si sube `kudos.imports.max_new_items` o hay más importaciones de valoraciones, sube también el lote. Registra un aviso en el log si quedan pendientes tras el lote.
+- **`catalog:repair-places`** (lo lanza el humano cuando cambian las reglas del alcance de los destinos; ver [../infra/operacion.md](../infra/operacion.md) §6): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.
 - **`catalog:purge-stale`** (semanal, red de seguridad): encola `PurgeStaleCatalogItemsJob` por bloques. Los ítems de TMDB (con fuente `tmdb`) sin refrescar en más de 180 días, **incluidos los borrados**, pasan a inactivos, se vacían sus campos procedentes de TMDB (la sinopsis si su `description_source` es `tmdb`, `attributes` y `popularity`) y **se borran sus imágenes de TMDB** del disco y de `images`. Conserva el nombre, el título original, la fecha, el slug y las fuentes, y lo que no viene de TMDB (descripción de Wikipedia/Wikidata o manual, imágenes propias). Un ítem purgado vuelve a refrescarse con `catalog:refresh`, pero sigue `inactive` hasta que lo reactive un admin.
 - **Memoria:** los comandos programados solo encolan. El scheduler tiene 128M ([../infra/produccion.md](../infra/produccion.md) §2).
 
-## 6. Tareas programadas (`routes/console.php`)
+## 6. Tareas programadas y colas
 
-| Comando | Frecuencia | Notas |
-|---|---|---|
-| `affinities:recalculate` | Diaria, 02:00 | Personas afines de quienes han cambiado sus votos, en bloques de 100 ([arquitectura.md](../backend/arquitectura.md) §2) |
-| `items:recalculate-stats` | Diaria, 03:00 | Medias y `bayes_score` |
-| `items:recalculate-quality` | Semanal, lunes 03:30 | Por si cambian las reglas |
-| `catalog:fetch-new --all` | Diaria, 04:00 | `CATALOG_IMPORT_LIMIT` por categoría |
-| `catalog:refresh` | Diaria, 05:00 | `CATALOG_REFRESH_BATCH` (2000) |
-| `catalog:purge-stale` | Semanal, domingo 05:30 | |
-| `wishlist:notify-releases` | Diaria, 06:00 | Aviso de estreno de la wishlist; encola en default |
-| `notifications:prune` | Diaria, 02:40 | Purga de notificaciones con los plazos de `kudos.notifications`; borra en el propio *scheduler*, sin encolar |
-| `imports:prune` | Diaria, 02:45 | Cierra las importaciones de valoraciones abandonadas (`kudos.imports.retention_days`) y borra sus filas en el *scheduler* |
-| `queue:prune-failed --hours=720` | Diaria, 02:50 | Purga de los jobs fallidos con más de 30 días; borra en el *scheduler* |
-| `connection-breaks:prune` | Diaria, 02:55 | Purga de las conexiones rotas al pasar el plazo de `affinity.connections`; no es un comando, borra en el *scheduler* |
-| `conversations:prune` y `reported-messages:prune` | Diarias, 02:30 y 02:35 | Purga de las conversaciones cerradas y de la copia de los mensajes reportados, con los plazos de `kudos.chat`; no son comandos, borran en el *scheduler* |
+Qué se ejecuta y cuándo está en [`routes/console.php`](../../Backend/routes/console.php), y lo lista `artisan schedule:list`.
 
-Todas llevan `withoutOverlapping()`.
-
-Los cuatro jobs de `app/Jobs/Catalog/` declaran `tries` 3, `backoff` [30, 120] y `timeout` 120 (prevalecen sobre las opciones del worker), y `retry_after` de la cola es 180. `ImportCatalogItemJob` es único por (categoría, `external_id`) durante 1 h, y una `UnexpectedValueException` o una `InvalidArgumentException` lo manda a `failed_jobs` sin reintentos.
+- Las tareas del catálogo y los recálculos solo encolan; las purgas (`*:prune`) borran en el propio *scheduler*.
+- Los jobs del catálogo se intentan tres veces y su `$timeout` prevalece sobre las opciones del worker: 170 s en `FetchNewCatalogItemsJob` y 120 s en los demás. Ninguno puede llegar al `retry_after` de la cola (180 s), o el trabajo se ejecutaría dos veces.
+- `ImportCatalogItemJob` es único por (categoría, `external_id`) durante 1 h, y una `UnexpectedValueException` o una `InvalidArgumentException` lo manda a `failed_jobs` sin reintentos.
 
 ## 7. Importación bajo demanda
 
@@ -155,62 +99,6 @@ Las dos rutas están en el grupo `auth:sanctum` + `not_banned`. Los límites son
   - `creator_id` queda `null` (lo crea el sistema); en el log (`Catálogo: importación bajo demanda.`) se registra `user_id`, categoría, `external_id`, resultado e `item_id`.
 - **Timeout corto:** durante la petición, `catalog.on_demand.timeout_seconds` (5) y `retry_times` (1, un solo intento) sustituyen a `catalog.http.*`, que se restauran al terminar. Como la macro `Http::catalog()` los lee en cada llamada, afecta a TMDB, IGDB, Steam, Wikidata, Wikipedia y Commons. La espera al RateLimiter de cada proveedor queda acotada a `catalog.on_demand.max_throttle_wait_seconds` (5 s; si hace falta más, 503). Solo se envuelven las llamadas al proveedor y al resolver, nunca `CatalogImporter::import()`. En los tests, una petición sin falsear sigue lanzando `StrayRequestException` (no se convierte en 503).
 
-## 8. `config/catalog.php`
-
-> Resumen; el archivo completo es la referencia. Los parámetros del descubrimiento (`queue_weights`, `queue_candidates`, `queue_recency`, `onboarding_items`, `similar`, `recommendations`, `home`) viven en `config/discovery.php`. Se usa `env('X') ?: defecto` y no `env('X', defecto)`: las variables van vacías en los `.env*.example` (R9) y `env()` devuelve `''`, no el valor por defecto, cuando la variable existe vacía.
-
-```php
-return [
-    'user_agent' => env('CATALOG_USER_AGENT') ?: 'KudosBot/1.0 (+https://kudos.dcerdan.es)',
-    'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),        // ítems nuevos por categoría en cada fetch-new
-    'refresh_older_than_days' => 150,
-    'refresh_batch' => (int) (env('CATALOG_REFRESH_BATCH') ?: 2000),   // ítems que encola cada catalog:refresh
-    'tmdb_max_age_days' => 180,
-    'min_quality_for_discovery' => 40,          // por debajo, fuera de la portada y la cola
-    'template_description_patterns' => ['Item importado', 'importado desde'],
-    'reserved_slugs' => ['buscar', 'ranking', 'admin', /* … lista completa en config/catalog.php */],
-    'http' => [                                 // macro Http::catalog()
-        'timeout_seconds' => 10,
-        'retry_times' => 3,                     // intentos en total; solo ante 429, 5xx o fallo de conexión
-        'retry_sleep_ms' => 500,                // espera del reintento N: N × este valor
-        'retry_after_max_seconds' => 10,        // tope de la espera que pide un Retry-After (429/503); las fechas se ignoran
-        'max_throttle_wait_seconds' => null,    // espera máxima al RateLimiter (null = sin límite, jobs y comandos)
-    ],
-    'categories' => [
-        'peliculas' => ['provider' => \App\Catalog\Providers\TmdbMovieProvider::class],
-        'series'    => ['provider' => \App\Catalog\Providers\TmdbTvProvider::class],
-        'videojuegos' => ['provider' => \App\Catalog\Providers\IgdbGameProvider::class],
-        'destinos' => [                         // lista cerrada, carga manual
-            'provider' => \App\Catalog\Providers\WikidataPlaceProvider::class,
-            'manual_fetch_new' => true,         // catalog:fetch-new --all la omite; con --category el listado va en el proceso
-            'on_demand' => false,               // sin búsqueda ni importación bajo demanda (422)
-            'refresh_older_than_days' => 90,    // refresco trimestral en catalog:refresh
-        ],
-    ],
-    'providers' => [
-        'tmdb' => ['token' => env('TMDB_API_TOKEN') ?: null, 'rate_per_second' => 20, 'genres_cache_days' => 7],
-        'igdb' => ['client_id' => env('IGDB_CLIENT_ID') ?: null, 'client_secret' => env('IGDB_CLIENT_SECRET') ?: null, 'rate_per_second' => 3],
-        'steam' => ['max_requests' => 1, 'per_seconds' => 2],   // appdetails sin clave, 1 petición cada 2 s
-        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
-    ],
-    'places' => [                               // destinos
-        'min_city_population' => 300000,        // ciudades con más habitantes (P1082); estados y capitales de provincia entran siempre
-        'image_width' => 1280,                  // ancho de la foto de Commons (Special:FilePath/{archivo}?width=)
-    ],
-    'on_demand' => [                            // importación bajo demanda desde /buscar
-        'search_per_minute' => 10,              // RateLimiter 'catalog-search' (por usuario)
-        'import_per_minute' => 5,               // RateLimiter 'catalog-import' (por usuario)
-        'search_cache_minutes' => 10,           // caché de cada búsqueda por (categoría, texto)
-        'timeout_seconds' => 5,                 // sustituye a http.timeout_seconds durante la petición
-        'retry_times' => 1,                     // sustituye a http.retry_times (1 = un solo intento)
-        'max_throttle_wait_seconds' => 5,       // sustituye a http.max_throttle_wait_seconds (si hace falta más, 503)
-        'lock_wait_seconds' => 10,              // espera a otra importación del mismo título antes del 503
-    ],
-    'genre_translations' => ['igdb' => ['Role-playing (RPG)' => 'Rol', 'Shooter' => 'Disparos', /* … */]],   // lo que no está en el mapa conserva su nombre
-    'platform_translations' => ['igdb' => ['PC (Microsoft Windows)' => 'PC', /* … */]],
-];
-```
-
-## 9. Pruebas
+## 8. Pruebas
 
 Siempre con `Http::fake()` y fixtures ([../backend/testing.md](../backend/testing.md) §5). Para la verificación manual hace falta un `TMDB_API_TOKEN` real en `Backend/.env`, y **solo** lo pone el humano.

@@ -5,20 +5,23 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 ## Empezar
 
 - [infra/entorno-local.md](infra/entorno-local.md): levantar la API y la web con Docker, tests y problemas frecuentes.
-- [guia-agentes.md](guia-agentes.md): reglas de trabajo, definición de "hecho", commits y PR (resumen en [../CONTRIBUTING.md](../CONTRIBUTING.md)).
+- [guia-agentes.md](guia-agentes.md): reglas de trabajo, definición de "hecho", commits y PR.
 - [producto/vision.md](producto/vision.md): qué es Kudos, decisiones de producto, funciones aplazadas y métricas.
 
 ## Arquitectura
 
+- [arquitectura.md](arquitectura.md): **la puerta de entrada**. Las piezas, las capas, los dominios y dónde va cada cosa.
 - [adr/](adr/README.md): decisiones de arquitectura y su porqué.
-- [backend/arquitectura.md](backend/arquitectura.md): capas, reglas por dominio, trampas conocidas y patrones.
+- [backend/arquitectura.md](backend/arquitectura.md): reglas de las capas, trampas conocidas y patrones.
+- [backend/dominios.md](backend/dominios.md): reglas de cada parte del producto.
+- [backend/api.md](backend/api.md): contrato JSON de la API.
 - [backend/base-de-datos.md](backend/base-de-datos.md): esquema y detalle de las tablas.
 - [backend/testing.md](backend/testing.md): `TestCase`, estructura de los tests, APIs falseadas y CI.
 - [backend/rendimiento.md](backend/rendimiento.md): seeder de volumen (`VolumeSeeder`) y script que cuenta las consultas de la API (`Backend/scripts/`).
-- [frontend/arquitectura.md](frontend/arquitectura.md): estructura, reglas de rutas y estilos, decisiones de UI y navegadores.
+- [frontend/arquitectura.md](frontend/arquitectura.md): reglas de rutas y estilos, decisiones de UI y navegadores.
+- [frontend/seo.md](frontend/seo.md): qué reciben los rastreadores, imagen para compartir e indexación.
 - [frontend/e2e.md](frontend/e2e.md): tests E2E de Playwright, cómo se lanzan en Docker y su job del CI.
 - [frontend/rendimiento.md](frontend/rendimiento.md): script de medición de CLS, LCP y alturas (`Frontend/scripts/perf/`).
-- [../Backend/docs/api-contract.md](../Backend/docs/api-contract.md): contrato JSON de la API.
 
 ## Catálogo e integraciones
 
@@ -27,8 +30,10 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 
 ## Producción
 
-- [infra/produccion.md](infra/produccion.md): servicios, variables de entorno, copias, imágenes, despliegue y *runbooks*.
-- [../deploy/README.md](../deploy/README.md): puesta en marcha del VPS, Nginx del host y copias de seguridad.
+- [infra/produccion.md](infra/produccion.md): servicios, memoria y variables de entorno.
+- [infra/puesta-en-marcha.md](infra/puesta-en-marcha.md): del VPS vacío a la web funcionando, y cómo volver a empezar desde cero.
+- [infra/operacion.md](infra/operacion.md): desplegar y volver atrás, copias, vigilancia y tareas programadas.
+- [../deploy/README.md](../deploy/README.md): qué es cada archivo de `deploy/`.
 
 ## Legal
 

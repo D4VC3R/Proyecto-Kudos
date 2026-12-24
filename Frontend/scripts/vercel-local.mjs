@@ -2,7 +2,7 @@
  * Emula en local el enrutado de Vercel para probar las meta de los rastreadores sin la CLI de Vercel (que exige una cuenta):
  * 1) `/api/meta` y `/api/share-image` → funciones, 2) archivos de `dist/` (un directorio con `index.html` también), 3) `rewrites` de `vercel.json`
  * en orden, con `has` de cabeceras; un destino absoluto se pide por HTTP (con `VITE_API_URL` apunta a la API local).
- * Solo admite los patrones que usa `vercel.json` (`:param`, `:param(a|b)` y `(.*)`). Uso en `docs/infra/entorno-local.md` §5.
+ * Solo admite los patrones que usa `vercel.json` (`:param`, `:param(a|b)` y `(.*)`). Uso en `docs/frontend/seo.md`.
  */
 import http from 'node:http';
 import path from 'node:path';

@@ -3,16 +3,7 @@
 ## 1. Configuración
 
 - PostgreSQL, base de datos `testing`, en el mismo servicio `pgsql` de Sail. **Nunca SQLite**: las migraciones usan `CREATE EXTENSION`, `jsonb` y GIN.
-- `phpunit.xml`:
-  ```xml
-  <env name="DB_CONNECTION" value="pgsql" force="true"/>
-  <env name="DB_DATABASE" value="testing" force="true"/>
-  <env name="CACHE_STORE" value="array"/>
-  <env name="QUEUE_CONNECTION" value="sync"/>
-  <env name="SESSION_DRIVER" value="array"/>
-  ```
-  También fija credenciales falsas del catálogo (`CATALOG_USER_AGENT`, `TMDB_API_TOKEN`, `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`): los tests no las repiten con `config()`, salvo para probar que faltan.
-  `DB_HOST`, `DB_USERNAME` y `DB_PASSWORD` se heredan de `.env` (el servicio `pgsql` y las credenciales con las que se creó el volumen).
+- `phpunit.xml` fuerza esa base de datos, pone la caché y la sesión en `array` y la cola en `sync`, y da credenciales falsas del catálogo: los tests no las repiten con `config()`, salvo para probar que faltan. El servidor y las credenciales de la base de datos salen de `.env`.
 - Cómo crear la base de datos y ejecutar los tests: [../infra/entorno-local.md](../infra/entorno-local.md) §4.
 
 ## 2. Estructura
@@ -35,62 +26,21 @@ En `Feature/`:
 
 ## 3. `tests/TestCase.php` (obligatorio, R3)
 
-La protección tiene que comprobarse **antes** de que `RefreshDatabase` (o `DatabaseMigrations`, o `DatabaseTruncation`) borre la base de datos, y en un punto que ningún trait pueda tapar:
+`RefreshDatabase` borra la base de datos, así que `TestCase` comprueba **antes** que es `testing` y, si no, aborta. **La comprobación va en `setUpTraits()` y no se mueve de ahí:** en `setUp()` llegaría tarde, y en `beforeRefreshingDatabase()` la taparía el método del trait que usa cada test.
 
-- En `setUp()` llegaría tarde: `RefreshDatabase` se ejecuta dentro de `parent::setUp()`.
-- En `beforeRefreshingDatabase()` **no funciona**: en PHP, el método de un trait tiene prioridad sobre el heredado, así que el `beforeRefreshingDatabase()` vacío de `RefreshDatabase`, que usa cada test, taparía el de `TestCase` (o daría un error fatal de firma si se declara con `: void`).
-- Por eso va en `setUpTraits()`, que se ejecuta con la configuración ya cargada y justo antes de los traits de base de datos.
+`Site/DatabaseProtectionTest` lo vigila. Si cambias `TestCase.php`, `phpunit.xml` o los traits de base de datos, ejecuta además `Backend/scripts/verify-test-db-guard.sh`, que lanza los tests contra una base de datos señuelo y comprueba que no la tocan.
 
-```php
-abstract class TestCase extends BaseTestCase
-{
-    use InteractsWithUsers;
+**Helpers** (`tests/Concerns/`; cada método está explicado en su trait). `InteractsWithUsers` ya va en `TestCase`; los demás los declara la clase que los necesita:
 
-    protected function setUpTraits()
-    {
-        $this->ensureTestingDatabase();
-
-        return parent::setUpTraits();
-    }
-
-    protected function ensureTestingDatabase(): void
-    {
-        $database = config('database.connections.' . config('database.default') . '.database');
-        if ($database !== 'testing') {
-            throw new \RuntimeException("Los tests deben ejecutarse contra la base de datos 'testing', no '{$database}'.");
-        }
-    }
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Http::preventStrayRequests();
-    }
-}
-```
-
-El `setUp()` llama a `parent::setUp()` primero (donde corre `setUpTraits()`), así que no cambia el orden de la protección de la base de datos; `verify-test-db-guard.sh` lo comprueba.
-
-`tests/Feature/Site/DatabaseProtectionTest.php` comprueba que la protección sigue funcionando. La prueba de extremo a extremo es `Backend/scripts/verify-test-db-guard.sh`: crea una base de datos señuelo, ejecuta los tests forzándola y comprueba que abortan sin tocarla. Ejecútalo siempre que cambies `TestCase.php`, `phpunit.xml` o los traits de base de datos.
-
-**Helpers** (`tests/Concerns/InteractsWithUsers.php`, incluido en `TestCase`):
-- `seedRoles()`: ejecuta `RoleSeeder` (una vez por test); las rutas de admin y algunas *policies* los necesitan. Crea los roles con el guard `web` aunque `Sanctum::actingAs()` haya cambiado el guard por defecto a `sanctum`.
-- `actingAsUser(array $attrs = [])`: crea un usuario, hace `Sanctum::actingAs` y lo devuelve. No le asigna rol, igual que el registro de la app.
-- `createAdmin(array $attrs = [])`: crea un usuario con el rol `admin` (siembra los roles si hace falta) sin autenticarlo.
-- `actingAsAdmin(array $attrs = [])`: lo mismo, autenticado.
-- `affine(User $user, User $other, int $percentage = 80)`: guarda que `$other` es afín a `$user`, solo en ese sentido, sin crear los votos.
-
-`tests/Concerns/BrowsesAsFrontend.php` (la sesión con cookie de Sanctum, sin `actingAs`):
-- `setUpFrontendSession()`: hace *stateful* `kudos.test` y guarda las sesiones en la tabla `sessions` (`phpunit.xml` usa `array`).
-- `browse($method, $uri, &$jar, $data = [], $headers = [])`: petición desde el frontend con las cookies del dispositivo (`$jar`) y guarda las de sesión y "Recordarme" que devuelve. Antes y después olvida los guards, la sesión en memoria y las cookies en cola: en los tests la aplicación no se reconstruye y lo de la petición anterior seguiría autenticando.
-- `loginFromFrontend($email, $remember = false)`, `recallerName()`, `sessionRowsOf($userId)` y `assertDeviceLoggedOut($jar)` (ni con todas las cookies ni solo con la de "Recordarme").
-
-**Los demás no están en `TestCase`**; cada clase usa los que necesita:
-- `CreatesItems`: `createCategory($slug, $name, $attrs)`, con el nombre y el slug explícitos, y `createItem($category, $attrs)`, un ítem activo, sin votos y con la ficha completa.
-- `CreatesLists`: `addEntry($list, $item, $position, $note)` añade el ítem y actualiza `items_count`; `ListItem::factory()` no lo actualiza.
-- `CreatesConversations`: `person($username)` (perfil público y «Almas gemelas» activado), `connected($user, $other)`, `as($user)` para cambiar de persona, `send(…)` y `messagesUrl($partner)`.
-- `CountsQueries`: `countQueries($request)` y `countColdQueries($request)`, que antes vacía la caché. Un test de consultas constantes mide con pocos datos y con muchos, y compara.
+| Trait | Para |
+|---|---|
+| `InteractsWithUsers` | Usuarios y administradores, autenticados o no, roles y personas afines |
+| `BrowsesAsFrontend` | La sesión real con cookie, sin `actingAs`, con las cookies de cada dispositivo |
+| `CreatesItems` | Categorías e ítems activos con la ficha completa |
+| `CreatesLists` | Añadir un ítem a una lista con su contador, que `ListItem::factory()` no actualiza |
+| `CreatesConversations` | Personas conectadas y sus mensajes |
+| `CountsQueries` | Contar consultas. Un test de consultas constantes mide con pocos datos y con muchos, y compara |
+| `LoadsFixtures`, `FakesCatalogSources`, `FakesRemoteImages` | APIs externas e imágenes (§5) |
 
 ## 4. Convenciones
 
@@ -144,18 +94,9 @@ Http::fake([
 
 ## 7. CI (GitHub Actions)
 
-`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano desde la pestaña Actions (`workflow_dispatch`). Las ramas de tarea no lo lanzan en el `push`, porque ya lo hace su PR (guía §4.1). Tiene cuatro jobs:
+`.github/workflows/tests.yml` se ejecuta en cada `pull_request`, en cada `push` a `main` y a `rediseno-fase-0`, y a mano. El `push` a una rama de tarea no lo lanza, porque ya lo hace su PR. No usa secretos. Sus jobs:
 
-- **`backend`:**
-  - Servicio `postgres:18-alpine` con la base de datos `testing` (usuario `sail` y contraseña `password`, solo del CI).
-  - PHP 8.5 y las dependencias, con la acción `.github/actions/preparar-php` (también en `e2e` y en `docs.yml`).
-  - `DB_HOST=127.0.0.1`, `DB_USERNAME` y `DB_PASSWORD` van en el `env` del job y pisan los de `.env` (en local salen de `.env`, ver §1).
-  - Sin Redis: `phpunit.xml` pone caché y sesión en array.
-  - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
-  - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
-  - Ejecuta `php artisan test`.
-- **`e2e`:** los tests de Playwright de los flujos críticos contra la API servida con `Backend/scripts/e2e-api.sh` y la base de datos `kudos_e2e`, sembrada con `E2eSeeder`. Detalle en [../frontend/e2e.md](../frontend/e2e.md).
-- **`scripts`:** `shellcheck` de `deploy.sh`, `deploy/` y `Frontend/scripts/`, y todos los tests `*.bash` de `deploy/tests/` y `Frontend/scripts/tests/`: uno nuevo se ejecuta sin tocar el workflow.
-- **`frontend`:** Node 22, pnpm (la versión de `packageManager` en `Frontend/package.json`) y las dependencias, con la acción `.github/actions/preparar-node`; `pnpm lint`, `pnpm build`, `pnpm check:classes` (las clases de Tailwind de `src/` existen en el CSS compilado) y `pnpm test` (tests de Node de `tests/`).
-
-Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.
+- **`backend`:** formato con Pint, migraciones y tests. Antes de los tests aplica todas las migraciones, las deshace y las vuelve a aplicar, para que todo `down()` funcione (R5). Para probarlo en local, siempre sobre `testing`: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y lo mismo con `migrate:rollback` y `migrate`).
+- **`frontend`:** `pnpm lint`, `build`, `check:classes` (las clases de Tailwind de `src/` existen en el CSS compilado) y `test`.
+- **`e2e`:** Playwright contra la API real ([../frontend/e2e.md](../frontend/e2e.md)).
+- **`scripts`:** `shellcheck` y todos los `*.bash` de `deploy/tests/` y `Frontend/scripts/tests/`: uno nuevo se ejecuta sin tocar el workflow.

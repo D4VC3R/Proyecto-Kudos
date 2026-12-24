@@ -69,7 +69,7 @@ return [
         // Lista cerrada (estados soberanos, ciudades de más de places.min_city_population habitantes y capitales
         // de provincia españolas) que se carga a mano con catalog:fetch-new --category=destinos.
         // - manual_fetch_new: catalog:fetch-new --all (el programado) la omite, y con --category el listado (una consulta
-        //   SPARQL por país, varios minutos) se hace en el proceso del comando y no en el worker (timeout de 60 s).
+        //   SPARQL por país, varios minutos) se hace en el proceso del comando y no en el worker, donde el job corta a los 170 s.
         // - on_demand: sin búsqueda ni importación bajo demanda en /buscar (responden 422).
         // - refresh_older_than_days: refresco trimestral (Wikidata no pone límite de antigüedad, a diferencia de TMDB).
         'destinos' => [
@@ -101,7 +101,7 @@ return [
             'max_requests' => 1,
             'per_seconds' => 2,
         ],
-        // Wikidata y Wikipedia comparten límite (200/min con User-Agent en Wikipedia).
+        // Una sola cuota para Wikidata, Wikipedia, Commons y las descargas de sus fotos (200/min con User-Agent en Wikipedia).
         'wikimedia' => [
             'rate_per_minute' => 150,
             // Una consulta SPARQL puede tardar hasta 60 s en el servidor de Wikidata.

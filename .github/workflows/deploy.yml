@@ -155,4 +155,4 @@ jobs:
       - name: Avisar de que el frontend no se ha publicado
         if: steps.tip.outputs.is_tip != 'true'
         run: |
-          echo "::warning::El commit desplegado no es la punta de main: no se publica el frontend, porque el deploy hook publicaría uno más nuevo que la API. Publícalo o vuélvelo atrás a mano en Vercel (docs/infra/produccion.md §7)."
+          echo "::warning::El commit desplegado no es la punta de main: no se publica el frontend, porque el deploy hook publicaría uno más nuevo que la API. Publícalo o vuélvelo atrás a mano en Vercel (docs/infra/operacion.md §2)."

@@ -2,7 +2,7 @@
 
 return [
     'connections' => [
-        // retry_after, por encima del mayor $timeout de los jobs (120 s, los del catálogo): si no, otro worker repetiría un job
+        // retry_after, por encima del mayor $timeout de los jobs (170 s, el de FetchNewCatalogItemsJob): si no, otro worker repetiría un job
         // que sigue en marcha.
         'database' => [
             'driver' => 'database',
