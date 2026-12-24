@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
-use App\Catalog\Providers\DeclaresSecondaryProviders;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -179,7 +178,7 @@ class IgdbGameProviderTest extends TestCase
                 'source_url' => 'https://www.igdb.com/games/hades--1',
             ],
         ], $data->images);
-        $this->assertSame([['provider' => 'steam', 'external_id' => '1145360', 'url' => self::STEAM_URL]], $data->secondarySources);
+        $this->assertSame(['steam' => ['external_id' => '1145360', 'url' => self::STEAM_URL]], $data->secondarySources);
     }
 
     public function test_fetch_envia_la_consulta_con_los_campos_y_sin_summary(): void
@@ -220,12 +219,6 @@ class IgdbGameProviderTest extends TestCase
         $this->fakeHades(games: $game);
 
         $this->assertSame(1234.0, $this->provider()->fetch('113112')->popularity);
-    }
-
-    public function test_declara_steam_como_fuente_secundaria(): void
-    {
-        $this->assertInstanceOf(DeclaresSecondaryProviders::class, $this->provider());
-        $this->assertSame(['steam'], $this->provider()->secondaryProviders());
     }
 
     public function test_fetch_nunca_guarda_el_summary_en_ingles(): void
@@ -278,7 +271,7 @@ class IgdbGameProviderTest extends TestCase
         $data = $this->provider()->fetch('119388');
 
         $this->assertSame(0, $this->steamRequests());
-        $this->assertSame([], $data->secondarySources);
+        $this->assertSame(['steam' => null], $data->secondarySources);
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
         $this->assertSame(['year' => 2023, 'genres' => ['Aventura'], 'platforms' => ['Nintendo Switch'], 'developers' => ['Nintendo EPD']], $data->attributes);

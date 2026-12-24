@@ -8,7 +8,7 @@ namespace App\Catalog;
  *
  * @param  array<string, mixed>  $attributes
  * @param  list<array{url: string, role: 'poster'|'banner', license: ?string, author: ?string, source_url: ?string}>  $images
- * @param  list<array{provider: string, external_id: string, url: ?string}>  $secondarySources
+ * @param  array<string, array{external_id: string, url: ?string}|null>  $secondarySources  por proveedor; null si la ficha ya no la tiene
  */
 final readonly class CatalogItemData
 {
@@ -27,7 +27,7 @@ final readonly class CatalogItemData
         public ?string $wikidataId,
         public ?string $sourceUrl,         // ficha pública en la fuente
         public array $images,            // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
-        public array $secondarySources = [],          // [['provider' => 'steam', 'external_id' => '1145360', 'url' => '…']], nunca primarias
+        public array $secondarySources = [],          // ['steam' => ['external_id' => '1145360', 'url' => '…']], nunca primarias
         public ?string $fallbackDescription = null,   // Último recurso de la cadena (Steam en inglés)
         public ?string $fallbackDescriptionSource = null,
         public ?string $fallbackDescriptionUrl = null,

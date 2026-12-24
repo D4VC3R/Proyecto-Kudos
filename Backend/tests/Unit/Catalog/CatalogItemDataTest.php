@@ -94,7 +94,7 @@ class CatalogItemDataTest extends TestCase
         $this->assertNull($plain->fallbackDescriptionSource);
         $this->assertNull($plain->fallbackDescriptionUrl);
 
-        $data = new CatalogItemData(...$base, secondarySources: [['provider' => 'steam', 'external_id' => '1145360', 'url' => 'https://store.steampowered.com/app/1145360/']],
+        $data = new CatalogItemData(...$base, secondarySources: ['steam' => ['external_id' => '1145360', 'url' => 'https://store.steampowered.com/app/1145360/']],
             fallbackDescription: 'English text.', fallbackDescriptionSource: 'steam', fallbackDescriptionUrl: 'https://store.steampowered.com/app/1145360/?l=english');
 
         $copy = $data->withDescription('Texto.', 'wikipedia_es', 'https://es.wikipedia.org/wiki/Hades');

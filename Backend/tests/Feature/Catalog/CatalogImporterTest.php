@@ -290,7 +290,7 @@ class CatalogImporterTest extends TestCase
             'wikidataId' => null,
             'sourceUrl' => 'https://www.igdb.com/games/hades--1',
             'images' => [],
-            'secondarySources' => [['provider' => 'steam', 'external_id' => '1145360', 'url' => 'https://store.steampowered.com/app/1145360/']],
+            'secondarySources' => ['steam' => ['external_id' => '1145360', 'url' => 'https://store.steampowered.com/app/1145360/']],
         ], $overrides));
     }
 
@@ -331,7 +331,7 @@ class CatalogImporterTest extends TestCase
         $item = $this->importer()->import($this->gameData());
 
         $this->importer()->import($this->gameData(['secondarySources' => [
-            ['provider' => 'steam', 'external_id' => '2222', 'url' => 'https://store.steampowered.com/app/2222/'],
+            'steam' => ['external_id' => '2222', 'url' => 'https://store.steampowered.com/app/2222/'],
         ]]));
 
         $steam = $item->sources()->where('provider', 'steam')->get();
@@ -345,7 +345,7 @@ class CatalogImporterTest extends TestCase
         $this->createCategory('videojuegos', 'Videojuegos');
         $item = $this->importer()->import($this->gameData());
 
-        $this->importer()->import($this->gameData(['secondarySources' => []]));
+        $this->importer()->import($this->gameData(['secondarySources' => ['steam' => null]]));
 
         $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
         $this->assertSame(1, $item->sources()->count());
@@ -353,7 +353,7 @@ class CatalogImporterTest extends TestCase
         $this->assertSame(1, Item::query()->count());
     }
 
-    public function test_no_borra_fuentes_secundarias_que_el_proveedor_no_declara(): void
+    public function test_no_borra_fuentes_secundarias_de_otro_proveedor(): void
     {
         $item = $this->importer()->import($this->data());
         ItemSource::query()->create([
@@ -370,7 +370,7 @@ class CatalogImporterTest extends TestCase
         $this->createCategory('videojuegos', 'Videojuegos');
         $item = $this->importer()->import($this->gameData(['wikidataId' => 'Q61746040']));
 
-        $this->importer()->import($this->gameData(['wikidataId' => 'Q61746040', 'secondarySources' => []]));
+        $this->importer()->import($this->gameData(['wikidataId' => 'Q61746040', 'secondarySources' => ['steam' => null]]));
 
         $this->assertSame(1, $item->sources()->where('provider', 'wikidata')->count());
         $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
