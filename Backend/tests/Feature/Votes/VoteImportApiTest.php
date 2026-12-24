@@ -6,9 +6,11 @@ use App\Jobs\Catalog\DownloadItemImagesJob;
 use App\Jobs\ImportVotesJob;
 use App\Jobs\MatchVoteImportJob;
 use App\Jobs\RecalculateItemStatsJob;
+use App\Models\Category;
 use App\Models\Item;
 use App\Models\KudosTransaction;
 use App\Models\User;
+use App\Models\UserBadge;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
@@ -445,6 +447,8 @@ class VoteImportApiTest extends TestCase
         Queue::fake([RecalculateItemStatsJob::class]);
         $item = $this->item('Dos');
         $item->sources()->create(['provider' => 'tmdb', 'external_id' => 'movie:2']);
+        config(['kudos.badges.all_rounder.goal' => 1]);
+        Category::where('slug', '!=', 'peliculas')->update(['is_active' => false]);
         [$import, $job] = $this->importWithFailingTitle();
         $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
 
@@ -452,6 +456,7 @@ class VoteImportApiTest extends TestCase
 
         $this->assertSame('failed', $import->refresh()->status);
         $this->assertSame([$item->id], $this->user->votes()->pluck('item_id')->all());
+        $this->assertSame([UserBadge::ALL_ROUNDER], $this->user->badges()->pluck('badge')->all());
         Queue::assertPushed(RecalculateItemStatsJob::class, fn (RecalculateItemStatsJob $job) => $job->itemIds === [$item->id]);
     }
 

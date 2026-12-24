@@ -4,15 +4,19 @@ namespace Tests\Feature\Account;
 
 use App\Models\ItemComment;
 use App\Models\User;
+use App\Models\UserBadge;
 use App\Models\UserList;
+use App\Notifications\BadgeEarnedNotification;
 use App\Notifications\CommentRepliedNotification;
 use App\Notifications\ConnectedNotification;
 use App\Notifications\ContentRemovedNotification;
 use App\Notifications\InAppNotification;
+use App\Notifications\LevelReachedNotification;
 use App\Notifications\ListLikedNotification;
 use App\Notifications\NewFollowerNotification;
 use App\Notifications\UsernameAssignedNotification;
 use App\Notifications\WishlistReleasedNotification;
+use App\Support\KudosLevel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -41,6 +45,8 @@ class InAppNotificationsTest extends TestCase
             new UsernameAssignedNotification,
             new ConnectedNotification($user),
             new NewFollowerNotification($user),
+            new BadgeEarnedNotification(UserBadge::SOULMATE),
+            new LevelReachedNotification(KudosLevel::current(500)),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Social;
 
 use App\Models\User;
+use App\Support\KudosLevel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -39,6 +40,7 @@ class UserRankingDataResource extends JsonResource
                     // Solo con perfil público y sin un bloqueo con quien mira: es lo que permite enlazarlo.
                     'username' => in_array($user->id, $this->resource['blocked_ids'], true) ? null : $user->publicUsername(),
                     'total_kudos' => $user->total_kudos,
+                    'level' => KudosLevel::current($user->total_kudos),
                     'avatar' => $user->profile?->avatar,
                     'created_at' => $user->created_at?->toIso8601String(),
                 ];

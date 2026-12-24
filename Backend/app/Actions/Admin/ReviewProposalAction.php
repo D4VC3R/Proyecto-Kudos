@@ -87,8 +87,8 @@ class ReviewProposalAction
         Item::create([...$proposal->only(['name', 'description', 'creator_id', 'category_id']), 'images' => $images]);
 
         $creator = User::lockForUpdate()->findOrFail($proposal->creator_id);
-        $this->kudosService->processProposalAccepted($creator, $proposal->id);
         $creator->increment('creations_accepted');
+        $this->kudosService->processProposalAccepted($creator, $proposal->id);
     }
 
     /**

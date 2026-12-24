@@ -2,12 +2,14 @@
 
 namespace App\Http\Resources\Social;
 
+use App\Http\Resources\Account\BadgeResource;
 use App\Http\Resources\Account\CulturalDnaResource;
 use App\Http\Resources\Items\ItemListResource;
 use App\Http\Resources\Lists\UserListResource;
 use App\Models\ItemComment;
 use App\Models\User;
 use App\Models\Vote;
+use App\Support\KudosLevel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -46,6 +48,8 @@ class PublicProfileResource extends JsonResource
             'is_following' => $this->isFollowing,
             'can_follow' => $this->canFollow,
             'member_since' => $this->created_at?->toIso8601String(),
+            'level' => KudosLevel::current($this->total_kudos),
+            'badges' => BadgeResource::collection($this->badges),
             'top_by_category' => $this->topByCategory->map(fn (array $group) => [
                 'category' => [
                     'id' => $group['category']->id,
