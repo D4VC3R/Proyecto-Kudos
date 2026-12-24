@@ -19,7 +19,7 @@ trait CreatesConversations
     protected function connected(User $user, User $other): void
     {
         app(ConnectionService::class)->connect($user, $other);
-        $this->assertSame('connected', app(ConnectionService::class)->connect($other, $user));
+        $this->assertSame('connected', app(ConnectionService::class)->connect($other, $user)['status']);
     }
 
     protected function as(User $user): static

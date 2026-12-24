@@ -1,5 +1,5 @@
 // Primer segmento de las páginas que agrupa «Mi Kudos».
-const MY_KUDOS_SEGMENTS = new Set(['profile', 'wishlist', 'mis-listas', 'importar', 'almas-gemelas', 'conexiones', 'mensajes', 'siguiendo', 'admin']);
+const MY_KUDOS_SEGMENTS = new Set(['profile', 'wishlist', 'mis-listas', 'importar', 'almas-gemelas', 'conexiones', 'mensajes', 'siguiendo', 'tus-kudos', 'admin']);
 
 /**
  * Sección de la barra inferior a la que pertenece una ruta: `home`, `discover`, `search`, `ranking` o `my-kudos`, o

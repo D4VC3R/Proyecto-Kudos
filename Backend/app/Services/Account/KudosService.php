@@ -77,7 +77,7 @@ class KudosService
      * Recompensas por valorar un título por primera vez: la del voto, la de la wishlist, la de estrenar
      * categoría y las de los hitos de valoraciones. Se llama con el voto ya guardado.
      *
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     public function processRating(User $user, string $itemId, bool $fromWishlist): array
     {
@@ -100,7 +100,7 @@ class KudosService
     }
 
     /**
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     public function processReview(User $user, string $itemId): array
     {
@@ -116,7 +116,7 @@ class KudosService
     }
 
     /**
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     public function processProfileCompleted(User $user): array
     {
@@ -126,7 +126,7 @@ class KudosService
     /**
      * Las listas premiadas se cuentan por sus movimientos: borrar una lista no deja sitio para otra.
      *
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     public function processListPublished(UserList $list): array
     {
@@ -152,12 +152,21 @@ class KudosService
         $this->badges->award($owner, [UserBadge::CURATOR]);
     }
 
-    public function processConnection(User $user, User $other): void
+    /**
+     * Da los kudos a las dos personas.
+     *
+     * @return list<array{reason: string, label: string, kudos_amount: int}> Solo las recompensas de la primera.
+     */
+    public function processConnection(User $user, User $other): array
     {
+        $rewards = [];
+
         foreach ([[$user, $other], [$other, $user]] as [$receiver, $contact]) {
-            $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], User::class, $contact->id);
+            $rewards[] = $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], User::class, $contact->id);
             $this->badges->award($receiver, [UserBadge::SOULMATE]);
         }
+
+        return $rewards[0];
     }
 
     public function processProposalAccepted(User $user, string $proposalId): bool
@@ -169,30 +178,30 @@ class KudosService
     }
 
     /**
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     private function awardCategory(User $user, string $itemId): array
     {
-        $categoryId = Item::withTrashed()->whereKey($itemId)->value('category_id');
+        $category = Item::withTrashed()->whereKey($itemId)->sole()->category;
 
         $hasOtherRatings = Vote::where('user_id', $user->id)
             ->whereIn('type', Vote::RATED_TYPES)
             ->where('item_id', '!=', $itemId)
-            ->whereIn('item_id', Item::withTrashed()->where('category_id', $categoryId)->select('id'))
+            ->whereIn('item_id', Item::withTrashed()->where('category_id', $category->id)->select('id'))
             ->exists();
 
         if ($hasOtherRatings) {
             return [];
         }
 
-        return $this->award($user, config('kudos.rewards.first_rating_in_category'), KudosTransaction::REASON_CATEGORY, [$user->id, $categoryId], Category::class, $categoryId);
+        return $this->award($user, config('kudos.rewards.first_rating_in_category'), KudosTransaction::REASON_CATEGORY, [$user->id, $category->id], Category::class, $category->id, $category->name);
     }
 
     /**
      * Da todos los hitos alcanzados y no cobrados: quien ya los había pasado, o ha importado sus notas,
      * los recibe con su siguiente valoración.
      *
-     * @return list<array{reason: string, kudos_amount: int}>
+     * @return list<array{reason: string, label: string, kudos_amount: int}>
      */
     private function awardMilestones(User $user): array
     {
@@ -201,7 +210,7 @@ class KudosService
 
         foreach (config('kudos.rewards.rating_milestones') as $milestone => $amount) {
             if ($ratings >= $milestone) {
-                $rewards = [...$rewards, ...$this->award($user, $amount, KudosTransaction::REASON_MILESTONE, [$user->id, $milestone], User::class, $user->id)];
+                $rewards = [...$rewards, ...$this->award($user, $amount, KudosTransaction::REASON_MILESTONE, [$user->id, $milestone], User::class, $user->id, $milestone)];
             }
         }
 
@@ -220,12 +229,13 @@ class KudosService
 
     /**
      * Da los kudos una sola vez: el motivo y los identificadores forman `action_key`, que es única en la tabla.
+     * `$labelDetail` es el de KudosTransaction::label().
      *
-     * @return list<array{reason: string, kudos_amount: int}> Vacío si ya se habían dado.
+     * @return list<array{reason: string, label: string, kudos_amount: int}> Vacío si ya se habían dado.
      */
-    private function award(User $user, int $amount, string $reason, array $identifiers, string $referenceType, string $referenceId): array
+    private function award(User $user, int $amount, string $reason, array $identifiers, string $referenceType, string $referenceId, int|string|null $labelDetail = null): array
     {
-        return DB::transaction(function () use ($user, $amount, $reason, $identifiers, $referenceType, $referenceId) {
+        return DB::transaction(function () use ($user, $amount, $reason, $identifiers, $referenceType, $referenceId, $labelDetail) {
             $inserted = KudosTransaction::query()->insertOrIgnore([
                 'id' => Str::uuid(),
                 'user_id' => $user->id,
@@ -252,7 +262,7 @@ class KudosService
                 $user->notify(new LevelReachedNotification($level));
             }
 
-            return [['reason' => $reason, 'kudos_amount' => $amount]];
+            return [['reason' => $reason, 'label' => KudosTransaction::label($reason, $labelDetail), 'kudos_amount' => $amount]];
         });
     }
 

@@ -18,7 +18,7 @@ class AddItemToListAction
     /**
      * Bloquea la lista, calcula la siguiente posición (1..n sin huecos) y crea la entrada.
      *
-     * @return list<array{reason: string, kudos_amount: int}> Las recompensas dadas al dueño.
+     * @return list<array{reason: string, label: string, kudos_amount: int}> Las recompensas dadas al dueño.
      *
      * @throws ValidationException Si la lista ya tiene el máximo de ítems o el ítem ya está en ella
      *                             (carrera de dos altas simultáneas).

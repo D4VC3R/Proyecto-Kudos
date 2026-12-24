@@ -74,21 +74,23 @@ class ConnectionService
      * Guarda el interés y, si es mutuo y las dos personas pueden verse, crea la conexión y avisa a las dos. El interés se
      * guarda aunque no puedan, también si ya había una conexión sin efecto: no se dice ni se nota que haya un bloqueo, una
      * suspensión u otro grupo de edad.
+     *
+     * @return array{status: string, rewards: list<array{reason: string, label: string, kudos_amount: int}>} Con las recompensas de `$user`.
      */
-    public function connect(User $user, User $target): string
+    public function connect(User $user, User $target): array
     {
         return DB::transaction(function () use ($user, $target) {
             [$user, $target] = User::lockPair($user, $target);
 
             // Pudo desactivarlo mientras esperaba.
             if (! $user->profile->soulmates_enabled) {
-                return self::STATUS_INTERESTED;
+                return ['status' => self::STATUS_INTERESTED, 'rewards' => []];
             }
 
             $reachable = $this->soulmateService->reachableFrom($user)->whereKey($target->id)->exists();
 
             if ($reachable && DB::table('connections')->where($this->pair($user, $target))->exists()) {
-                return self::STATUS_CONNECTED;
+                return ['status' => self::STATUS_CONNECTED, 'rewards' => []];
             }
 
             DB::table('connection_interests')->insertOrIgnore([
@@ -98,17 +100,17 @@ class ConnectionService
             ]);
 
             if (! $reachable || ! $this->interest($target, $user)->exists()) {
-                return self::STATUS_INTERESTED;
+                return ['status' => self::STATUS_INTERESTED, 'rewards' => []];
             }
 
             $this->interest($user, $target)->delete();
             $this->interest($target, $user)->delete();
             DB::table('connections')->insert([...$this->pair($user, $target), 'created_at' => now()]);
-            $this->kudosService->processConnection($user, $target);
+            $rewards = $this->kudosService->processConnection($user, $target);
             $user->notify(new ConnectedNotification($target));
             $target->notify(new ConnectedNotification($user));
 
-            return self::STATUS_CONNECTED;
+            return ['status' => self::STATUS_CONNECTED, 'rewards' => $rewards];
         }, 3);
     }
 

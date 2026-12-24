@@ -52,7 +52,7 @@ class VoteKudosTest extends TestCase
 
         $this->vote($item)
             ->assertCreated()
-            ->assertJsonPath('meta.kudos_rewards.0', ['reason' => 'vote_first_time_item', 'kudos_amount' => $reward]);
+            ->assertJsonPath('meta.kudos_rewards.0', ['reason' => 'vote_first_time_item', 'label' => 'Título valorado', 'kudos_amount' => $reward]);
 
         $this->assertDatabaseHas('kudos_transactions', [
             'user_id' => $user->id,

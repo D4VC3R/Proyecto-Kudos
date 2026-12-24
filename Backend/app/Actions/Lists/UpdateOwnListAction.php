@@ -15,7 +15,7 @@ class UpdateOwnListAction
 
     /**
      * @param  array  $data  Los datos validados.
-     * @return list<array{reason: string, kudos_amount: int}> Las recompensas dadas al dueño.
+     * @return list<array{reason: string, label: string, kudos_amount: int}> Las recompensas dadas al dueño.
      */
     public function execute(UserList $list, array $data): array
     {

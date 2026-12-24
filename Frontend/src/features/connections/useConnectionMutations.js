@@ -7,6 +7,7 @@ import { ITEM_KEYS } from '../items/useItemQueries.js';
 import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
 import { SOULMATE_KEYS } from '../soulmates/useSoulmateQueries.js';
 import { USER_KEYS } from '../profile/useUserQueries.js';
+import { useKudosMutation } from '../rewards/useKudosMutation.js';
 import { CONNECTION_KEYS } from './useConnectionQueries.js';
 
 // Las fichas, porque solo se pueden recomendar si hay alguna conexión.
@@ -21,7 +22,7 @@ const INVALIDATE_KEYS = [
 export const useConnect = () => {
   const queryClient = useQueryClient();
 
-  return useBaseMutation({
+  return useKudosMutation({
     mutationFn: (path) => axiosClient.post(path),
     invalidateKeys: INVALIDATE_KEYS,
     successMessage: (response) => response.message,

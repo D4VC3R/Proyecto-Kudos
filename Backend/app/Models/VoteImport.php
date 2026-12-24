@@ -92,16 +92,20 @@ class VoteImport extends Model
         return [...array_fill_keys(VoteImportRow::STATUSES, 0), ...$this->summary, ...$byStatus];
     }
 
+    /** Las terminadas que han guardado algo. */
+    public function scopeCompletedWithTitles($query)
+    {
+        return $query
+            ->where('status', self::STATUS_COMPLETED)
+            ->where('summary->'.VoteImportRow::STATUS_IMPORTED, '!=', '0');
+    }
+
     /**
      * Si es la primera importación terminada que ha guardado algo.
      */
     public function isFirstCompleted(): bool
     {
-        $completed = self::query()
-            ->where('user_id', $this->user_id)
-            ->where('status', self::STATUS_COMPLETED)
-            ->where('summary->'.VoteImportRow::STATUS_IMPORTED, '!=', '0')
-            ->pluck('id');
+        $completed = self::query()->where('user_id', $this->user_id)->completedWithTitles()->pluck('id');
 
         return $completed->all() === [$this->id];
     }

@@ -10,7 +10,7 @@ use App\Models\Vote;
 final readonly class VoteResult
 {
     /**
-     * @param  list<array{reason: string, kudos_amount: int}>  $rewards
+     * @param  list<array{reason: string, label: string, kudos_amount: int}>  $rewards
      */
     public function __construct(
         public Vote $vote,

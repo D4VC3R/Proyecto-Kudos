@@ -104,11 +104,21 @@ Códigos usados:
 
 #### Kudos en `meta`
 
-Las acciones con recompensa dicen lo que se ha ganado con la petición: `POST /api/votes`, `PUT /api/votes/{vote}`, `POST /api/items/{item}/comments`, `PUT /api/profile`, `PUT /api/profile/lists/{list}` y `POST /api/profile/lists/{list}/items`.
+Las acciones con recompensa dicen lo que se ha ganado con la petición: `POST /api/votes`, `PUT /api/votes/{vote}`, `POST /api/items/{item}/comments`, `PUT /api/profile`, `PUT /api/profile/lists/{list}`, `POST /api/profile/lists/{list}/items`, `POST /api/connections/{user}` y `POST /api/comparisons/{code}/connection`.
 
 - `total_kudos`: el total de la persona después de la petición.
 - `kudos_awarded`: la suma de lo ganado; 0 si nada.
-- `kudos_rewards`: una entrada por recompensa, `{ "reason": "first_rating_in_category", "kudos_amount": 50 }`, o `[]`. Un motivo puede repetirse (dos hitos a la vez). Los motivos, en [dominios.md](dominios.md) («Kudos»).
+- `kudos_rewards`: una entrada por recompensa, `{ "reason": "first_rating_in_category", "label": "Primera valoración en Series", "kudos_amount": 50 }`, o `[]`. `label` es el motivo ya redactado. Un motivo puede repetirse (dos hitos a la vez). Los motivos, en [dominios.md](dominios.md) («Kudos»).
+
+#### «Tus kudos»
+
+Solo los propios: ninguna ruta da los de otra persona.
+
+- **`GET /api/profile/kudos?page=`:** los movimientos, del más reciente al más antiguo. Cada uno lleva `id`, `reason`, `label`, `kudos_amount`, `created_at` y `subject`, lo que lo dio, o `null` si no lo hay, ya no existe o ya no se puede ver:
+  - `{ "type": "item", "id", "name", "category_slug" }`
+  - `{ "type": "list", "name", "slug" }`
+  - `{ "type": "user", "name", "username" }`: solo mientras dure la conexión. `username` es `null` si su perfil es privado.
+- **`GET /api/profile/kudos/rewards`:** `rewards`, todas las recompensas con su nombre, su descripción y sus kudos (`max_kudos_amount` si varían), y `next_milestone`, el siguiente hito de valoraciones, o `null`. `progress` (`{ "current", "goal" }`) solo va en las que se acaban, y cuenta también lo hecho antes de que existiera la recompensa.
 
 #### Nivel e insignias
 

@@ -228,7 +228,7 @@ export const openForeignList = async (page) => {
 export const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
 export const ARRIVES = { timeout: 12_000 };
 
-// La píldora de la cabecera: en escritorio es el botón de «Mi Kudos» y en el móvil, un enlace al perfil.
+// La píldora de la cabecera: en escritorio es el botón de «Mi Kudos» y en el móvil, un enlace a «Tus kudos».
 export const userPill = (page) => page.getByLabel(/kudos, posición/);
 
 export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir Mi Kudos/ });
