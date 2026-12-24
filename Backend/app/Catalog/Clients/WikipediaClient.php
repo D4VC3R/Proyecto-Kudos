@@ -67,11 +67,8 @@ final class WikipediaClient
             'titles' => $title,
         ]);
 
+        // Una página que no existe llega sin extract y summaryArray() la descarta.
         $page = $data['query']['pages'][0] ?? null;
-
-        if (! is_array($page) || ! empty($page['missing']) || ! empty($page['invalid'])) {
-            return null;
-        }
 
         return self::summaryArray($page['title'] ?? $title, $page['extract'] ?? null, $page['fullurl'] ?? null);
     }

@@ -15,7 +15,7 @@ use UnexpectedValueException;
 /**
  * Base común de los proveedores de TMDB (películas y series): mapeo al DTO, imágenes, géneros en
  * español cacheados y paginación de los listados. Nunca devuelve el payload en bruto (términos de TMDB)
- * ni la sinopsis en inglés: TmdbClient pide siempre es-ES y un overview vacío se queda en null.
+ * ni la sinopsis en inglés: TmdbClient pide es-ES por defecto y un overview vacío se queda en null.
  *
  * Cada subclase define estas constantes:
  * - MEDIA_TYPE: 'movie' o 'tv', prefijo del external_id y segmento de las rutas de TMDB.
@@ -100,7 +100,7 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     public function searchEnglishTitles(string $query): array
     {
         $results = $this->client
-            ->getInEnglish('search/'.static::MEDIA_TYPE, ['query' => $query, 'include_adult' => 'false'])
+            ->get('search/'.static::MEDIA_TYPE, ['language' => 'en-US', 'query' => $query, 'include_adult' => 'false'])
             ->throw()
             ->json('results');
 

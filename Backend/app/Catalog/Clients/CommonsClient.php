@@ -50,13 +50,8 @@ final class CommonsClient
             'formatversion' => 2,
         ]);
 
-        $page = $data['query']['pages'][0] ?? null;
-
-        if (! is_array($page) || ! empty($page['missing']) || ! empty($page['invalid'])) {
-            return null;
-        }
-
-        $info = $page['imageinfo'][0] ?? null;
+        // Un archivo que no existe llega como una página sin imageinfo.
+        $info = $data['query']['pages'][0]['imageinfo'][0] ?? null;
 
         if (! is_array($info)) {
             return null;

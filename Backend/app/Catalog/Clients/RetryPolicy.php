@@ -4,6 +4,7 @@ namespace App\Catalog\Clients;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Throwable;
 
 /**
@@ -41,14 +42,16 @@ final class RetryPolicy
             return $linear;
         }
 
-        $header = trim($exception->response->header('Retry-After'));
-
-        if (! ctype_digit($header) || (int) $header <= 0) {
-            return $linear;
-        }
-
-        $seconds = min((int) $header, config('catalog.http.retry_after_max_seconds'));
+        $seconds = min(self::retryAfterSeconds($exception->response) ?? 0, config('catalog.http.retry_after_max_seconds'));
 
         return max($linear, $seconds * 1000);
+    }
+
+    /** Segundos de la cabecera Retry-After si son un entero positivo; null en cualquier otro caso (p. ej. una fecha). */
+    public static function retryAfterSeconds(Response $response): ?int
+    {
+        $header = trim($response->header('Retry-After'));
+
+        return ctype_digit($header) && (int) $header > 0 ? (int) $header : null;
     }
 }

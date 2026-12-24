@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Catalog\Clients\RetryPolicy;
 use App\Catalog\Clients\UsesWikimediaQuota;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -53,7 +54,7 @@ class RemoteImageDownloader
         $response = $this->client()->get($url);
 
         if ($response->status() === 429) {
-            throw new RemoteImageRateLimitedException($this->retryAfter($response->header('Retry-After')));
+            throw new RemoteImageRateLimitedException(RetryPolicy::retryAfterSeconds($response));
         }
 
         if (! $response->successful()) {
@@ -107,14 +108,6 @@ class RemoteImageDownloader
     private function isWikimedia(string $url): bool
     {
         return in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), self::WIKIMEDIA_HOSTS, true);
-    }
-
-    /** Segundos de la cabecera Retry-After si son un entero positivo; null en cualquier otro caso (p. ej. una fecha). */
-    private function retryAfter(string $header): ?int
-    {
-        $header = trim($header);
-
-        return ctype_digit($header) && (int) $header > 0 ? (int) $header : null;
     }
 
     /**
