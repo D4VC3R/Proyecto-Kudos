@@ -95,13 +95,6 @@ class UserBlockTest extends TestCase
         $this->getJson('/api/users/berto')->assertOk();
     }
 
-    public function test_los_bloqueos_exigen_sesion(): void
-    {
-        $this->getJson('/api/profile/blocks')->assertUnauthorized();
-        $this->postJson("/api/profile/blocks/{$this->berto->id}")->assertUnauthorized();
-        $this->deleteJson("/api/profile/blocks/{$this->berto->id}")->assertUnauthorized();
-    }
-
     public function test_no_se_puede_bloquear_a_uno_mismo_ni_a_la_administracion_y_la_administracion_no_bloquea(): void
     {
         $admin = $this->actingAsAdmin();

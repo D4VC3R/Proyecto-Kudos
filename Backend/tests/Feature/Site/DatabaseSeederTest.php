@@ -17,16 +17,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\Concerns\FakesRemoteImages;
-use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 class DatabaseSeederTest extends TestCase
 {
-    use CreatesItems, FakesRemoteImages, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -38,19 +39,7 @@ class DatabaseSeederTest extends TestCase
         Sleep::fake();
         Cache::flush();
 
-        config([
-            'kudos.seed_admin' => ['username' => 'kudosadmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba'],
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
-    }
-
-    /** Falsea las respuestas HTTP que pida cada test. Los seeders ya no piden nada: las categorías se crean sin portada. */
-    private function fakeHttp(array $extra = []): void
-    {
-        Http::fake($extra);
+        config(['kudos.seed_admin' => ['username' => 'kudosadmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba']]);
     }
 
     /** Página de un listado de TMDB sin genre_ids (así no se pide la lista de géneros). */
@@ -68,14 +57,11 @@ class DatabaseSeederTest extends TestCase
     private function actAsLocal(): void
     {
         $this->app['env'] = 'local';
-        if (! $this->app->isLocal()) {
-            $this->app->detectEnvironment(fn () => 'local');
-        }
     }
 
     public function test_fuera_de_local_siembra_categorias_roles_y_solo_el_admin(): void
     {
-        $this->fakeHttp();
+        Http::fake();
 
         $this->seed();
 
@@ -92,9 +78,10 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(0, Category::query()->whereNotNull('image')->count());
     }
 
-    public function test_en_local_crea_tambien_los_50_usuarios_de_prueba(): void
+    public function test_en_local_crea_tambien_los_50_usuarios_de_prueba_pero_no_votos(): void
     {
-        $this->fakeHttp();
+        Http::fake();
+        $this->createItem($this->createCategory('peliculas', 'Películas'), ['creator_id' => null]);
         $this->actAsLocal();
 
         $this->seed();
@@ -102,17 +89,6 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(51, User::query()->count());
         $this->assertSame(50, User::role('user')->count());
         $this->assertTrue(User::query()->where('email', 'admin@kudos.test')->firstOrFail()->hasRole('admin'));
-    }
-
-    public function test_no_siembra_votos_ni_siquiera_en_local(): void
-    {
-        $this->fakeHttp();
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category);
-        $this->actAsLocal();
-
-        $this->seed();
-
         $this->assertSame(0, Vote::query()->count());
     }
 
@@ -127,7 +103,6 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertSame(Vote::query()->count(), $item->fresh()->vote_count);
 
-        // El seeder usa kudos.voting.reward (rewards.vote_first_time_item ya no existe).
         $amounts = DB::table('kudos_transactions')->pluck('kudos_amount')
             ->map(fn ($amount) => (int) $amount)->unique()->values()->all();
         $this->assertSame([(int) config('kudos.voting.reward')], $amounts);
@@ -137,11 +112,13 @@ class DatabaseSeederTest extends TestCase
             ->assertSuccessful();
     }
 
-    public function test_vote_seeder_se_niega_a_ejecutarse_fuera_de_local(): void
+    #[TestWith(['testing'])]
+    #[TestWith(['production'])]
+    public function test_vote_seeder_se_niega_a_ejecutarse_fuera_de_local(string $environment): void
     {
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category);
+        $this->createItem($this->createCategory('peliculas', 'Películas'));
         User::factory()->count(3)->create();
+        $this->app['env'] = $environment;
 
         try {
             app(VoteSeeder::class)->run();
@@ -154,28 +131,10 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(0, DB::table('kudos_transactions')->count());
     }
 
-    public function test_vote_seeder_tambien_se_niega_en_produccion(): void
-    {
-        $category = $this->createCategory('peliculas', 'Películas');
-        $this->createItem($category);
-        User::factory()->count(3)->create();
-        $this->app['env'] = 'production';
-
-        try {
-            app(VoteSeeder::class)->run();
-            $this->fail('VoteSeeder no debería ejecutarse en producción.');
-        } catch (RuntimeException $e) {
-            $this->assertStringContainsString('solo se ejecuta en local', $e->getMessage());
-        }
-
-        $this->assertSame(0, Vote::query()->count());
-        $this->assertSame(0, DB::table('kudos_transactions')->count());
-    }
-
     public function test_la_secuencia_de_desarrollo_funciona_con_un_proveedor_falso(): void
     {
         Bus::fake([DownloadItemImagesJob::class]);
-        $this->fakeHttp([
+        Http::fake([
             'api.themoviedb.org/3/movie/now_playing*' => Http::response($this->listPage([603])),
             'api.themoviedb.org/3/movie/upcoming*' => Http::response($this->listPage([])),
             'api.themoviedb.org/3/movie/popular*' => Http::response($this->listPage([])),
@@ -183,7 +142,7 @@ class DatabaseSeederTest extends TestCase
             'api.themoviedb.org/3/tv/on_the_air*' => Http::response($this->listPage([1399], 'name')),
             'api.themoviedb.org/3/tv/popular*' => Http::response($this->listPage([], 'name')),
             'api.themoviedb.org/3/tv/1399*' => Http::response($this->fixture('catalog/tmdb/tv-1399-es.json')),
-            'id.twitch.tv/oauth2/token*' => Http::response(['access_token' => 'token-igdb-de-prueba', 'expires_in' => 5000000, 'token_type' => 'bearer']),
+            'id.twitch.tv/oauth2/token*' => $this->twitchToken(),
             'api.igdb.com/v4/games' => Http::response([]),
         ]);
 

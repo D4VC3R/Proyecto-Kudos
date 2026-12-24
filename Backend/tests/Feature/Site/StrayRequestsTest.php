@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * R4: tests/TestCase.php bloquea las peticiones HTTP no simuladas en todas las clases de test.
+ * tests/TestCase.php bloquea las peticiones HTTP no simuladas en todas las clases de test.
  * Esta clase no llama a Http::preventStrayRequests() a propósito.
  */
 class StrayRequestsTest extends TestCase

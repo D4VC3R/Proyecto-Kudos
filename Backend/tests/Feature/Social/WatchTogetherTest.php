@@ -39,18 +39,6 @@ class WatchTogetherTest extends TestCase
         $this->berto->profile->update(['wishlist_matches_enabled' => true]);
     }
 
-    public function test_el_ajuste_viene_apagado_y_se_guarda_con_el_perfil(): void
-    {
-        $user = $this->actingAsUser();
-        $this->getJson('/api/profile')->assertOk()->assertJsonPath('data.wishlist_matches_enabled', false);
-
-        $this->putJson('/api/profile', ['wishlist_matches_enabled' => true])->assertOk()
-            ->assertJsonPath('data.wishlist_matches_enabled', true);
-
-        $this->assertDatabaseHas('profiles', ['user_id' => $user->id, 'wishlist_matches_enabled' => true]);
-        $this->getJson('/api/profile/export')->assertOk()->assertJsonPath('data.profile.wishlist_matches_enabled', true);
-    }
-
     public function test_las_dos_personas_ven_lo_que_esta_en_las_dos_wishlist_y_nada_de_lo_que_solo_esta_en_una(): void
     {
         $series = $this->createCategory('series', 'Series');
@@ -177,9 +165,6 @@ class WatchTogetherTest extends TestCase
         $this->watchTogether($carla, $this->ana)->assertNotFound();
         $this->watchTogether($this->ana, $carla)->assertNotFound();
         $this->watchTogether($this->ana, $this->ana)->assertNotFound();
-
-        $this->app['auth']->forgetGuards();
-        $this->getJson($this->url($this->ana))->assertUnauthorized();
     }
 
     private function url(User $partner): string

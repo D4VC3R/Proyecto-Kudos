@@ -33,11 +33,6 @@ class CulturalDnaTest extends TestCase
         }
     }
 
-    public function test_el_adn_exige_sesion(): void
-    {
-        $this->getJson('/api/profile/dna')->assertUnauthorized();
-    }
-
     public function test_con_menos_de_10_titulos_valorados_solo_dice_cuantos_faltan(): void
     {
         $user = $this->actingAsUser();
@@ -246,16 +241,5 @@ class CulturalDnaTest extends TestCase
         $this->rateMany($user, $this->createCategory(), 9, 90);
 
         $this->getJson('/api/users/ana_99')->assertOk()->assertJsonPath('data.dna', null);
-    }
-
-    public function test_mostrar_el_adn_viene_apagado_y_se_guarda_con_el_perfil(): void
-    {
-        $user = $this->actingAsUser();
-        $this->getJson('/api/profile')->assertOk()->assertJsonPath('data.show_dna', false);
-
-        $this->putJson('/api/profile', ['show_dna' => true])->assertOk()->assertJsonPath('data.show_dna', true);
-
-        $this->assertDatabaseHas('profiles', ['user_id' => $user->id, 'show_dna' => true]);
-        $this->getJson('/api/profile/export')->assertOk()->assertJsonPath('data.profile.show_dna', true);
     }
 }

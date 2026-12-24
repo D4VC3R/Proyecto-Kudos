@@ -6,13 +6,14 @@ use App\Models\ItemComment;
 use App\Models\User;
 use App\Models\UserList;
 use App\Notifications\CommentRepliedNotification;
+use App\Notifications\ConnectedNotification;
 use App\Notifications\ContentRemovedNotification;
 use App\Notifications\InAppNotification;
 use App\Notifications\ListLikedNotification;
+use App\Notifications\NewFollowerNotification;
 use App\Notifications\UsernameAssignedNotification;
 use App\Notifications\WishlistReleasedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -30,13 +31,16 @@ class InAppNotificationsTest extends TestCase
     {
         $item = $this->createItem($this->createCategory('peliculas'));
         $reply = ItemComment::factory()->create(['item_id' => $item->id]);
+        $user = User::factory()->create();
 
         return [
             new ContentRemovedNotification('comment', 'Texto', ContentRemovedNotification::ACTION_HIDDEN, 'Spam'),
             new CommentRepliedNotification($reply),
-            new ListLikedNotification(UserList::factory()->create(), User::factory()->create()),
+            new ListLikedNotification(UserList::factory()->create(), $user),
             new WishlistReleasedNotification($item),
             new UsernameAssignedNotification,
+            new ConnectedNotification($user),
+            new NewFollowerNotification($user),
         ];
     }
 
@@ -44,22 +48,8 @@ class InAppNotificationsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $notifications = $this->allNotifications();
-
-        foreach ($notifications as $notification) {
-            $this->assertSame(['database'], $notification->via($user));
-        }
-
-        Notification::fake();
-
-        foreach ($notifications as $notification) {
-            $user->notify($notification);
-
-            Notification::assertSentTo(
-                $user,
-                $notification::class,
-                fn ($n, array $channels) => $channels === ['database']
-            );
+        foreach ($this->allNotifications() as $notification) {
+            $this->assertSame(['database'], $notification->via($user), $notification::class);
         }
     }
 

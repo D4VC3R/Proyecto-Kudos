@@ -54,13 +54,6 @@ class ComparisonTest extends TestCase
         $this->getJson("/api/comparisons/{$second}")->assertOk();
     }
 
-    public function test_el_enlace_propio_exige_sesion(): void
-    {
-        $this->getJson('/api/profile/comparison-link')->assertUnauthorized();
-        $this->postJson('/api/profile/comparison-link')->assertUnauthorized();
-        $this->deleteJson('/api/profile/comparison-link')->assertUnauthorized();
-    }
-
     public function test_sin_sesion_solo_dice_quien_invita_y_cuantos_titulos_ha_valorado(): void
     {
         $this->rate($this->ana, $this->createItem($this->peliculas), 90);

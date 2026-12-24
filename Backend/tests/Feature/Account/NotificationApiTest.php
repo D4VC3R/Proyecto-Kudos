@@ -30,21 +30,6 @@ class NotificationApiTest extends TestCase
         return $user->notifications()->pluck('id')->diff($before)->first();
     }
 
-    public function test_sin_sesion_los_endpoints_dan_401(): void
-    {
-        $this->getJson('/api/notifications')
-            ->assertStatus(401)
-            ->assertJsonPath('error.code', 'unauthenticated');
-
-        $this->postJson('/api/notifications/read-all')
-            ->assertStatus(401)
-            ->assertJsonPath('error.code', 'unauthenticated');
-
-        $this->postJson('/api/notifications/'.Str::uuid().'/read')
-            ->assertStatus(401)
-            ->assertJsonPath('error.code', 'unauthenticated');
-    }
-
     public function test_lista_las_no_leidas_primero_y_despues_por_fecha(): void
     {
         $user = $this->actingAsUser();

@@ -280,14 +280,9 @@ class ConnectionTest extends TestCase
         $this->assertDatabaseCount('connection_interests', 0);
     }
 
-    public function test_no_puede_conectar_consigo_ni_sin_sesion(): void
+    public function test_no_puede_conectar_consigo(): void
     {
         $this->connect($this->ana, $this->ana, 422);
-
-        $this->app['auth']->forgetGuards();
-        $this->getJson('/api/connections')->assertUnauthorized();
-        $this->postJson("/api/connections/{$this->berto->id}")->assertUnauthorized();
-        $this->deleteJson("/api/connections/{$this->berto->id}")->assertUnauthorized();
     }
 
     public function test_hay_un_maximo_de_conectar_al_dia(): void

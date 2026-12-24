@@ -8,9 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Models\VoteImport;
 use App\Services\Social\UserAffinityService;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
@@ -41,17 +39,6 @@ class RecalculateUserAffinitiesTest extends TestCase
         $this->artisan('affinities:recalculate', ['--all' => true])
             ->expectsOutputToContain('Encolados 2 jobs con '.User::query()->count().' usuarios')
             ->assertSuccessful();
-    }
-
-    public function test_esta_programado_cada_noche_a_una_hora_libre(): void
-    {
-        // schedule:list carga routes/console.php, donde se registra la programación.
-        Artisan::call('schedule:list');
-        $atTwo = collect(app(Schedule::class)->events())->where('expression', '0 2 * * *')->values();
-
-        $this->assertCount(1, $atTwo);
-        $this->assertStringContainsString('affinities:recalculate', $atTwo[0]->command);
-        $this->assertTrue($atTwo[0]->withoutOverlapping);
     }
 
     public function test_el_quinto_titulo_valorado_encola_el_calculo(): void

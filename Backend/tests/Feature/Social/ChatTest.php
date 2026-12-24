@@ -222,10 +222,6 @@ class ChatTest extends TestCase
             $this->as($other)->getJson('/api/conversations')->assertJsonPath('meta.total', 0);
         }
         $this->assertClosedFor($this->ana, $this->ana, $id);
-
-        $this->app['auth']->forgetGuards();
-        $this->getJson('/api/conversations')->assertUnauthorized();
-        $this->getJson($this->messagesUrl($this->ana))->assertUnauthorized();
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Account;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 /**
@@ -12,18 +13,22 @@ class AuthRateLimitTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_register_responde_429_con_el_formato_de_la_api_al_superar_el_limite_auth(): void
+    #[TestWith(['/api/register'])]
+    #[TestWith(['/api/recover'])]
+    public function test_al_superar_el_limite_auth_de_la_ip_responde_429(string $uri): void
     {
-        config(['kudos.auth.per_minute' => 2]);
+        config(['kudos.auth.per_minute' => 1]);
 
-        $this->postJson('/api/register', [])->assertStatus(422);
-        $this->postJson('/api/register', [])->assertStatus(422);
-
-        $this->postJson('/api/register', [])
+        $this->postJson($uri, [])->assertStatus(422);
+        $this->postJson($uri, [])
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
             ->assertHeader('Retry-After');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->postJson($uri, [])
+            ->assertStatus(422);
     }
 
     public function test_login_responde_429_al_superar_el_limite_auth_aunque_cambie_el_correo(): void
@@ -39,28 +44,6 @@ class AuthRateLimitTest extends TestCase
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')
             ->assertHeader('Retry-After');
-    }
-
-    public function test_recover_responde_429_al_superar_el_limite_auth(): void
-    {
-        config(['kudos.auth.per_minute' => 1]);
-
-        $this->postJson('/api/recover', [])->assertStatus(422);
-        $this->postJson('/api/recover', [])
-            ->assertStatus(429)
-            ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.');
-    }
-
-    public function test_el_limite_auth_se_cuenta_por_ip(): void
-    {
-        config(['kudos.auth.per_minute' => 1]);
-
-        $this->postJson('/api/register', [])->assertStatus(422);
-        $this->postJson('/api/register', [])->assertStatus(429);
-
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
-            ->postJson('/api/register', [])
-            ->assertStatus(422);
     }
 
     public function test_las_cuentas_nuevas_se_limitan_por_ip_y_dia(): void

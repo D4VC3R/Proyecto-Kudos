@@ -29,13 +29,13 @@ class SitemapTest extends TestCase
     }
 
     /**
-     * Las <loc> del XML devuelto, tras comprobar que es un XML válido.
+     * Las <loc> del sitemap, tras comprobar que es un XML válido.
      *
      * @return array<int, string>
      */
-    private function locs(string $xml): array
+    private function locs(string $query = ''): array
     {
-        $document = simplexml_load_string($xml);
+        $document = simplexml_load_string($this->get("/api/sitemap.xml{$query}")->assertOk()->getContent());
         $this->assertNotFalse($document, 'El sitemap no es un XML válido');
 
         return array_map('strval', $document->xpath('//*[local-name()="loc"]'));
@@ -59,7 +59,6 @@ class SitemapTest extends TestCase
         $response = $this->get('/api/sitemap.xml')->assertOk();
 
         $this->assertStringContainsString('application/xml', $response->headers->get('Content-Type'));
-        $locs = $this->locs($response->getContent());
 
         $this->assertEqualsCanonicalizing([
             self::BASE.'/',
@@ -67,7 +66,7 @@ class SitemapTest extends TestCase
             self::BASE.'/peliculas/item/'.$item->id,
             self::BASE.'/listas/mi-seleccion',
             self::BASE.'/u/ana_99',
-        ], $locs);
+        ], $this->locs());
         $this->assertStringContainsString($item->updated_at->toAtomString(), $response->getContent());
         $this->assertSame('mi-seleccion', $list->slug);
     }
@@ -80,8 +79,7 @@ class SitemapTest extends TestCase
         $inactive = $this->indexableItem($category, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]);
         $hidden = $this->indexableItem($inactiveCategory, ['name' => 'En categoría oculta']);
 
-        $content = $this->get('/api/sitemap.xml')->assertOk()->getContent();
-        $locs = $this->locs($content);
+        $locs = $this->locs();
 
         $this->assertContains(self::BASE.'/peliculas/item/'.$visible->id, $locs);
         $this->assertNotContains(self::BASE.'/peliculas/item/'.$inactive->id, $locs);
@@ -89,32 +87,19 @@ class SitemapTest extends TestCase
         $this->assertNotContains(self::BASE.'/ocultas', $locs);
     }
 
-    public function test_solo_incluye_fichas_que_llegan_al_minimo_de_votos(): void
-    {
-        $category = $this->createCategory();
-        $min = (int) config('seo.index.min_votes');
-        $below = $this->createItem($category, ['name' => 'Pocos votos', 'vote_count' => $min - 1]);
-        $atThreshold = $this->createItem($category, ['name' => 'En el umbral', 'vote_count' => $min]);
-        $noVotes = $this->createItem($category, ['name' => 'Sin votos']);
-
-        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
-
-        $this->assertContains(self::BASE.'/peliculas/item/'.$atThreshold->id, $locs);
-        $this->assertNotContains(self::BASE.'/peliculas/item/'.$below->id, $locs);
-        $this->assertNotContains(self::BASE.'/peliculas/item/'.$noVotes->id, $locs);
-    }
-
-    public function test_el_minimo_de_votos_sale_de_la_configuracion(): void
+    public function test_solo_incluye_fichas_que_llegan_al_minimo_de_votos_de_la_configuracion(): void
     {
         config(['seo.index.min_votes' => 5]);
         $category = $this->createCategory();
-        $four = $this->createItem($category, ['name' => 'Cuatro votos', 'vote_count' => 4]);
         $five = $this->createItem($category, ['name' => 'Cinco votos', 'vote_count' => 5]);
+        $four = $this->createItem($category, ['name' => 'Cuatro votos', 'vote_count' => 4]);
+        $noVotes = $this->createItem($category, ['name' => 'Sin votos']);
 
-        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
+        $locs = $this->locs();
 
         $this->assertContains(self::BASE.'/peliculas/item/'.$five->id, $locs);
         $this->assertNotContains(self::BASE.'/peliculas/item/'.$four->id, $locs);
+        $this->assertNotContains(self::BASE.'/peliculas/item/'.$noVotes->id, $locs);
     }
 
     public function test_las_fichas_sin_votos_no_cuentan_para_el_indice(): void
@@ -127,10 +112,8 @@ class SitemapTest extends TestCase
             $this->createItem($category, ['name' => "Sin votos $i"]);
         }
 
-        $content = $this->get('/api/sitemap.xml')->assertOk()->getContent();
-
-        $this->assertStringContainsString('<urlset', $content);
-        $this->assertCount(3, $this->locs($content));
+        $this->assertStringContainsString('<urlset', $this->get('/api/sitemap.xml')->getContent());
+        $this->assertCount(3, $this->locs());
         $this->get('/api/sitemap.xml?page=2')->assertNotFound();
     }
 
@@ -141,7 +124,7 @@ class SitemapTest extends TestCase
         UserList::factory()->create(['title' => 'No listada', 'visibility' => UserList::VISIBILITY_UNLISTED]);
         UserList::factory()->public()->create(['title' => 'Ocultada', 'hidden_by_moderation_at' => now()]);
 
-        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
+        $locs = $this->locs();
 
         $this->assertContains(self::BASE.'/listas/'.$public->slug, $locs);
         $this->assertNotContains(self::BASE.'/listas/privada', $locs);
@@ -155,7 +138,7 @@ class SitemapTest extends TestCase
         User::factory()->create(['username' => 'privado_1']);
         User::factory()->publicProfile()->create(['username' => null]);
 
-        $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
+        $locs = $this->locs();
 
         $this->assertContains(self::BASE.'/u/visible_1', $locs);
         $this->assertNotContains(self::BASE.'/u/privado_1', $locs);
@@ -191,11 +174,11 @@ class SitemapTest extends TestCase
         $later = $this->indexableItem($category, ['name' => 'Posterior']);
         $url = self::BASE.'/peliculas/item/'.$later->id;
 
-        $this->assertNotContains($url, $this->locs($this->get('/api/sitemap.xml')->getContent()));
+        $this->assertNotContains($url, $this->locs());
 
         Cache::flush();
 
-        $this->assertContains($url, $this->locs($this->get('/api/sitemap.xml')->getContent()));
+        $this->assertContains($url, $this->locs());
     }
 
     public function test_con_mas_urls_que_el_maximo_devuelve_un_indice_por_paginas(): void
@@ -207,15 +190,14 @@ class SitemapTest extends TestCase
             $this->indexableItem($category, ['name' => "Ficha $i"]);
         }
 
-        $index = $this->get('/api/sitemap.xml')->assertOk();
-        $this->assertStringContainsString('<sitemapindex', $index->getContent());
+        $this->assertStringContainsString('<sitemapindex', $this->get('/api/sitemap.xml')->getContent());
         $this->assertSame(
             [self::BASE.'/sitemap.xml?page=1', self::BASE.'/sitemap.xml?page=2'],
-            $this->locs($index->getContent())
+            $this->locs()
         );
 
-        $this->assertCount(3, $this->locs($this->get('/api/sitemap.xml?page=1')->assertOk()->getContent()));
-        $this->assertCount(2, $this->locs($this->get('/api/sitemap.xml?page=2')->assertOk()->getContent()));
+        $this->assertCount(3, $this->locs('?page=1'));
+        $this->assertCount(2, $this->locs('?page=2'));
         $this->get('/api/sitemap.xml?page=3')->assertNotFound();
         $this->get('/api/sitemap.xml?page=abc')->assertNotFound();
     }
