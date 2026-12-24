@@ -47,7 +47,7 @@ class RefreshCommand extends Command
         }
 
         // Aquí no se filtra por is_active: los términos de TMDB obligan a refrescar también lo que no se muestra.
-        $slugs = array_values(array_filter($registry->categorySlugs(), fn ($slug) => $registry->has($slug)));
+        $slugs = $registry->categorySlugs();
         $only = $this->option('category');
 
         if ($only !== null) {
