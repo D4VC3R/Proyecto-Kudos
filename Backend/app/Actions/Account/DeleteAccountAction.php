@@ -53,9 +53,8 @@ class DeleteAccountAction
             $likedListIds = DB::table('list_likes')->where('user_id', $userId)->pluck('list_id')->all();
             UserList::withTrashed()->whereKey($likedListIds)->orderBy('id')->lockForUpdate()->pluck('id');
 
-            // 1. Sesiones y lo que quede de cuando la contraseña se restablecía por correo.
+            // 1. Sesiones.
             $user->revokeAllSessions();
-            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
 
             // 2. Notificaciones: las suyas y las de otros usuarios que lo nombran.
             $replyIds = ItemComment::withTrashed()->where('user_id', $userId)->whereNotNull('parent_id')->pluck('id')->all();

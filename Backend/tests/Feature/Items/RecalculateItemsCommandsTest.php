@@ -115,18 +115,18 @@ class RecalculateItemsCommandsTest extends TestCase
     {
         // Sin Queue::fake(): la cola es 'sync' en los tests y el job se ejecuta al encolarse.
         $category = $this->createCategory();
-        $item1 = $this->createItem($category, ['vote_avg' => 3, 'vote_count' => 10]);
-        $item2 = $this->createItem($category, ['vote_avg' => 6, 'vote_count' => 4]);
+        $item1 = $this->createItem($category, ['vote_avg' => 30, 'vote_count' => 10]);
+        $item2 = $this->createItem($category, ['vote_avg' => 60, 'vote_count' => 4]);
 
         [$u1, $u2, $u3] = User::factory()->count(3)->create()->all();
-        Vote::factory()->byUser($u1)->forItem($item1)->rated(7.5)->create();
-        Vote::factory()->byUser($u2)->forItem($item1)->rated(8.0)->create();
+        Vote::factory()->byUser($u1)->forItem($item1)->rated(75)->create();
+        Vote::factory()->byUser($u2)->forItem($item1)->rated(80)->create();
         Vote::factory()->byUser($u3)->forItem($item1)->unrated(Vote::TYPE_SKIP)->create();
 
         $this->artisan('items:recalculate-stats')->assertSuccessful();
 
         $item1 = $item1->fresh();
-        $this->assertEquals(7.75, (float) $item1->vote_avg);
+        $this->assertEquals(77.5, (float) $item1->vote_avg);
         $this->assertSame(2, (int) $item1->vote_count);
 
         $item2 = $item2->fresh();

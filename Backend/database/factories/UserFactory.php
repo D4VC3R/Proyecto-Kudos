@@ -23,7 +23,6 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
             'username' => 'user_'.Str::lower(Str::random(12)),
             'email' => fake()->unique()->safeEmail(),
             'password' => Hash::make('password'),

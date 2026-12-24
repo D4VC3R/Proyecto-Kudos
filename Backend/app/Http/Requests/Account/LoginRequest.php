@@ -17,14 +17,6 @@ use Illuminate\Validation\ValidationException;
  */
 class LoginRequest extends FormRequest
 {
-    protected function prepareForValidation(): void
-    {
-        // La web anterior, que puede seguir abierta en una pestaña, manda el correo en `email`.
-        if (! $this->has('username')) {
-            $this->merge(['username' => $this->input('email')]);
-        }
-    }
-
     public function rules(): array
     {
         return [

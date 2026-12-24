@@ -48,7 +48,7 @@ class WishlistTest extends TestCase
         $this->createWant(User::factory()->create());
 
         $voted = $this->createItem($this->category);
-        Vote::factory()->byUser($user)->forItem($voted)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(80)->create();
         $skipped = $this->createItem($this->category);
         Vote::factory()->byUser($user)->forItem($skipped)->notInterested()->create();
 
@@ -106,7 +106,7 @@ class WishlistTest extends TestCase
             ->assertCreated()
             ->json('data.id');
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'score' => 8])
+        $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'rating' => 80])
             ->assertOk()
             ->assertJsonPath('meta.vote_type', 'vote');
 
@@ -114,7 +114,7 @@ class WishlistTest extends TestCase
         $this->getJson('/api/votes/my-votes?type=vote')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.score', 8);
+            ->assertJsonPath('data.0.rating', 80);
     }
 
     public function test_quitar_de_la_wishlist_como_no_interesado_la_saca_de_la_lista(): void
@@ -171,7 +171,7 @@ class WishlistTest extends TestCase
         $wanted = $this->createItem($series);
         Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         $voted = $this->createItem($series);
-        Vote::factory()->byUser($user)->forItem($voted)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(80)->create();
 
         $response = $this->getJson('/api/votes/my-votes?type=want&category_slug=series')
             ->assertOk()

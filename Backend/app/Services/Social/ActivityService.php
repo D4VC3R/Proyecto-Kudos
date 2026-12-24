@@ -75,7 +75,7 @@ class ActivityService
 
         $subjects = collect()
             ->concat(Vote::query()->whereKey($ids(self::TYPE_RATING))->with(['item' => $withItem])->get())
-            ->concat(ItemComment::query()->whereKey($ids(self::TYPE_REVIEW))->with(['vote:id,type,score', 'item' => $withItem])->get())
+            ->concat(ItemComment::query()->whereKey($ids(self::TYPE_REVIEW))->with(['vote:id,type,rating', 'item' => $withItem])->get())
             ->concat(UserList::query()->whereKey($ids(self::TYPE_LIST))->withPreviewItems()->get())
             ->keyBy('id');
         $users = User::query()->whereKey($entries->pluck('user_id')->unique())->with(User::PUBLIC_CARD)->get()->keyBy('id');

@@ -4,48 +4,48 @@ namespace Tests\Feature\Votes;
 
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * La nota de 0 a 100 (rating) al votar, junto a la heredada de 0 a 10 (score).
+ * La nota de 0 a 100 (rating) al votar y las medias que salen de ella.
  */
 class VoteRatingTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    /** @return array<string, array{array<string, int|float>, int, float}> */
-    public static function acceptedNotes(): array
-    {
-        return [
-            'el mínimo' => [['rating' => 0], 0, 0.0],
-            'el máximo' => [['rating' => 100], 100, 10.0],
-            'una nota sin equivalente en medios puntos' => [['rating' => 73], 73, 7.3],
-            'solo la heredada' => [['score' => 7.5], 75, 7.5],
-            'un 0 en la heredada' => [['score' => 0], 0, 0.0],
-            'las dos: vale rating' => [['rating' => 0, 'score' => 8], 0, 0.0],
-        ];
-    }
-
-    #[DataProvider('acceptedNotes')]
-    public function test_al_votar_y_al_cambiar_el_voto_se_guardan_las_dos_notas(array $note, int $rating, float $score): void
+    #[TestWith([0], 'el mínimo')]
+    #[TestWith([100], 'el máximo')]
+    #[TestWith([73], 'una nota intermedia')]
+    public function test_al_votar_y_al_cambiar_el_voto_se_guarda_la_nota(int $rating): void
     {
         $category = $this->createCategory();
         $user = $this->actingAsUser();
-        $existing = Vote::factory()->byUser($user)->forItem($this->createItem($category))->rated(5)->create();
+        $existing = Vote::factory()->byUser($user)->forItem($this->createItem($category))->rated(50)->create();
 
         $responses = [
-            $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', ...$note])->assertCreated(),
-            $this->putJson("/api/votes/{$existing->id}", $note)->assertOk(),
+            $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', 'rating' => $rating])->assertCreated(),
+            $this->putJson("/api/votes/{$existing->id}", ['rating' => $rating])->assertOk(),
         ];
 
         foreach ($responses as $response) {
-            $response->assertJsonPath('data.rating', $rating);
-            $this->assertEquals($score, $response->json('data.score'));
-            $this->assertDatabaseHas('votes', ['id' => $response->json('data.id'), 'rating' => $rating, 'score' => $score]);
+            $response->assertJsonPath('data.rating', $rating)->assertJsonMissingPath('data.score');
+            $this->assertDatabaseHas('votes', ['id' => $response->json('data.id'), 'rating' => $rating]);
         }
+    }
+
+    public function test_la_nota_de_0_a_10_ya_no_se_acepta(): void
+    {
+        $category = $this->createCategory();
+        $user = $this->actingAsUser();
+        $wanted = Vote::factory()->byUser($user)->forItem($this->createItem($category))->want()->create();
+
+        $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', 'score' => 8])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['rating']]]);
+        $this->putJson("/api/votes/{$wanted->id}", ['type' => 'vote', 'score' => 8])
+            ->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['rating']]]);
     }
 
     /** @return array<string, array{mixed}> */
@@ -64,7 +64,7 @@ class VoteRatingTest extends TestCase
     {
         $category = $this->createCategory();
         $user = $this->actingAsUser();
-        $existing = Vote::factory()->byUser($user)->forItem($this->createItem($category))->rated(5)->create();
+        $existing = Vote::factory()->byUser($user)->forItem($this->createItem($category))->rated(50)->create();
 
         $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', 'rating' => $rating])
             ->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['rating']]]);
@@ -123,19 +123,11 @@ class VoteRatingTest extends TestCase
             $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => $rating])->assertCreated();
         }
 
-        $this->getJson("/api/items/{$item->id}")->assertJsonPath('data.rating_avg', 77.7)->assertJsonPath('data.vote_avg', 7.77);
+        $this->getJson("/api/items/{$item->id}")
+            ->assertJsonPath('data.rating_avg', 77.7)
+            ->assertJsonMissingPath('data.vote_avg')
+            ->assertJsonMissingPath('data.vote_distribution');
         $this->getJson('/api/items')->assertJsonPath('data.0.rating_avg', 77.7)->assertJsonPath('data.0.user_vote.rating', 80);
         $this->getJson("/api/categories/{$category->slug}/ranking")->assertJsonPath('data.ranking.0.rating_avg', 77.7);
-    }
-
-    public function test_la_nota_que_cambia_la_imagen_anterior_se_lee_bien(): void
-    {
-        $user = $this->actingAsUser();
-        $vote = Vote::factory()->byUser($user)->forItem($this->createItem($this->createCategory()))->rated(8)->create();
-
-        // La imagen anterior solo conoce score
-        DB::table('votes')->where('id', $vote->id)->update(['score' => 4]);
-
-        $this->getJson('/api/votes/my-votes')->assertOk()->assertJsonPath('data.0.rating', 40);
     }
 }

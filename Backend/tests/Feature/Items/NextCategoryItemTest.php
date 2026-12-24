@@ -33,7 +33,7 @@ class NextCategoryItemTest extends TestCase
         $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
         $this->createItem($series, ['name' => 'De otra categoría']);
 
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
 
         $returnedIds = [];
         foreach (range(1, 3) as $attempt) {
@@ -58,7 +58,7 @@ class NextCategoryItemTest extends TestCase
         $voted = $this->createItem($peliculas, ['name' => 'Votado']);
         $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
 
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
@@ -66,13 +66,13 @@ class NextCategoryItemTest extends TestCase
             ->assertJsonPath('meta.remaining', 0)
             ->assertJsonPath('meta.remaining_total', 1);
 
-        $this->postJson('/api/votes', ['item_id' => $eligible->id, 'type' => 'vote', 'score' => 7])
+        $this->postJson('/api/votes', ['item_id' => $eligible->id, 'type' => 'vote', 'rating' => 70])
             ->assertCreated();
 
         $this->getJson('/api/categories/peliculas/next-item')->assertNoContent();
     }
 
-    #[TestWith([['type' => 'vote', 'score' => 7]])]
+    #[TestWith([['type' => 'vote', 'rating' => 70]])]
     #[TestWith([['type' => 'skip']])]
     #[TestWith([['type' => 'want']])]
     public function test_la_cola_no_ofrece_un_item_del_lote_votado_desde_la_ficha(array $payload): void
@@ -135,7 +135,7 @@ class NextCategoryItemTest extends TestCase
         $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000])->delete();
         $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
 
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
         Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         Vote::factory()->byUser($user)->forItem($notInterested)->notInterested()->create();
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $poor->fresh()->quality_score);
@@ -236,7 +236,7 @@ class NextCategoryItemTest extends TestCase
         $this->createItem($peliculas, ['name' => 'Borrado'])->delete();
         $this->createItem($series, ['name' => 'De otra categoría']);
 
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
 
         $this->countQueries(fn () => $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
@@ -248,7 +248,7 @@ class NextCategoryItemTest extends TestCase
         $this->assertCount(1, $queries->filter(fn (string $sql) => str_contains($sql, '"popularity"')));
     }
 
-    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'vote', 'rating' => 80]])]
     #[TestWith([['type' => 'skip']])]
     public function test_el_total_por_votar_baja_en_uno_tras_un_voto(array $payload): void
     {

@@ -2,11 +2,9 @@
 
 namespace Tests\Feature\Votes;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
-use App\Services\Items\ItemStatsService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +27,8 @@ class AddRatingToVotesMigrationTest extends TestCase
     public function test_rellena_la_nota_de_cada_voto_sin_tocar_su_fecha(): void
     {
         $item = $this->createItem($this->createCategory());
+        // Entonces aún existía score
+        (require database_path('migrations/2026_12_24_000002_drop_score_from_votes_table.php'))->down();
         $this->migration()->down();
         $this->assertFalse(Schema::hasColumn('votes', 'rating'));
 
@@ -45,31 +45,10 @@ class AddRatingToVotesMigrationTest extends TestCase
 
     public function test_la_base_de_datos_rechaza_una_nota_fuera_de_la_escala(): void
     {
-        $vote = Vote::factory()->forItem($this->createItem($this->createCategory()))->rated(8)->create();
+        $vote = Vote::factory()->forItem($this->createItem($this->createCategory()))->rated(80)->create();
 
         $this->expectException(QueryException::class);
         DB::table('votes')->where('id', $vote->id)->update(['rating' => 101]);
-    }
-
-    public function test_el_ranking_de_cada_categoria_no_cambia_de_orden(): void
-    {
-        $scores = [[10], [8, 8, 8.5, 9], [7.5, 8, 8, 8, 8], [0, 0, 1], [6, 6.5], []];
-        $categories = [$this->createCategory('peliculas', 'Películas'), $this->createCategory('series', 'Series')];
-        $this->migration()->down();
-        foreach ($categories as $position => $category) {
-            foreach (array_slice($scores, $position) as $itemScores) {
-                $item = $this->createItem($category);
-                array_map(fn (float $score) => $this->insertVote($item, $score), $itemScores);
-            }
-        }
-        $this->recalculateAll();
-        $before = array_map($this->rankingIds(...), $categories);
-
-        $this->migration()->up();
-        $this->assertSame($before, array_map($this->rankingIds(...), $categories));
-
-        $this->recalculateAll();
-        $this->assertSame($before, array_map($this->rankingIds(...), $categories));
     }
 
     /** Voto como lo guarda la imagen anterior, que no conoce rating. */
@@ -83,18 +62,5 @@ class AddRatingToVotesMigrationTest extends TestCase
         ]);
 
         return $id;
-    }
-
-    private function recalculateAll(): void
-    {
-        $service = app(ItemStatsService::class);
-        Category::query()->pluck('id')->each(fn (string $id) => $service->refreshCategoryMean($id));
-        Item::query()->pluck('id')->each(fn (string $id) => $service->recalculate($id));
-    }
-
-    /** @return list<string> */
-    private function rankingIds(Category $category): array
-    {
-        return $category->getRankingPaginator()->pluck('id')->all();
     }
 }

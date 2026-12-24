@@ -136,12 +136,12 @@ class Item extends Model
     }
 
     /**
-     * Media de 0 a 100, o null sin votos: un 0 es una media posible. vote_avg la guarda de 0 a 10 con dos decimales.
+     * Media de 0 a 100, o null sin votos: un 0 es una media posible, y vote_avg también vale 0 sin votos.
      */
     protected function ratingAvg(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->vote_count > 0 ? round($this->vote_avg * 10, 1) : null,
+            get: fn () => $this->vote_count > 0 ? $this->vote_avg : null,
         );
     }
 

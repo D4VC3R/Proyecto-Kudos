@@ -7,7 +7,6 @@ use App\Models\Vote;
 use App\Services\Account\KudosService;
 use App\Services\Items\ItemStatsService;
 use App\Services\Social\UserAffinityService;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +24,7 @@ class ChangeVoteAction
     public function __construct(protected ItemStatsService $itemStatsService, protected KudosService $kudosService, protected UserAffinityService $userAffinityService) {}
 
     /**
-     * @param  array  $payload  Los datos validados: type (tipo destino, opcional) y la nota, en rating o en score.
+     * @param  array  $payload  Los datos validados: type (tipo destino, opcional) y rating.
      */
     public function execute(Vote $vote, array $payload): VoteResult
     {
@@ -36,12 +35,10 @@ class ChangeVoteAction
 
             if (! in_array($newType, Vote::RATED_TYPES, true)) {
                 // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos
-                $vote->update(['type' => $newType, 'score' => null]);
+                $vote->update(['type' => $newType, 'rating' => null]);
             } else {
                 // Sin nota en la petición se conserva la que había
-                $newNote = array_filter(Arr::only($payload, ['rating', 'score']), fn ($note) => $note !== null);
-
-                $vote->update(['type' => $newType, ...$newNote]);
+                $vote->update(['type' => $newType, 'rating' => $payload['rating'] ?? $vote->rating]);
 
                 // Primera valoración desde want/not_interested: kudos idempotentes por (usuario, ítem), como al emitir.
                 // vote -> vote no llama a KudosService: incrementaría el contador diario sin dar nada.

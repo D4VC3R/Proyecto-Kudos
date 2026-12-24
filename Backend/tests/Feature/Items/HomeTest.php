@@ -65,7 +65,7 @@ class HomeTest extends TestCase
         $middle = $this->createItem($peliculas, ['name' => 'Media', 'attributes' => ['genres' => ['Comedia']]]);
         $oldest = $this->createItem($peliculas, ['name' => 'Antigua', 'attributes' => ['genres' => ['Drama']]]);
         foreach ([[$oldest, 10], [$middle, 5], [$newest, 1]] as [$item, $daysAgo]) {
-            Vote::factory()->byUser($user)->forItem($item)->rated(9.0)->create(['updated_at' => now()->subDays($daysAgo)]);
+            Vote::factory()->byUser($user)->forItem($item)->rated(90)->create(['updated_at' => now()->subDays($daysAgo)]);
         }
         $similar = $this->createItem($peliculas, ['name' => 'Similar', 'attributes' => ['genres' => ['Terror']]]);
 
@@ -85,7 +85,7 @@ class HomeTest extends TestCase
 
         $voted = $this->createItem($peliculas, ['name' => 'Votada', 'popularity' => 99]);
         $free = $this->createItem($peliculas, ['name' => 'Libre', 'popularity' => 10]);
-        Vote::factory()->byUser($user)->forItem($voted)->rated(9.0)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(90)->create();
 
         $response = $this->getJson('/api/home')->assertOk()->assertJsonPath('data.for_you.strategy', 'popular');
 
@@ -117,7 +117,7 @@ class HomeTest extends TestCase
     public function test_con_sesion_las_secciones_cacheadas_llevan_el_voto_del_usuario(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $item = $this->createItem($peliculas, ['vote_count' => 5, 'vote_avg' => 8]);
+        $item = $this->createItem($peliculas, ['vote_count' => 5, 'vote_avg' => 80]);
 
         // Sin sesión se llena la caché de IDs
         $this->getJson('/api/home')
@@ -126,12 +126,12 @@ class HomeTest extends TestCase
             ->assertJsonMissingPath('data.top_rated.0.user_vote');
 
         $user = $this->actingAsUser();
-        Vote::factory()->byUser($user)->forItem($item)->rated(9.0)->create();
+        Vote::factory()->byUser($user)->forItem($item)->rated(90)->create();
 
         $this->getJson('/api/home')
             ->assertOk()
             ->assertJsonPath('data.top_rated.0.id', $item->id)
-            ->assertJsonPath('data.top_rated.0.user_vote.score', 9);
+            ->assertJsonPath('data.top_rated.0.user_vote.rating', 90);
     }
 
     public function test_new_releases_filtra_por_fecha_categoria_activa_y_calidad(): void
@@ -177,9 +177,9 @@ class HomeTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
 
-        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_count' => 3, 'vote_avg' => 8.0, 'bayes_score' => 8.0]);
-        $b = $this->createItem($peliculas, ['name' => 'B', 'vote_count' => 10, 'vote_avg' => 8.4, 'bayes_score' => 8.4]);
-        $this->createItem($peliculas, ['name' => 'C', 'vote_count' => 2, 'vote_avg' => 9.9, 'bayes_score' => 9.9]);
+        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_count' => 3, 'vote_avg' => 80, 'bayes_score' => 80]);
+        $b = $this->createItem($peliculas, ['name' => 'B', 'vote_count' => 10, 'vote_avg' => 84, 'bayes_score' => 84]);
+        $this->createItem($peliculas, ['name' => 'C', 'vote_count' => 2, 'vote_avg' => 99, 'bayes_score' => 99]);
 
         $response = $this->getJson('/api/home')->assertOk();
 
@@ -289,11 +289,11 @@ class HomeTest extends TestCase
     public function test_la_parte_anonima_se_cachea_diez_minutos(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $first = $this->createItem($peliculas, ['name' => 'Primero', 'vote_count' => 5, 'vote_avg' => 8, 'bayes_score' => 8.0]);
+        $first = $this->createItem($peliculas, ['name' => 'Primero', 'vote_count' => 5, 'vote_avg' => 80, 'bayes_score' => 80]);
 
         $this->getJson('/api/home')->assertOk()->assertJsonPath('data.top_rated.0.id', $first->id);
 
-        $second = $this->createItem($peliculas, ['name' => 'Segundo', 'vote_count' => 5, 'vote_avg' => 9, 'bayes_score' => 9.0]);
+        $second = $this->createItem($peliculas, ['name' => 'Segundo', 'vote_count' => 5, 'vote_avg' => 90, 'bayes_score' => 90]);
 
         $this->getJson('/api/home')->assertOk()->assertJsonPath('data.top_rated.0.id', $first->id);
 

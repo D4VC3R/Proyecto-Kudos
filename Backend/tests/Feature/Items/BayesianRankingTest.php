@@ -27,8 +27,8 @@ class BayesianRankingTest extends TestCase
     }
 
     /**
-     * Crea la categoría 'peliculas' con tres ítems: X (un 10), Y (20 votos de 8.0) y Z (30 votos de 4.5).
-     * Con eso C = 305 / 51, unos 5.98.
+     * Crea la categoría 'peliculas' con tres ítems: X (un 100), Y (20 votos de 80) y Z (30 votos de 45).
+     * Con eso C = 3050 / 51, unos 59.8.
      *
      * @return array{0: Category, 1: Item, 2: Item, 3: Item}
      */
@@ -41,12 +41,12 @@ class BayesianRankingTest extends TestCase
         $y = $this->createItem($category, ['name' => 'Veinte ochos']);
         $z = $this->createItem($category, ['name' => 'Relleno']);
 
-        Vote::factory()->byUser($users[0])->forItem($x)->rated(10.0)->create();
+        Vote::factory()->byUser($users[0])->forItem($x)->rated(100)->create();
         foreach ($users->take(20) as $user) {
-            Vote::factory()->byUser($user)->forItem($y)->rated(8.0)->create();
+            Vote::factory()->byUser($user)->forItem($y)->rated(80)->create();
         }
         foreach ($users as $user) {
-            Vote::factory()->byUser($user)->forItem($z)->rated(4.5)->create();
+            Vote::factory()->byUser($user)->forItem($z)->rated(45)->create();
         }
 
         return [$category, $x, $y, $z];
@@ -56,13 +56,13 @@ class BayesianRankingTest extends TestCase
     {
         $service = app(ItemStatsService::class);
 
-        $unDiez = $service->bayesScore(1, 10.0, 6.0);
-        $veinteOchos = $service->bayesScore(20, 8.0, 6.0);
+        $unDiez = $service->bayesScore(1, 100.0, 60.0);
+        $veinteOchos = $service->bayesScore(20, 80.0, 60.0);
 
-        $this->assertEqualsWithDelta(6.6667, $unDiez, 0.0001);
-        $this->assertEqualsWithDelta(7.6, $veinteOchos, 0.0001);
+        $this->assertEqualsWithDelta(66.667, $unDiez, 0.001);
+        $this->assertEqualsWithDelta(76, $veinteOchos, 0.001);
         $this->assertLessThan($veinteOchos, $unDiez);
-        $this->assertSame(0.0, $service->bayesScore(0, 0.0, 6.0));
+        $this->assertSame(0.0, $service->bayesScore(0, 0.0, 60.0));
     }
 
     public function test_un_unico_diez_queda_por_debajo_de_veinte_votos_con_media_ocho(): void
@@ -71,19 +71,19 @@ class BayesianRankingTest extends TestCase
 
         $this->artisan('items:recalculate-stats')->assertSuccessful();
 
-        $this->assertEqualsWithDelta(6, app(ItemStatsService::class)->categoryMean($category->id), 0.1);
-        $this->assertEqualsWithDelta(6.6503, $x->fresh()->bayes_score, 0.0001);
-        $this->assertEqualsWithDelta(7.5961, $y->fresh()->bayes_score, 0.0001);
+        $this->assertEqualsWithDelta(60, app(ItemStatsService::class)->categoryMean($category->id), 1);
+        $this->assertEqualsWithDelta(66.503, $x->fresh()->bayes_score, 0.001);
+        $this->assertEqualsWithDelta(75.961, $y->fresh()->bayes_score, 0.001);
         $this->assertLessThan($y->fresh()->bayes_score, $x->fresh()->bayes_score);
 
         $response = $this->getJson('/api/categories/peliculas/ranking');
 
         $response->assertOk()
-            ->assertJsonStructure(['data' => ['ranking' => [['id', 'name', 'vote_avg', 'vote_count']]]]);
+            ->assertJsonStructure(['data' => ['ranking' => [['id', 'name', 'rating_avg', 'vote_count']]]]);
         $ranking = collect($response->json('data.ranking'));
         $this->assertSame([$y->id, $x->id, $z->id], $ranking->pluck('id')->all());
-        $this->assertEquals(10, $ranking->firstWhere('id', $x->id)['vote_avg']);
-        $this->assertEquals(8, $ranking->firstWhere('id', $y->id)['vote_avg']);
+        $this->assertEquals(100, $ranking->firstWhere('id', $x->id)['rating_avg']);
+        $this->assertEquals(80, $ranking->firstWhere('id', $y->id)['rating_avg']);
     }
 
     public function test_el_listado_ordenado_por_vote_avg_usa_bayes_score(): void
@@ -99,7 +99,7 @@ class BayesianRankingTest extends TestCase
         $ids = $data->pluck('id')->all();
         $this->assertLessThan(array_search($x->id, $ids), array_search($y->id, $ids));
         foreach ($data as $element) {
-            $this->assertArrayHasKey('vote_avg', $element);
+            $this->assertArrayHasKey('rating_avg', $element);
             $this->assertArrayHasKey('vote_count', $element);
         }
     }
@@ -111,8 +111,8 @@ class BayesianRankingTest extends TestCase
         $sinVotos = $this->createItem($category, ['name' => 'Aaa sin votos']);
         $mmm = $this->createItem($category, ['name' => 'Mmm']);
         $zzz = $this->createItem($category, ['name' => 'Zzz']);
-        Vote::factory()->byUser($user)->forItem($mmm)->rated(2.0)->create();
-        Vote::factory()->byUser($user)->forItem($zzz)->rated(3.0)->create();
+        Vote::factory()->byUser($user)->forItem($mmm)->rated(20)->create();
+        Vote::factory()->byUser($user)->forItem($zzz)->rated(30)->create();
 
         $this->artisan('items:recalculate-stats')->assertSuccessful();
 
@@ -131,13 +131,13 @@ class BayesianRankingTest extends TestCase
         $item = $this->createItem($category);
 
         $this->actingAsUser();
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8.0])->assertCreated();
-        $this->assertEqualsWithDelta(8.0, $item->fresh()->bayes_score, 0.0001);
+        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
+        $this->assertEqualsWithDelta(80, $item->fresh()->bayes_score, 0.001);
 
         $this->actingAsUser();
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 6.0])->assertCreated();
-        // C sigue cacheada en 8: (2 · 7 + 5 · 8) / 7.
-        $this->assertEqualsWithDelta(7.7143, $item->fresh()->bayes_score, 0.0001);
+        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 60])->assertCreated();
+        // C sigue cacheada en 80: (2 · 70 + 5 · 80) / 7.
+        $this->assertEqualsWithDelta(77.143, $item->fresh()->bayes_score, 0.001);
 
         $this->assertTrue(Cache::has(ItemStatsService::categoryMeanCacheKey($category->id)));
     }
@@ -148,19 +148,19 @@ class BayesianRankingTest extends TestCase
         $category = $this->createCategory('peliculas', 'Películas');
         $item = $this->createItem($category);
 
-        $this->assertSame(5.0, $service->categoryMean($category->id));
+        $this->assertSame(50.0, $service->categoryMean($category->id));
         $this->assertTrue(Cache::has(ItemStatsService::categoryMeanCacheKey($category->id)));
 
         $users = User::factory()->count(2)->create();
         foreach ($users as $user) {
-            Vote::factory()->byUser($user)->forItem($item)->rated(8.0)->create();
+            Vote::factory()->byUser($user)->forItem($item)->rated(80)->create();
         }
-        $this->assertSame(5.0, $service->categoryMean($category->id));
+        $this->assertSame(50.0, $service->categoryMean($category->id));
 
         $this->travel(61)->minutes();
-        $this->assertSame(8.0, $service->categoryMean($category->id));
+        $this->assertSame(80.0, $service->categoryMean($category->id));
 
-        $this->assertSame(5.0, $service->categoryMean(null));
+        $this->assertSame(50.0, $service->categoryMean(null));
     }
 
     public function test_el_comando_recalcula_la_media_de_la_categoria_antes_de_encolar(): void
@@ -171,14 +171,14 @@ class BayesianRankingTest extends TestCase
         $item = $this->createItem($category);
         $key = ItemStatsService::categoryMeanCacheKey($category->id);
 
-        $this->assertSame(5.0, $service->categoryMean($category->id));
+        $this->assertSame(50.0, $service->categoryMean($category->id));
         foreach (User::factory()->count(2)->create() as $user) {
-            Vote::factory()->byUser($user)->forItem($item)->rated(8.0)->create();
+            Vote::factory()->byUser($user)->forItem($item)->rated(80)->create();
         }
 
         $this->artisan('items:recalculate-stats', ['--category' => 'peliculas'])->assertSuccessful();
 
-        $this->assertSame(8.0, Cache::get($key));
+        $this->assertSame(80.0, Cache::get($key));
         Queue::assertPushed(RecalculateItemStatsJob::class);
     }
 
@@ -203,7 +203,7 @@ class BayesianRankingTest extends TestCase
                 (float) $item->vote_avg,
                 $service->categoryMean($item->category_id)
             );
-            $this->assertEqualsWithDelta($expected, $item->bayes_score, 0.0001);
+            $this->assertEqualsWithDelta($expected, $item->bayes_score, 0.001);
         }
     }
 }

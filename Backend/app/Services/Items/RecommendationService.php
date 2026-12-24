@@ -50,8 +50,7 @@ class RecommendationService
         $minLiked = config('discovery.recommendations.min_liked');
 
         $liked = $this->latestVotes($user, Vote::TYPE_VOTE, max($maxRows, $minLiked))
-            // Por score y no por rating, que la imagen anterior no actualiza
-            ->where('score', '>=', config('discovery.recommendations.min_score') / 10)
+            ->where('rating', '>=', config('discovery.recommendations.min_score'))
             ->get();
         $liked = $liked->count() < $minLiked ? $liked->take(0) : $liked->take($maxRows);
 
@@ -131,7 +130,7 @@ class RecommendationService
     private function affinityRows(User $user, array $excludeIds): array
     {
         $liked = $this->affinities->affineVotes($user)
-            ->where('votes.score', '>=', config('discovery.recommendations.min_score') / 10)
+            ->where('votes.rating', '>=', config('discovery.recommendations.min_score'))
             ->groupBy('votes.item_id')
             ->havingRaw('COUNT(*) >= ?', [config('discovery.recommendations.min_people')])
             ->select('votes.item_id')

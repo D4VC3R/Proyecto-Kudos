@@ -111,7 +111,7 @@ class ItemCommentReplyTest extends TestCase
         $item = $this->newItem();
         $parent = $this->commentOn($item, User::factory()->create());
         $user = $this->actingAsUser();
-        Vote::factory()->forItem($item)->byUser($user)->rated(8.5)->create();
+        Vote::factory()->forItem($item)->byUser($user)->rated(85)->create();
 
         $this->postComment($item, ['content' => 'Respuesta con reseña', 'parent_id' => $parent->id, 'is_review' => true])
             ->assertStatus(422)

@@ -149,7 +149,7 @@ class InAppNotificationsTest extends TestCase
     {
         $user = User::factory()->create();
         $list = UserList::factory()->create();
-        $liker = User::factory()->create(['name' => 'Nombre antiguo', 'username' => 'pablo']);
+        $liker = User::factory()->create(['username' => 'pablo']);
 
         $user->notify(new ListLikedNotification($list, $liker));
 

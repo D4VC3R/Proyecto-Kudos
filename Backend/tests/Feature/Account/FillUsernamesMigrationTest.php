@@ -33,7 +33,9 @@ class FillUsernamesMigrationTest extends TestCase
             str_repeat('a', 40) => str_repeat('a', 30),
             str_repeat('a', 35) => str_repeat('a', 29).'2',
         ];
-        $existing = User::factory()->create(['username' => 'ana2']);
+        // Entonces la cuenta aún tenía un nombre aparte y el de usuario era opcional
+        (require database_path('migrations/2026_12_24_000001_drop_unused_columns_from_users_table.php'))->down();
+        $existing = User::factory()->create(['name' => 'Ana', 'username' => 'ana2']);
 
         // Con antigüedad creciente: a igual nombre, el primero se queda sin número.
         $ids = [];

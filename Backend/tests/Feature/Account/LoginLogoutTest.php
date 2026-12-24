@@ -29,7 +29,7 @@ class LoginLogoutTest extends TestCase
     {
         $this->user->profile->update(['interests' => ['peliculas', 'series']]);
 
-        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])
+        $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.status', 'success')
             ->assertJsonPath('data.user.id', $this->user->id)
@@ -51,6 +51,13 @@ class LoginLogoutTest extends TestCase
                 ->assertJsonPath('data.user.username', 'ana_99');
             $this->app['auth']->guard('web')->logout();
         }
+    }
+
+    public function test_el_campo_email_ya_no_se_acepta(): void
+    {
+        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['username']]]);
     }
 
     public function test_login_de_una_cuenta_sin_correo(): void
@@ -99,7 +106,7 @@ class LoginLogoutTest extends TestCase
             }
         });
 
-        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+        $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
 
         $this->assertSame(1, $userQueries);
     }
@@ -108,7 +115,7 @@ class LoginLogoutTest extends TestCase
     {
         $admin = $this->createAdmin(['email' => 'admin@kudos.test']);
 
-        $this->postJson('/api/login', ['email' => 'admin@kudos.test', 'password' => 'password'])
+        $this->postJson('/api/login', ['username' => 'admin@kudos.test', 'password' => 'password'])
             ->assertOk()
             ->assertJsonPath('data.user.role', 'admin')
             ->assertJsonPath('data.user.is_admin', true);
@@ -116,32 +123,32 @@ class LoginLogoutTest extends TestCase
 
     public function test_el_login_y_la_cabecera_comparten_los_campos_de_la_sesion(): void
     {
-        $login = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+        $login = $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
 
         $this->assertEqualsCanonicalizing([
-            'id', 'name', 'username', 'email', 'email_verified_at', 'total_kudos', 'creations_accepted',
+            'id', 'name', 'username', 'email', 'total_kudos', 'creations_accepted',
             'login_streak_count', 'last_login_streak_date', 'role', 'is_admin', 'has_recovery_code', 'interests',
         ], array_keys($login->json('data.user')));
 
         $minimal = $this->actingAs($this->user)->getJson('/api/profile/minimal')->assertOk();
 
         $this->assertEqualsCanonicalizing([
-            'id', 'name', 'username', 'avatar', 'total_kudos', 'ranking_position', 'email_verified_at', 'role', 'is_admin',
+            'id', 'name', 'username', 'avatar', 'total_kudos', 'ranking_position', 'role', 'is_admin',
             'has_recovery_code',
         ], array_keys($minimal->json('data')));
 
-        foreach (['id', 'name', 'username', 'email_verified_at', 'total_kudos', 'role', 'is_admin', 'has_recovery_code'] as $field) {
+        foreach (['id', 'name', 'username', 'total_kudos', 'role', 'is_admin', 'has_recovery_code'] as $field) {
             $this->assertSame($login->json("data.user.{$field}"), $minimal->json("data.{$field}"), $field);
         }
     }
 
     public function test_login_con_credenciales_incorrectas_da_401(): void
     {
-        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'incorrecta'])
+        $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'incorrecta'])
             ->assertStatus(401)
             ->assertJsonPath('error.code', 'unauthenticated');
 
-        $this->postJson('/api/login', ['email' => 'nadie@kudos.test', 'password' => 'password'])
+        $this->postJson('/api/login', ['username' => 'nadie@kudos.test', 'password' => 'password'])
             ->assertStatus(401)
             ->assertJsonPath('error.code', 'unauthenticated');
     }
@@ -159,7 +166,7 @@ class LoginLogoutTest extends TestCase
         foreach ([null, now()->addDays(3)->startOfSecond()] as $until) {
             $this->user->forceFill(['is_banned' => true, 'banned_until' => $until, 'ban_reason' => 'Spam reiterado'])->save();
 
-            $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])
+            $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])
                 ->assertForbidden()
                 ->assertJsonPath('error.code', 'forbidden')
                 ->assertJsonPath('error.details.ban_reason', 'Spam reiterado')
@@ -171,7 +178,7 @@ class LoginLogoutTest extends TestCase
     {
         $this->user->forceFill(['is_banned' => true, 'banned_until' => now()->subDay(), 'ban_reason' => 'Insultos'])->save();
 
-        $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+        $this->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
     }
 
     public function test_logout_y_logout_all_sin_sesion_dan_401(): void

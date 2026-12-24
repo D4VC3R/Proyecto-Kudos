@@ -22,12 +22,12 @@ class AffinityRecommendationsTest extends TestCase
      *
      * @param  array<int, Item>  $items
      */
-    private function affinePerson(User $user, array $items, int $percentage = 80, float $score = 9): User
+    private function affinePerson(User $user, array $items, int $percentage = 80, int $rating = 90): User
     {
         $person = User::factory()->create();
         $this->affine($user, $person, $percentage);
         foreach ($items as $item) {
-            Vote::factory()->byUser($person)->forItem($item)->rated($score)->create();
+            Vote::factory()->byUser($person)->forItem($item)->rated($rating)->create();
         }
 
         return $person;
@@ -53,14 +53,14 @@ class AffinityRecommendationsTest extends TestCase
         $almost = $this->createItem($peliculas, ['name' => 'Por poco']);
         $this->createItem($peliculas, ['name' => 'Popular']);
 
-        $this->affinePerson($user, [$loved, $almost], score: 8);
-        $this->affinePerson($user, [$loved, $almost], score: 8);
-        $this->affinePerson($user, [$almost], score: 7.9);
+        $this->affinePerson($user, [$loved, $almost], rating: 80);
+        $this->affinePerson($user, [$loved, $almost], rating: 80);
+        $this->affinePerson($user, [$almost], rating: 79);
         // Le encanta, pero no es afín
-        Vote::factory()->forItem($almost)->rated(10)->create();
+        Vote::factory()->forItem($almost)->rated(100)->create();
         $this->assertNull($this->row());
 
-        $this->affinePerson($user, [$loved], score: 8);
+        $this->affinePerson($user, [$loved], rating: 80);
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta', ['strategy' => 'popular']);
 
         $this->assertSame(['affinity', 'popular'], $response->json('data.*.reason'));
@@ -100,7 +100,7 @@ class AffinityRecommendationsTest extends TestCase
         $inactiveCategory = $this->createCategory('libros', 'Libros');
         $new = $this->createItem($peliculas, ['name' => 'Nueva']);
         $voted = [];
-        foreach ([Vote::factory()->rated(3), Vote::factory()->want(), Vote::factory()->notInterested()] as $vote) {
+        foreach ([Vote::factory()->rated(30), Vote::factory()->want(), Vote::factory()->notInterested()] as $vote) {
             $voted[] = $item = $this->createItem($peliculas);
             $vote->byUser($user)->forItem($item)->create();
         }

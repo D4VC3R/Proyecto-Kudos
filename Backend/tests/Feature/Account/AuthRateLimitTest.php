@@ -36,10 +36,10 @@ class AuthRateLimitTest extends TestCase
         config(['kudos.auth.per_minute' => 2]);
 
         // Cada intento usa un correo distinto: el límite por correo e IP de LoginRequest no salta, el de la IP sí.
-        $this->postJson('/api/login', ['email' => 'uno@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
-        $this->postJson('/api/login', ['email' => 'dos@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
+        $this->postJson('/api/login', ['username' => 'uno@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
+        $this->postJson('/api/login', ['username' => 'dos@kudos.test', 'password' => 'incorrecta'])->assertStatus(401);
 
-        $this->postJson('/api/login', ['email' => 'tres@kudos.test', 'password' => 'incorrecta'])
+        $this->postJson('/api/login', ['username' => 'tres@kudos.test', 'password' => 'incorrecta'])
             ->assertStatus(429)
             ->assertJsonPath('error.code', 'too_many_requests')
             ->assertJsonPath('error.message', 'Has hecho demasiados intentos. Espera un minuto y vuelve a intentarlo.')

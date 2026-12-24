@@ -35,7 +35,7 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addLikedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
-        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->rated(9));
+        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->rated(90));
     }
 
     /**
@@ -110,7 +110,7 @@ class RecommendationQueryCountTest extends TestCase
             foreach (User::factory()->count($people)->create() as $person) {
                 $this->affine($user, $person);
                 foreach ($loved as $item) {
-                    Vote::factory()->byUser($person)->forItem($item)->rated(9)->create();
+                    Vote::factory()->byUser($person)->forItem($item)->rated(90)->create();
                 }
             }
         };
@@ -140,6 +140,6 @@ class RecommendationQueryCountTest extends TestCase
 
         $this->assertSame(['peliculas', 'series', 'peliculas'], $response->json('data.*.items.0.category.slug'));
         $response->assertJsonMissingPath('data.0.items.0.user_vote')
-            ->assertJsonPath('data.0.because.user_vote.score', 9);
+            ->assertJsonPath('data.0.because.user_vote.rating', 90);
     }
 }

@@ -18,12 +18,12 @@ class CategoryRankingTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
 
-        // Datos elegidos para que el orden no cambie con el ranking bayesiano (m = 5, C = 5 de fallback):
+        // Datos elegidos para que el orden no cambie con el ranking bayesiano (m = 5, C = 50 de fallback):
         // A y B tienen la misma media, pero A tiene más votos; C tiene menos media; D no tiene votos.
         $d = $this->createItem($peliculas, ['name' => 'D', 'vote_avg' => 0, 'vote_count' => 0]);
-        $c = $this->createItem($peliculas, ['name' => 'C', 'vote_avg' => 7, 'vote_count' => 10]);
-        $b = $this->createItem($peliculas, ['name' => 'B', 'vote_avg' => 9, 'vote_count' => 4]);
-        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_avg' => 9, 'vote_count' => 10]);
+        $c = $this->createItem($peliculas, ['name' => 'C', 'vote_avg' => 70, 'vote_count' => 10]);
+        $b = $this->createItem($peliculas, ['name' => 'B', 'vote_avg' => 90, 'vote_count' => 4]);
+        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_avg' => 90, 'vote_count' => 10]);
 
         $response = $this->getJson('/api/categories/peliculas/ranking');
 
@@ -32,7 +32,7 @@ class CategoryRankingTest extends TestCase
             ->assertJsonStructure([
                 'data' => [
                     'category' => ['id', 'name', 'slug'],
-                    'ranking' => [['id', 'name', 'vote_avg', 'vote_count']],
+                    'ranking' => [['id', 'name', 'rating_avg', 'vote_count']],
                 ],
                 'meta' => ['total', 'current_page', 'last_page', 'per_page'],
             ]);
@@ -46,14 +46,14 @@ class CategoryRankingTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $series = $this->createCategory('series', 'Series');
 
-        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_avg' => 9, 'vote_count' => 10]);
+        $a = $this->createItem($peliculas, ['name' => 'A', 'vote_avg' => 90, 'vote_count' => 10]);
         $this->createItem($peliculas, [
             'name' => 'Inactivo',
             'status' => Item::STATUS_INACTIVE,
-            'vote_avg' => 10,
+            'vote_avg' => 100,
             'vote_count' => 50,
         ]);
-        $this->createItem($series, ['name' => 'De series', 'vote_avg' => 10, 'vote_count' => 50]);
+        $this->createItem($series, ['name' => 'De series', 'vote_avg' => 100, 'vote_count' => 50]);
 
         $response = $this->getJson('/api/categories/peliculas/ranking');
 

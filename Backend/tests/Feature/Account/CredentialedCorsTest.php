@@ -65,7 +65,7 @@ class CredentialedCorsTest extends TestCase
         $headers = ['Origin' => self::FRONTEND, 'Referer' => self::FRONTEND.'/'];
 
         $login = $this->withHeaders($headers)
-            ->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'password'])
+            ->postJson('/api/login', ['username' => 'ana@kudos.test', 'password' => 'password'])
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', self::FRONTEND)
             ->assertHeader('Access-Control-Allow-Credentials', 'true')

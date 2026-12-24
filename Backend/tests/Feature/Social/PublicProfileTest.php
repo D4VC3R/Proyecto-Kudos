@@ -25,9 +25,9 @@ class PublicProfileTest extends TestCase
             ->create(['username' => $username]);
     }
 
-    private function rate(User $user, Item $item, float $score): Vote
+    private function rate(User $user, Item $item, int $rating): Vote
     {
-        return Vote::factory()->forItem($item)->byUser($user)->rated($score)->create();
+        return Vote::factory()->forItem($item)->byUser($user)->rated($rating)->create();
     }
 
     public function test_un_perfil_publico_se_ve_sin_sesion(): void
@@ -85,13 +85,6 @@ class PublicProfileTest extends TestCase
         );
     }
 
-    public function test_un_perfil_publico_sin_username_no_se_ve_por_su_id(): void
-    {
-        $unnamed = User::factory()->publicProfile()->create(['username' => null]);
-
-        $this->getJson("/api/users/{$unnamed->id}")->assertNotFound();
-    }
-
     public function test_el_nombre_de_usuario_no_distingue_mayusculas(): void
     {
         $this->profileUser();
@@ -108,20 +101,20 @@ class PublicProfileTest extends TestCase
         $libros = $this->createCategory('libros', 'Libros');
         $juegos = $this->createCategory('juegos', 'Juegos', ['is_active' => false]);
 
-        $scores = [10, 9, 8, 7, 6, 5];
-        foreach ($scores as $score) {
-            $this->rate($user, $this->createItem($peliculas, ['name' => "Peli {$score}"]), $score);
+        $ratings = [100, 90, 80, 70, 60, 50];
+        foreach ($ratings as $rating) {
+            $this->rate($user, $this->createItem($peliculas, ['name' => "Peli {$rating}"]), $rating);
         }
         // Un want, un ítem inactivo y un ítem borrado no cuentan
         Vote::factory()->forItem($this->createItem($peliculas))->byUser($user)->want()->create();
-        $this->rate($user, $this->createItem($peliculas, ['status' => Item::STATUS_INACTIVE]), 10);
+        $this->rate($user, $this->createItem($peliculas, ['status' => Item::STATUS_INACTIVE]), 100);
         $borrado = $this->createItem($peliculas);
-        $this->rate($user, $borrado, 10);
+        $this->rate($user, $borrado, 100);
         $borrado->delete();
 
-        $this->rate($user, $this->createItem($libros), 8);
-        $this->rate($user, $this->createItem($libros), 6);
-        $this->rate($user, $this->createItem($juegos), 9);
+        $this->rate($user, $this->createItem($libros), 80);
+        $this->rate($user, $this->createItem($libros), 60);
+        $this->rate($user, $this->createItem($juegos), 90);
 
         $response = $this->getJson('/api/users/ana_99')->assertOk();
 
@@ -129,7 +122,6 @@ class PublicProfileTest extends TestCase
         $this->assertCount(2, $groups);
 
         $byCategory = collect($groups)->keyBy('category.slug');
-        $this->assertEquals([10, 9, 8, 7, 6], array_column($byCategory['peliculas']['items'], 'score'));
         $this->assertSame([100, 90, 80, 70, 60], array_column($byCategory['peliculas']['items'], 'rating'));
         $this->assertCount(5, $byCategory['peliculas']['items']);
         $this->assertCount(2, $byCategory['libros']['items']);
@@ -160,16 +152,16 @@ class PublicProfileTest extends TestCase
 
         $review = ItemComment::factory()->create([
             'item_id' => $reviewed->id, 'user_id' => $user->id, 'content' => 'Genial',
-            'vote_id' => $this->rate($user, $reviewed, 9)->id,
+            'vote_id' => $this->rate($user, $reviewed, 90)->id,
         ]);
         ItemComment::factory()->create([
             'item_id' => $hiddenItem->id, 'user_id' => $user->id, 'is_hidden' => true,
-            'vote_id' => $this->rate($user, $hiddenItem, 4)->id,
+            'vote_id' => $this->rate($user, $hiddenItem, 40)->id,
         ]);
         $plain = ItemComment::factory()->create(['item_id' => $plainItem->id, 'user_id' => $user->id]);
         ItemComment::factory()->create([
             'item_id' => $plainItem->id, 'user_id' => $user->id, 'parent_id' => $plain->id,
-            'vote_id' => $this->rate($user, $plainItem, 5)->id,
+            'vote_id' => $this->rate($user, $plainItem, 50)->id,
         ]);
 
         $response = $this->getJson('/api/users/ana_99')->assertOk();
@@ -177,7 +169,7 @@ class PublicProfileTest extends TestCase
         $this->assertSame([$review->id], $response->json('data.reviews.*.id'));
         $response->assertJsonPath('data.reviews.0.item.id', $reviewed->id)
             ->assertJsonPath('data.reviews.0.content', 'Genial');
-        $this->assertEquals(9, $response->json('data.reviews.0.score'));
+        $this->assertSame(90, $response->json('data.reviews.0.rating'));
         $this->assertSame(90, $response->json('data.reviews.0.rating'));
     }
 }

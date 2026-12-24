@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\Social\AffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
@@ -82,17 +81,6 @@ class AffinityServiceTest extends TestCase
             [...$result, 'matches' => $swap($result['matches']), 'disagreements' => $swap($result['disagreements'])],
             app(AffinityService::class)->between($this->luis, $this->ana)
         );
-    }
-
-    public function test_usa_la_nota_que_escribe_la_imagen_anterior(): void
-    {
-        $this->rateAll(array_fill(0, 5, [85, 85]));
-        DB::table('votes')->update(['rating' => null]);
-
-        $result = $this->compare();
-
-        $this->assertSame(75, $result['percentage']);
-        $this->assertSame(85, $result['matches'][0]['rating_a']);
     }
 
     public function test_cada_categoria_tiene_su_afinidad_y_su_minimo(): void

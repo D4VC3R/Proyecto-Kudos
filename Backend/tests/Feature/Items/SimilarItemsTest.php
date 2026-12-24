@@ -78,9 +78,9 @@ class SimilarItemsTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $origin = $this->createItem($peliculas, ['name' => 'Origen', 'attributes' => ['genres' => ['Drama']]]);
-        $z = $this->createItem($peliculas, ['name' => 'Z', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 7, 'popularity' => 50]);
-        $y = $this->createItem($peliculas, ['name' => 'Y', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 7, 'popularity' => 100]);
-        $x = $this->createItem($peliculas, ['name' => 'X', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 8, 'popularity' => 1]);
+        $z = $this->createItem($peliculas, ['name' => 'Z', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 70, 'popularity' => 50]);
+        $y = $this->createItem($peliculas, ['name' => 'Y', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 70, 'popularity' => 100]);
+        $x = $this->createItem($peliculas, ['name' => 'X', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 80, 'popularity' => 1]);
 
         $ids = $this->getJson("/api/items/{$origin->id}/similar")->assertOk()->json('data.*.id');
 
@@ -189,9 +189,9 @@ class SimilarItemsTest extends TestCase
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $origin = $this->createItem($peliculas, ['name' => 'Origen', 'attributes' => ['genres' => ['Drama']]]);
-        $voted = $this->createItem($peliculas, ['name' => 'Votado', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 9]);
-        $unvoted = $this->createItem($peliculas, ['name' => 'Sin votar', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 5]);
-        Vote::factory()->byUser($user)->forItem($voted)->rated(8.0)->create();
+        $voted = $this->createItem($peliculas, ['name' => 'Votado', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 90]);
+        $unvoted = $this->createItem($peliculas, ['name' => 'Sin votar', 'attributes' => ['genres' => ['Drama']], 'bayes_score' => 50]);
+        Vote::factory()->byUser($user)->forItem($voted)->rated(80)->create();
 
         $response = $this->getJson("/api/items/{$origin->id}/similar")->assertOk();
 

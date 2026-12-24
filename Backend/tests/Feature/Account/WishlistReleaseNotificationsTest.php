@@ -82,7 +82,7 @@ class WishlistReleaseNotificationsTest extends TestCase
         $skipped = User::factory()->create();
 
         $this->wantFor($want, $item);
-        Vote::factory()->byUser($voted)->forItem($item)->rated(8)->create();
+        Vote::factory()->byUser($voted)->forItem($item)->rated(80)->create();
         Vote::factory()->byUser($notInterested)->forItem($item)->notInterested()->create();
         Vote::factory()->byUser($skipped)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
 

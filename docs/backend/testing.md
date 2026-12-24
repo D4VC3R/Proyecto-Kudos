@@ -46,9 +46,9 @@ En `Feature/`:
 
 - **Feature:** contra endpoints reales (`$this->postJson('/api/votes', …)`) con `RefreshDatabase`. Comprueba el estado HTTP, el JSON (`assertJsonPath`, `assertJsonStructure`) y la base de datos (`assertDatabaseHas`).
 - **Unit:** solo lógica pura.
-- **Nombres:** `test_<comportamiento_en_snake_case>` o `#[Test]`. Por ejemplo, `test_cambiar_un_voto_mantiene_los_medios_puntos`.
+- **Nombres:** `test_<comportamiento_en_snake_case>` o `#[Test]`. Por ejemplo, `test_al_votar_y_al_cambiar_el_voto_se_guarda_la_nota`.
 - **Factories:** cada una crea las relaciones que no se le pasan; ninguna busca filas que ya existan. Pasa siempre las que el test comprueba.
-- **Estados** en lugar de repetir atributos: `Vote::factory()` tiene `rated(8.5)`, `want()`, `notInterested()` y `unrated($type)`; `User::factory()`, `publicProfile([...])`; `UserList::factory()`, `public()` y `editorial()`. Un voto sin nota se crea siempre con su estado, nunca con `'score' => null`.
+- **Estados** en lugar de repetir atributos: `Vote::factory()` tiene `rated(85)`, `want()`, `notInterested()` y `unrated($type)`; `User::factory()`, `publicProfile([...])`; `UserList::factory()`, `public()` y `editorial()`. Un voto sin nota se crea siempre con su estado, nunca con `'rating' => null`.
 - **Tiempo:** `$this->travelTo(...)` o `Carbon::setTestNow`.
 - **Caché:** `Cache::flush()` al probar `NextCategoryItemService`. El azar de la cola usa `mt_rand()`: para un orden reproducible, `mt_srand(semilla)` **después** de crear los datos (Faker también consume `mt_rand`) y `mt_srand()` al terminar para no dejar la semilla fijada.
 

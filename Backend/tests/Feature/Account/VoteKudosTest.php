@@ -24,9 +24,9 @@ class VoteKudosTest extends TestCase
     /**
      * Vota un ítem por HTTP con la nota indicada y devuelve la respuesta.
      */
-    private function vote(Item $item, int $score = 8)
+    private function vote(Item $item, int $rating = 80)
     {
-        return $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => $score]);
+        return $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => $rating]);
     }
 
     /**
@@ -148,7 +148,7 @@ class VoteKudosTest extends TestCase
         foreach ([1, 2, 3] as $i) {
             $this->vote($items[$i])->assertCreated();
         }
-        $this->vote($items[1], 3)->assertOk();
+        $this->vote($items[1], 30)->assertOk();
         $this->postJson('/api/votes', ['item_id' => $items[4]->id, 'type' => 'skip'])->assertCreated();
 
         $voteId = $this->vote($items[5])->assertCreated()->json('data.id');

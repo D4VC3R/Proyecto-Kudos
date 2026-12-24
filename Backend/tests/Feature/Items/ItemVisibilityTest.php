@@ -107,7 +107,7 @@ class ItemVisibilityTest extends TestCase
         $this->postJson("/api/items/{$this->hidden->id}/comments", ['content' => 'Un comentario'])
             ->assertNotFound()
             ->assertJsonPath('error.code', 'not_found');
-        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'score' => 8])
+        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'rating' => 80])
             ->assertNotFound()
             ->assertJsonPath('error.code', 'not_found');
 
@@ -121,7 +121,7 @@ class ItemVisibilityTest extends TestCase
 
         $this->getJson("/api/items/{$this->hidden->id}/comments")->assertOk();
         $this->postJson("/api/items/{$this->hidden->id}/comments", ['content' => 'Un comentario'])->assertCreated();
-        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'score' => 8])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $this->hidden->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
     }
 
     public function test_se_puede_quitar_el_voto_de_un_item_cuya_categoria_se_ha_ocultado(): void

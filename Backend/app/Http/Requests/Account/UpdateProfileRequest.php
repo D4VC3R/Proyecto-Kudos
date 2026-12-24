@@ -54,23 +54,6 @@ class UpdateProfileRequest extends FormRequest
             ->contains(fn (string $field) => $this->exists($field) && $this->input($field) !== $this->user()->{$field});
     }
 
-    public function withValidator($validator): void
-    {
-        $validator->after(function ($validator) {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-
-            $user = $this->user();
-            $username = $this->input('username') ?? $user->username;
-            $isPublic = $this->exists('is_public') ? $this->boolean('is_public') : (bool) $user->profile?->is_public;
-
-            if ($isPublic && $username === null) {
-                $validator->errors()->add('is_public', 'Elige un nombre de usuario para hacer público tu perfil.');
-            }
-        });
-    }
-
     public function messages(): array
     {
         return [

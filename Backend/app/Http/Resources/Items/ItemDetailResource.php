@@ -21,8 +21,6 @@ class ItemDetailResource extends ItemListResource
         $item = $this->resource;
         $user = $request->user();
 
-        $distributions = app(ItemStatsService::class)->distributions($item->id);
-
         return [
             ...parent::toArray($request),
             'attributes' => (object) ($item->getAttribute('attributes') ?? []),
@@ -37,9 +35,7 @@ class ItemDetailResource extends ItemListResource
                     'author' => $image['author'] ?? null,
                     'source_url' => $image['source_url'] ?? null,
                 ])->toArray(),
-            'vote_distribution' => $distributions['vote_distribution'],
-            /** @var list<array{min: int, max: int, count: int}> */
-            'rating_distribution' => $distributions['rating_distribution'],
+            'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [
                 'data_source' => ItemAttribution::dataSource($item),
                 'description_source' => ItemAttribution::descriptionSource($item),

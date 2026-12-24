@@ -42,7 +42,6 @@ class UserSeeder extends Seeder
 
         User::factory()
             ->create([
-                'name' => $admin['username'],
                 'username' => $admin['username'],
                 // En minúsculas, como los que guarda el perfil: así se busca al iniciar sesión.
                 'email' => Str::lower($admin['email']),

@@ -26,7 +26,7 @@ return [
     ],
 
     // Ranking bayesiano: bayes = (v·R + m·C) / (v + m) si v > 0; 0 si v = 0.
-    // v = vote_count, R = vote_avg, C = media de los votos de la categoría (cacheada 1 h en category-mean:{id}).
+    // v = vote_count, R = vote_avg, C = media de los votos de la categoría (cacheada 1 h en category-rating-mean:{id}).
     'ranking' => [
         // m: votos "virtuales" con la media de la categoría que se suman a cada ítem.
         // Cuanto mayor es, más votos necesita un ítem para separarse de la media de su categoría.

@@ -45,7 +45,7 @@ class ItemCommentController extends Controller
             ->whereNull('parent_id')
             ->with([
                 ...ItemComment::AUTHOR_RELATIONS,
-                'vote:id,type,score',
+                'vote:id,type,rating',
                 'replies' => fn ($query) => $query->tap($visibleReplies)
                     ->with(ItemComment::AUTHOR_RELATIONS)->oldest()->orderBy('id'),
             ])
@@ -85,7 +85,7 @@ class ItemCommentController extends Controller
             content: $payload['content'],
             parent: $request->parentComment(),
             reviewVote: $request->reviewVote(),
-        )->load([...ItemComment::AUTHOR_RELATIONS, 'vote:id,type,score']);
+        )->load([...ItemComment::AUTHOR_RELATIONS, 'vote:id,type,rating']);
 
         return $this->respondMutation(
             message: 'Comentario registrado correctamente.',

@@ -22,7 +22,6 @@ class ItemMinimalResource extends JsonResource
         return [
             'id' => $item->id,
             'name' => $item->name,
-            'vote_avg' => (float) $item->vote_avg,
             /** @var float|null */
             'rating_avg' => $item->rating_avg,
             'vote_count' => (int) $item->vote_count,
