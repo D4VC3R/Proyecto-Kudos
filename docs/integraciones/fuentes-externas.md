@@ -26,6 +26,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | **Wikidata** | Cruce de IDs, etiquetas es, P625, P18, enlace a eswiki | Libre | SPARQL: 60 s por consulta, 5 en paralelo por IP ([manual](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual)) | CC0 | La etiqueta `es` suele faltar en lo reciente: resuelve `es` → `mul` → `en` |
 | **Wikipedia ES** | Descripción en español | Libre | 200 peticiones/min con User-Agent ([límites](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)) | CC BY-SA: atribución y enlace por ítem | Muy buena donde hay entrada |
 | **Wikimedia Commons** | Fotos de lugares | Libre | Como Wikipedia | Licencia y autor **por archivo**, guardados y visibles | — |
+| **NASA POWER** | Clima mensual de los destinos | Libre, sin clave | No los publica; avisa con un 429 ([docs](https://power.larc.nasa.gov/docs/services/api/)). Usamos 1 petición cada 2 s | CC BY 4.0, sin restricciones de uso ([registro de AWS](https://registry.opendata.aws/nasa-power/); la web de POWER no publica una licencia propia). Hay que citar el proyecto, el servicio, su versión y la fecha de acceso ([cómo citar](https://power.larc.nasa.gov/docs/referencing/)); el logotipo de la NASA no se puede usar ni dar a entender su respaldo ([normas](https://www.nasa.gov/nasa-brand-center/images-and-media/)). Revisado el 24-12-2026 | — |
 | **IGDB** | Videojuegos: ficha, portada, capturas, plataformas, desarrolladoras, popularidad, novedades | Gratis no comercial con Twitch (`IGDB_CLIENT_ID`/`SECRET`) | 4 peticiones/s, 8 abiertas; usamos 3/s (la ventana del `RateLimiter` es fija y puede haber ráfagas) | Permite y prefiere cachear y almacenar; los datos se conservan si se acaba la relación; atribución visible y fija (FAQ de [api-docs.igdb.com](https://api-docs.igdb.com)) | Inglés: géneros con mapa propio; el texto sale de Steam o Wikipedia ES |
 | **Steam Store** (`appdetails`) | Videojuegos: **solo** la descripción corta (en español; en inglés, como último recurso) | Libre, sin clave; endpoint **no documentado** | ~200 peticiones / 5 min por IP (dato de la comunidad); usamos 1 cada 2 s (150 cada 5 min, por debajo del límite; la ventana del `RateLimiter` es de segundos enteros) | Sin licencia explícita del texto (es del editor): solo `short_description`, atribuida y con enlace a la tienda; enlaces sin `nofollow` y sin sugerir respaldo de Valve ([términos de la Web API](https://steamcommunity.com/dev/apiterms)) | Bueno en los juegos traducidos; si no, devuelve inglés sin avisar |
 | **Tiles de OSM** | Mapa de destinos (Leaflet) | Libre | Sin uso masivo ni descarga offline | "© OpenStreetMap contributors" ([política](https://operations.osmfoundation.org/policies/tiles/)) | — |
@@ -44,6 +45,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | RAWG | Solo en inglés y sin nada que no tenga IGDB; exige un enlace en **cada página** con sus datos y prohíbe la redistribución y la publicación sin consentimiento escrito (§4.3 y §6.2 de sus [términos](https://rawg.io/tos_api)). Descartada |
 | Steam como fuente principal de videojuegos | Sin exclusivos de consola (Nintendo), `platforms` solo de PC, sin listado limpio de novedades y endpoint no documentado. Solo se usa para la descripción |
 | Portadas de categoría (carteles y capturas de Amazon/IMDb, Empire, IGN) | Sin licencia para redistribuirlas. Portadas de categoría: ninguna; el frontend pinta el icono |
+| Open-Meteo | No da medias mensuales: hay que calcularlas con años de datos diarios. Con 10 años por destino y sus límites (600 llamadas por minuto, 5.000 por hora y 10.000 al día), la carga duraría unos 2 meses (estimación). Además, su [página de precios](https://open-meteo.com/en/pricing) se contradice sobre si los históricos entran en el plan gratuito. A su favor, más detalle en costa y montaña que NASA POWER |
 
 ## 4. Endpoints
 
@@ -147,6 +149,13 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
   - En una ciudad se descartan los que están a más de `catalog.places.landmarks.radius_km` y los que no tienen coordenadas: Tokio administra islas a 1000 km.
   - Las fotos no se descargan. Commons da licencia, autor y miniatura de hasta 50 archivos por petición (`iiurlwidth`), y se les aplica la misma regla de licencia y autor que a la foto del destino.
   - La CDN de Wikimedia solo sirve [ciertos anchos](https://www.mediawiki.org/wiki/Common_thumbnail_sizes) (…, 500, 960, 1280…); con otro responde 400. Las miniaturas vienen de `thumb.wikimedia.org`, y un original más estrecho que el ancho pedido, de `upload.wikimedia.org`.
+
+**NASA POWER** (sin clave), clima de los destinos:
+- `GET https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,PRECTOTCORR&community=AG&longitude=…&latitude=…&format=JSON`: medias de cada mes en 25 años (`header.range`, hoy de 2001 a 2025).
+- Las unidades dependen de `community`. Con `AG`, `T2M` va en °C y `PRECTOTCORR` en mm **al día**, que pasamos a mm al mes (febrero, 28,25 días). Si la respuesta trae otras, no se guarda nada.
+- `header.fill_value` (-999) marca un mes sin dato. Sin los 12 meses, el destino no tiene clima.
+- De un país se piden las coordenadas de su capital (el primer P36), no las de su centro. Si no se conoce, no tiene clima.
+- La malla es de unos 50 km: en costa y montaña, la media de la celda puede alejarse de la del lugar.
 
 **Wikipedia ES:**
 - Principal: `https://es.wikipedia.org/api/rest_v1/page/summary/{título}` → `extract` y `content_urls.desktop.page`.
