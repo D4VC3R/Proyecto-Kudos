@@ -46,7 +46,7 @@ const AdminUserIdCard = ({ user, userActions }) => {
           isFullWidth
           icon={user.is_banned ? Unlock : Ban}
         >
-          {user.is_banned ? "Desbanear usuario" : "Suspender usuario"}
+          {user.is_banned ? "Levantar la suspensión" : "Suspender usuario"}
         </Button>
         <Button
           onClick={() => setUserToRevoke(user)}

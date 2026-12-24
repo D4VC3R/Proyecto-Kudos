@@ -16,7 +16,6 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
   const defaultValues = isEdit && initialData ? {
     name: initialData.name || '',
     description: initialData.description || '',
-    image_path: initialData.images?.[0]?.path || initialData.image_path || '',
   } : {};
 
   const {register, handleSubmit, setError, formState: {errors}} = useForm({
@@ -74,6 +73,7 @@ const NewProposalForm = ({category, isEdit = false, initialData = null}) => {
         type="url"
         placeholder="Ej: https://ejemplo.com/zelda-cover.jpg"
         registration={register('image_path')}
+        hint={isEdit ? 'Si lo dejas vacío, se mantiene la imagen actual.' : undefined}
         error={errors.image_path}
         disabled={isSubmitting}
       />

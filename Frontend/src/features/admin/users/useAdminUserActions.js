@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useBanUser, useRevokeUserSessions, useUnbanUser } from '../useAdminMutations';
 
-// Suspender, desbanear y cerrar las sesiones de un usuario, desde la tabla y desde su detalle.
+// Suspender, levantar la suspensión y cerrar las sesiones de un usuario, desde la tabla y desde su detalle.
 export const useAdminUserActions = () => {
   const [ban, setBan] = useState(null);
   const [userToRevoke, setUserToRevoke] = useState(null);

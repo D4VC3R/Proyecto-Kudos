@@ -33,7 +33,7 @@ const AdminUsersTable = ({ users, userActions }) => {
       header: 'Estado',
       cell: (user) => (
         <AdminStatusChip tone={user.is_banned ? 'danger' : 'success'}>
-          {user.is_banned ? 'BANEADO' : 'ACTIVO'}
+          {user.is_banned ? 'SUSPENDIDO' : 'ACTIVO'}
         </AdminStatusChip>
       ),
     },
@@ -45,11 +45,11 @@ const AdminUsersTable = ({ users, userActions }) => {
         <div className="flex justify-end gap-2">
           {user.is_banned ? (
             <Button variant="secondary" onClick={() => toggleBan(user)} disabled={isBanPending}>
-              Desbanear
+              Levantar la suspensión
             </Button>
           ) : (
             <Button variant="ghost" className="text-danger" onClick={() => toggleBan(user)} disabled={isBanPending}>
-              Banear
+              Suspender
             </Button>
           )}
           <Button variant="secondary" onClick={() => setUserToRevoke(user)} disabled={revokeSessions.isPending}>

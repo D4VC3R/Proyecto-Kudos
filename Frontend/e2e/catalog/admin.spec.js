@@ -17,7 +17,7 @@ const search = async (page, placeholder, text) => {
   await response;
 };
 
-test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desde el detalle', async ({ page }) => {
+test('usuarios: suspender y levantar la suspensión desde la tabla, y cerrar las sesiones desde el detalle', async ({ page }) => {
   const user = await registerUser();
   await apiSession(user);
   await login(page, ADMIN_USER);
@@ -26,12 +26,12 @@ test('usuarios: suspender y desbanear desde la tabla, y cerrar las sesiones desd
   await expect(page).toHaveURL(/\/admin\/users$/);
   await search(page, 'Buscar...', user.username);
   const row = rowOf(page, user.username);
-  await row.getByRole('button', { name: 'Banear', exact: true }).click();
+  await row.getByRole('button', { name: 'Suspender', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Motivo').fill('Publicidad.');
   await page.getByRole('dialog').getByLabel('Días de suspensión').fill('3');
   await confirm(page, 'Suspender');
-  await expect(row.getByText('BANEADO')).toBeVisible();
-  await row.getByRole('button', { name: 'Desbanear' }).click();
+  await expect(row.getByText('SUSPENDIDO')).toBeVisible();
+  await row.getByRole('button', { name: 'Levantar la suspensión' }).click();
   await expect(row.getByText('ACTIVO')).toBeVisible();
 
   await apiSession(user);

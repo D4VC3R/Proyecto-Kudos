@@ -58,7 +58,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - `AffinityService::between()` compara a dos usuarios con una sola consulta. Devuelve IDs de ítems y de categorías: quien los muestre los carga con las relaciones que necesite.
 - No comprueba permisos: quien la llame decide si esas dos personas pueden compararse. Los títulos en común de la *wishlist*, que es privada, solo influyen en el porcentaje y no salen en la respuesta.
 - **Enlace de comparación** (`users.comparison_code`): tenerlo es el consentimiento de quien invita, así que la comparación sale aunque su perfil sea privado. Hay uno por cuenta; crear otro o anularlo invalida el anterior.
-- Un código que no existe, el anulado y el de una cuenta borrada o baneada dan el mismo 404, sin decir cuál es el caso.
+- Un código que no existe, el anulado y el de una cuenta borrada o suspendida dan el mismo 404, sin decir cuál es el caso.
 - Sin sesión, la respuesta solo lleva el nombre, el avatar y el recuento. Las sugerencias dicen qué ha valorado quien invita, pero nunca sus notas; las notas solo salen en los títulos que han valorado los dos.
 - Las sugerencias comparten el reparto por turnos con el onboarding, que con `comparison_code` pone delante los títulos de quien invita, sean o no de las categorías elegidas: son los que hacen falta para llegar al mínimo.
 - **Personas afines** (`user_affinities`): `UserAffinityService` guarda la lista de cada persona. Repite la fórmula en SQL para comparar a un bloque de usuarios con todos los demás a la vez; un test exige que dé lo mismo que `between()`, así que **un cambio en la fórmula se hace en los dos sitios**.
@@ -165,7 +165,8 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 
 ## Propuestas, moderación y reportes
 
-- Revisar una propuesta que ya no está pendiente da 409. Un fallo al procesar la imagen no impide crearla: la respuesta lo dice con `meta.images_failed`.
+- Revisar una propuesta que ya no está pendiente da 409. Guardar una edición, también, si entretanto la han aceptado, rechazado o borrado; si solo han pedido cambios, vuelve a pendiente.
+- Al editar una propuesta, sin imagen nueva se conserva la guardada; una nueva la sustituye. Un fallo al descargarla o procesarla no impide crear ni editar la propuesta, que se queda con la que tuviera: la respuesta lo dice con `meta.images_failed`.
 - Ocultar o borrar contenido ajeno se registra con `ModerationAuditLogger` y avisa al autor con el motivo y el correo de reclamación (`LEGAL_CONTACT_EMAIL`). Los comentarios pasan por `ModerateCommentAction` y los reportes, por `ResolveReportAction`, que cierra también los demás reportes pendientes del mismo contenido.
 - Una lista ocultada por moderación lleva `hidden_by_moderation_at`, para que su dueño no pueda volver a publicarla. Un perfil no se oculta: se vacía. Un mensaje privado tampoco: se elimina.
 - `reportable_type` guarda el nombre de la clase, sin *morph map*, por Spatie.
@@ -176,6 +177,6 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 - Solo `TemporaryUploadStore` escribe en `temp_uploads` desde HTTP, y lo hace antes de tocar la base de datos, para que una imagen no válida dé un 422 sin dejar nada a medias. Los jobs borran el temporal también si fallan.
 - Toda descarga de una URL pasa por `RemoteImageDownloader` (protección contra SSRF, tipo, tamaño y píxeles). El host se valida en la URL inicial y en cada redirección, antes de pedirla.
   - La conexión va a la IP validada, que tiene que ser una IPv4 pública, por los puertos 80 o 443, y ninguna redirección pasa de `https` a `http`. Sin `stream`, para que se use la IP validada.
-  - Sus fallos son una `RemoteImageException`: en el avatar da un 422; en una propuesta, solo si sobran píxeles, y si no se crea con `meta.images_failed`.
+  - Sus fallos son una `RemoteImageException`: en el avatar da un 422; en una propuesta, solo si sobran píxeles, y si no se guarda con `meta.images_failed`.
 - Los ficheros que se sustituyen o se rechazan se borran después del commit (`DB::afterCommit`).
 - El formato de `items.images` está en [base-de-datos.md](base-de-datos.md) §3.

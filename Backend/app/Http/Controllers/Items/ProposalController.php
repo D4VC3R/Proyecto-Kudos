@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Items;
 
-use App\Actions\Items\CreateProposalAction;
+use App\Actions\Items\SaveProposalAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\StoreProposalRequest;
 use App\Http\Requests\Items\UpdateProposalRequest;
@@ -13,9 +13,9 @@ use Illuminate\Http\Request;
 
 class ProposalController extends Controller
 {
-    public function store(StoreProposalRequest $request, CreateProposalAction $action): JsonResponse
+    public function store(StoreProposalRequest $request, SaveProposalAction $action): JsonResponse
     {
-        $result = $action->execute($request->user(), $request->validated());
+        $result = $action->execute(new Proposal(['creator_id' => $request->user()->id, 'images' => []]), $request->validated());
 
         return $this->respondMutation(
             'Propuesta creada correctamente.',
@@ -51,11 +51,15 @@ class ProposalController extends Controller
         );
     }
 
-    public function update(UpdateProposalRequest $request, Proposal $proposal): JsonResponse
+    public function update(UpdateProposalRequest $request, Proposal $proposal, SaveProposalAction $action): JsonResponse
     {
-        $proposal->update([...$request->validated(), 'status' => Proposal::STATUS_PENDING]);
+        $result = $action->execute($proposal, $request->validated());
 
-        return $this->respondMutation('Propuesta actualizada y reenviada a revisión.', new ProposalResource($proposal->fresh()));
+        return $this->respondMutation(
+            'Propuesta actualizada y reenviada a revisión.',
+            new ProposalResource($result->proposal),
+            meta: $result->imagesFailed ? ['images_failed' => true] : [],
+        );
     }
 
     public function destroy(Proposal $proposal): JsonResponse

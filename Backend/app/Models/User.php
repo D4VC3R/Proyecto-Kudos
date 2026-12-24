@@ -248,9 +248,9 @@ class User extends Authenticatable
             'email' => $query->orderByRaw("lower(users.email) {$direction} NULLS LAST"),
             'status' => $query->orderByRaw(
                 "CASE
-                    WHEN is_banned = false THEN 'activo'
-                    WHEN banned_until IS NULL THEN 'baneado_permanente'
-                    ELSE 'baneado_temporal'
+                    WHEN is_banned = false THEN 0
+                    WHEN banned_until IS NULL THEN 1
+                    ELSE 2
                 END {$direction}"
             ),
             'created_at' => $query->orderBy('created_at', $direction),

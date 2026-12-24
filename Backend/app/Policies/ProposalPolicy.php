@@ -10,9 +10,6 @@ use App\Models\User;
  */
 class ProposalPolicy
 {
-    /** Estados en los que el autor aún puede cambiarla o borrarla. */
-    private const OPEN = [Proposal::STATUS_PENDING, Proposal::STATUS_CHANGES_REQUESTED];
-
     public function view(User $user, Proposal $proposal): bool
     {
         return $user->hasRole('admin') || $proposal->creator_id === $user->id;
@@ -27,12 +24,12 @@ class ProposalPolicy
     public function update(User $user, Proposal $proposal): bool
     {
         return $user->hasRole('admin')
-            || ($proposal->creator_id === $user->id && in_array($proposal->status, self::OPEN, true));
+            || ($proposal->creator_id === $user->id && in_array($proposal->status, Proposal::OPEN_STATUSES, true));
     }
 
     public function delete(User $user, Proposal $proposal): bool
     {
-        return in_array($proposal->status, self::OPEN, true) && $this->view($user, $proposal);
+        return in_array($proposal->status, Proposal::OPEN_STATUSES, true) && $this->view($user, $proposal);
     }
 
     /** Un admin no revisa sus propias propuestas. */

@@ -38,7 +38,6 @@ class ProposalResource extends JsonResource
             'creator' => $this->when($proposal->relationLoaded('creator'), fn () => [
                 'id' => $proposal->creator?->id,
                 'name' => $proposal->creator?->username,
-                'email' => $proposal->creator?->email,
             ]),
             'category' => $this->when($proposal->relationLoaded('category'), fn () => [
                 'id' => $proposal->category?->id,

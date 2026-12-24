@@ -222,7 +222,7 @@ Respuesta `200`:
 `routes/api.php` agrupa las rutas por el acceso que exigen, con un archivo de `routes/api/` para cada grupo:
 
 - **Públicas** (`public.php`, `auth.optional`): con la cookie de sesión, los recursos conocen al usuario; sin ella, es un invitado. Por ejemplo, `categories`, `items` y `home`.
-- **Autenticadas** (`user.php`; `auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté baneado. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
+- **Autenticadas** (`user.php`; `auth:sanctum`, `not_banned`): requieren sesión y que el usuario no esté suspendido. Por ejemplo, `votes`, `imports`, `profile` y `catalog`.
 - **Administración** (`admin.php`, las anteriores más `admin`): por ejemplo, `admin/items`, `admin/users` y `admin/reports`.
 
 `routes/api/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.

@@ -17,4 +17,3 @@ Los que no usan ese contenedor se lanzan desde la raíz del repositorio y explic
 - Tests E2E: [docs/frontend/e2e.md](../docs/frontend/e2e.md).
 - `Frontend/scripts/visual-check.sh`: capturas, contraste, foco y desbordamiento por ruta, ancho y tema.
 - `Frontend/scripts/perf/measure.sh`: CLS, LCP y alturas, y comparación de dos versiones ([docs/frontend/rendimiento.md](../docs/frontend/rendimiento.md)).
-- `Frontend/scripts/og-image/og-image.sh`: regenera `public/og.png`, la imagen que ven las redes al compartir una página sin imagen propia.

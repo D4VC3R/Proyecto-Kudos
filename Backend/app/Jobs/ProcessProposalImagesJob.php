@@ -8,53 +8,52 @@ use App\Services\Media\MediaStorage;
 use App\Services\Media\TemporaryUploadStore;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Throwable;
 
 /**
- * Genera las variantes de las imágenes de una propuesta y guarda sus rutas en ella.
- * Una imagen que falla se registra y se sigue con las demás.
+ * Genera las variantes de la imagen de una propuesta, las guarda en ella y borra las anteriores.
  */
 class ProcessProposalImagesJob implements ShouldQueue
 {
     use Queueable;
 
-    /** @param  list<string>  $rawItems  Rutas que devuelve TemporaryUploadStore::resolve(). */
+    /** @param  string  $rawImage  Ruta que devuelve TemporaryUploadStore::resolve(). */
     public function __construct(
         public Proposal $proposal,
-        public array $rawItems,
+        public string $rawImage,
     ) {}
 
-    public function handle(MediaManager $mediaManager, TemporaryUploadStore $uploads): void
+    public function handle(MediaManager $mediaManager, MediaStorage $storage, TemporaryUploadStore $uploads): void
     {
-        $proposal = $this->proposal->fresh();
-        if (! $proposal) {
-            return;
+        try {
+            $image = [
+                ...$mediaManager->processItemVariants(
+                    Storage::disk(TemporaryUploadStore::DISK)->path($this->rawImage),
+                    'proposals/'.$this->proposal->category()->value('slug').'/'.$this->proposal->id,
+                ),
+                'disk' => MediaStorage::DISK,
+                'alt' => null,
+                'order' => 0,
+            ];
+        } finally {
+            // También si el procesado falla; si no, se quedaría para siempre en el disco local.
+            $uploads->discard($this->rawImage);
         }
 
-        $directory = 'proposals/'.$proposal->category()->value('slug').'/'.$proposal->id;
-        $images = [];
+        // Bloqueada: con dos ediciones a la vez, cada job borra solo la imagen que ha sustituido él. Si acaban de
+        // revisarla, no se toca: al aceptarla, la imagen anterior pasa a ser la del ítem.
+        DB::transaction(function () use ($image, $storage) {
+            $proposal = Proposal::whereIn('status', Proposal::OPEN_STATUSES)->lockForUpdate()->findOrFail($this->proposal->id);
+            $previousPaths = $proposal->ownImagePaths();
+            $proposal->update(['images' => [$image]]);
 
-        foreach ($this->rawItems as $tempPath) {
-            try {
-                $images[] = [
-                    ...$mediaManager->processItemVariants(Storage::disk(TemporaryUploadStore::DISK)->path($tempPath), $directory),
-                    'disk' => MediaStorage::DISK,
-                    'alt' => null,
-                    'order' => count($images),
-                ];
-            } catch (Throwable $exception) {
-                Log::warning('No se pudo procesar imagen de propuesta.', [
-                    'proposal_id' => $proposal->id,
-                    'error' => $exception->getMessage(),
-                ]);
-            } finally {
-                // También si el procesado falla; si no, se quedaría para siempre en el disco local.
-                $uploads->discard($tempPath);
-            }
-        }
-
-        $proposal->update(['images' => $images]);
+            // Después del commit: si la transacción se deshiciera, la propuesta seguiría apuntando a la anterior.
+            DB::afterCommit(function () use ($previousPaths, $storage) {
+                foreach ($previousPaths as $path) {
+                    rescue(fn () => $storage->delete($path));
+                }
+            });
+        });
     }
 }

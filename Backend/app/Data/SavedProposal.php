@@ -5,9 +5,9 @@ namespace App\Data;
 use App\Models\Proposal;
 
 /**
- * Resultado de crear una propuesta: la propuesta guardada y si falló el procesado de sus imágenes.
+ * Resultado de crear o editar una propuesta: la propuesta guardada y si falló su imagen nueva.
  */
-final readonly class CreatedProposal
+final readonly class SavedProposal
 {
     public function __construct(
         public Proposal $proposal,

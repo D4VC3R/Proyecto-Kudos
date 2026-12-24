@@ -32,7 +32,7 @@ Las capas, los dominios y el camino de una petición están en [../arquitectura.
 - **Recuperación de la cuenta:** con un código, sin correo. Se entrega una sola vez, al registrarse, al recuperar la cuenta o al pedir otro desde el perfil con la contraseña, y cada uno invalida el anterior. Después, la API solo dice si la cuenta lo tiene (`has_recovery_code`).
   - Se guarda con SHA-256, no con bcrypt: es aleatorio, de unos 99 bits, y no se puede adivinar probando como una contraseña.
   - `POST /recover` da el mismo error si la cuenta no existe, si no tiene código o si es incorrecto. Los 5 intentos por hora de cada nombre de usuario cuentan exista o no la cuenta. A cambio, un tercero puede bloquear la recuperación de una cuenta durante esa hora, pero no el inicio de sesión.
-  - Cierra todas las sesiones y no abre ninguna: una cuenta baneada sigue sin poder entrar.
+  - Cierra todas las sesiones y no abre ninguna: una cuenta suspendida sigue sin poder entrar.
 
 ## 2. Reglas por dominio
 

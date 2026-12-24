@@ -29,9 +29,9 @@ class AdminUserListResource extends JsonResource
             'ban_state' => $banState,
             'ban_state_label' => match ($banState) {
                 'active' => 'Activo',
-                'temporary' => 'Baneado temporal',
-                'permanent' => 'Baneado permanente',
-                'expired' => 'Baneo expirado',
+                'temporary' => 'Suspendido temporalmente',
+                'permanent' => 'Suspendido permanentemente',
+                'expired' => 'Suspensión expirada',
             },
             'banned_until' => $this->banned_until?->toIso8601String(),
         ];

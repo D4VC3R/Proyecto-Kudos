@@ -123,9 +123,9 @@ return [
         'per_minute' => 5,
     ],
 
-    // Edición del perfil y envío de propuestas: peticiones por usuario y minuto a PUT /api/profile y
-    // POST /api/proposals (comparten el límite). Las dos pueden traer una imagen que se procesa durante la petición, y
-    // el perfil, la contraseña actual.
+    // Edición del perfil y envío y edición de propuestas: peticiones por usuario y minuto a PUT /api/profile,
+    // POST /api/proposals y PUT /api/proposals/{id} (comparten el límite). Todas pueden traer una imagen que se procesa
+    // durante la petición, y el perfil, la contraseña actual.
     'image_uploads' => [
         'per_minute' => 10,
     ],
