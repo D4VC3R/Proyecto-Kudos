@@ -218,6 +218,19 @@ final class WikidataPlaceProvider implements CatalogProvider
     }
 
     /**
+     * Coordenadas de la capital de un país, o null si no se conocen. Las excepciones de Wikidata se propagan.
+     *
+     * @return array{lat: float, lng: float}|null
+     */
+    public function capitalCoordinates(string $countryQid): ?array
+    {
+        $country = $this->wikidata->getEntity($countryQid);
+        $capital = $country !== null ? $this->capital($country) : null;
+
+        return $capital !== null ? $this->coordinates($capital) : null;
+    }
+
+    /**
      * España (el país, sus capitales de provincia y sus ciudades) y después el resto de países por población,
      * cada uno con sus ciudades. Si la consulta de un país falla, se repite una vez al final (plan B).
      */
@@ -516,20 +529,14 @@ final class WikidataPlaceProvider implements CatalogProvider
     }
 
     /**
-     * Foto de la capital (primer P36) de un país cuyo P18 es un mapa; null si no hay capital, no tiene P18 o también
+     * Foto de la capital de un país cuyo P18 es un mapa; null si no hay capital, no tiene P18 o también
      * parece un mapa. Las excepciones de Wikidata se propagan.
      *
      * @param  array<string, mixed>  $entity
      */
     private function capitalPhoto(array $entity, string $qid): ?string
     {
-        $capitalId = $this->entityIds($this->statements($entity, 'P36'))[0] ?? null;
-
-        if ($capitalId === null) {
-            return null;
-        }
-
-        $capital = $this->wikidata->getEntity($capitalId);
+        $capital = $this->capital($entity);
         $fileName = $capital !== null ? $this->stringValue($capital, 'P18') : null;
 
         if ($fileName === null || self::looksLikeMap($fileName)) {
@@ -537,10 +544,23 @@ final class WikidataPlaceProvider implements CatalogProvider
         }
 
         Log::info('Catálogo: el P18 del país es un mapa; se usa la foto de su capital.', [
-            'qid' => $qid, 'capital' => $capitalId, 'file' => $fileName,
+            'qid' => $qid, 'capital' => $capital['id'], 'file' => $fileName,
         ]);
 
         return $fileName;
+    }
+
+    /**
+     * Entidad de la capital de un país (primer P36), o null si no se conoce.
+     *
+     * @param  array<string, mixed>  $country
+     * @return array<string, mixed>|null
+     */
+    private function capital(array $country): ?array
+    {
+        $capitalId = $this->entityIds($this->statements($country, 'P36'))[0] ?? null;
+
+        return $capitalId !== null ? $this->wikidata->getEntity($capitalId) : null;
     }
 
     /**

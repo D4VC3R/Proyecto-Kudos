@@ -5,6 +5,8 @@ use App\Catalog\Providers\TmdbMovieProvider;
 use App\Catalog\Providers\TmdbTvProvider;
 use App\Catalog\Providers\WikidataPlaceProvider;
 
+$genericUserAgent = 'KudosBot/1.0 (+https://kudos.dcerdan.es)';
+
 return [
     // Calidad de la ficha. Los ítems con quality_score por debajo de este umbral (0–100)
     // no salen en la cola de votación ni en los destacados (GET /api/items?discoverable=1).
@@ -29,7 +31,10 @@ return [
 
     // User-Agent identificativo de todas las peticiones a fuentes externas (fuentes-externas §1.3).
     // Sin él, Wikimedia baja a 10 peticiones por minuto. En producción, con un correo de contacto real.
-    'user_agent' => env('CATALOG_USER_AGENT') ?: 'KudosBot/1.0 (+https://kudos.dcerdan.es)',
+    'user_agent' => env('CATALOG_USER_AGENT') ?: $genericUserAgent,
+
+    // Sin el correo de contacto que puede llevar el anterior, para las fuentes que no lo piden (NASA POWER).
+    'generic_user_agent' => $genericUserAgent,
 
     // Máximo de ítems nuevos por categoría en cada catalog:fetch-new (50 en local, 300 en producción). Los que ya existen no cuentan.
     'import_limit' => (int) (env('CATALOG_IMPORT_LIMIT') ?: 50),
@@ -59,6 +64,13 @@ return [
         // Títulos que encola cada catalog:sync-watch-providers, uno por petición: en 7 días caben 35.000, por encima de
         // los ~26.000 ítems del catálogo a largo plazo, y a 20 peticiones/s son unos 4 minutos de la cuota de TMDB.
         'batch' => 5000,
+    ],
+
+    // Clima de los destinos: son medias de 25 años, así que cada uno se pide una sola vez.
+    'climate' => [
+        // Destinos que encola cada catalog:sync-climate: a uno cada 2 s, unos 17 minutos del worker, y en 5 días caben los
+        // ~2.100 destinos.
+        'batch' => 500,
     ],
 
     // Términos de TMDB: nada de TMDB se guarda más de 6 meses sin refrescar (catalog:purge-stale).
@@ -116,6 +128,11 @@ return [
         // Steam Store appdetails (sin clave): solo la descripción corta. Límite conocido: ~200 cada 5 min
         // por IP; 1 petición cada 2 s (150 cada 5 min) para quedar por debajo.
         'steam' => [
+            'max_requests' => 1,
+            'per_seconds' => 2,
+        ],
+        // NASA POWER (sin clave): no publica su límite y avisa con un 429, así que se va despacio.
+        'nasa_power' => [
             'max_requests' => 1,
             'per_seconds' => 2,
         ],

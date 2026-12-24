@@ -11,7 +11,7 @@
 
 Kudos es una comunidad para valorar películas, series, videojuegos y destinos, en español. Votas lo que conoces, guardas en tu *wishlist* lo que te falta, creas listas y comentas, y sumas kudos por participar. Cada valoración construye un perfil de gustos que sirve para descubrir contenido y personas afines.
 
-El catálogo se importa de APIs gratuitas (TMDB, IGDB, Steam, Wikidata, Wikipedia y Wikimedia Commons) con su atribución, y el proyecto no tiene ánimo de lucro.
+El catálogo se importa de APIs gratuitas (TMDB, IGDB, Steam, Wikidata, Wikipedia, Wikimedia Commons y NASA POWER) con su atribución, y el proyecto no tiene ánimo de lucro.
 
 ## Stack
 

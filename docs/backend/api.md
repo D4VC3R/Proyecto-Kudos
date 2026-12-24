@@ -243,6 +243,8 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `watch_providers` dice dónde ver una película o serie en España: `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}` (vacías si no hay; `logo_url` puede ser `null`), o `null` si no está en ninguna plataforma. `link` es la página de TMDB con las opciones. Quien lo muestre tiene que citar a JustWatch ([cumplimiento](../legal/cumplimiento.md) §1). Los listados no lo llevan.
 
+`climate` es el clima de un destino, `{temperatures, precipitation, period, version, accessed_on}`, o `null` si no se conoce: dos listas de 12 medias, de enero a diciembre, en °C y en mm al mes, y los años que cubren (`2001-2025`). En un país son las de su capital. Quien lo muestre tiene que citar a NASA POWER con `version` y `accessed_on` ([cumplimiento](../legal/cumplimiento.md) §1). Los listados no lo llevan.
+
 `people` es la dirección, la creación y los 10 primeros del reparto, ya en orden: `{id, name, slug, role, character, photo}`. `role` es `director`, `creator` o `cast`; `slug` es `null` si la persona no tiene ficha, y entonces no se enlaza. Solo va en este endpoint, no en los demás que usan el recurso. `attributes.directors` y `attributes.creators` siguen siendo listas de nombres.
 
 ```json
