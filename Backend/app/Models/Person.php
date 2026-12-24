@@ -42,6 +42,16 @@ class Person extends Model
         'profile_synced_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        // Solo lo necesita quien tiene ficha. Se fija la primera vez y no cambia aunque TMDB corrija el nombre.
+        static::saving(function (Person $person) {
+            if ($person->profile_synced_at !== null && blank($person->slug)) {
+                $person->slug = static::generateUniqueSlug($person->name);
+            }
+        });
+    }
+
     public static function generateUniqueSlug(string $name): string
     {
         return static::uniqueSlug(static::slugBase($name, 'persona'));

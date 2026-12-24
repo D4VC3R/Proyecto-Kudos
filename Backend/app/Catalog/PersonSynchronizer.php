@@ -47,7 +47,6 @@ final class PersonSynchronizer
         $person->fill([
             'name' => $name,
             'photo_path' => $this->tmdbImagePath($payload['profile_path'] ?? null),
-            'slug' => $person->slug ?? Person::generateUniqueSlug($name),
             ...$this->biography($person, $payload),
             'birthday' => $this->date($payload['birthday'] ?? null),
             'deathday' => $this->date($payload['deathday'] ?? null),
