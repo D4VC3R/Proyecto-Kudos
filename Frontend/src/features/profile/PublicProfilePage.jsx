@@ -80,7 +80,7 @@ const PublicProfilePage = () => {
           <ReportMenu
             type="user"
             id={profile.id}
-            label="perfil"
+            label="del perfil"
             user={{ id: profile.id, name: profile.username }}
             onBlocked={actions.handleBlocked}
           />

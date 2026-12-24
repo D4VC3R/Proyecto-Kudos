@@ -72,8 +72,8 @@ test.describe('en escritorio', () => {
   test('menú «⋯» de reporte: abre en su opción, Escape devuelve el foco y Tab lo cierra', async ({ page }) => {
     await openForeignList(page);
 
-    const trigger = page.getByRole('button', { name: 'Más opciones del lista' });
-    const menu = page.getByRole('menu', { name: 'Más opciones del lista' });
+    const trigger = page.getByRole('button', { name: 'Más opciones de la lista' });
+    const menu = page.getByRole('menu', { name: 'Más opciones de la lista' });
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(menu).toBeVisible();

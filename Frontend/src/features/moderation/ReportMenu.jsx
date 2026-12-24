@@ -6,13 +6,14 @@ import ReportModal from './ReportModal.jsx';
 import { useReportForm } from './useReportForm.js';
 
 // Menú "⋯" de un contenido: «Reportar» y, con `user` ({id, name}), «Bloquear» a esa persona. `type`: comment | list | user.
+// `label`: de qué son las opciones, con su artículo («de la lista»).
 const ReportMenu = ({ type, id, label, user, onBlocked }) => {
   const reportForm = useReportForm({ type, id });
   const [isBlockOpen, setIsBlockOpen] = useState(false);
 
   return (
     <OptionsMenu
-      label={`Más opciones del ${label}`}
+      label={`Más opciones ${label}`}
       buttonClassName="min-h-9 w-9"
       panelClassName="w-44"
       options={[

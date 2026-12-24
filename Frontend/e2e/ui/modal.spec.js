@@ -113,7 +113,7 @@ test('si el disparador desaparece al abrir, el foco vuelve a `returnFocusRef`', 
   await openForeignList(page);
 
   // «Reportar» es una opción del menú «⋯», que se cierra al abrir el modal: el foco vuelve al botón del menú.
-  const menuButton = page.getByRole('button', { name: 'Más opciones del lista' });
+  const menuButton = page.getByRole('button', { name: 'Más opciones de la lista' });
   await menuButton.focus();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: 'Reportar' }).press('Enter');
@@ -132,7 +132,7 @@ test('el error del servidor al reportar se ve dentro del modal', async ({ page }
   const dialog = page.getByRole('dialog', { name: 'Reportar contenido' });
 
   const report = async () => {
-    await page.getByRole('button', { name: 'Más opciones del lista' }).click();
+    await page.getByRole('button', { name: 'Más opciones de la lista' }).click();
     await page.getByRole('menuitem', { name: 'Reportar' }).click();
     await dialog.getByLabel('Spam o publicidad').check();
     await dialog.getByRole('button', { name: 'Enviar reporte' }).click();
