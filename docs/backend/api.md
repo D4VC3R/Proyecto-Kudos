@@ -236,6 +236,8 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `rating_distribution` es el reparto de los votos con nota en diez tramos de la escala de 0 a 100: entradas `{min, max, count}` en orden ascendente (0–9, 10–19 … 90–100), con los tramos sin votos a 0.
 
+`gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay), y `trailer`, `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos.
+
 ```json
 {
   "data": {

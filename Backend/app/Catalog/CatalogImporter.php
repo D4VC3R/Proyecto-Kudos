@@ -187,6 +187,8 @@ final class CatalogImporter
             'released_at' => $data->releasedAt,
             'attributes' => $data->attributes,
             'popularity' => $data->popularity,
+            'gallery' => $data->gallery,
+            'trailer' => $data->trailer,
             'wikidata_id' => $wikidataId ?? $item->wikidata_id,
             'last_synced_at' => now(),
             // Sin 'status': un ítem desactivado a mano (o por un 404) sigue inactivo al refrescar.

@@ -51,6 +51,8 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `attributes` | Según `categories.attribute_schema` |
 | `popularity` | Popularidad **externa** (TMDB `popularity`, IGDB `max(hypes, total_rating_count)`) |
 | `wikidata_id` | QID, único. El importador solo cruza por él dentro de la misma categoría |
+| `gallery` | jsonb: hasta 10 imágenes sin el banner, `{thumb, large}`. Son URL del CDN de la fuente, nunca archivos nuestros |
+| `trailer` | jsonb: `{youtube_id, name, language}` o `null`. Siempre de YouTube; `language` es `null` en los videojuegos (IGDB no lo dice) |
 | `last_synced_at` | Última sincronización con el proveedor principal |
 
 **Índices:** cada orden del listado tiene el suyo, `(category_id, status, <columna>)`: `bayes_score`, `quality_score`, `released_at`, `popularity` y `created_at` (el orden `recent`). El parcial `items_live_category_id_status_index`, con `WHERE deleted_at IS NULL`, permite contar los ítems por categoría sin leer la tabla. Los de trigramas de `name` y `original_title` sirven la búsqueda, y el GIN de `attributes`, los filtros.

@@ -90,14 +90,14 @@ class TmdbTvProviderTest extends TestCase
         ], $data->images);
     }
 
-    public function test_fetch_pide_el_detalle_con_external_ids(): void
+    public function test_fetch_pide_el_detalle_con_external_ids_imagenes_y_videos(): void
     {
         Http::fake(['api.themoviedb.org/3/tv/1399*' => Http::response($this->fixture('catalog/tmdb/tv-1399-es.json'))]);
 
         $this->provider()->fetch('tv:1399');
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/tv/1399?')
-            && $request['append_to_response'] === 'external_ids'
+            && $request['append_to_response'] === 'external_ids,images,videos'
             && $request['language'] === 'es-ES');
     }
 
