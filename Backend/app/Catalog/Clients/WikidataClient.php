@@ -125,6 +125,7 @@ final class WikidataClient
      * @return list<array<string, array{type: string, value: string}>>
      *
      * @throws RequestException
+     * @throws RuntimeException si la respuesta llega cortada: WDQS responde 200 aunque agote su tiempo a mitad de las filas
      */
     public function sparql(string $query, ?int $timeoutSeconds = null): array
     {
@@ -135,7 +136,8 @@ final class WikidataClient
 
         $response->throw();
 
-        return $response->json('results.bindings') ?? [];
+        return $response->json('results.bindings')
+            ?? throw new RuntimeException('La respuesta de la consulta SPARQL no se puede leer.');
     }
 
     /**

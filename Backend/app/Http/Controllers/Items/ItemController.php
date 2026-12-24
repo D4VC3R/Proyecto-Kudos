@@ -7,8 +7,10 @@ use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Resources\Items\CircleRatingsResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Http\Resources\Items\ItemListResource;
+use App\Http\Resources\Items\ItemRelationsResource;
 use App\Models\Item;
 use App\Services\Items\CircleRatingsService;
+use App\Services\Items\ItemRelationsService;
 use App\Services\Items\SimilarItemsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,6 +74,14 @@ class ItemController extends Controller
         $items = $similarItems->similarTo($item, $request->user());
 
         return $this->respondData(ItemListResource::collection($items));
+    }
+
+    /**
+     * GET /api/items/{item}/relations: ítems relacionados según Wikidata, por grupos. Con sesión, cada ítem lleva user_vote.
+     */
+    public function relations(Request $request, Item $item, ItemRelationsService $relations): JsonResponse
+    {
+        return $this->respondData(new ItemRelationsResource($relations->for($item, $request->user())));
     }
 
     /**
