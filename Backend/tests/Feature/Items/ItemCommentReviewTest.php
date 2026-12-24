@@ -9,6 +9,7 @@ use App\Models\Vote;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -46,25 +47,17 @@ class ItemCommentReviewTest extends TestCase
         $this->assertDatabaseHas('item_comments', ['content' => 'Una gran película', 'vote_id' => $vote->id]);
     }
 
-    public function test_sin_voto_no_puede_publicar_una_resena(): void
-    {
-        $item = $this->newItem();
-        $this->actingAsUser();
-
-        $this->postComment($item, ['content' => 'Reseña sin nota', 'is_review' => true])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['is_review']]]);
-
-        $this->assertDatabaseCount('item_comments', 0);
-    }
-
-    public function test_con_un_voto_want_no_puede_publicar_una_resena(): void
+    #[TestWith([false], 'sin voto')]
+    #[TestWith([true], 'con un want')]
+    public function test_sin_una_valoracion_no_puede_publicar_una_resena(bool $wants): void
     {
         $item = $this->newItem();
         $user = $this->actingAsUser();
-        Vote::factory()->forItem($item)->byUser($user)->want()->create();
+        if ($wants) {
+            Vote::factory()->forItem($item)->byUser($user)->want()->create();
+        }
 
-        $this->postComment($item, ['content' => 'Reseña con un want', 'is_review' => true])
+        $this->postComment($item, ['content' => 'Reseña sin nota', 'is_review' => true])
             ->assertStatus(422)
             ->assertJsonStructure(['error' => ['details' => ['is_review']]]);
 

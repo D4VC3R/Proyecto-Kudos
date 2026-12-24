@@ -4,6 +4,7 @@ namespace Tests\Feature\Lists;
 
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -52,40 +53,19 @@ class UserListLimitsTest extends TestCase
         $this->postJson('/api/profile/lists', ['title' => 'Tres'])->assertCreated();
     }
 
-    public function test_no_se_pueden_anadir_mas_items_que_el_maximo(): void
-    {
-        config(['kudos.lists.max_items' => 3]);
-        $user = $this->actingAsUser();
-        $list = UserList::factory()->create(['user_id' => $user->id]);
-        $category = $this->createCategory();
-
-        foreach (range(1, 3) as $i) {
-            $this->postJson("/api/profile/lists/{$list->id}/items", ['item_id' => $this->createItem($category)->id])
-                ->assertCreated();
-        }
-
-        $this->postJson("/api/profile/lists/{$list->id}/items", ['item_id' => $this->createItem($category)->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['item_id']]]);
-
-        $this->assertSame(3, $list->fresh()->items_count);
-    }
-
-    public function test_el_limite_de_items_tambien_vale_para_las_editoriales(): void
+    #[TestWith(['profile'])]
+    #[TestWith(['admin'], 'editoriales')]
+    public function test_no_se_pueden_anadir_mas_items_que_el_maximo(string $area): void
     {
         config(['kudos.lists.max_items' => 2]);
-        $admin = $this->actingAsAdmin();
-        $list = UserList::factory()->editorial()->create(['user_id' => $admin->id]);
+        $user = $area === 'admin' ? $this->actingAsAdmin() : $this->actingAsUser();
+        $list = UserList::factory()->create(['user_id' => $user->id, 'is_editorial' => $area === 'admin']);
         $category = $this->createCategory();
+        $add = fn () => $this->postJson("/api/{$area}/lists/{$list->id}/items", ['item_id' => $this->createItem($category)->id]);
 
-        foreach (range(1, 2) as $i) {
-            $this->postJson("/api/admin/lists/{$list->id}/items", ['item_id' => $this->createItem($category)->id])
-                ->assertCreated();
-        }
-
-        $this->postJson("/api/admin/lists/{$list->id}/items", ['item_id' => $this->createItem($category)->id])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['item_id']]]);
+        $add()->assertCreated();
+        $add()->assertCreated();
+        $add()->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['item_id']]]);
 
         $this->assertSame(2, $list->fresh()->items_count);
     }

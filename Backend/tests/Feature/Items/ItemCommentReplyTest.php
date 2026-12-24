@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
 use App\Models\Vote;
-use App\Notifications\CommentRepliedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -122,22 +121,6 @@ class ItemCommentReplyTest extends TestCase
         $this->assertDatabaseCount('item_comments', 1);
     }
 
-    public function test_notifica_al_autor_del_comentario_padre(): void
-    {
-        Notification::fake();
-        $item = $this->newItem();
-        $parentAuthor = User::factory()->create();
-        $parent = $this->commentOn($item, $parentAuthor);
-        $replier = $this->actingAsUser();
-
-        $replyId = $this->postComment($item, ['content' => 'Te respondo', 'parent_id' => $parent->id])
-            ->assertStatus(201)
-            ->json('data.id');
-
-        Notification::assertSentTo($parentAuthor, CommentRepliedNotification::class, fn ($n) => $n->reply->id === $replyId);
-        Notification::assertNotSentTo($replier, CommentRepliedNotification::class);
-    }
-
     public function test_no_notifica_al_responderse_a_si_mismo(): void
     {
         Notification::fake();
@@ -151,12 +134,12 @@ class ItemCommentReplyTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_la_notificacion_de_respuesta_se_guarda_en_la_base_de_datos(): void
+    public function test_notifica_al_autor_del_comentario_padre(): void
     {
         $item = $this->newItem();
         $parentAuthor = User::factory()->create();
         $parent = $this->commentOn($item, $parentAuthor);
-        $this->actingAsUser();
+        $replier = $this->actingAsUser();
 
         $replyId = $this->postComment($item, ['content' => 'Te respondo', 'parent_id' => $parent->id])
             ->assertStatus(201)
@@ -166,6 +149,7 @@ class ItemCommentReplyTest extends TestCase
         $data = $parentAuthor->notifications()->first()->data;
         $this->assertSame('comment_replied', $data['kind']);
         $this->assertSame($replyId, $data['comment_id']);
+        $this->assertSame(0, $replier->notifications()->count());
     }
 
     public function test_el_listado_anida_las_respuestas(): void

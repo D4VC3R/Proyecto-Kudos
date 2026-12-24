@@ -55,8 +55,6 @@ class TmdbImportTest extends TestCase
         Http::preventStrayRequests();
         Http::fake(function (Request $request) use ($lists, $responses) {
             $path = substr((string) parse_url($request->url(), PHP_URL_PATH), 1);
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
             if (isset($responses["{$request->method()} {$path}"])) {
                 return $responses["{$request->method()} {$path}"]($request);
             }
@@ -64,7 +62,7 @@ class TmdbImportTest extends TestCase
             if (str_starts_with($path, '4/account/cuenta-1/')) {
                 $pages = $lists[substr($path, strlen('4/account/cuenta-1/'))] ?? [[]];
 
-                return Http::response(['page' => (int) $query['page'], 'results' => $pages[$query['page'] - 1], 'total_pages' => count($pages)]);
+                return Http::response(['page' => $request['page'], 'results' => $pages[$request['page'] - 1], 'total_pages' => count($pages)]);
             }
 
             return match ("{$request->method()} {$path}") {

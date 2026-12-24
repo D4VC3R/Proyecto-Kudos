@@ -4,7 +4,6 @@ namespace Tests\Unit\Catalog\Clients;
 
 use App\Catalog\Clients\ThrottlesRequests;
 use Carbon\CarbonInterval;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use RuntimeException;
@@ -19,7 +18,6 @@ class ThrottlesRequestsTest extends TestCase
         // Tiempo congelado y sincronizado con las esperas: la ventana avanza en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
     }
 
     private function client(): object

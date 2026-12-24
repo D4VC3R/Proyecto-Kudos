@@ -5,7 +5,6 @@ namespace Tests\Feature\Votes;
 use App\Models\Category;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -21,16 +20,9 @@ trait FakesVoteImportSources
 
     protected function setUpSources(): void
     {
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         // Tiempo congelado y sincronizado con las esperas: los límites de las fuentes avanzan el reloj.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
 
         foreach (['peliculas' => 'Películas', 'series' => 'Series', 'videojuegos' => 'Videojuegos'] as $slug => $name) {
             $this->categories[$slug] = $this->createCategory($slug, $name);
@@ -48,8 +40,7 @@ trait FakesVoteImportSources
         Http::preventStrayRequests();
         Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies, $failingPaths) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $isEnglish = ($query['language'] ?? '') === 'en-US';
+            $isEnglish = ($request['language'] ?? '') === 'en-US';
 
             return match (true) {
                 Str::endsWith($path, $failingPaths) => Http::response(null, 503),

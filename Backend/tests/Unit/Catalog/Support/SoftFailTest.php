@@ -5,7 +5,6 @@ namespace Tests\Unit\Catalog\Support;
 use App\Catalog\Support\SoftFail;
 use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\StrayRequestException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
@@ -55,7 +54,6 @@ class SoftFailTest extends TestCase
 
     public function test_remember_nullable_cachea_tambien_null(): void
     {
-        Cache::flush();
         $calls = 0;
         $callback = function () use (&$calls) {
             $calls++;

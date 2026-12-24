@@ -18,9 +18,7 @@ class CategoryFiltersTest extends TestCase
 
     private function gamesCategory(): Category
     {
-        $category = $this->createCategory('videojuegos', 'Videojuegos', ['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
-
-        return $category;
+        return $this->createCategory('videojuegos', 'Videojuegos', ['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
     }
 
     public function test_devuelve_los_valores_de_cada_atributo_por_numero_de_items(): void

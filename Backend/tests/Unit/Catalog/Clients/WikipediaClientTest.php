@@ -19,10 +19,6 @@ class WikipediaClientTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
     }
 
@@ -81,17 +77,13 @@ class WikipediaClientTest extends TestCase
         $summary = app(WikipediaClient::class)->summary('Matrix');
 
         $this->assertSame($this->expectedSummary(), $summary);
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return str_starts_with($request->url(), 'https://es.wikipedia.org/w/api.php?')
-                && $query['action'] === 'query'
-                && $query['prop'] === 'extracts|info'
-                && $query['exintro'] === '1'
-                && $query['explaintext'] === '1'
-                && $query['redirects'] === '1'
-                && $query['titles'] === 'Matrix';
-        });
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://es.wikipedia.org/w/api.php?')
+            && $request['action'] === 'query'
+            && $request['prop'] === 'extracts|info'
+            && $request['exintro'] === 1
+            && $request['explaintext'] === 1
+            && $request['redirects'] === 1
+            && $request['titles'] === 'Matrix');
         Http::assertSentCount(4); // 3 intentos de REST + 1 de la Action API
     }
 

@@ -91,30 +91,23 @@ class CategoryResourceTest extends TestCase
             ->assertJsonPath('data.attribute_schema', [])
             ->assertJsonPath('data.sort_order', 0)
             ->assertJsonPath('data.icon', null);
+
+        $this->assertDatabaseHas('categories', ['slug' => 'documentales', 'is_active' => true]);
     }
 
     public function test_el_listado_indica_si_la_categoria_tiene_proveedor_de_catalogo(): void
     {
         $this->createMovieCategory();
-        $this->createCategory('libros', 'Libros', ['is_active' => true]);
+        $this->createCategory('libros', 'Libros');
+        // Tiene proveedor, pero no ofrece la importación bajo demanda.
+        $this->createCategory('destinos', 'Destinos');
 
-        $response = $this->getJson('/api/categories')->assertOk();
+        $categories = $this->getJson('/api/categories')->assertOk()->json('data');
 
-        $porSlug = collect($response->json('data'))->keyBy('slug');
-        $this->assertTrue($porSlug['peliculas']['has_catalog_provider']);
-        $this->assertFalse($porSlug['libros']['has_catalog_provider']);
-    }
-
-    public function test_destinos_no_ofrece_la_importacion_bajo_demanda(): void
-    {
-        $this->createMovieCategory();
-        $this->createCategory('destinos', 'Destinos', ['is_active' => true]);
-
-        $response = $this->getJson('/api/categories')->assertOk();
-
-        $porSlug = collect($response->json('data'))->keyBy('slug');
-        $this->assertFalse($porSlug['destinos']['has_catalog_provider']);
-        $this->assertTrue($porSlug['peliculas']['has_catalog_provider']);
+        $this->assertEquals(
+            ['peliculas' => true, 'libros' => false, 'destinos' => false],
+            array_column($categories, 'has_catalog_provider', 'slug'),
+        );
     }
 
     public function test_la_factory_no_repite_nombre_ni_slug_al_crear_muchas_categorias(): void

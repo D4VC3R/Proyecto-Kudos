@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -46,7 +47,7 @@ class OnboardingItemsTest extends TestCase
         // Los 10 más populares, de mayor a menor
         $expected = collect($items)->sortByDesc('popularity')->take(10)->pluck('id')->values()->all();
         $this->assertCount(10, $response->json('data'));
-        $this->assertSame($expected, collect($response->json('data'))->pluck('id')->all());
+        $this->assertSame($expected, $response->json('data.*.id'));
     }
 
     public function test_reparte_los_items_por_turnos_entre_las_categorias(): void
@@ -60,7 +61,7 @@ class OnboardingItemsTest extends TestCase
         // El orden de los slugs en la petición no importa: manda el sort_order
         $response = $this->getJson('/api/onboarding/items?categories=series,peliculas')->assertOk();
 
-        $ids = collect($response->json('data'))->pluck('id')->all();
+        $ids = $response->json('data.*.id');
         $this->assertCount(10, $ids);
 
         $topMovies = collect($moviesItems)->sortByDesc('popularity')->take(5)->pluck('id')->values()->all();
@@ -83,7 +84,7 @@ class OnboardingItemsTest extends TestCase
 
         $response = $this->getJson('/api/onboarding/items?categories=peliculas,series')->assertOk();
 
-        $ids = collect($response->json('data'))->pluck('id')->all();
+        $ids = $response->json('data.*.id');
         $this->assertCount(10, $ids);
         $this->assertCount(2, array_intersect($ids, collect($moviesItems)->pluck('id')->all()));
         $this->assertSame(10, count(array_unique($ids)));
@@ -101,10 +102,10 @@ class OnboardingItemsTest extends TestCase
         $voted = $this->createItem($peliculas, ['name' => 'Votado', 'popularity' => 1000]);
         $wanted = $this->createItem($peliculas, ['name' => 'Quiero verlo', 'popularity' => 1000]);
         $notInterested = $this->createItem($peliculas, ['name' => 'No me interesa', 'popularity' => 1000]);
-        $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'popularity' => 1000, 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($peliculas, ['name' => 'Inactivo', 'popularity' => 1000, 'status' => Item::STATUS_INACTIVE]);
         $poor = $this->createItem($peliculas, ['name' => 'Ficha pobre', 'popularity' => 1000, 'images' => [], 'description' => 'Item importado.']);
         $deleted = $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000]);
-        $otherCategory = $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
+        $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
 
         Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
         Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
@@ -115,9 +116,6 @@ class OnboardingItemsTest extends TestCase
         $ids = $this->getJson('/api/onboarding/items?categories=peliculas')->assertOk()->json('data.*.id');
 
         $this->assertEqualsCanonicalizing(collect($eligible)->pluck('id')->all(), $ids);
-        foreach ([$voted, $wanted, $notInterested, $inactive, $poor, $deleted, $otherCategory] as $excluded) {
-            $this->assertNotContains($excluded->id, $ids);
-        }
     }
 
     public function test_el_voto_de_otro_usuario_no_excluye_el_item(): void
@@ -188,31 +186,17 @@ class OnboardingItemsTest extends TestCase
         $this->assertCount(3, $response->json('data'));
     }
 
-    public function test_una_categoria_inexistente_o_inactiva_da_422(): void
+    #[TestWith(['?categories=peliculas,no-existe'])]
+    #[TestWith(['?categories=peliculas,series'], 'inactiva')]
+    #[TestWith([''])]
+    #[TestWith(['?categories='])]
+    public function test_una_lista_de_categorias_no_valida_da_422(string $query): void
     {
         $this->actingAsUser();
         $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series', ['is_active' => false]);
+        $this->createCategory('series', 'Series', ['is_active' => false]);
 
-        $this->getJson('/api/onboarding/items?categories=peliculas,no-existe')
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error');
-
-        $this->getJson('/api/onboarding/items?categories=peliculas,series')
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error');
-    }
-
-    public function test_sin_categorias_da_422(): void
-    {
-        $this->actingAsUser();
-        $this->createCategory('peliculas', 'Películas');
-
-        $this->getJson('/api/onboarding/items')
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error');
-
-        $this->getJson('/api/onboarding/items?categories=')
+        $this->getJson("/api/onboarding/items{$query}")
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error');
     }

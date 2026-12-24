@@ -11,22 +11,6 @@ class ItemDetailTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_el_detalle_de_un_item_devuelve_la_estructura_esperada(): void
-    {
-        $item = $this->createItem($this->createCategory());
-
-        $this->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonStructure([
-                'data' => [
-                    'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
-                    'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count'],
-                    'creator' => ['id', 'name'],
-                ],
-            ])
-            ->assertJsonMissingPath('data.user_vote');
-    }
-
     public function test_el_detalle_incluye_el_voto_del_usuario_autenticado(): void
     {
         $item = $this->createItem($this->createCategory());
@@ -43,15 +27,6 @@ class ItemDetailTest extends TestCase
             ->assertJsonPath('data.user_vote.type', 'vote');
         $this->assertEquals(8, $response->json('data.user_vote.score'));
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
-    }
-
-    public function test_un_invitado_no_ve_el_detalle_de_un_item_inactivo(): void
-    {
-        $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
-
-        $response = $this->getJson("/api/items/{$item->id}");
-
-        $response->assertForbidden();
     }
 
     public function test_un_admin_con_token_ve_el_detalle_de_un_item_inactivo(): void

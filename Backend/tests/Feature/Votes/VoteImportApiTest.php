@@ -44,18 +44,48 @@ class VoteImportApiTest extends TestCase
         return $this->postJson('/api/imports', ['file' => $file] + $data);
     }
 
+    private function uploadedImport(string $csv): VoteImport
+    {
+        return VoteImport::query()->findOrFail($this->upload($this->csvFile($csv))->assertCreated()->json('data.id'));
+    }
+
     /** Importación lista para confirmar con un CSV genérico, a partir de los títulos del catálogo y su nota de 0 a 10. */
     private function readyImport(string $rows): VoteImport
     {
         $this->fakeSources();
-        $id = $this->upload($this->csvFile("titulo,nota\n".$rows))->assertCreated()->json('data.id');
 
-        return tap(VoteImport::query()->findOrFail($id), fn (VoteImport $import) => $this->assertSame('ready', $import->status));
+        return tap($this->uploadedImport("titulo,nota\n".$rows), fn (VoteImport $import) => $this->assertSame('ready', $import->status));
     }
 
     private function item(string $name, array $attrs = []): Item
     {
         return $this->createItem($this->categories['peliculas'], ['name' => $name] + $attrs);
+    }
+
+    /** @return array{VoteImport, MatchVoteImportJob} Importación de dos filas sin buscar: la búsqueda de la primera da siempre 503 */
+    private function searchWithFailingRow(): array
+    {
+        Queue::fake([MatchVoteImportJob::class]);
+        $this->fakeSources(
+            find: ['tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]]],
+            failingPaths: ['/find/tt0000001'],
+        );
+        $import = $this->uploadedImport("Const,Your Rating,Title\ntt0000001,9,One\ntt0000002,8,Two\n");
+
+        return [$import, (new MatchVoteImportJob($import->id))->withFakeQueueInteractions()];
+    }
+
+    /** @return array{VoteImport, ImportVotesJob} Importación confirmada de dos títulos nuevos: la ficha del primero da siempre 503 */
+    private function importWithFailingTitle(): array
+    {
+        $this->fakeSources(find: [
+            'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
+            'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
+        ], failingPaths: ['/3/movie/1']);
+        $import = $this->uploadedImport("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n");
+        $import->update(['status' => VoteImport::STATUS_IMPORTING]);
+
+        return [$import, (new ImportVotesJob($import->id))->withFakeQueueInteractions()];
     }
 
     public function test_importa_la_exportacion_de_imdb_de_principio_a_fin(): void
@@ -239,13 +269,13 @@ class VoteImportApiTest extends TestCase
     public function test_no_da_kudos_ni_racha(): void
     {
         $this->item('Matrix');
-        $before = $this->user->profile?->fresh()?->getAttributes();
+        $before = $this->user->profile->fresh()->getAttributes();
 
         $this->postJson("/api/imports/{$this->readyImport("Matrix,9\n")->id}/confirm")->assertOk();
 
         $this->assertSame(1, Vote::query()->count());
         $this->assertSame(0, KudosTransaction::query()->count());
-        $this->assertSame($before, $this->user->profile?->fresh()?->getAttributes());
+        $this->assertSame($before, $this->user->profile->fresh()->getAttributes());
     }
 
     public function test_recalcula_las_medias_una_vez_al_final_y_confirmar_dos_veces_no_duplica_nada(): void
@@ -275,7 +305,7 @@ class VoteImportApiTest extends TestCase
         config(['catalog.providers.tmdb.rate_per_second' => 1]);
         $this->fakeSources();
         $rows = implode('', array_map(fn (int $n) => "tt{$n},9,Título {$n}\n", range(1000001, 1000040)));
-        $import = VoteImport::query()->findOrFail($this->upload($this->csvFile("Const,Your Rating,Title\n".$rows))->json('data.id'));
+        $import = $this->uploadedImport("Const,Your Rating,Title\n".$rows);
 
         $this->app->call([new MatchVoteImportJob($import->id), 'handle']);
 
@@ -353,7 +383,7 @@ class VoteImportApiTest extends TestCase
             failingPaths: ['/find/tt0000001', '/find/tt0000002', '/find/tt0000004'],
         );
         $rows = implode('', array_map(fn (int $n) => "tt000000{$n},9,Película {$n}\n", range(1, 5)));
-        $import = VoteImport::query()->findOrFail($this->upload($this->csvFile("Const,Your Rating,Title\n".$rows))->json('data.id'));
+        $import = $this->uploadedImport("Const,Your Rating,Title\n".$rows);
 
         for ($i = 0; $i < 30 && DB::table('jobs')->exists(); $i++) {
             $this->travel(601)->seconds();
@@ -376,19 +406,6 @@ class VoteImportApiTest extends TestCase
 
         $job->failed(new RuntimeException('TMDB no responde'));
         $this->assertSame('failed', $import->refresh()->status);
-    }
-
-    /** @return array{VoteImport, MatchVoteImportJob} Importación de dos filas sin buscar: la búsqueda de la primera da siempre 503 */
-    private function searchWithFailingRow(): array
-    {
-        Queue::fake([MatchVoteImportJob::class]);
-        $this->fakeSources(
-            find: ['tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]]],
-            failingPaths: ['/find/tt0000001'],
-        );
-        $id = $this->upload($this->csvFile("Const,Your Rating,Title\ntt0000001,9,One\ntt0000002,8,Two\n"))->json('data.id');
-
-        return [VoteImport::query()->findOrFail($id), (new MatchVoteImportJob($id))->withFakeQueueInteractions()];
     }
 
     public function test_un_titulo_que_siempre_falla_no_impide_importar_el_resto(): void
@@ -414,20 +431,6 @@ class VoteImportApiTest extends TestCase
         $this->assertThrows(fn () => $this->app->call([$job, 'handle']), RequestException::class);
 
         $this->assertSame(2, $import->rows()->where('status', VoteImportRow::STATUS_FOUND)->count());
-    }
-
-    /** @return array{VoteImport, ImportVotesJob} Importación confirmada de dos títulos nuevos: la ficha del primero da siempre 503 */
-    private function importWithFailingTitle(): array
-    {
-        $this->fakeSources(find: [
-            'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
-            'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
-        ], failingPaths: ['/3/movie/1']);
-        $id = $this->upload($this->csvFile("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n"))->json('data.id');
-        $import = VoteImport::query()->findOrFail($id);
-        $import->update(['status' => VoteImport::STATUS_IMPORTING]);
-
-        return [$import, (new ImportVotesJob($id))->withFakeQueueInteractions()];
     }
 
     public function test_si_falla_a_medias_conserva_los_votos_guardados_y_recalcula_sus_medias(): void

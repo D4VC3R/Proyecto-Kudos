@@ -5,7 +5,6 @@ namespace Tests\Unit\Catalog\Clients;
 use App\Catalog\Clients\SteamStoreClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
@@ -20,11 +19,9 @@ class SteamStoreClientTest extends TestCase
     {
         parent::setUp();
 
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         // Tiempo congelado y sincronizado con las esperas: el límite de 1 petición cada 2 s avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
     }
 
     public function test_pide_appdetails_en_espanol_con_cc_es(): void
@@ -33,16 +30,12 @@ class SteamStoreClientTest extends TestCase
 
         app(SteamStoreClient::class)->appDetails('1145360');
 
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->method() === 'GET'
-                && str_starts_with($request->url(), 'https://store.steampowered.com/api/appdetails?')
-                && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $query['appids'] === '1145360'
-                && $query['l'] === 'spanish'
-                && $query['cc'] === 'es';
-        });
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+            && str_starts_with($request->url(), 'https://store.steampowered.com/api/appdetails?')
+            && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request['appids'] === '1145360'
+            && $request['l'] === 'spanish'
+            && $request['cc'] === 'es');
     }
 
     public function test_devuelve_la_descripcion_en_texto_plano_y_los_idiomas(): void

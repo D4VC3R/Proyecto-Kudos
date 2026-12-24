@@ -97,7 +97,7 @@ class ProposalFlowTest extends TestCase
 
         $this->assertEqualsCanonicalizing(
             [$pending->id, $changes->id],
-            collect($response->json('data'))->pluck('id')->all()
+            $response->json('data.*.id')
         );
     }
 

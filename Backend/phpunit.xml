@@ -23,6 +23,11 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
+        <!-- Credenciales de mentira: las cabeceras se comprueban con estos valores y ningún test usa las reales. -->
+        <env name="CATALOG_USER_AGENT" value="KudosTest/1.0 (+https://kudos.test)" force="true"/>
+        <env name="TMDB_API_TOKEN" value="token-de-prueba" force="true"/>
+        <env name="IGDB_CLIENT_ID" value="id-de-prueba" force="true"/>
+        <env name="IGDB_CLIENT_SECRET" value="secreto-de-prueba" force="true"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
         <env name="DB_DATABASE" value="testing" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -7,16 +7,16 @@ use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class RepairPlacesCommandTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private const SPARQL = 'query.wikidata.org/sparql*';
 
@@ -29,10 +29,8 @@ class RepairPlacesCommandTest extends TestCase
     {
         parent::setUp();
 
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
         Queue::fake();
 
         $this->category = $this->createCategory('destinos', 'Destinos');
@@ -67,21 +65,24 @@ class RepairPlacesCommandTest extends TestCase
         );
     }
 
-    /** Falsea WDQS: Q1234 queda fuera del alcance y solo Q1748 y Q25319 son instancias directas de «ciudad». */
-    private function fakeSparql(): void
+    private function binding(string $qid, bool $inScope, bool $isCity): array
     {
-        $binding = fn (string $qid, bool $inScope, bool $isCity) => [
+        return [
             'item' => ['value' => "http://www.wikidata.org/entity/{$qid}"],
             'inScope' => ['value' => $inScope ? 'true' : 'false'],
             'isCity' => ['value' => $isCity ? 'true' : 'false'],
         ];
+    }
 
+    /** Falsea WDQS: Q1234 queda fuera del alcance y solo Q1748 y Q25319 son instancias directas de «ciudad». */
+    private function fakeSparql(): void
+    {
         Http::fake([self::SPARQL => Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
-            $binding('Q1748', true, true),
-            $binding('Q504125', true, false),
-            $binding('Q1234', false, false),
-            $binding('Q25319', true, true),
-            $binding('Q5', true, true),
+            $this->binding('Q1748', true, true),
+            $this->binding('Q504125', true, false),
+            $this->binding('Q1234', false, false),
+            $this->binding('Q25319', true, true),
+            $this->binding('Q5', true, true),
         ]]])]);
     }
 
@@ -139,7 +140,7 @@ class RepairPlacesCommandTest extends TestCase
             $this->assertSame(Item::STATUS_ACTIVE, $this->itemStatus($qid));
         }
         Queue::assertNothingPushed();
-        $this->assertSame(1, Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))->count());
+        $this->assertSame(1, $this->countRequests('query.wikidata.org'));
     }
 
     public function test_conserva_las_ciudades_que_salva_el_alcance_y_retira_condados_y_distritos(): void
@@ -155,28 +156,21 @@ class RepairPlacesCommandTest extends TestCase
         // Falsea WDQS según la consulta: solo salva a Filadelfia y Halifax con la lista fija y a Esmirna con la
         // regla de las clases directas; Manhattan, Waukesha y el condado de ejemplo quedan siempre fuera.
         Http::fake([self::SPARQL => function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-            $query = (string) $params['query'];
+            $query = $request['query'];
             $withList = str_contains($query, '?item IN (wd:Q1345, wd:Q2141)');
             $withDirectClasses = str_contains($query, 'MINUS { ?adminClass');
 
-            $binding = fn (string $qid, bool $inScope, bool $isCity) => [
-                'item' => ['value' => "http://www.wikidata.org/entity/{$qid}"],
-                'inScope' => ['value' => $inScope ? 'true' : 'false'],
-                'isCity' => ['value' => $isCity ? 'true' : 'false'],
-            ];
-
             return Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
-                $binding('Q1748', true, true),
-                $binding('Q504125', true, false),
-                $binding('Q1234', false, false),
-                $binding('Q25319', true, true),
-                $binding('Q5', true, true),
-                $binding('Q1345', $withList, false),
-                $binding('Q2141', $withList, false),
-                $binding('Q35997', $withDirectClasses, false),
-                $binding('Q11299', false, false),
-                $binding('Q370654', false, false),
+                $this->binding('Q1748', true, true),
+                $this->binding('Q504125', true, false),
+                $this->binding('Q1234', false, false),
+                $this->binding('Q25319', true, true),
+                $this->binding('Q5', true, true),
+                $this->binding('Q1345', $withList, false),
+                $this->binding('Q2141', $withList, false),
+                $this->binding('Q35997', $withDirectClasses, false),
+                $this->binding('Q11299', false, false),
+                $this->binding('Q370654', false, false),
             ]]]);
         }]);
 
