@@ -3,6 +3,8 @@
 namespace App\Http\Resources\Account;
 
 use App\Models\Profile;
+use App\Services\Account\BadgeService;
+use App\Support\KudosLevel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,6 +27,12 @@ class ProfileResource extends JsonResource
             'interests' => $this->interests ?? [],
             'watch_provider_ids' => $this->watch_provider_ids ?? [],
             'total_kudos' => $this->user->total_kudos,
+            'level' => KudosLevel::current($this->user->total_kudos),
+            'next_level' => KudosLevel::next($this->user->total_kudos),
+            'badges' => array_map(
+                fn (array $entry) => [...(new BadgeResource($entry['badge']))->toArray($request), 'progress' => $entry['progress']],
+                app(BadgeService::class)->overview($this->user),
+            ),
             'creations_accepted' => $this->user->creations_accepted,
             // El nombre de usuario y el correo viven en users.
             'username' => $this->user->username,

@@ -23,6 +23,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, qu
 | `lists`, `list_items`, `list_likes` | Listas, sus ítems en orden y sus «me gusta» |
 | `item_comments` | Comentarios, respuestas y reseñas |
 | `kudos_transactions` | Cada suma o resta de kudos; `users.total_kudos` es su caché |
+| `user_badges` | Insignias ganadas y su fecha; la clave primaria (`user_id`, `badge`) impide repetirlas |
 | `follows`, `user_blocks` | A quién sigue y a quién bloquea cada usuario |
 | `user_affinities`, `soulmate_dismissals` | Las personas afines a cada usuario y las que ha descartado |
 | `connection_interests`, `connections`, `connection_breaks` | Quién quiere conectar con quién, las conexiones y las rotas |
@@ -178,4 +179,4 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 | `item_stats` | Con este tráfico, el bloqueo de fila es breve |
 | `user_items` | Rompería unos 30 archivos; ampliar `votes.type` consigue lo mismo |
 | `tags`, `tag_provider_map`, `item_tag` | `attributes` jsonb con índice GIN; géneros traducidos con un mapa en `config/catalog.php` |
-| `item_revisions`, `pairwise_votes`, `item_similarities`, `badges`, `sync_runs` | No existen por ahora. Para seguir las sincronizaciones bastan los logs y `failed_jobs` |
+| `item_revisions`, `pairwise_votes`, `item_similarities`, `sync_runs` | No existen por ahora. Para seguir las sincronizaciones bastan los logs y `failed_jobs` |

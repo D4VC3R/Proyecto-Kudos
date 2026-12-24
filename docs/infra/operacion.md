@@ -212,6 +212,12 @@ kudos-dc exec app php artisan items:recalculate-stats
 kudos-dc exec app php artisan items:recalculate-quality
 ```
 
+**Insignias ya merecidas.** Da a cada persona las que ya se había ganado, sin enviar avisos. Se lanza una vez justo después del despliegue que trae las insignias, y otra cuando se añade una nueva o se baja su objetivo en `config/kudos.php`. Si no, llegarían con la siguiente acción de cada persona y con aviso. Se puede repetir:
+
+```bash
+kudos-dc exec app php artisan kudos:award-badges
+```
+
 ## 6. Reparación de destinos
 
 `catalog:repair-places` limpia los destinos ya cargados. Solo hace falta cuando cambian las reglas del alcance de los destinos:

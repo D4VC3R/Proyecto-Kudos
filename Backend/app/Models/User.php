@@ -335,6 +335,11 @@ class User extends Authenticatable
         return $this->hasMany(KudosTransaction::class);
     }
 
+    public function badges(): HasMany
+    {
+        return $this->hasMany(UserBadge::class);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(ItemComment::class);

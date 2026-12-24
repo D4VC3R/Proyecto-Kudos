@@ -38,7 +38,7 @@ Es responsabilidad del humano. Los agentes la leen para entender el porqué, per
 
 | Función | Se activa cuando… |
 |---|---|
-| Elo global, reputación, insignias, retos, trivia | sin umbral |
+| Elo global, reputación, retos, trivia | sin umbral |
 | Edición comunitaria tipo wiki | de momento, solo propuestas que revisa el admin |
 | Personas como categoría votable | si el humano lo decide tras ver las fichas de persona |
 | Anime | después de la primera categoría nueva |

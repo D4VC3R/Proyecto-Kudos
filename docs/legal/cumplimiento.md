@@ -58,7 +58,7 @@ La base legal general es la ejecución del servicio; lo que depende de un consen
 
 | Dato | Plazo | Dónde se fija |
 |---|---|---|
-| Cuenta, perfil, votos, comentarios, listas y resumen de las importaciones | Mientras exista la cuenta | `DeleteAccountAction` |
+| Cuenta, perfil, votos, comentarios, listas, insignias y resumen de las importaciones | Mientras exista la cuenta | `DeleteAccountAction` |
 | Notificaciones, desde su envío | Leídas, 90 días; no leídas, 180; avisos de contenido retirado u ocultado, 12 meses, leídos o no (épica #190, 2026-12-12) | `config/kudos.php` → `notifications` |
 | Mensajes privados | Mientras exista la conexión; al romperla dejan de verse y se borran a los 30 días | `config/kudos.php` → `chat` |
 | Copia de un mensaje reportado | 12 meses desde el reporte | `config/kudos.php` → `chat` |
