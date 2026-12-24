@@ -135,10 +135,9 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - **Borrar la cuenta** (`DeleteAccountAction`) borra lo que creó el usuario y anonimiza sus comentarios con respuestas vivas de otros. **Una tabla nueva con datos personales se añade ahí y a `AccountExportResource`** (RGPD). Un admin no puede borrar su propia cuenta.
 - El registro exige aceptar la privacidad y confirmar que se tienen 14 años.
 
-## SEO: sitemap
+## SEO
 
-- `GET /api/sitemap.xml` lista todo lo público; Vercel lo sirve como `/sitemap.xml`. Las URL son del frontend (`app.frontend_url`).
-- Las fichas con menos de `seo.index.min_votes` votos quedan fuera: sin votos solo repiten la descripción de la fuente, y Google gastaría en ellas el rastreo del dominio. El frontend les pone `noindex` con `INDEX_MIN_VOTES`: los dos valores deben coincidir ([../frontend/arquitectura.md](../frontend/arquitectura.md), *Despliegue*).
+El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos están en [../frontend/seo.md](../frontend/seo.md). El umbral está dos veces, `seo.index.min_votes` en la API e `INDEX_MIN_VOTES` en el frontend, y los dos valores deben coincidir.
 
 ## Salud
 
