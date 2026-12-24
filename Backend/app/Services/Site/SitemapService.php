@@ -4,6 +4,7 @@ namespace App\Services\Site;
 
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\Person;
 use App\Models\User;
 use App\Models\UserList;
 use Carbon\CarbonInterface;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\Cache;
 use XMLWriter;
 
 /**
- * Genera el sitemap.xml con todo lo público del sitio: portada, categorías, fichas con votos, listas y perfiles.
+ * Genera el sitemap.xml con todo lo público del sitio: portada, categorías, fichas con votos, personas con
+ * biografía, listas y perfiles.
  *
  * Las URL apuntan al frontend (config app.frontend_url), no a la API. El XML se cachea porque recorrer el
  * catálogo entero es caro; las fichas se leen con lazyById para no cargar todo en memoria y sin consultas
@@ -75,6 +77,10 @@ class SitemapService
             yield [$base.'/'.rawurlencode($slugs[$item->category_id]).'/item/'.rawurlencode($item->id), $item->updated_at];
         }
 
+        foreach ($this->peopleQuery()->select(['id', 'slug', 'updated_at'])->lazyById(1000) as $person) {
+            yield [$base.'/persona/'.rawurlencode($person->slug), $person->updated_at];
+        }
+
         foreach ($this->listsQuery()->select(['id', 'slug', 'updated_at'])->lazyById(1000) as $list) {
             yield [$base.'/listas/'.rawurlencode($list->slug), $list->updated_at];
         }
@@ -94,6 +100,7 @@ class SitemapService
         return 1
             + Category::query()->active()->count()
             + $this->itemsQuery()->count()
+            + $this->peopleQuery()->count()
             + $this->listsQuery()->count()
             + User::query()->withPublicProfile()->count();
     }
@@ -104,6 +111,14 @@ class SitemapService
     private function itemsQuery(): Builder
     {
         return Item::query()->visible()->where('vote_count', '>=', (int) config('seo.index.min_votes'));
+    }
+
+    /**
+     * Solo las personas con biografía: las demás páginas llevan noindex en la respuesta para rastreadores.
+     */
+    private function peopleQuery(): Builder
+    {
+        return Person::query()->withProfile()->whereNotNull('biography');
     }
 
     private function listsQuery(): Builder
