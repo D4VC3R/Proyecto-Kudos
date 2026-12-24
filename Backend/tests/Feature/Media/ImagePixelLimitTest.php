@@ -45,7 +45,6 @@ class ImagePixelLimitTest extends TestCase
 
     private function fakeRemoteImage(string $content): void
     {
-        Http::preventStrayRequests();
         Http::fake([self::IMAGE_URL => Http::response($content, 200, ['Content-Type' => 'image/png'])]);
     }
 

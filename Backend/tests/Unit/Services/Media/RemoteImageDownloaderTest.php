@@ -246,7 +246,6 @@ class RemoteImageDownloaderTest extends TestCase
 
     public function test_envia_el_user_agent_del_catalogo(): void
     {
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         $this->fakeHostResolver('8.8.8.8');
         Http::fake(['upload.wikimedia.org/*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
 
@@ -296,7 +295,6 @@ class RemoteImageDownloaderTest extends TestCase
 
     public function test_las_descargas_de_wikimedia_cuentan_en_su_cuota(): void
     {
-        RateLimiter::clear('catalog:wikimedia');
         $this->fakeHostResolver('8.8.8.8');
         Http::fake(['*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
         $downloader = app(RemoteImageDownloader::class);

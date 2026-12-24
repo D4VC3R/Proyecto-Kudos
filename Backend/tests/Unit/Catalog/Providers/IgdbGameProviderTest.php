@@ -5,7 +5,6 @@ namespace Tests\Unit\Catalog\Providers;
 use App\Catalog\Providers\IgdbGameProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
@@ -32,15 +31,9 @@ class IgdbGameProviderTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         // Tiempo congelado y sincronizado con las esperas: los límites de peticiones avanzan el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
     }
 
     private function provider(): IgdbGameProvider

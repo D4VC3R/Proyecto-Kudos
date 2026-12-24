@@ -4,7 +4,6 @@ namespace Tests\Unit\Catalog\Clients;
 
 use App\Catalog\Clients\IgdbClient;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use RuntimeException;
@@ -18,13 +17,7 @@ class IgdbClientTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
-        Cache::flush();
     }
 
     /** @return array<string, mixed> */

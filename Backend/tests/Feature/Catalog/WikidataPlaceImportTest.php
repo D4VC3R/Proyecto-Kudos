@@ -10,7 +10,6 @@ use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
@@ -28,11 +27,9 @@ class WikidataPlaceImportTest extends TestCase
     {
         parent::setUp();
 
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         // Tiempo congelado y sincronizado con las esperas: el límite de Wikimedia avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
         Bus::fake([DownloadItemImagesJob::class]);
 
         $this->createCategory('destinos', 'Destinos');

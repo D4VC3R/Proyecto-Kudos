@@ -29,7 +29,6 @@ class ProposalStoreImagesTest extends TestCase
         Storage::fake('local');
         Storage::fake('public');
         $this->fakeHostResolver();
-        Http::preventStrayRequests();
         $this->category = $this->createCategory();
     }
 

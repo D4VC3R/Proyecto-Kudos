@@ -10,7 +10,6 @@ use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
@@ -35,15 +34,9 @@ class IgdbImportTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         // Tiempo congelado y sincronizado con las esperas: el límite de Steam avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
         Bus::fake([DownloadItemImagesJob::class]);
 
         $this->createCategory('videojuegos', 'Videojuegos');

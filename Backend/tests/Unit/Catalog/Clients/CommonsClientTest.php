@@ -19,7 +19,6 @@ class CommonsClientTest extends TestCase
     {
         parent::setUp();
 
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
     }
 

@@ -9,7 +9,6 @@ use App\Models\Category;
 use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -34,16 +33,9 @@ class FetchNewCatalogItemsJobTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
         // Tiempo congelado y sincronizado con las esperas: el límite de IGDB avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
         Queue::fake([ImportCatalogItemJob::class]);
 
         $this->peliculas = $this->createCategory('peliculas', 'Películas');

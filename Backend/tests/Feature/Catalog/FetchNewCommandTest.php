@@ -11,7 +11,6 @@ use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -27,12 +26,7 @@ class FetchNewCommandTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake();
-        Cache::flush();
 
         $this->createCategory('peliculas', 'Películas');
         $this->createCategory('series', 'Series');

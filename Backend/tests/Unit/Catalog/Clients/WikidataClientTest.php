@@ -18,10 +18,6 @@ class WikidataClientTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake(); // anula las esperas de los reintentos y del RateLimiter
     }
 

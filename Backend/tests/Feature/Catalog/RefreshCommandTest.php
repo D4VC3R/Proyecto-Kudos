@@ -9,7 +9,6 @@ use App\Models\Item;
 use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -30,12 +29,7 @@ class RefreshCommandTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake();
-        Cache::flush();
 
         $this->peliculas = $this->createCategory('peliculas', 'Películas');
         $this->series = $this->createCategory('series', 'Series');

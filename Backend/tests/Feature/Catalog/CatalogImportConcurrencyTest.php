@@ -10,7 +10,6 @@ use App\Models\ItemSource;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -31,12 +30,7 @@ class CatalogImportConcurrencyTest extends TestCase
     {
         parent::setUp();
 
-        config([
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-        ]);
         Sleep::fake();
-        Cache::flush();
         Bus::fake([DownloadItemImagesJob::class]);
 
         $this->peliculas = $this->createCategory('peliculas', 'Películas');

@@ -5,7 +5,6 @@ namespace Tests\Unit\Catalog\Clients;
 use App\Catalog\Clients\SteamStoreClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
@@ -20,11 +19,9 @@ class SteamStoreClientTest extends TestCase
     {
         parent::setUp();
 
-        config(['catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)']);
         // Tiempo congelado y sincronizado con las esperas: el límite de 1 petición cada 2 s avanza el reloj en lugar de girar en vacío.
         $this->freezeTime();
         Sleep::fake(syncWithCarbon: true);
-        Cache::flush();
     }
 
     public function test_pide_appdetails_en_espanol_con_cc_es(): void
