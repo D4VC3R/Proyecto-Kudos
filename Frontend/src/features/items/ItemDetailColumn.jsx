@@ -8,6 +8,7 @@ import ItemPlaceMap from './ItemPlaceMap.jsx';
 import ItemTrailer from './ItemTrailer.jsx';
 import ScoreStamp from './ScoreStamp.jsx';
 import VoteDistribution from './VoteDistribution.jsx';
+import WatchProviders from './WatchProviders.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 import CommentBox from '../comments/CommentBox.jsx';
@@ -70,6 +71,7 @@ const ItemDetailColumn = ({ item }) => {
 
       <ItemActionBar item={item} className="mt-6" />
       {item.trailer && <ItemTrailer trailer={item.trailer} itemName={item.name} />}
+      {item.watch_providers && <WatchProviders providers={item.watch_providers} />}
 
       {description && (
         <section aria-labelledby="item-about" className="mt-10 flex flex-col gap-4">
