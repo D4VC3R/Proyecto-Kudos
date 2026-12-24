@@ -68,7 +68,7 @@ Imprime una tabla en Markdown que se pega tal cual en el PR, con el estado HTTP 
 
 **Qué toca:**
 
-- **Base de datos:** crea un token de Sanctum para las rutas con sesión y lo borra al acabar; Sanctum actualiza su `last_used_at` en cada petición. Por eso se niega a medir `kudos_db`.
+- **Base de datos:** crea una sesión para las rutas con sesión y la borra al acabar; cada petición la lee y la actualiza, y esas consultas entran en la cuenta. Por eso se niega a medir `kudos_db`.
 - **Redis:** vacía la base de Redis de `--redis-db` antes de cada ruta y al acabar (`FLUSHDB`), así que se niega a usar la 0 y la 1, las de desarrollo. La cola es `null`: nada se encola.
 - **Configuración efectiva:** antes de conectar, comprueba que la base de datos, la base de Redis de la caché y el almacén de caché (`redis`) que ha cargado Laravel son los pedidos. Con la configuración cacheada (`config:cache`) las variables de entorno no cuentan y mediría `kudos_db`: en ese caso sale con código 2 sin tocar nada.
 
