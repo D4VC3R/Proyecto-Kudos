@@ -1,0 +1,28 @@
+name: Preparar PHP
+description: Instala PHP 8.5 y las dependencias de Backend/, con la caché de Composer.
+
+runs:
+  using: composite
+  steps:
+    - name: Instalar PHP 8.5
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.5'
+        extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
+        coverage: none
+
+    - name: Buscar la caché de Composer
+      id: composer
+      shell: bash
+      run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.composer.outputs.dir }}
+        key: composer-${{ hashFiles('Backend/composer.lock') }}
+        restore-keys: composer-
+
+    - name: Instalar las dependencias de Composer
+      shell: bash
+      working-directory: Backend
+      run: composer install --no-interaction --prefer-dist --no-progress

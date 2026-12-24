@@ -1,0 +1,31 @@
+name: Preparar Node
+description: Instala Node 22, pnpm y las dependencias de Frontend/, con la caché de pnpm.
+
+runs:
+  using: composite
+  steps:
+    - name: Instalar Node 22
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+
+    - name: Instalar pnpm
+      id: pnpm
+      shell: bash
+      working-directory: Frontend
+      # La versión sale del campo "packageManager" de package.json, el mismo que usa corepack en la imagen local.
+      run: |
+        PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
+        npm install -g "pnpm@$PNPM_VERSION"
+        echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.pnpm.outputs.store }}
+        key: pnpm-${{ hashFiles('Frontend/pnpm-lock.yaml') }}
+        restore-keys: pnpm-
+
+    - name: Instalar las dependencias
+      shell: bash
+      working-directory: Frontend
+      run: pnpm install --frozen-lockfile

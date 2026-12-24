@@ -135,14 +135,14 @@ Http::fake([
 
 - **`backend`:**
   - Servicio `postgres:18-alpine` con la base de datos `testing` (usuario `sail` y contraseña `password`, solo del CI).
-  - PHP 8.5 con `shivammathur/setup-php`.
+  - PHP 8.5 y las dependencias, con la acción `.github/actions/preparar-php` (también en `e2e` y en `docs.yml`).
   - `DB_HOST=127.0.0.1`, `DB_USERNAME` y `DB_PASSWORD` van en el `env` del job y pisan los de `.env` (en local salen de `.env`, ver §1).
   - Sin Redis: `phpunit.xml` pone caché y sesión en array.
   - Ejecuta `vendor/bin/pint --test` justo después de `composer install`: el CI falla si algún PHP de `Backend/` no sigue el formato de Pint (configuración por defecto). En local se arregla con `sail pint --dirty` (solo los archivos tocados).
   - Comprueba que todas las migraciones se pueden deshacer: `php artisan migrate:fresh`, `migrate:rollback` y `migrate`, en este orden y con `DB_DATABASE=testing` y `CACHE_STORE=array` en el `env` del paso (el `.env` sale de `.env.example` y apunta a `kudos_db` y a Redis, que no existen en el job; la migración de `spatie/laravel-permission` limpia la caché). Va antes de los tests y sirve para que todo `down()` funcione (R5). En local: `docker compose exec -T -e DB_DATABASE=testing kudos-app php artisan migrate:fresh` (y `migrate:rollback`, `migrate`).
   - Ejecuta `php artisan test`.
 - **`e2e`:** los tests de Playwright de los flujos críticos contra la API servida con `Backend/scripts/e2e-api.sh` y la base de datos `kudos_e2e`, sembrada con `E2eSeeder`. Detalle en [../frontend/e2e.md](../frontend/e2e.md).
-- **`scripts`:** `shellcheck` de `deploy.sh` y `deploy/` y las pruebas del script de despliegue.
-- **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint), `pnpm build` y `pnpm test` (tests de Node de `tests/`).
+- **`scripts`:** `shellcheck` de `deploy.sh`, `deploy/` y `Frontend/scripts/`, y todos los tests `*.bash` de `deploy/tests/` y `Frontend/scripts/tests/`: uno nuevo se ejecuta sin tocar el workflow.
+- **`frontend`:** Node 22, pnpm (la versión de `packageManager` en `Frontend/package.json`) y las dependencias, con la acción `.github/actions/preparar-node`; `pnpm lint`, `pnpm build`, `pnpm check:classes` (las clases de Tailwind de `src/` existen en el CSS compilado) y `pnpm test` (tests de Node de `tests/`).
 
 Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.
