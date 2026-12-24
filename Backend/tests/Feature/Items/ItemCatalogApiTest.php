@@ -36,6 +36,23 @@ class ItemCatalogApiTest extends TestCase
         ], $overrides));
     }
 
+    /**
+     * Imagen de Commons tal como la guarda DownloadItemImagesJob: con licencia, autor y página del archivo.
+     */
+    private function commonsImage(int $order, string $license, array $overrides = []): array
+    {
+        return array_merge([
+            'disk' => 'public',
+            'alt' => 'Madrid',
+            'order' => $order,
+            'role' => 'poster',
+            'variants' => ['thumb' => "items/tests/madrid-{$order}-thumb.webp", 'banner' => "items/tests/madrid-{$order}-banner.webp"],
+            'license' => $license,
+            'author' => 'Ejemplo & otros',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File:Madrid_skyline.jpg',
+        ], $overrides);
+    }
+
     public function test_el_detalle_expone_los_campos_del_catalogo(): void
     {
         $item = $this->fightClub($this->movieCategory());
@@ -44,13 +61,15 @@ class ItemCatalogApiTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['data' => [
                 'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
-                'category', 'creator',
+                'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count'],
+                'creator' => ['id', 'name'],
                 'original_title', 'released_at', 'attributes', 'slug',
                 'attribution' => ['data_source', 'description_source'],
             ]])
             ->assertJsonPath('data.original_title', 'Fight Club')
             ->assertJsonPath('data.released_at', '1999-10-15')
-            ->assertJsonPath('data.slug', $item->slug);
+            ->assertJsonPath('data.slug', $item->slug)
+            ->assertJsonMissingPath('data.user_vote');
 
         $this->assertNotNull($item->slug);
         $this->assertEquals(
@@ -237,23 +256,6 @@ class ItemCatalogApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.images.0.variants.thumb', 'items/tests/madrid-0-thumb.webp')
             ->assertJsonPath('data.0.images.0.variants.banner', null);
-    }
-
-    /**
-     * Imagen de Commons tal como la guarda DownloadItemImagesJob: con licencia, autor y página del archivo.
-     */
-    private function commonsImage(int $order, string $license, array $overrides = []): array
-    {
-        return array_merge([
-            'disk' => 'public',
-            'alt' => 'Madrid',
-            'order' => $order,
-            'role' => 'poster',
-            'variants' => ['thumb' => "items/tests/madrid-{$order}-thumb.webp", 'banner' => "items/tests/madrid-{$order}-banner.webp"],
-            'license' => $license,
-            'author' => 'Ejemplo & otros',
-            'source_url' => 'https://commons.wikimedia.org/wiki/File:Madrid_skyline.jpg',
-        ], $overrides);
     }
 
     public function test_el_detalle_expone_la_licencia_el_autor_y_la_pagina_de_una_foto_de_commons(): void

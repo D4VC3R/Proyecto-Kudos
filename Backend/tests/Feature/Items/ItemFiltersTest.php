@@ -4,19 +4,20 @@ namespace Tests\Feature\Items;
 
 use App\Catalog\Providers\IgdbGameProvider;
 use App\Catalog\Providers\TmdbMovieProvider;
-use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Filtro del listado por los atributos filtrables de la categoría: GET /api/items?filters[clave]=valor.
+ * Filtros de GET /api/items: la categoría (por id o por slug, que se resuelve a category_id antes de consultar los ítems),
+ * sus atributos filtrables con filters[clave]=valor y discoverable.
  */
-class ItemAttributeFilterTest extends TestCase
+class ItemFiltersTest extends TestCase
 {
     use CountsQueries, CreatesItems, RefreshDatabase;
 
@@ -24,14 +25,6 @@ class ItemAttributeFilterTest extends TestCase
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
     ];
-
-    private function categoryWithSchema(string $slug, array $schema): Category
-    {
-        $category = $this->createCategory($slug, ucfirst($slug));
-        $category->update(['attribute_schema' => $schema]);
-
-        return $category;
-    }
 
     private function listItems(array $query): TestResponse
     {
@@ -52,7 +45,7 @@ class ItemAttributeFilterTest extends TestCase
 
     public function test_filtra_por_un_atributo_de_etiquetas(): void
     {
-        $movies = $this->categoryWithSchema('peliculas', TmdbMovieProvider::ATTRIBUTE_SCHEMA);
+        $movies = $this->createCategory('peliculas', attrs: ['attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA]);
         $this->createItem($movies, ['name' => 'Alien', 'attributes' => ['genres' => ['Terror', 'Ciencia ficción']]]);
         $this->createItem($movies, ['name' => 'Blade Runner', 'attributes' => ['genres' => ['Ciencia ficción']]]);
         $this->createItem($movies, ['name' => 'Casablanca', 'attributes' => ['genres' => ['Drama']]]);
@@ -66,7 +59,7 @@ class ItemAttributeFilterTest extends TestCase
 
     public function test_filtra_por_un_atributo_de_texto(): void
     {
-        $places = $this->categoryWithSchema('destinos', self::PLACES_SCHEMA);
+        $places = $this->createCategory('destinos', attrs: ['attribute_schema' => self::PLACES_SCHEMA]);
         $this->createItem($places, ['name' => 'Sevilla', 'attributes' => ['kind' => 'Ciudad', 'country' => 'España']]);
         $this->createItem($places, ['name' => 'Lisboa', 'attributes' => ['kind' => 'Ciudad', 'country' => 'Portugal']]);
 
@@ -77,7 +70,7 @@ class ItemAttributeFilterTest extends TestCase
 
     public function test_varias_claves_se_exigen_todas(): void
     {
-        $games = $this->categoryWithSchema('videojuegos', IgdbGameProvider::ATTRIBUTE_SCHEMA);
+        $games = $this->createCategory('videojuegos', attrs: ['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
         $this->createItem($games, ['name' => 'Hades', 'attributes' => ['genres' => ['Rol', 'Indie'], 'platforms' => ['PC', 'Switch']]]);
         $this->createItem($games, ['name' => 'Bloodborne', 'attributes' => ['genres' => ['Rol'], 'platforms' => ['PS4']]]);
         $this->createItem($games, ['name' => 'Tetris', 'attributes' => ['genres' => ['Puzle'], 'platforms' => ['PC']]]);
@@ -90,7 +83,7 @@ class ItemAttributeFilterTest extends TestCase
 
     public function test_el_filtro_se_combina_con_la_busqueda_el_orden_y_discoverable(): void
     {
-        $movies = $this->categoryWithSchema('peliculas', TmdbMovieProvider::ATTRIBUTE_SCHEMA);
+        $movies = $this->createCategory('peliculas', attrs: ['attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA]);
         $drama = ['attributes' => ['genres' => ['Drama']]];
         $this->createItem($movies, ['name' => 'El padrino', ...$drama]);
         $this->createItem($movies, ['name' => 'El padrino II', ...$drama]);
@@ -110,7 +103,7 @@ class ItemAttributeFilterTest extends TestCase
 
     public function test_la_consulta_usa_la_contencion_del_indice_gin(): void
     {
-        $this->categoryWithSchema('videojuegos', IgdbGameProvider::ATTRIBUTE_SCHEMA);
+        $this->createCategory('videojuegos', attrs: ['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
 
         $this->countQueries(fn () => $this->listItems(['category_slug' => 'videojuegos', 'filters' => ['genres' => 'Acción', 'platforms' => 'PC']])->assertOk());
 
@@ -125,7 +118,7 @@ class ItemAttributeFilterTest extends TestCase
     #[DataProvider('claves_no_admitidas')]
     public function test_una_clave_que_no_es_filtrable_responde_422(string $key): void
     {
-        $this->categoryWithSchema('peliculas', TmdbMovieProvider::ATTRIBUTE_SCHEMA);
+        $this->createCategory('peliculas', attrs: ['attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA]);
 
         $this->assertFilterError(
             'filters',
@@ -179,7 +172,7 @@ class ItemAttributeFilterTest extends TestCase
     #[DataProvider('valores_no_validos')]
     public function test_un_valor_no_valido_responde_422(string $value, string $message): void
     {
-        $this->categoryWithSchema('peliculas', TmdbMovieProvider::ATTRIBUTE_SCHEMA);
+        $this->createCategory('peliculas', attrs: ['attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA]);
 
         $this->assertFilterError(
             'filters.genres',
@@ -205,5 +198,100 @@ class ItemAttributeFilterTest extends TestCase
             'Los filtros deben enviarse como filters[clave]=valor.',
             $this->getJson('/api/items?category_slug=peliculas&filters=Drama'),
         );
+    }
+
+    #[TestWith(['category_slug', 'slug'])]
+    #[TestWith(['category_id', 'id'])]
+    public function test_filtrar_por_categoria_devuelve_solo_sus_items(string $parameter, string $column): void
+    {
+        $category = $this->createCategory();
+        $item = $this->createItem($category, ['name' => 'Matrix']);
+        $this->createItem($this->createCategory('series', 'Series'), ['name' => 'Dark']);
+
+        $this->getJson("/api/items?{$parameter}={$category->$column}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $item->id);
+    }
+
+    public function test_la_consulta_de_items_filtra_por_category_id_y_no_por_el_slug(): void
+    {
+        $this->createItem($this->createCategory());
+
+        $this->countQueries(fn () => $this->getJson('/api/items?category_slug=peliculas')->assertOk());
+
+        $itemQueries = array_values(preg_grep('/^select \* from "items"/', array_column(DB::getQueryLog(), 'query')));
+        $this->assertCount(1, $itemQueries);
+        $this->assertStringContainsString('"category_id" in (?)', $itemQueries[0]);
+        $this->assertStringNotContainsString('"slug"', $itemQueries[0]);
+    }
+
+    #[DataProvider('ids_no_validos')]
+    public function test_un_category_id_no_valido_responde_422(string $query, string $message): void
+    {
+        $this->getJson("/api/items?{$query}")
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonPath('error.details', ['category_id' => [$message]]);
+    }
+
+    public static function ids_no_validos(): array
+    {
+        return [
+            'no es un UUID' => ['category_id=abc', 'El campo categoría debe ser un UUID válido.'],
+            'una lista' => ['category_id[]=abc', 'El campo categoría debe ser un UUID válido.'],
+            'un UUID sin categoría' => ['category_id=00000000-0000-4000-8000-000000000000', 'El valor seleccionado en categoría no es válido.'],
+        ];
+    }
+
+    private function createCompleteAndPoorItems(): void
+    {
+        $category = $this->createCategory('peliculas', 'Películas');
+        $this->createItem($category, ['name' => 'Ficha completa']);
+        $this->createItem($category, ['name' => 'Ficha pobre', 'images' => [], 'description' => 'Item importado.']);
+    }
+
+    public function test_una_ficha_pobre_no_aparece_con_discoverable(): void
+    {
+        $this->createCompleteAndPoorItems();
+
+        $response = $this->getJson('/api/items?category_slug=peliculas&sort_by=vote_avg&sort_order=desc&per_page=20&discoverable=1');
+
+        $response->assertOk();
+        $this->assertSame(['Ficha completa'], $response->json('data.*.name'));
+    }
+
+    public function test_una_ficha_pobre_si_aparece_en_explorar_y_en_la_busqueda(): void
+    {
+        $this->createCompleteAndPoorItems();
+
+        $response = $this->getJson('/api/items?category_slug=peliculas&sort_by=vote_avg&sort_order=desc&per_page=20');
+
+        $response->assertOk();
+        $this->assertEqualsCanonicalizing(['Ficha completa', 'Ficha pobre'], $response->json('data.*.name'));
+
+        $search = $this->getJson('/api/items?search=pobre');
+
+        $search->assertOk();
+        $this->assertSame(['Ficha pobre'], $search->json('data.*.name'));
+    }
+
+    public function test_discoverable_debe_ser_booleano(): void
+    {
+        $this->getJson('/api/items?discoverable=quizas')
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'validation_error')
+            ->assertJsonStructure(['error' => ['details' => ['discoverable']]]);
+    }
+
+    public function test_el_umbral_de_descubrimiento_es_configurable(): void
+    {
+        $this->createCompleteAndPoorItems();
+        config(['catalog.min_quality_for_discovery' => 90]);
+
+        $response = $this->getJson('/api/items?discoverable=1');
+
+        $response->assertOk();
+        $this->assertSame([], $response->json('data.*.name'));
     }
 }

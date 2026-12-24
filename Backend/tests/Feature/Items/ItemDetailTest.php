@@ -11,22 +11,6 @@ class ItemDetailTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_el_detalle_de_un_item_devuelve_la_estructura_esperada(): void
-    {
-        $item = $this->createItem($this->createCategory());
-
-        $this->getJson("/api/items/{$item->id}")
-            ->assertOk()
-            ->assertJsonStructure([
-                'data' => [
-                    'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
-                    'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count'],
-                    'creator' => ['id', 'name'],
-                ],
-            ])
-            ->assertJsonMissingPath('data.user_vote');
-    }
-
     public function test_el_detalle_incluye_el_voto_del_usuario_autenticado(): void
     {
         $item = $this->createItem($this->createCategory());
