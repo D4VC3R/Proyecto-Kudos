@@ -4,9 +4,10 @@ namespace App\Services\Items;
 
 use App\Catalog\Support\Sources;
 use App\Models\Item;
+use App\Models\Person;
 
 /**
- * De dónde salen los datos, la descripción y las fotos de un ítem, para atribuirlos en su ficha.
+ * De dónde salen los datos, los textos y las fotos de un ítem o de una persona, para atribuirlos en su ficha.
  */
 class ItemAttribution
 {
@@ -48,9 +49,21 @@ class ItemAttribution
      */
     public static function descriptionSource(Item $item): ?array
     {
-        $key = $item->description_source;
+        return self::textSource($item->description, $item->description_source, $item->description_url);
+    }
 
-        if (blank($item->description) || blank($key) || $key === 'manual') {
+    /** @return array{name: string, url: string} */
+    public static function personSource(Person $person): array
+    {
+        return ['name' => self::SOURCES[Sources::TMDB]['name'], 'url' => $person->tmdbUrl()];
+    }
+
+    /**
+     * Procedencia de un texto (descripción o biografía), o null si está vacío o es propio (manual).
+     */
+    public static function textSource(?string $text, ?string $key, ?string $url): ?array
+    {
+        if (blank($text) || blank($key) || $key === 'manual') {
             return null;
         }
 
@@ -58,7 +71,7 @@ class ItemAttribution
 
         return [
             'name' => $known['name'] ?? $key,
-            'url' => $item->description_url ?? ($known['url'] ?? null),
+            'url' => $url ?? ($known['url'] ?? null),
             'license' => $known['license'] ?? null,
             'license_url' => $known['license_url'] ?? null,
         ];

@@ -54,7 +54,7 @@ class ItemController extends Controller
 
     public function show(Request $request, Item $item): JsonResponse
     {
-        $item->load(['category', 'creator.profile:id,user_id,is_public']);
+        $item->load(['category', 'creator.profile:id,user_id,is_public', 'credits' => fn ($q) => $q->forItemDetail()]);
 
         if ($user = $request->user()) {
             $item->load(['userVote' => fn ($q) => $q->where('user_id', $user->id)]);

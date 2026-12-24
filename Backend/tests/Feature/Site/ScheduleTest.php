@@ -19,6 +19,7 @@ class ScheduleTest extends TestCase
         'queue:prune-failed --hours=720' => '50 2 * * *',
         'connection-breaks:prune' => '55 2 * * *',
         'catalog:fetch-new --all' => '0 4 * * *',
+        'catalog:sync-people' => '30 4 * * *',
         'catalog:refresh' => '0 5 * * *',
         'catalog:purge-stale' => '30 5 * * 0',
         'wishlist:notify-releases' => '0 6 * * *',

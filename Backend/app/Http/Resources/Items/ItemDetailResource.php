@@ -39,6 +39,7 @@ class ItemDetailResource extends ItemListResource
             'gallery' => $item->gallery ?? [],
             /** @var array{youtube_id: string, name: string|null, language: string|null}|null */
             'trailer' => $item->trailer,
+            'people' => ItemCreditResource::collection($this->whenLoaded('credits')),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [
                 'data_source' => ItemAttribution::dataSource($item),

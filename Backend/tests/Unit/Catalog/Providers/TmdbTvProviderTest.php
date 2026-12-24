@@ -90,14 +90,14 @@ class TmdbTvProviderTest extends TestCase
         ], $data->images);
     }
 
-    public function test_fetch_pide_el_detalle_con_external_ids_imagenes_y_videos(): void
+    public function test_fetch_pide_el_detalle_con_external_ids_reparto_imagenes_y_videos(): void
     {
         Http::fake(['api.themoviedb.org/3/tv/1399*' => Http::response($this->fixture('catalog/tmdb/tv-1399-es.json'))]);
 
         $this->provider()->fetch('tv:1399');
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/tv/1399?')
-            && $request['append_to_response'] === 'external_ids,images,videos'
+            && $request['append_to_response'] === 'external_ids,aggregate_credits,images,videos'
             && $request['language'] === 'es-ES');
     }
 
@@ -194,5 +194,23 @@ class TmdbTvProviderTest extends TestCase
         $this->assertFalse($provider->recognizes('1399'));
 
         Http::assertNothingSent();
+    }
+
+    public function test_las_personas_son_los_creadores_y_el_reparto_de_toda_la_serie(): void
+    {
+        $payload = $this->fixture('catalog/tmdb/tv-1399-es.json');
+        $payload['aggregate_credits'] = ['cast' => [
+            ['id' => 22970, 'name' => 'Peter Dinklage', 'profile_path' => '/peter.jpg', 'order' => 0, 'roles' => [['character' => 'Tyrion Lannister']]],
+        ]];
+        Http::fake(['api.themoviedb.org/3/tv/1399*' => Http::response($payload)]);
+
+        $this->assertSame([
+            [9813, 'creator', null, 0],
+            [228068, 'creator', null, 1],
+            [22970, 'cast', 'Tyrion Lannister', 0],
+        ], array_map(
+            fn (array $person) => [$person['id'], $person['role'], $person['character'], $person['position']],
+            $this->provider()->fetch('tv:1399')->people,
+        ));
     }
 }

@@ -20,10 +20,16 @@ Schedule::command('affinities:recalculate')->dailyAt('02:00')->withoutOverlappin
 Schedule::command('items:recalculate-quality')->weeklyOn(1, '03:30')->withoutOverlapping();
 
 /**
- * Catálogo (pipeline-catalogo §6). Los tres comandos solo encolan jobs en 'catalog': el scheduler tiene 128M.
+ * Catálogo (pipeline-catalogo §6). Los comandos catalog:* solo encolan jobs en 'catalog': el scheduler tiene 128M.
+ * La excepción son las personas, que catalog:purge-stale purga con dos consultas.
  * Novedades de todas las categorías con proveedor (CATALOG_IMPORT_LIMIT por categoría).
  */
 Schedule::command('catalog:fetch-new --all')->dailyAt('04:00')->withoutOverlapping();
+
+/**
+ * Fichas de las personas con títulos suficientes que faltan o tienen más de catalog.refresh_older_than_days días.
+ */
+Schedule::command('catalog:sync-people')->dailyAt('04:30')->withoutOverlapping();
 
 /**
  * Refresco de los ítems sincronizados hace más de catalog.refresh_older_than_days días (catalog.refresh_batch al día, CATALOG_REFRESH_BATCH).

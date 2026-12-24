@@ -28,7 +28,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 ## Ítems y categorías
 
 - **«Ítem visible»** es `Item::scopeVisible()` (activo y de una categoría activa) y **«descubrible»**, `scopeDiscoverable()` (con `quality_score` suficiente, [ADR 0002](../adr/0002-quality-score.md)). No se escriben esas condiciones a mano en otro sitio.
-- `slug` se genera al crear y no cambia al renombrar (`HasUniqueSlug`, compartido con las listas).
+- `slug` se genera al crear y no cambia al renombrar (`HasUniqueSlug`, compartido con las listas y las personas).
 - `quality_score` se recalcula al guardar si cambia algo de lo que depende. Sin descripción nunca llega al umbral de descubrimiento.
 - El orden por nota usa `bayes_score` ([ADR 0001](../adr/0001-ranking-bayesiano.md)), aunque la API sigue enseñando la media.
 - El `user_vote` de `ItemListResource` sale de la relación `userVote`, que carga quien lista.

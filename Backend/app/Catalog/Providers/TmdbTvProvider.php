@@ -2,6 +2,8 @@
 
 namespace App\Catalog\Providers;
 
+use App\Models\ItemCredit;
+
 /**
  * Proveedor de la categoría `series` con TMDB (external_id `tv:{id}`).
  */
@@ -17,7 +19,7 @@ final class TmdbTvProvider extends AbstractTmdbProvider
 
     protected const RELEASE_DATE_FIELD = 'first_air_date';
 
-    protected const DETAIL_APPENDS = 'external_ids,images,videos';
+    protected const DETAIL_APPENDS = 'external_ids,aggregate_credits,images,videos';
 
     protected const NEW_LISTS = ['tv/on_the_air', 'tv/popular'];
 
@@ -54,6 +56,15 @@ final class TmdbTvProvider extends AbstractTmdbProvider
             'creators' => $this->names($payload['created_by'] ?? [], self::MAX_NAMES),
             'networks' => $this->names($payload['networks'] ?? [], self::MAX_NAMES),
             'status' => is_string($payload['status'] ?? null) ? (self::STATUS_LABELS[$payload['status']] ?? null) : null,
+        ];
+    }
+
+    protected function people(array $payload): array
+    {
+        return [
+            ...$this->peopleWithRole(ItemCredit::ROLE_CREATOR, $payload['created_by'] ?? []),
+            // aggregate_credits y no credits, que solo trae el reparto de la última temporada.
+            ...$this->peopleWithRole(ItemCredit::ROLE_CAST, data_get($payload, 'aggregate_credits.cast'), self::MAX_CAST),
         ];
     }
 }

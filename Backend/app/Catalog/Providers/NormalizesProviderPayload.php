@@ -67,6 +67,22 @@ trait NormalizesProviderPayload
         ];
     }
 
+    /** Fecha 'Y-m-d' válida; TMDB manda "" cuando no hay fecha. */
+    protected function date(mixed $value): ?string
+    {
+        if (! is_string($value) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) !== 1) {
+            return null;
+        }
+
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : null;
+    }
+
+    /** Ruta de una imagen en la CDN de TMDB ('/abc.jpg'), o null. */
+    protected function tmdbImagePath(mixed $value): ?string
+    {
+        return is_string($value) && str_starts_with($value, '/') ? $value : null;
+    }
+
     protected function isYoutubeId(mixed $value): bool
     {
         return is_string($value) && preg_match('/^[A-Za-z0-9_-]{11}$/', $value) === 1;

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Red de seguridad de los términos de TMDB (pipeline §5): un ítem de TMDB sin refrescar en más de
  * catalog.tmdb_max_age_days días pasa a inactivo, pierde los datos procedentes de TMDB (sinopsis de TMDB,
- * atributos, popularidad, galería y tráiler) y se borran sus imágenes de TMDB del disco y de `images`. Conserva el nombre,
+ * atributos, popularidad, galería, tráiler y personas) y se borran sus imágenes de TMDB del disco y de `images`. Conserva el nombre,
  * el título original, la fecha, el slug y las fuentes (identifican el ítem, que puede tener votos), y lo que
  * no viene de TMDB (descripción de Wikipedia/Wikidata o manual, imágenes propias). Incluye los ítems borrados.
  * Lo encola catalog:purge-stale. Cola 'catalog'.
@@ -58,6 +58,8 @@ class PurgeStaleCatalogItemsJob implements ShouldQueue
 
     private function purge(Item $item, MediaStorage $storage, int $maxAge): void
     {
+        $item->credits()->delete();
+
         $images = array_values(array_filter((array) $item->images, 'is_array'));
         [$purged, $kept] = Arr::partition($images, $this->isTmdbImage(...));
 
