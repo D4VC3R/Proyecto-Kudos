@@ -21,7 +21,6 @@ class ItemSlugTest extends TestCase
 
         $this->assertSame('el-padrino-1972', $first->fresh()->slug);
         $this->assertSame('el-padrino-1972-2', $second->fresh()->slug);
-        $this->assertNotSame($first->slug, $second->slug);
     }
 
     public function test_el_slug_sin_anio_es_el_nombre_en_slug(): void

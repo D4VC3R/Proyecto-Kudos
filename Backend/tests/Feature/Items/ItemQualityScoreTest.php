@@ -66,9 +66,9 @@ class ItemQualityScoreTest extends TestCase
     {
         $scorer = app(ItemQualityScorer::class);
 
-        $withDate = new Item(['description' => 'corta', 'images' => []]);
-        $withDate->setAttribute('released_at', '2020-01-01');
-        $this->assertSame(20, $scorer->score($withDate));
+        // Guardado, para comprobar también que el hook cuenta la fecha.
+        $withDate = $this->poorItem(['released_at' => '2020-01-01']);
+        $this->assertSame(20, $withDate->fresh()->quality_score);
 
         $withAttrs = new Item(['description' => 'corta', 'images' => []]);
         $withAttrs->setAttribute('attributes', ['year' => 1999]);

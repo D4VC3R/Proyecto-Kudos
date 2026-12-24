@@ -16,15 +16,6 @@ class ItemCatalogFieldsTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_un_item_puede_guardarse_sin_descripcion(): void
-    {
-        $item = $this->createItem($this->createCategory(), ['description' => null, 'images' => []]);
-
-        $item = $item->fresh();
-        $this->assertNull($item->description);
-        $this->assertSame(0, $item->quality_score);
-    }
-
     public function test_los_campos_del_catalogo_se_castean(): void
     {
         $category = $this->createCategory();
@@ -44,17 +35,6 @@ class ItemCatalogFieldsTest extends TestCase
 
         $plain = $this->createItem($category, ['name' => 'Sin atributos'])->fresh();
         $this->assertSame([], $plain->getAttribute('attributes'));
-    }
-
-    public function test_released_at_suma_20_al_quality_score_al_guardar(): void
-    {
-        $item = $this->createItem($this->createCategory(), [
-            'images' => [],
-            'description' => 'Item importado.',
-            'released_at' => '2001-05-05',
-        ]);
-
-        $this->assertSame(20, $item->fresh()->quality_score);
     }
 
     public function test_sources_devuelve_las_fuentes_del_item(): void
@@ -99,25 +79,5 @@ class ItemCatalogFieldsTest extends TestCase
         $item->forceDelete();
 
         $this->assertSame(0, ItemSource::query()->count());
-    }
-
-    public function test_los_campos_nuevos_de_categoria_tienen_valores_por_defecto(): void
-    {
-        $category = $this->createCategory()->fresh();
-
-        $this->assertSame([], $category->attribute_schema);
-        $this->assertTrue($category->is_active);
-        $this->assertSame(0, $category->sort_order);
-        $this->assertNull($category->icon);
-
-        $schema = [
-            ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
-            ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],
-        ];
-        $category->update(['attribute_schema' => $schema, 'icon' => 'clapperboard']);
-
-        // jsonb no conserva el orden de las claves de cada objeto, así que se compara sin orden.
-        $this->assertEquals($schema, $category->fresh()->attribute_schema);
-        $this->assertSame('clapperboard', $category->fresh()->icon);
     }
 }

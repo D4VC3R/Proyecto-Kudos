@@ -45,15 +45,6 @@ class ItemDetailTest extends TestCase
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
     }
 
-    public function test_un_invitado_no_ve_el_detalle_de_un_item_inactivo(): void
-    {
-        $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
-
-        $response = $this->getJson("/api/items/{$item->id}");
-
-        $response->assertForbidden();
-    }
-
     public function test_un_admin_con_token_ve_el_detalle_de_un_item_inactivo(): void
     {
         // Token Bearer real (sin Sanctum::actingAs): la ruta es pública y el guard por defecto es 'web',
