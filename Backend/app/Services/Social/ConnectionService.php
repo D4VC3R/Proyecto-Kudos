@@ -4,6 +4,7 @@ namespace App\Services\Social;
 
 use App\Models\User;
 use App\Notifications\ConnectedNotification;
+use App\Services\Account\KudosService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,10 @@ class ConnectionService
 
     public const STATUS_CONNECTED = 'connected';
 
-    public function __construct(private readonly SoulmateService $soulmateService) {}
+    public function __construct(
+        private readonly SoulmateService $soulmateService,
+        private readonly KudosService $kudosService,
+    ) {}
 
     /**
      * Personas conectadas con el usuario, con la fecha en `connected_at`.
@@ -100,6 +104,7 @@ class ConnectionService
             $this->interest($user, $target)->delete();
             $this->interest($target, $user)->delete();
             DB::table('connections')->insert([...$this->pair($user, $target), 'created_at' => now()]);
+            $this->kudosService->processConnection($user, $target);
             $user->notify(new ConnectedNotification($target));
             $target->notify(new ConnectedNotification($user));
 

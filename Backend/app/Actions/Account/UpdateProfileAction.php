@@ -5,6 +5,7 @@ namespace App\Actions\Account;
 use App\Jobs\ProcessUserAvatarJob;
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\Account\KudosService;
 use App\Services\Media\RemoteImageException;
 use App\Services\Media\TemporaryUploadStore;
 use App\Services\Social\ConnectionService;
@@ -21,20 +22,23 @@ class UpdateProfileAction
     public function __construct(
         protected TemporaryUploadStore $uploads,
         private readonly ConnectionService $connectionService,
+        private readonly KudosService $kudosService,
     ) {}
 
     /**
      * Actualiza el usuario y su perfil en una transacción y procesa el avatar después.
      *
      * @param  array  $data  Los datos validados; `avatar` puede ser un archivo subido o una URL.
-     * @return Profile El perfil actualizado, con su `user`.
+     * @return array{profile: Profile, rewards: list<array{reason: string, kudos_amount: int}>} El perfil actualizado, con su `user`, y las recompensas dadas.
      *
      * @throws ValidationException si el nombre de usuario o el correo ya están en uso, la URL del avatar no se puede descargar o no se admite
      *                             o la fecha de nacimiento no permite el cambio (saveProfile).
      * @throws \Throwable
      */
-    public function execute(User $user, array $data): Profile
+    public function execute(User $user, array $data): array
     {
+        $wasComplete = $user->profile->isComplete();
+
         try {
             $avatar = $this->uploads->resolve($data['avatar'] ?? null);
         } catch (RemoteImageException $e) {
@@ -56,7 +60,12 @@ class UpdateProfileAction
             ProcessUserAvatarJob::dispatchSync($user, $avatar);
         }
 
-        return $user->profile->fresh()->setRelation('user', $user);
+        $profile = $user->profile->fresh()->setRelation('user', $user);
+
+        return [
+            'profile' => $profile,
+            'rewards' => ! $wasComplete && $profile->isComplete() ? $this->kudosService->processProfileCompleted($user) : [],
+        ];
     }
 
     /**

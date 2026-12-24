@@ -52,9 +52,12 @@ class ProfileController extends Controller
 
     public function update(UpdateProfileRequest $request, UpdateProfileAction $action): JsonResponse
     {
+        ['profile' => $profile, 'rewards' => $rewards] = $action->execute($request->user(), $request->validated());
+
         return $this->respondMutation(
             'Perfil actualizado correctamente.',
-            new ProfileResource($action->execute($request->user(), $request->validated())),
+            new ProfileResource($profile),
+            meta: $this->kudosMeta($request->user(), $rewards),
         );
     }
 

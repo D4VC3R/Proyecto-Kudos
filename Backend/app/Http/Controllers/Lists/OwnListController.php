@@ -6,6 +6,7 @@ use App\Actions\Lists\AddItemToListAction;
 use App\Actions\Lists\CreateUserListAction;
 use App\Actions\Lists\RemoveItemFromListAction;
 use App\Actions\Lists\ReorderListItemsAction;
+use App\Actions\Lists\UpdateOwnListAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lists\AddListItemRequest;
 use App\Http\Requests\Lists\ListOwnListsRequest;
@@ -25,6 +26,7 @@ class OwnListController extends Controller
 {
     public function __construct(
         private readonly CreateUserListAction $createList,
+        private readonly UpdateOwnListAction $updateList,
         private readonly AddItemToListAction $addItem,
         private readonly RemoveItemFromListAction $removeItem,
         private readonly ReorderListItemsAction $reorderItems,
@@ -77,9 +79,13 @@ class OwnListController extends Controller
      */
     public function update(UpdateOwnListRequest $request, UserList $list): JsonResponse
     {
-        $list->update($request->validated());
+        $rewards = $this->updateList->execute($list, $request->validated());
 
-        return $this->respondMutation('Lista actualizada correctamente.', new UserListResource($list->fresh()->loadEntries()));
+        return $this->respondMutation(
+            'Lista actualizada correctamente.',
+            new UserListResource($list->fresh()->loadEntries()),
+            meta: $this->kudosMeta($request->user(), $rewards),
+        );
     }
 
     /**
@@ -99,9 +105,14 @@ class OwnListController extends Controller
     {
         $validated = $request->validated();
 
-        $this->addItem->execute($list, $validated['item_id'], $validated['note'] ?? null);
+        $rewards = $this->addItem->execute($list, $validated['item_id'], $validated['note'] ?? null);
 
-        return $this->respondMutation('Ítem añadido a la lista.', new UserListResource($list->fresh()->loadEntries()), status: 201);
+        return $this->respondMutation(
+            'Ítem añadido a la lista.',
+            new UserListResource($list->fresh()->loadEntries()),
+            meta: $this->kudosMeta($request->user(), $rewards),
+            status: 201,
+        );
     }
 
     /**
