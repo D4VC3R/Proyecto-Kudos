@@ -19,11 +19,6 @@ class AffinityService
     /** Los votos que cuentan para la afinidad: notas y wishlist. */
     public const VOTE_TYPES = [Vote::TYPE_VOTE, Vote::TYPE_WANT];
 
-    // La nota sale de votes.score, el dato de referencia mientras exista
-    private const RATING_A = 'CAST(vote_a.score * 10 AS integer)';
-
-    private const RATING_B = 'CAST(vote_b.score * 10 AS integer)';
-
     /**
      * Compara a dos usuarios con una sola consulta. Es simétrico: al cambiar el orden solo se intercambian rating_a y
      * rating_b. `percentage` es null si no llegan al mínimo de títulos en común, y `missing`, los que faltan.
@@ -45,8 +40,7 @@ class AffinityService
         [$rated, $wanted] = $this->sharedVotes($a)
             ->where('vote_b.user_id', $b->id)
             ->orderBy('items.id')
-            ->selectRaw('items.id AS item_id, items.category_id, vote_a.type')
-            ->selectRaw(self::RATING_A.' AS rating_a, '.self::RATING_B.' AS rating_b')
+            ->selectRaw('items.id AS item_id, items.category_id, vote_a.type, vote_a.rating AS rating_a, vote_b.rating AS rating_b')
             ->get()
             ->partition('type', Vote::TYPE_VOTE);
 
@@ -79,8 +73,8 @@ class AffinityService
      */
     public function withMany(User $user, array $userIds): array
     {
-        $a = '('.self::RATING_A.' - ?::int)';
-        $b = '('.self::RATING_B.' - ?::int)';
+        $a = '(vote_a.rating - ?::int)';
+        $b = '(vote_b.rating - ?::int)';
         $center = config('affinity.center');
 
         return $this->sharedVotes($user)
@@ -118,10 +112,10 @@ class AffinityService
         $ranked = $this->sharedVotes($user)
             ->whereIn('vote_b.user_id', $userIds)
             ->where('vote_a.type', Vote::TYPE_VOTE)
-            ->whereRaw(self::RATING_A.' >= ?', [config('affinity.matches.min_rating')])
-            ->whereRaw(self::RATING_B.' >= ?', [config('affinity.matches.min_rating')])
+            ->where('vote_a.rating', '>=', config('affinity.matches.min_rating'))
+            ->where('vote_b.rating', '>=', config('affinity.matches.min_rating'))
             ->selectRaw('vote_b.user_id, items.id AS item_id')
-            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY vote_b.user_id ORDER BY vote_a.score + vote_b.score DESC, items.id) AS position');
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY vote_b.user_id ORDER BY vote_a.rating + vote_b.rating DESC, items.id) AS position');
 
         return DB::query()->fromSub($ranked, 'ranked')
             ->where('position', '<=', $limit)

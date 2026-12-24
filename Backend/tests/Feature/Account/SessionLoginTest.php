@@ -172,7 +172,7 @@ class SessionLoginTest extends TestCase
     public function test_con_la_sesion_el_listado_de_items_trae_el_voto_del_usuario(): void
     {
         $item = $this->createItem($this->createCategory());
-        Vote::factory()->byUser($this->user)->forItem($item)->rated(8)->create();
+        Vote::factory()->byUser($this->user)->forItem($item)->rated(80)->create();
         $jar = $this->loginFromFrontend('ana@kudos.test');
 
         $this->browse('GET', '/api/items', $jar)

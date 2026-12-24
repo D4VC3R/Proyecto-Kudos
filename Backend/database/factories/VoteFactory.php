@@ -22,7 +22,7 @@ class VoteFactory extends Factory
             'user_id' => User::factory(),
             'item_id' => Item::factory(),
             'type' => Vote::TYPE_VOTE,
-            'score' => 7,
+            'rating' => 70,
         ];
     }
 
@@ -37,11 +37,11 @@ class VoteFactory extends Factory
     }
 
     /**
-     * Voto con nota de 0 a 10; admite medios puntos.
+     * Voto con nota de 0 a 100.
      */
-    public function rated(float $score): static
+    public function rated(int $rating): static
     {
-        return $this->state(['type' => Vote::TYPE_VOTE, 'score' => $score]);
+        return $this->state(['type' => Vote::TYPE_VOTE, 'rating' => $rating]);
     }
 
     /**
@@ -49,7 +49,7 @@ class VoteFactory extends Factory
      */
     public function unrated(string $type): static
     {
-        return $this->state(['type' => $type, 'score' => null]);
+        return $this->state(['type' => $type, 'rating' => null]);
     }
 
     public function want(): static

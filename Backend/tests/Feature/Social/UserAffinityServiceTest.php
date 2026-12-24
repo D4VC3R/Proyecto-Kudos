@@ -151,7 +151,7 @@ class UserAffinityServiceTest extends TestCase
         $this->assertNotContains($ana->id, $this->outdated());
 
         // Si alguien baja de una lista llena, su sitio puede ser de quien no estaba guardado
-        Vote::query()->where('user_id', $best->id)->where('type', Vote::TYPE_VOTE)->update(['score' => 0]);
+        Vote::query()->where('user_id', $best->id)->where('type', Vote::TYPE_VOTE)->update(['rating' => 0]);
         $this->recalculate($best);
         $this->assertSame([$second->id => 76], $this->affinesOf($ana));
         $this->assertContains($ana->id, $this->outdated());

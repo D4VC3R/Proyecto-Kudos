@@ -19,7 +19,7 @@ class EmitVoteTest extends TestCase
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
-        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
 
         $response->assertCreated()
             ->assertJsonPath('data.type', 'vote')
@@ -31,12 +31,12 @@ class EmitVoteTest extends TestCase
             'user_id' => $user->id,
             'item_id' => $item->id,
             'type' => 'vote',
-            'score' => 8,
+            'rating' => 80,
         ]);
 
         $item = $item->fresh();
         $this->assertSame(1, (int) $item->vote_count);
-        $this->assertEquals(8.0, (float) $item->vote_avg);
+        $this->assertEquals(80, (float) $item->vote_avg);
     }
 
     public function test_emitir_y_cambiar_un_voto_devuelven_el_item(): void
@@ -65,11 +65,11 @@ class EmitVoteTest extends TestCase
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
-        $first = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $first = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
         $first->assertCreated();
         $voteId = $first->json('data.id');
 
-        $second = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 3]);
+        $second = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 30]);
 
         $second->assertOk()
             ->assertJsonPath('data.id', $voteId)
@@ -78,11 +78,11 @@ class EmitVoteTest extends TestCase
             ->assertJsonPath('meta.kudos_awarded', 0);
 
         $this->assertDatabaseCount('votes', 1);
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'user_id' => $user->id, 'score' => 8]);
+        $this->assertDatabaseHas('votes', ['id' => $voteId, 'user_id' => $user->id, 'rating' => 80]);
 
         $item = $item->fresh();
         $this->assertSame(1, (int) $item->vote_count);
-        $this->assertEquals(8.0, (float) $item->vote_avg);
+        $this->assertEquals(80, (float) $item->vote_avg);
     }
 
     public function test_no_se_puede_votar_un_item_inactivo(): void
@@ -90,7 +90,7 @@ class EmitVoteTest extends TestCase
         $this->actingAsUser();
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
 
-        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
 
         // Es 403 y no 422: StoreVoteRequest::authorize() llama a ItemPolicy::interact(), que lo niega
         // antes de que se ejecute la validación.
@@ -100,7 +100,7 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
-    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'vote', 'rating' => 80]])]
     #[TestWith([['type' => 'skip']])]
     public function test_no_se_puede_votar_ni_omitir_un_item_borrado(array $payload): void
     {
@@ -127,7 +127,7 @@ class EmitVoteTest extends TestCase
         ]);
         $item = $this->createItem($this->createCategory());
 
-        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
 
         $response->assertForbidden()
             ->assertJsonPath('error.code', 'forbidden')
@@ -136,7 +136,7 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
-    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'vote', 'rating' => 80]])]
     #[TestWith([['type' => 'skip']])]
     public function test_el_voto_bloquea_el_item_antes_de_comprobar_e_insertar_el_voto(array $payload): void
     {

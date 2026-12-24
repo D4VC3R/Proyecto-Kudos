@@ -4,7 +4,6 @@ namespace Tests\Feature\Items;
 
 use App\Models\Item;
 use App\Models\Vote;
-use App\Services\Items\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CountsQueries;
@@ -16,73 +15,29 @@ class ItemVoteDistributionTest extends TestCase
     use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
-     * Lista esperada de la ficha a partir de los recuentos por nivel (los niveles que faltan, a 0).
+     * Votos de cada tramo de la ficha, del 0–9 al 90–100.
      *
-     * @param  array<int, int>  $counts
-     * @return list<array{score: int, count: int}>
+     * @return list<int>
      */
-    private function distribution(array $counts): array
+    private function countsOf(Item $item): array
     {
-        return array_map(
-            fn (int $score) => ['score' => $score, 'count' => $counts[$score] ?? 0],
-            [2, 4, 6, 8, 10],
-        );
+        return array_column($this->getJson("/api/items/{$item->id}")->assertOk()->json('data.rating_distribution'), 'count');
     }
 
-    /** @param  list<float>  $scores */
-    private function rateAs(Item $item, array $scores): void
+    /** @param  list<int>  $ratings */
+    private function rateAs(Item $item, array $ratings): void
     {
-        foreach ($scores as $score) {
-            Vote::factory()->forItem($item)->rated($score)->create();
+        foreach ($ratings as $rating) {
+            Vote::factory()->forItem($item)->rated($rating)->create();
         }
-    }
-
-    public function test_la_ficha_reparte_los_votos_por_nivel(): void
-    {
-        $category = $this->createCategory();
-        $item = $this->createItem($category);
-        $other = $this->createItem($category);
-
-        $this->rateAs($item, [10, 9.5, 8, 7.5, 6, 2, 0]);
-        $this->rateAs($other, [4]);
-        // La factoría no actualiza vote_count: se recalcula como al votar.
-        app(ItemStatsService::class)->recalculate($item->id);
-
-        $response = $this->getJson("/api/items/{$item->id}")->assertOk();
-
-        $this->assertSame(
-            $this->distribution([2 => 2, 4 => 0, 6 => 1, 8 => 2, 10 => 2]),
-            $response->json('data.vote_distribution'),
-        );
-        $this->assertSame(7, $response->json('data.vote_count'));
-        $this->assertSame(7, array_sum(array_column($response->json('data.vote_distribution'), 'count')));
-    }
-
-    public function test_las_notas_intermedias_van_al_nivel_mas_cercano_y_el_empate_sube(): void
-    {
-        $category = $this->createCategory();
-        $item = $this->createItem($category);
-        $other = $this->createItem($category);
-
-        $this->rateAs($item, [1, 3, 5, 7, 9]);
-        $this->rateAs($other, [4.5, 5.5]);
-
-        $this->assertSame(
-            $this->distribution([2 => 1, 4 => 1, 6 => 1, 8 => 1, 10 => 1]),
-            $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.vote_distribution'),
-        );
-        $this->assertSame(
-            $this->distribution([4 => 1, 6 => 1]),
-            $this->getJson("/api/items/{$other->id}")->assertOk()->json('data.vote_distribution'),
-        );
     }
 
     public function test_la_ficha_reparte_los_votos_en_diez_tramos(): void
     {
-        $item = $this->createItem($this->createCategory());
-        foreach ([0, 9, 10, 19, 55, 89, 90, 99, 100] as $rating) {
-            Vote::factory()->forItem($item)->create(['rating' => $rating]);
-        }
+        $category = $this->createCategory();
+        $item = $this->createItem($category);
+        $this->rateAs($item, [0, 9, 10, 19, 55, 89, 90, 99, 100]);
+        $this->rateAs($this->createItem($category), [40]);
 
         $distribution = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.rating_distribution');
 
@@ -92,40 +47,27 @@ class ItemVoteDistributionTest extends TestCase
         ], array_map(array_values(...), $distribution));
     }
 
-    public function test_sin_votos_todos_los_niveles_estan_a_cero(): void
-    {
-        $item = $this->createItem($this->createCategory());
-
-        $distribution = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.vote_distribution');
-
-        $this->assertCount(5, $distribution);
-        $this->assertSame($this->distribution([]), $distribution);
-    }
-
     public function test_excluye_los_votos_sin_nota(): void
     {
         $item = $this->createItem($this->createCategory());
 
-        $this->rateAs($item, [8]);
+        $this->rateAs($item, [80]);
         foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
             Vote::factory()->forItem($item)->unrated($type)->create();
         }
 
-        $this->assertSame(
-            $this->distribution([8 => 1]),
-            $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.vote_distribution'),
-        );
+        $this->assertSame([0, 0, 0, 0, 0, 0, 0, 0, 1, 0], $this->countsOf($item));
     }
 
     public function test_el_reparto_se_calcula_con_una_sola_consulta_a_votes(): void
     {
         $item = $this->createItem($this->createCategory());
 
-        $this->rateAs($item, [8]);
+        $this->rateAs($item, [80]);
         [$votesQueries, $total] = $this->queriesOfDetail($item);
         $this->assertSame(1, $votesQueries);
 
-        $this->rateAs($item, [2, 2, 4, 4, 6, 6, 8, 10, 10]);
+        $this->rateAs($item, [20, 20, 40, 40, 60, 60, 80, 100, 100]);
         [$votesQueries, $totalMany] = $this->queriesOfDetail($item);
         $this->assertSame(1, $votesQueries);
         $this->assertSame($total, $totalMany);
@@ -149,16 +91,10 @@ class ItemVoteDistributionTest extends TestCase
         $item = $this->createItem($this->createCategory());
         $this->actingAsUser();
 
-        $this->assertSame(
-            $this->distribution([]),
-            $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.vote_distribution'),
-        );
+        $this->assertSame(array_fill(0, 10, 0), $this->countsOf($item));
 
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
 
-        $this->assertSame(
-            $this->distribution([8 => 1]),
-            $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.vote_distribution'),
-        );
+        $this->assertSame([0, 0, 0, 0, 0, 0, 0, 0, 1, 0], $this->countsOf($item));
     }
 }

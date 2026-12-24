@@ -24,7 +24,7 @@ class UserStatisticsService
             'SELECT COUNT(*) FILTER (WHERE type = ?) AS total_votes,
                     COUNT(*) FILTER (WHERE type = ?) AS total_want,
                     COUNT(*) FILTER (WHERE type IN (?, ?)) AS total_not_interested,
-                    AVG(score) FILTER (WHERE type = ?) AS average_score,
+                    AVG(rating) FILTER (WHERE type = ?) AS average_rating,
                     (SELECT COUNT(*) FROM proposals WHERE creator_id = ? AND status = ? AND deleted_at IS NULL) AS accepted_proposals,
                     (SELECT COUNT(*) FROM item_comments WHERE user_id = ? AND deleted_at IS NULL) AS total_comments
              FROM votes WHERE user_id = ?',
@@ -50,15 +50,13 @@ class UserStatisticsService
             ->value('categories.name');
 
         $totalNotInterested = (int) $counts->total_not_interested;
-        $averageScore = $counts->average_score;
 
         return [
             'total_votes' => (int) $counts->total_votes,
             'total_skips' => $totalNotInterested, // alias heredado de total_not_interested (R7)
             'total_want' => (int) $counts->total_want,
             'total_not_interested' => $totalNotInterested,
-            'average_score' => $averageScore === null ? null : round((float) $averageScore, 1),
-            'average_rating' => $averageScore === null ? null : round($averageScore * 10, 1),
+            'average_rating' => $counts->average_rating === null ? null : round((float) $counts->average_rating, 1),
             'favorite_category' => $favoriteCategory,
             'accepted_proposals' => (int) $counts->accepted_proposals,
             'total_comments' => (int) $counts->total_comments,

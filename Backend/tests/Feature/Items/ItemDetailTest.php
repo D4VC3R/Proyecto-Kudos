@@ -15,7 +15,7 @@ class ItemDetailTest extends TestCase
         $item = $this->createItem($this->createCategory());
         $this->actingAsUser();
 
-        $voteId = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8])
+        $voteId = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80])
             ->assertCreated()
             ->json('data.id');
 
@@ -24,7 +24,7 @@ class ItemDetailTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.user_vote.id', $voteId)
             ->assertJsonPath('data.user_vote.type', 'vote');
-        $this->assertEquals(8, $response->json('data.user_vote.score'));
+        $this->assertEquals(80, $response->json('data.user_vote.rating'));
         $this->assertNotNull($response->json('data.user_vote.voted_at'));
     }
 }

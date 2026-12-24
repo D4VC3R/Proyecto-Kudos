@@ -48,7 +48,7 @@ class WatchTogetherTest extends TestCase
         $this->wantedBy($this->movies, $this->ana);
         $this->wantedBy($this->movies, $this->berto);
         $rated = $this->wantedBy($this->movies, $this->ana);
-        Vote::factory()->byUser($this->berto)->forItem($rated)->rated(9)->create();
+        Vote::factory()->byUser($this->berto)->forItem($rated)->rated(90)->create();
 
         foreach ([[$this->ana, $this->berto], [$this->berto, $this->ana]] as [$user, $partner]) {
             $response = $this->watchTogether($user, $partner)->assertOk()
@@ -69,7 +69,7 @@ class WatchTogetherTest extends TestCase
         config(['affinity.watch_together.fill_to' => 3]);
         $liked = $this->drama($this->movies);
         foreach ([$this->ana, $this->berto] as $user) {
-            Vote::factory()->byUser($user)->forItem($liked)->rated(9)->create();
+            Vote::factory()->byUser($user)->forItem($liked)->rated(90)->create();
         }
         $new = $this->drama($this->movies);
         foreach ([Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
@@ -77,7 +77,7 @@ class WatchTogetherTest extends TestCase
         }
         // Lo que solo gusta a una no sirve de origen.
         $onlyAna = $this->drama($this->movies, 'Terror');
-        Vote::factory()->byUser($this->ana)->forItem($onlyAna)->rated(10)->create();
+        Vote::factory()->byUser($this->ana)->forItem($onlyAna)->rated(100)->create();
         $this->drama($this->movies, 'Terror');
 
         $this->watchTogether($this->ana, $this->berto)->assertOk()
@@ -99,7 +99,7 @@ class WatchTogetherTest extends TestCase
         // Gusta a las dos, pero no tiene similares.
         $liked = $this->drama($this->movies, 'Terror');
         foreach ([$this->ana, $this->berto] as $user) {
-            Vote::factory()->byUser($user)->forItem($liked)->rated(9)->create();
+            Vote::factory()->byUser($user)->forItem($liked)->rated(90)->create();
         }
         $this->wantedBy($this->movies, $this->ana, $this->berto);
         $new = $this->drama($this->movies);

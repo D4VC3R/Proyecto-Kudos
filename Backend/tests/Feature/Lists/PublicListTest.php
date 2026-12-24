@@ -83,11 +83,11 @@ class PublicListTest extends TestCase
             ->assertJsonMissingPath('data.items.0.item.user_vote');
 
         $user = $this->actingAsUser();
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7.0)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
 
         $this->getJson("/api/lists/{$list->slug}")
             ->assertOk()
-            ->assertJsonPath('data.items.0.item.user_vote.score', 7)
+            ->assertJsonPath('data.items.0.item.user_vote.rating', 70)
             ->assertJsonMissingPath('data.items.1.item.user_vote');
     }
 

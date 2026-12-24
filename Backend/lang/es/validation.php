@@ -167,7 +167,6 @@ return [
         'biography' => 'biografía',
         'description' => 'descripción',
         'content' => 'contenido',
-        'score' => 'nota',
         'rating' => 'nota',
         'reason' => 'motivo',
         'moderation_reason' => 'motivo',

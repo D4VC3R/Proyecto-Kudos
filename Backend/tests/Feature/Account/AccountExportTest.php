@@ -31,7 +31,7 @@ class AccountExportTest extends TestCase
         $itemOne = $this->createItem($category);
         $itemTwo = $this->createItem($category);
 
-        $vote = Vote::factory()->forItem($itemOne)->byUser($a)->rated(8)->create();
+        $vote = Vote::factory()->forItem($itemOne)->byUser($a)->rated(80)->create();
         Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         ItemComment::factory()->create(['item_id' => $itemOne->id, 'user_id' => $a->id]);
         ItemComment::factory()->create(['item_id' => $itemTwo->id, 'user_id' => $a->id])->delete();
@@ -104,8 +104,8 @@ class AccountExportTest extends TestCase
         $mine = $this->createItem($category);
         $theirs = $this->createItem($category);
 
-        Vote::factory()->forItem($mine)->byUser($a)->rated(6)->create();
-        Vote::factory()->forItem($theirs)->byUser($b)->rated(9)->create();
+        Vote::factory()->forItem($mine)->byUser($a)->rated(60)->create();
+        Vote::factory()->forItem($theirs)->byUser($b)->rated(90)->create();
         $commentOfB = ItemComment::factory()->create(['item_id' => $theirs->id, 'user_id' => $b->id]);
         UserList::factory()->create(['user_id' => $b->id]);
 
@@ -135,7 +135,7 @@ class AccountExportTest extends TestCase
         $category = $this->createCategory();
         $a = $this->actingAsUser();
         $item = $this->createItem($category, ['name' => 'Película retirada']);
-        Vote::factory()->forItem($item)->byUser($a)->rated(7)->create();
+        Vote::factory()->forItem($item)->byUser($a)->rated(70)->create();
         $item->delete();
 
         $this->getJson('/api/profile/export')

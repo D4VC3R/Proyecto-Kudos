@@ -44,7 +44,7 @@ class ActivityTest extends TestCase
 
     private function rate(User $user, Item $item, array $attrs = []): Vote
     {
-        return Vote::factory()->forItem($item)->byUser($user)->rated(8)->create($attrs);
+        return Vote::factory()->forItem($item)->byUser($user)->rated(80)->create($attrs);
     }
 
     public function test_muestra_por_fecha_valoraciones_resenas_y_listas_publicas_nuevas(): void

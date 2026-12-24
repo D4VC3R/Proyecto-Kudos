@@ -60,7 +60,7 @@ class ItemCatalogApiTest extends TestCase
         $response = $this->getJson("/api/items/{$item->id}")
             ->assertOk()
             ->assertJsonStructure(['data' => [
-                'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
+                'id', 'name', 'description', 'images', 'status', 'rating_avg', 'vote_count',
                 'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count'],
                 'creator' => ['id', 'name'],
                 'original_title', 'released_at', 'attributes', 'slug',
@@ -205,7 +205,7 @@ class ItemCatalogApiTest extends TestCase
         $response = $this->getJson('/api/items?category_slug=peliculas')
             ->assertOk()
             ->assertJsonStructure(['data' => [[
-                'id', 'name', 'description', 'images', 'status', 'vote_avg', 'vote_count',
+                'id', 'name', 'description', 'images', 'status', 'rating_avg', 'vote_count',
                 'category' => ['id', 'name', 'description', 'slug', 'image', 'items_count', 'attribute_schema', 'icon', 'sort_order'],
                 'creator', 'original_title', 'released_at', 'attributes',
             ]]])

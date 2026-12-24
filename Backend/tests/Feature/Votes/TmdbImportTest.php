@@ -157,7 +157,7 @@ class TmdbImportTest extends TestCase
 
     public function test_un_pendiente_nunca_cambia_un_voto(): void
     {
-        $votes = ['Matrix' => Vote::factory()->rated(2), 'Alien' => Vote::factory()->want(), 'Tron' => Vote::factory()->notInterested(), 'Dune' => null];
+        $votes = ['Matrix' => Vote::factory()->rated(20), 'Alien' => Vote::factory()->want(), 'Tron' => Vote::factory()->notInterested(), 'Dune' => null];
         $watchlist = [];
 
         foreach (array_keys($votes) as $i => $name) {

@@ -107,7 +107,7 @@ class OnboardingItemsTest extends TestCase
         $deleted = $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000]);
         $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
 
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
         Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         Vote::factory()->byUser($user)->forItem($notInterested)->notInterested()->create();
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $poor->fresh()->quality_score);
@@ -124,7 +124,7 @@ class OnboardingItemsTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $item = $this->createItem($peliculas, ['popularity' => 5]);
         $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->rated(8)->create();
+        Vote::factory()->byUser($other)->forItem($item)->rated(80)->create();
 
         $this->getJson('/api/onboarding/items?categories=peliculas')
             ->assertOk()
@@ -146,7 +146,7 @@ class OnboardingItemsTest extends TestCase
             Vote::factory()->byUser($inviter)->forItem($item)->create(['rating' => 0]);
         }
         Vote::factory()->byUser($inviter)->forItem($wanted)->want()->create();
-        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(70)->create();
         $url = '/api/onboarding/items?categories=peliculas&comparison_code='.$inviter->issueComparisonCode();
 
         $ids = $this->getJson($url)->assertOk()->json('data.*.id');

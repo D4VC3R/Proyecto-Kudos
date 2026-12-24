@@ -20,7 +20,7 @@ class VoteTypesTest extends TestCase
      */
     private function itemWithFakeStats()
     {
-        return $this->createItem($this->createCategory(), ['vote_avg' => 7, 'vote_count' => 2]);
+        return $this->createItem($this->createCategory(), ['vote_avg' => 70, 'vote_count' => 2]);
     }
 
     /**
@@ -35,7 +35,7 @@ class VoteTypesTest extends TestCase
         $item4 = $this->createItem($category);
         $user = $this->actingAsUser();
 
-        $this->postJson('/api/votes', ['item_id' => $item1->id, 'type' => 'vote', 'score' => 8])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $item1->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item2->id, 'type' => 'want'])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item3->id, 'type' => 'not_interested'])->assertCreated();
         Vote::factory()->byUser($user)->forItem($item4)->unrated(Vote::TYPE_SKIP)->create();
@@ -57,22 +57,22 @@ class VoteTypesTest extends TestCase
             ->assertJsonPath('meta.vote_type', $saved)
             ->assertJsonPath('meta.kudos_awarded', 0);
 
-        $this->assertDatabaseHas('votes', ['user_id' => $user->id, 'item_id' => $item->id, 'type' => $saved, 'score' => null]);
+        $this->assertDatabaseHas('votes', ['user_id' => $user->id, 'item_id' => $item->id, 'type' => $saved, 'rating' => null]);
         $this->assertDatabaseCount('votes', 1);
         $this->assertDatabaseCount('kudos_transactions', 0);
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
 
         $item = $item->fresh();
         $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
+        $this->assertEquals(70, (float) $item->vote_avg);
     }
 
-    #[TestWith([['type' => 'want', 'score' => 8], 'score'])]
-    #[TestWith([['type' => 'not_interested', 'score' => 8], 'score'])]
-    #[TestWith([['type' => 'skip', 'score' => 8], 'score'])]
-    #[TestWith([['type' => 'vote'], 'score'])]
+    #[TestWith([['type' => 'want', 'rating' => 80], 'rating'])]
+    #[TestWith([['type' => 'not_interested', 'rating' => 80], 'rating'])]
+    #[TestWith([['type' => 'skip', 'rating' => 80], 'rating'])]
+    #[TestWith([['type' => 'vote'], 'rating'])]
     #[TestWith([['type' => 'favorite'], 'type'])]
-    #[TestWith([['type' => 'vote', 'score' => 8, 'item_id' => '123'], 'item_id'])]
+    #[TestWith([['type' => 'vote', 'rating' => 80, 'item_id' => '123'], 'item_id'])]
     public function test_un_voto_no_valido_devuelve_422(array $payload, string $field): void
     {
         $this->actingAsUser();
@@ -109,7 +109,7 @@ class VoteTypesTest extends TestCase
         $item = $this->createItem($this->createCategory());
 
         $this->actingAsUser();
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
 
         $this->actingAsUser();
         $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'want'])->assertCreated();
@@ -119,7 +119,7 @@ class VoteTypesTest extends TestCase
 
         $item = $item->fresh();
         $this->assertSame(1, (int) $item->vote_count);
-        $this->assertEquals(8.0, (float) $item->vote_avg);
+        $this->assertEquals(80, (float) $item->vote_avg);
     }
 
     public function test_borrar_un_want_no_recalcula_la_media(): void
@@ -135,7 +135,7 @@ class VoteTypesTest extends TestCase
 
         $item = $item->fresh();
         $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
+        $this->assertEquals(70, (float) $item->vote_avg);
     }
 
     public function test_mis_votos_filtra_por_los_tipos_nuevos(): void
@@ -178,7 +178,7 @@ class VoteTypesTest extends TestCase
             ->assertJsonPath('data.total_not_interested', 2)
             ->assertJsonPath('data.total_skips', 2);
 
-        $this->assertEquals(8, $response->json('data.average_score'));
+        $this->assertEquals(80, $response->json('data.average_rating'));
     }
 
     public function test_user_vote_incluye_el_tipo_en_el_detalle(): void
@@ -192,7 +192,7 @@ class VoteTypesTest extends TestCase
         $this->getJson("/api/items/{$item->id}")
             ->assertOk()
             ->assertJsonPath('data.user_vote.type', 'want')
-            ->assertJsonPath('data.user_vote.score', null);
+            ->assertJsonPath('data.user_vote.rating', null);
     }
 
     public function test_user_vote_incluye_el_tipo_en_el_listado(): void

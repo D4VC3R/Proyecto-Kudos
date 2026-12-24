@@ -29,9 +29,9 @@ class AccountDeletionTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    private function rate(User $user, Item $item, float $score): Vote
+    private function rate(User $user, Item $item, int $rating): Vote
     {
-        $vote = Vote::factory()->forItem($item)->byUser($user)->rated($score)->create();
+        $vote = Vote::factory()->forItem($item)->byUser($user)->rated($rating)->create();
         DB::transaction(fn () => app(ItemStatsService::class)->recalculate($item->id));
 
         return $vote;
@@ -79,7 +79,7 @@ class AccountDeletionTest extends TestCase
         $itemTwo = $this->createItem($category);
         $created = $this->createItem($category, ['creator_id' => $a->id]);
 
-        $vote = $this->rate($a, $itemOne, 8);
+        $vote = $this->rate($a, $itemOne, 80);
         Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         $this->comment($a, $itemOne);
         $list = $this->publicList($a);
@@ -109,7 +109,7 @@ class AccountDeletionTest extends TestCase
         $b = User::factory()->create();
         $item = $this->createItem($category);
 
-        $vote = $this->rate($a, $item, 7);
+        $vote = $this->rate($a, $item, 70);
         $review = $this->comment($a, $item, ['vote_id' => $vote->id]);
         $replyOfB = $this->comment($b, $item, ['parent_id' => $review->id]);
         $replyOfA = $this->comment($a, $item, ['parent_id' => $review->id]);
@@ -166,11 +166,11 @@ class AccountDeletionTest extends TestCase
         $z = $this->createItem($category);
         $w = $this->createItem($category);
 
-        $this->rate($b, $x, 8);
-        $this->rate($a, $x, 4);
-        $this->rate($a, $y, 6);
+        $this->rate($b, $x, 80);
+        $this->rate($a, $x, 40);
+        $this->rate($a, $y, 60);
         Vote::factory()->forItem($z)->byUser($a)->want()->create();
-        $this->rate($a, $w, 5);
+        $this->rate($a, $w, 50);
         $w->delete();
         $zBefore = $z->fresh()->only(['vote_count', 'vote_avg', 'bayes_score']);
 
@@ -179,16 +179,16 @@ class AccountDeletionTest extends TestCase
         $stats = app(ItemStatsService::class);
         $x = $x->fresh();
         $this->assertSame(1, (int) $x->vote_count);
-        $this->assertEquals(8.0, (float) $x->vote_avg);
+        $this->assertEquals(80, (float) $x->vote_avg);
         $this->assertEqualsWithDelta(
-            $stats->bayesScore(1, 8.0, $stats->categoryMean($x->category_id)),
+            $stats->bayesScore(1, 80.0, $stats->categoryMean($x->category_id)),
             (float) $x->bayes_score,
             0.0001,
         );
         $y = $y->fresh();
         $this->assertSame(0, (int) $y->vote_count);
-        $this->assertEquals(0.0, (float) $y->vote_avg);
-        $this->assertEquals(0.0, (float) $y->bayes_score);
+        $this->assertEquals(0, (float) $y->vote_avg);
+        $this->assertEquals(0, (float) $y->bayes_score);
         $this->assertEquals($zBefore, $z->fresh()->only(['vote_count', 'vote_avg', 'bayes_score']));
         $this->assertSame(0, Vote::query()->where('user_id', $a->id)->count());
     }
@@ -301,7 +301,7 @@ class AccountDeletionTest extends TestCase
         $category = $this->createCategory();
         $a = User::factory()->create();
         $item = $this->createItem($category);
-        $this->rate($a, $item, 8);
+        $this->rate($a, $item, 80);
         $comment = $this->comment($a, $item);
 
         $this->destroyAs($a, 'otra-clave')

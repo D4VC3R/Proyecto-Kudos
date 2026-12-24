@@ -19,9 +19,9 @@ class RecommendationsTest extends TestCase
     /**
      * Crea una valoración con la nota indicada, hecha hace $daysAgo días (votes.updated_at).
      */
-    private function rate(User $user, Item $item, float $score, int $daysAgo = 0): void
+    private function rate(User $user, Item $item, int $rating, int $daysAgo = 0): void
     {
-        Vote::factory()->byUser($user)->forItem($item)->rated($score)->create(['updated_at' => now()->subDays($daysAgo)]);
+        Vote::factory()->byUser($user)->forItem($item)->rated($rating)->create(['updated_at' => now()->subDays($daysAgo)]);
     }
 
     /**
@@ -66,9 +66,9 @@ class RecommendationsTest extends TestCase
         $oldest = $this->movie($peliculas, 'Antigua', ['Drama']);
         $middle = $this->movie($peliculas, 'Media', ['Comedia']);
         $newest = $this->movie($peliculas, 'Reciente', ['Terror']);
-        $this->rate($user, $oldest, 8, 10);
-        $this->rate($user, $middle, 9, 5);
-        $this->rate($user, $newest, 10, 1);
+        $this->rate($user, $oldest, 80, 10);
+        $this->rate($user, $middle, 90, 5);
+        $this->rate($user, $newest, 100, 1);
 
         $dramaOk = $this->movie($peliculas, 'Drama ok', ['Drama']);
         $dramaWanted = $this->movie($peliculas, 'Drama quiero', ['Drama']);
@@ -82,7 +82,7 @@ class RecommendationsTest extends TestCase
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
 
         $this->assertSame([$newest->id, $middle->id, $oldest->id], $response->json('data.*.because.id'));
-        $response->assertJsonPath('data.0.because.user_vote.score', 10)
+        $response->assertJsonPath('data.0.because.user_vote.rating', 100)
             ->assertJsonPath('data.0.because.user_vote.type', Vote::TYPE_VOTE);
         $this->assertSame([$horrorOk->id], $response->json('data.0.items.*.id'));
         $this->assertSame([$comedyOk->id], $response->json('data.1.items.*.id'));
@@ -98,7 +98,7 @@ class RecommendationsTest extends TestCase
         for ($i = 1; $i <= 6; $i++) {
             $origin = $this->movie($peliculas, "Origen {$i}", ["Género {$i}"]);
             $this->movie($peliculas, "Similar {$i}", ["Género {$i}"]);
-            $this->rate($user, $origin, 9, $i * 2);
+            $this->rate($user, $origin, 90, $i * 2);
             $origins[] = $origin;
         }
 
@@ -113,9 +113,9 @@ class RecommendationsTest extends TestCase
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
 
-        foreach ([8.0, 9.0, 7.5] as $i => $score) {
+        foreach ([80, 90, 75] as $i => $rating) {
             $origin = $this->movie($peliculas, "Origen {$i}", ['Drama']);
-            $this->rate($user, $origin, $score, $i);
+            $this->rate($user, $origin, $rating, $i);
         }
         $wanted = $this->movie($peliculas, 'Quiero', ['Drama']);
         $ignored = $this->movie($peliculas, 'No me interesa', ['Drama']);
@@ -133,9 +133,9 @@ class RecommendationsTest extends TestCase
         $recent = $this->movie($peliculas, 'Reciente', ['Drama', 'Comedia']);
         $older = $this->movie($peliculas, 'Antigua', ['Drama', 'Comedia']);
         $third = $this->movie($peliculas, 'Tercera', ['Terror']);
-        $this->rate($user, $recent, 9, 1);
-        $this->rate($user, $older, 9, 2);
-        $this->rate($user, $third, 9, 3);
+        $this->rate($user, $recent, 90, 1);
+        $this->rate($user, $older, 90, 2);
+        $this->rate($user, $third, 90, 3);
 
         $common = $this->movie($peliculas, 'Común', ['Drama']);
         $onlyOlder = $this->movie($peliculas, 'Solo comedia', ['Comedia']);
@@ -160,9 +160,9 @@ class RecommendationsTest extends TestCase
         $withoutSimilar = $this->movie($peliculas, 'Sin similares', ['Género único']);
         $b = $this->movie($peliculas, 'B', ['Drama']);
         $c = $this->movie($peliculas, 'C', ['Drama']);
-        $this->rate($user, $withoutSimilar, 10, 1);
-        $this->rate($user, $b, 9, 2);
-        $this->rate($user, $c, 9, 3);
+        $this->rate($user, $withoutSimilar, 100, 1);
+        $this->rate($user, $b, 90, 2);
+        $this->rate($user, $c, 90, 3);
         $candidate = $this->movie($peliculas, 'Candidato', ['Drama']);
 
         $response = $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'content');
@@ -180,16 +180,16 @@ class RecommendationsTest extends TestCase
         $a = $this->movie($peliculas, 'A', ['Drama']);
         $b = $this->movie($peliculas, 'B', ['Drama']);
         $inactive = $this->movie($peliculas, 'Inactivo', ['Drama'], ['status' => Item::STATUS_INACTIVE]);
-        $this->rate($user, $a, 9, 1);
-        $this->rate($user, $b, 9, 2);
-        $this->rate($user, $inactive, 9, 3);
+        $this->rate($user, $a, 90, 1);
+        $this->rate($user, $b, 90, 2);
+        $this->rate($user, $inactive, 90, 3);
 
         // Con el inactivo solo quedan 2 valoraciones válidas
         $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'popular');
 
         // Una valoración de una categoría inactiva tampoco cuenta
         $inSeries = $this->createItem($series, ['name' => 'Serie', 'attributes' => ['genres' => ['Drama']]]);
-        $this->rate($user, $inSeries, 9, 4);
+        $this->rate($user, $inSeries, 90, 4);
         $series->update(['is_active' => false]);
 
         $this->getJson('/api/recommendations')->assertOk()->assertJsonPath('meta.strategy', 'popular');
@@ -207,7 +207,7 @@ class RecommendationsTest extends TestCase
         $high = $this->createItem($series, ['name' => 'Serie alta', 'popularity' => 90]);
         $mid = $this->createItem($series, ['name' => 'Serie media', 'popularity' => 50]);
         $voted = $this->createItem($series, ['name' => 'Serie votada', 'popularity' => 500]);
-        $this->rate($user, $voted, 9);
+        $this->rate($user, $voted, 90);
 
         $response = $this->getJson('/api/recommendations')
             ->assertOk()
@@ -241,7 +241,7 @@ class RecommendationsTest extends TestCase
 
         foreach (['Uno', 'Dos', 'Tres'] as $i => $genre) {
             $origin = $this->movie($peliculas, "Origen {$genre}", [$genre]);
-            $this->rate($user, $origin, 9, $i);
+            $this->rate($user, $origin, 90, $i);
         }
         $popular = $this->createItem($peliculas, ['name' => 'Popular', 'popularity' => 50]);
 
@@ -260,7 +260,7 @@ class RecommendationsTest extends TestCase
 
         // La wishlist es más reciente que las valoraciones y aun así va detrás
         foreach ($liked as $i => $row) {
-            $this->rate($user, $row['origin'], 9, 10 + $i);
+            $this->rate($user, $row['origin'], 90, 10 + $i);
         }
         foreach ($wanted as $i => $row) {
             $this->want($user, $row['origin'], $i);
@@ -276,7 +276,7 @@ class RecommendationsTest extends TestCase
             $response->json('data')
         ));
         $response->assertJsonPath('data.3.because.user_vote.type', Vote::TYPE_WANT)
-            ->assertJsonPath('data.3.because.user_vote.score', null);
+            ->assertJsonPath('data.3.because.user_vote.rating', null);
     }
 
     public function test_una_fila_de_wishlist_vacia_deja_su_sitio_a_otra_valoracion(): void
@@ -288,7 +288,7 @@ class RecommendationsTest extends TestCase
         $withoutSimilar = $this->movie($peliculas, 'Sin similares', ['Género único']);
 
         foreach ($liked as $i => $row) {
-            $this->rate($user, $row['origin'], 9, $i);
+            $this->rate($user, $row['origin'], 90, $i);
         }
         $this->want($user, $withoutSimilar, 0);
         $this->want($user, $wanted['origin'], 1);
@@ -332,7 +332,7 @@ class RecommendationsTest extends TestCase
         $wanted = $this->genreRows($peliculas, 'Quiero', 1)[0];
 
         foreach ($this->genreRows($peliculas, 'Gustó', 2) as $i => $row) {
-            $this->rate($user, $row['origin'], 9, $i);
+            $this->rate($user, $row['origin'], 90, $i);
         }
         $this->want($user, $wanted['origin'], 5);
 
@@ -350,7 +350,7 @@ class RecommendationsTest extends TestCase
         $popular = $this->movie($peliculas, 'Popular', ['Otro']);
 
         foreach (['Uno', 'Dos', 'Tres'] as $i => $genre) {
-            $this->rate($user, $this->movie($peliculas, "Origen {$genre}", [$genre]), 9, $i);
+            $this->rate($user, $this->movie($peliculas, "Origen {$genre}", [$genre]), 90, $i);
         }
         $this->want($user, $wanted['origin']);
 
@@ -391,11 +391,11 @@ class RecommendationsTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
 
         foreach ($this->genreRows($peliculas, 'Gustó', 2) as $i => $row) {
-            $this->rate($user, $row['origin'], 9, 5 + $i);
+            $this->rate($user, $row['origin'], 90, 5 + $i);
         }
         $liked = $this->movie($peliculas, 'Gustó drama', ['Drama']);
         $wanted = $this->movie($peliculas, 'Quiero drama y comedia', ['Drama', 'Comedia']);
-        $this->rate($user, $liked, 9, 1);
+        $this->rate($user, $liked, 90, 1);
         $this->want($user, $wanted);
 
         $shared = $this->movie($peliculas, 'Drama', ['Drama']);

@@ -19,16 +19,16 @@ class DeleteVoteTest extends TestCase
 
         // Voto ajeno de 6 (la media y el contador se fijan a mano).
         $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->rated(6)->create();
-        $item->update(['vote_count' => 1, 'vote_avg' => 6]);
+        Vote::factory()->byUser($other)->forItem($item)->rated(60)->create();
+        $item->update(['vote_count' => 1, 'vote_avg' => 60]);
 
         // Voto propio de 8 por HTTP: media 7, contador 2.
         $this->actingAsUser();
-        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
         $created->assertCreated();
         $voteId = $created->json('data.id');
 
-        $this->assertEquals(7.0, (float) $item->fresh()->vote_avg);
+        $this->assertEquals(70, (float) $item->fresh()->vote_avg);
         $this->assertSame(2, (int) $item->fresh()->vote_count);
 
         $this->deleteJson("/api/votes/{$voteId}")
@@ -39,7 +39,7 @@ class DeleteVoteTest extends TestCase
 
         $item = $item->fresh();
         $this->assertSame(1, (int) $item->vote_count);
-        $this->assertEquals(6.0, (float) $item->vote_avg);
+        $this->assertEquals(60, (float) $item->vote_avg);
     }
 
     public function test_borrar_el_unico_voto_deja_el_item_sin_votos(): void
@@ -47,7 +47,7 @@ class DeleteVoteTest extends TestCase
         $item = $this->createItem($this->createCategory());
 
         $this->actingAsUser();
-        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
+        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
         $created->assertCreated();
         $voteId = $created->json('data.id');
 
@@ -57,14 +57,14 @@ class DeleteVoteTest extends TestCase
 
         $item = $item->fresh();
         $this->assertSame(0, (int) $item->vote_count);
-        $this->assertEquals(0.0, (float) $item->vote_avg);
+        $this->assertEquals(0, (float) $item->vote_avg);
     }
 
     public function test_borrar_el_voto_de_un_item_borrado_funciona_y_el_voto_desaparece(): void
     {
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
-        $vote = Vote::factory()->byUser($user)->forItem($item)->rated(8)->create();
+        $vote = Vote::factory()->byUser($user)->forItem($item)->rated(80)->create();
         $item->delete();
 
         $this->deleteJson("/api/votes/{$vote->id}")->assertOk();

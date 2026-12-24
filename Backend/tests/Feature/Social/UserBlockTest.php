@@ -152,7 +152,7 @@ class UserBlockTest extends TestCase
     #[DataProvider('directions')]
     public function test_los_comentarios_las_resenas_y_las_respuestas_no_se_ven(bool $viewerBlocks): void
     {
-        $vote = Vote::factory()->forItem($this->item)->byUser($this->berto)->rated(8)->create();
+        $vote = Vote::factory()->forItem($this->item)->byUser($this->berto)->rated(80)->create();
         $this->comment($this->berto, attrs: ['vote_id' => $vote->id]);
         $own = $this->comment($this->ana);
         $this->comment($this->berto, $own);
@@ -175,7 +175,7 @@ class UserBlockTest extends TestCase
     #[DataProvider('directions')]
     public function test_un_comentario_con_respuestas_de_otros_queda_como_el_de_una_cuenta_borrada(bool $viewerBlocks): void
     {
-        $vote = Vote::factory()->forItem($this->item)->byUser($this->berto)->rated(8)->create();
+        $vote = Vote::factory()->forItem($this->item)->byUser($this->berto)->rated(80)->create();
         $parent = $this->comment($this->berto, attrs: ['vote_id' => $vote->id]);
         $this->comment($this->berto, $parent);
         $reply = $this->comment(User::factory()->create(), $parent);
@@ -190,7 +190,7 @@ class UserBlockTest extends TestCase
             ->assertJsonPath('data.0.content', '[comentario eliminado]')
             ->assertJsonPath('data.0.user', ['id' => null, 'name' => null, 'username' => null, 'avatar' => null])
             ->assertJsonPath('data.0.is_review', false)
-            ->assertJsonPath('data.0.score', null)
+            ->assertJsonPath('data.0.rating', null)
             ->assertJsonCount(1, 'data.0.replies')
             ->assertJsonPath('data.0.replies.0.id', $reply->id);
 
@@ -225,7 +225,7 @@ class UserBlockTest extends TestCase
     {
         $carla = $this->publicUser('carla');
         $review = function (User $author, int $daysAgo): ItemComment {
-            $vote = Vote::factory()->forItem($this->item)->byUser($author)->rated(8)->create();
+            $vote = Vote::factory()->forItem($this->item)->byUser($author)->rated(80)->create();
 
             return $this->comment($author, attrs: ['vote_id' => $vote->id, 'created_at' => now()->subDays($daysAgo)]);
         };
@@ -281,7 +281,7 @@ class UserBlockTest extends TestCase
         config(['discovery.onboarding_items' => 1]);
         $code = $this->berto->issueComparisonCode();
         $rated = $this->createItem($this->item->category);
-        Vote::factory()->forItem($rated)->byUser($this->berto)->rated(8)->create();
+        Vote::factory()->forItem($rated)->byUser($this->berto)->rated(80)->create();
         $onboarding = '/api/onboarding/items?categories='.$this->item->category->slug;
         $this->block($viewerBlocks);
 

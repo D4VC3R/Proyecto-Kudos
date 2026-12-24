@@ -64,7 +64,6 @@ class VoteSeeder extends Seeder
                 $voteRows[] = [
                     'id' => Str::uuid()->toString(),
                     'type' => Vote::TYPE_VOTE,
-                    'score' => $rating / 10,
                     'rating' => $rating,
                     'user_id' => $voterId,
                     'item_id' => $itemId,

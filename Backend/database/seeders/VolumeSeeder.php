@@ -216,14 +216,13 @@ class VolumeSeeder extends Seeder
     private function createVotes(): void
     {
         DB::insert(<<<'SQL'
-            INSERT INTO votes (id, type, score, rating, user_id, item_id, created_at, updated_at)
+            INSERT INTO votes (id, type, rating, user_id, item_id, created_at, updated_at)
             SELECT gen_random_uuid(),
                 CASE WHEN p.r_type < 0.85 THEN ? WHEN p.r_type < 0.95 THEN ? ELSE ? END,
-                CASE WHEN p.r_type < 0.85 THEN round(p.r_score * 100) / 10 END,
-                CASE WHEN p.r_type < 0.85 THEN round(p.r_score * 100) END,
+                CASE WHEN p.r_type < 0.85 THEN round(p.r_rating * 100) END,
                 p.user_id, r.id, p.ts, p.ts
             FROM (
-                SELECT u.id AS user_id, random() AS r_type, random() AS r_score,
+                SELECT u.id AS user_id, random() AS r_type, random() AS r_rating,
                     least(floor(-ln(1 - random()) * t.total * ?)::bigint, t.total - 1) AS pos,
                     (u.created_at + random() * (localtimestamp - u.created_at))::timestamp(0) AS ts
                 FROM (SELECT id, username, created_at FROM users WHERE email LIKE ? ORDER BY username) u
@@ -274,9 +273,9 @@ class VolumeSeeder extends Seeder
     private function refreshItemStats(): void
     {
         DB::update(<<<'SQL'
-            UPDATE items i SET vote_count = s.vote_count, vote_avg = round(s.vote_avg, 2)
+            UPDATE items i SET vote_count = s.vote_count, vote_avg = round(s.vote_avg, 1)
             FROM (
-                SELECT item_id, count(*) AS vote_count, avg(score) AS vote_avg
+                SELECT item_id, count(*) AS vote_count, avg(rating) AS vote_avg
                 FROM votes
                 WHERE type = ?
                 GROUP BY item_id

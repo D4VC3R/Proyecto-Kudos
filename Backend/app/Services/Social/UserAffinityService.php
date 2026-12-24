@@ -117,7 +117,7 @@ class UserAffinityService
             ->whereIn('type', AffinityService::VOTE_TYPES)
             ->whereIn('user_id', User::query()->notCurrentlyBanned()->select('id'))
             ->groupBy('user_id')
-            ->selectRaw("user_id, md5(string_agg(concat_ws(' ', item_id, type, score), ',' ORDER BY item_id)) AS signature");
+            ->selectRaw("user_id, md5(string_agg(concat_ws(' ', item_id, type, rating), ',' ORDER BY item_id)) AS signature");
     }
 
     /**
@@ -135,14 +135,14 @@ class UserAffinityService
             ->join('votes', 'votes.item_id', '=', 'items.id')
             ->whereIn('votes.type', AffinityService::VOTE_TYPES)
             ->whereIn('votes.user_id', User::query()->notCurrentlyBanned()->select('id'))
-            ->selectRaw('votes.user_id, votes.item_id, votes.type, CAST(votes.score * 10 AS integer) - ?::int AS rating', [config('affinity.center')])
+            ->selectRaw('votes.user_id, votes.item_id, votes.type, votes.rating - ?::int AS rating', [config('affinity.center')])
             ->toBase();
 
         DB::statement('DROP TABLE IF EXISTS affinity_pairs');
         DB::statement('CREATE TEMPORARY TABLE affinity_pairs (user_id uuid, affine_user_id uuid, common integer, percentage smallint) ON COMMIT DROP');
 
-        // MATERIALIZED: cada nota se convierte a entero una vez, y no en cada pareja. Con muchos títulos en común tarda
-        // menos de un tercio. La wishlist no lleva nota: no cuenta en COUNT(rating) ni en las sumas.
+        // MATERIALIZED: la nota respecto al centro se calcula una vez, y no en cada pareja. Con muchos títulos en común
+        // tarda menos de un tercio. La wishlist no lleva nota: no cuenta en COUNT(rating) ni en las sumas.
         DB::insert(<<<SQL
             WITH ratings AS MATERIALIZED ({$ratings->toSql()}),
             sums AS (

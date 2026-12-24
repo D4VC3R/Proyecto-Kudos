@@ -22,9 +22,9 @@ class ItemCommentReviewTest extends TestCase
         return $this->createItem($this->createCategory('peliculas'));
     }
 
-    private function voteOf(User $user, Item $item, float $score = 8.5): Vote
+    private function voteOf(User $user, Item $item, int $rating = 85): Vote
     {
-        return Vote::factory()->forItem($item)->byUser($user)->rated($score)->create();
+        return Vote::factory()->forItem($item)->byUser($user)->rated($rating)->create();
     }
 
     private function postComment(Item $item, array $payload): TestResponse
@@ -41,7 +41,7 @@ class ItemCommentReviewTest extends TestCase
         $this->postComment($item, ['content' => 'Una gran película', 'is_review' => true])
             ->assertStatus(201)
             ->assertJsonPath('data.is_review', true)
-            ->assertJsonPath('data.score', 8.5)
+            ->assertJsonPath('data.rating', 85)
             ->assertJsonPath('data.rating', 85);
 
         $this->assertDatabaseHas('item_comments', ['content' => 'Una gran película', 'vote_id' => $vote->id]);
@@ -110,7 +110,7 @@ class ItemCommentReviewTest extends TestCase
     {
         $item = $this->newItem();
         $other = User::factory()->create();
-        $otherVote = $this->voteOf($other, $item, 6);
+        $otherVote = $this->voteOf($other, $item, 60);
         ItemComment::factory()->create(['item_id' => $item->id, 'user_id' => $other->id, 'vote_id' => $otherVote->id]);
 
         $user = $this->actingAsUser();
@@ -130,10 +130,10 @@ class ItemCommentReviewTest extends TestCase
         $this->getJson("/api/items/{$item->id}/comments")
             ->assertOk()
             ->assertJsonPath('data.0.is_review', true)
-            ->assertJsonPath('data.0.score', 8.5)
+            ->assertJsonPath('data.0.rating', 85)
             ->assertJsonPath('data.0.rating', 85)
             ->assertJsonPath('data.1.is_review', false)
-            ->assertJsonPath('data.1.score', null);
+            ->assertJsonPath('data.1.rating', null);
     }
 
     public function test_al_borrar_el_voto_la_resena_pasa_a_comentario_normal(): void
@@ -149,7 +149,7 @@ class ItemCommentReviewTest extends TestCase
         $this->getJson("/api/items/{$item->id}/comments")
             ->assertOk()
             ->assertJsonPath('data.0.is_review', false)
-            ->assertJsonPath('data.0.score', null);
+            ->assertJsonPath('data.0.rating', null);
     }
 
     public function test_is_review_false_crea_un_comentario_normal(): void

@@ -21,7 +21,7 @@ class CulturalDnaTest extends TestCase
     private function rate(User $user, Category $category, int $rating, array $attrs = []): Item
     {
         $item = $this->createItem($category, ['released_at' => null, 'attributes' => [], ...$attrs]);
-        Vote::factory()->byUser($user)->forItem($item)->rated($rating / 10)->create();
+        Vote::factory()->byUser($user)->forItem($item)->rated($rating)->create();
 
         return $item;
     }
@@ -37,7 +37,7 @@ class CulturalDnaTest extends TestCase
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
-        $this->rateMany($user, $movies, 8, 90, ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9]);
+        $this->rateMany($user, $movies, 8, 90, ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 50, 'vote_count' => 9]);
         $this->rate($user, $movies, 90, ['status' => Item::STATUS_INACTIVE]);
         Vote::factory()->byUser($user)->forItem($this->createItem($movies))->want()->create();
 
@@ -114,7 +114,7 @@ class CulturalDnaTest extends TestCase
     public function test_sin_generos_ni_fechas_ni_votos_de_la_comunidad_esos_apartados_no_salen(): void
     {
         $user = $this->actingAsUser();
-        $this->rateMany($user, $this->createCategory('destinos', 'Destinos'), 10, 90, ['vote_avg' => 2, 'vote_count' => 4]);
+        $this->rateMany($user, $this->createCategory('destinos', 'Destinos'), 10, 90, ['vote_avg' => 20, 'vote_count' => 4]);
 
         $this->getJson('/api/profile/dna')
             ->assertOk()
@@ -129,9 +129,9 @@ class CulturalDnaTest extends TestCase
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
-        $this->rateMany($user, $movies, 5, 60, ['vote_avg' => 7.5, 'vote_count' => 5]);
+        $this->rateMany($user, $movies, 5, 60, ['vote_avg' => 75, 'vote_count' => 5]);
         // Sin votos suficientes de la comunidad: no cuentan en ninguna de las dos medias.
-        $this->rateMany($user, $movies, 5, 100, ['vote_avg' => 1, 'vote_count' => 4]);
+        $this->rateMany($user, $movies, 5, 100, ['vote_avg' => 10, 'vote_count' => 4]);
 
         $response = $this->getJson('/api/profile/dna')->assertOk();
 
@@ -147,7 +147,7 @@ class CulturalDnaTest extends TestCase
 
         foreach (['more_generous' => 84, 'similar' => 83] as $verdict => $rating) {
             $user = $this->actingAsUser();
-            $this->rateMany($user, $movies, 10, $rating, ['vote_avg' => 8, 'vote_count' => 5]);
+            $this->rateMany($user, $movies, 10, $rating, ['vote_avg' => 80, 'vote_count' => 5]);
 
             $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.community.verdict', $verdict);
         }
@@ -157,9 +157,9 @@ class CulturalDnaTest extends TestCase
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
-        $this->rateMany($user, $movies, 8, 80, ['vote_avg' => 7, 'vote_count' => 20]);
-        $this->rate($user, $movies, 100, ['vote_avg' => 1, 'vote_count' => 4]);
-        $contrarian = $this->rate($user, $movies, 20, ['vote_avg' => 9, 'vote_count' => 5]);
+        $this->rateMany($user, $movies, 8, 80, ['vote_avg' => 70, 'vote_count' => 20]);
+        $this->rate($user, $movies, 100, ['vote_avg' => 10, 'vote_count' => 4]);
+        $contrarian = $this->rate($user, $movies, 20, ['vote_avg' => 90, 'vote_count' => 5]);
 
         $this->getJson('/api/profile/dna')
             ->assertOk()
@@ -181,7 +181,7 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
 
         // Sin eventos no se borra la caché: sigue el resultado guardado.
-        $silent = Vote::withoutEvents(fn () => Vote::factory()->byUser($user)->forItem($this->createItem($movies))->rated(8)->create());
+        $silent = Vote::withoutEvents(fn () => Vote::factory()->byUser($user)->forItem($this->createItem($movies))->rated(80)->create());
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
         Vote::withoutEvents(fn () => $silent->delete());
 
@@ -201,7 +201,7 @@ class CulturalDnaTest extends TestCase
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
-        $attrs = ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9];
+        $attrs = ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 50, 'vote_count' => 9];
         $request = fn () => $this->getJson('/api/profile/dna')->assertOk();
         // La primera petición con un título carga además los roles y los permisos.
         $this->rateMany($user, $movies, 10, 90, $attrs);

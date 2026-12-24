@@ -54,7 +54,6 @@ class PublicProfileResource extends JsonResource
                     'icon' => $group['category']->icon,
                 ],
                 'items' => $group['votes']->map(fn (Vote $vote) => [
-                    'score' => $vote->score,
                     'rating' => $vote->rating,
                     'item' => new ItemListResource($vote->item),
                 ])->all(),
@@ -63,8 +62,6 @@ class PublicProfileResource extends JsonResource
             'reviews' => $this->reviews->map(fn (ItemComment $review) => [
                 'id' => $review->id,
                 'content' => $review->content,
-                /** @var float|null */
-                'score' => $review->vote?->type === Vote::TYPE_VOTE ? $review->vote->score : null,
                 'rating' => $review->vote?->type === Vote::TYPE_VOTE ? $review->vote->rating : null,
                 'created_at' => $review->created_at?->toIso8601String(),
                 'item' => new ItemListResource($review->item),

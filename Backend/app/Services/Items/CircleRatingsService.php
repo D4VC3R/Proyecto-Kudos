@@ -47,7 +47,7 @@ class CircleRatingsService
             ->where('type', Vote::TYPE_VOTE)
             ->whereIn('user_id', $sharing->select('users.id'))
             ->with('user.'.User::PUBLIC_CARD)
-            ->orderByDesc('score')
+            ->orderByDesc('rating')
             ->orderBy('id')
             ->get();
     }
@@ -64,11 +64,11 @@ class CircleRatingsService
             ->whereNotIn('user_affinities.affine_user_id', $namedIds)
             ->where('votes.item_id', $item->id)
             ->havingRaw('COUNT(*) >= ?', [config('affinity.circle.min_people')])
-            ->selectRaw('AVG(votes.score) AS average')
+            ->selectRaw('AVG(votes.rating) AS average')
             ->value('average');
 
         $step = config('affinity.circle.round_to');
 
-        return $average === null ? null : (int) round($average * 10 / $step) * $step;
+        return $average === null ? null : (int) round($average / $step) * $step;
     }
 }

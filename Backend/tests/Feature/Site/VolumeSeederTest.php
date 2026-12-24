@@ -144,10 +144,10 @@ class VolumeSeederTest extends TestCase
         $this->assertLessThanOrEqual(20 * 8, $votes->count());
         foreach ($votes as $vote) {
             if ($vote->type === Vote::TYPE_VOTE) {
-                $this->assertTrue($vote->score >= 0 && $vote->score <= 10);
+                $this->assertTrue($vote->rating >= 0 && $vote->rating <= 100);
             } else {
                 $this->assertContains($vote->type, [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED]);
-                $this->assertNull($vote->score);
+                $this->assertNull($vote->rating);
             }
         }
 
@@ -164,12 +164,12 @@ class VolumeSeederTest extends TestCase
         foreach (Item::query()->get() as $item) {
             $itemVotes = Vote::query()->where('item_id', $item->id)->where('type', Vote::TYPE_VOTE);
             $this->assertSame($itemVotes->count(), $item->vote_count);
-            $avg = $item->vote_count > 0 ? round((float) $itemVotes->avg('score'), 2) : 0.0;
+            $avg = $item->vote_count > 0 ? round((float) $itemVotes->avg('rating'), 1) : 0.0;
             $this->assertEqualsWithDelta($avg, $item->vote_avg, 0.0001);
             $this->assertEqualsWithDelta(
                 $service->bayesScore($item->vote_count, $item->vote_avg, $service->categoryMean($item->category_id)),
                 $item->bayes_score,
-                0.0001
+                0.001
             );
         }
 

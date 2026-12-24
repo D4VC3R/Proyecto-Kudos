@@ -19,7 +19,7 @@ class EmitVoteAction
     public function __construct(protected KudosService $kudosService, protected ItemStatsService $itemStatsService, protected UserAffinityService $userAffinityService) {}
 
     /**
-     * @param  array  $voteData  Los datos validados: item_id, type (opcional) y la nota, en rating o en score.
+     * @param  array  $voteData  Los datos validados: item_id, type (opcional) y rating.
      */
     public function execute(User $user, array $voteData): VoteResult
     {
