@@ -41,6 +41,7 @@ class UserRankingController extends Controller
                     'rank' => $myRank,
                     'page' => $myPage,
                     'total_kudos' => $user->total_kudos,
+                    'previous_kudos' => $ranking->previousKudos($user),
                 ] : null,
                 'my_page_pagination' => $myPagePaginator ? $this->paginationMeta($myPagePaginator) : null,
             ],

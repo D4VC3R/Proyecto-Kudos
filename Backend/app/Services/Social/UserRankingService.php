@@ -4,6 +4,7 @@ namespace App\Services\Social;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Ranking global de kudos: el paginador y la posición de un usuario, con el mismo desempate (antigüedad e id).
@@ -29,11 +30,23 @@ class UserRankingService
      */
     public function rankOf(User $user): int
     {
-        return 1 + User::query()
+        return 1 + $this->ahead($user)->count();
+    }
+
+    /**
+     * Los kudos de quien va justo delante, o `null` si va primero.
+     */
+    public function previousKudos(User $user): ?int
+    {
+        return $this->ahead($user)->min('total_kudos');
+    }
+
+    private function ahead(User $user): Builder
+    {
+        return User::query()
             ->where('total_kudos', '>', $user->total_kudos)
             ->orWhere(fn ($tied) => $tied
                 ->where('total_kudos', $user->total_kudos)
-                ->whereRaw('(created_at, id) < (?, ?)', [$user->created_at, $user->id]))
-            ->count();
+                ->whereRaw('(created_at, id) < (?, ?)', [$user->created_at, $user->id]));
     }
 }
