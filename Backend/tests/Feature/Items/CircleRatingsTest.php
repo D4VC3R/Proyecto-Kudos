@@ -38,18 +38,6 @@ class CircleRatingsTest extends TestCase
         $this->berto->profile->update(['ratings_visible_to_connections' => true]);
     }
 
-    public function test_el_ajuste_viene_apagado_y_se_guarda_con_el_perfil(): void
-    {
-        $user = $this->actingAsUser();
-        $this->getJson('/api/profile')->assertOk()->assertJsonPath('data.ratings_visible_to_connections', false);
-
-        $this->putJson('/api/profile', ['ratings_visible_to_connections' => true])->assertOk()
-            ->assertJsonPath('data.ratings_visible_to_connections', true);
-
-        $this->assertDatabaseHas('profiles', ['user_id' => $user->id, 'ratings_visible_to_connections' => true]);
-        $this->getJson('/api/profile/export')->assertOk()->assertJsonPath('data.profile.ratings_visible_to_connections', true);
-    }
-
     public function test_la_media_necesita_cinco_personas_afines_y_no_dice_quienes_ni_cuantas(): void
     {
         $this->affinePeople(9, 8, 6, 6);

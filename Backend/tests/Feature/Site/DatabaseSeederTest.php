@@ -21,13 +21,13 @@ use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\Concerns\FakesRemoteImages;
-use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 
 class DatabaseSeederTest extends TestCase
 {
-    use CreatesItems, FakesRemoteImages, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -39,13 +39,7 @@ class DatabaseSeederTest extends TestCase
         Sleep::fake();
         Cache::flush();
 
-        config([
-            'kudos.seed_admin' => ['username' => 'kudosadmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba'],
-            'catalog.user_agent' => 'KudosTest/1.0 (+https://kudos.test)',
-            'catalog.providers.tmdb.token' => 'token-de-prueba',
-            'catalog.providers.igdb.client_id' => 'id-de-prueba',
-            'catalog.providers.igdb.client_secret' => 'secreto-de-prueba',
-        ]);
+        config(['kudos.seed_admin' => ['username' => 'kudosadmin', 'email' => 'admin@kudos.test', 'password' => 'contrasena-de-prueba']]);
     }
 
     /** Página de un listado de TMDB sin genre_ids (así no se pide la lista de géneros). */
@@ -148,7 +142,7 @@ class DatabaseSeederTest extends TestCase
             'api.themoviedb.org/3/tv/on_the_air*' => Http::response($this->listPage([1399], 'name')),
             'api.themoviedb.org/3/tv/popular*' => Http::response($this->listPage([], 'name')),
             'api.themoviedb.org/3/tv/1399*' => Http::response($this->fixture('catalog/tmdb/tv-1399-es.json')),
-            'id.twitch.tv/oauth2/token*' => Http::response(['access_token' => 'token-igdb-de-prueba', 'expires_in' => 5000000, 'token_type' => 'bearer']),
+            'id.twitch.tv/oauth2/token*' => $this->twitchToken(),
             'api.igdb.com/v4/games' => Http::response([]),
         ]);
 
