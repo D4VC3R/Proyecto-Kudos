@@ -143,6 +143,6 @@ Http::fake([
   - Ejecuta `php artisan test`.
 - **`e2e`:** los tests de Playwright de los flujos críticos contra la API servida con `Backend/scripts/e2e-api.sh` y la base de datos `kudos_e2e`, sembrada con `E2eSeeder`. Detalle en [../frontend/e2e.md](../frontend/e2e.md).
 - **`scripts`:** `shellcheck` de `deploy.sh` y `deploy/` y las pruebas del script de despliegue.
-- **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint), `pnpm build` y `pnpm test` (tests de Node de `tests/seo`, `tests/lib` y `tests/build`).
+- **`frontend`:** Node 22, pnpm fijado en `Frontend/package.json` (`packageManager`, 12.15.0; el workflow lee la versión de ahí y lo instala con `npm install -g`) y `pnpm install --frozen-lockfile`, `pnpm lint` (ESLint), `pnpm build` y `pnpm test` (tests de Node de `tests/seo`, `tests/lib` y `tests/config`).
 
 Sin secretos. La protección de `tests/TestCase.php` (§3) también actúa en CI.
