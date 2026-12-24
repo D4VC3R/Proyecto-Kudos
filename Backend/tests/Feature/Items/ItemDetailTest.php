@@ -119,11 +119,12 @@ class ItemDetailTest extends TestCase
             'precipitation' => [37.5, 38.7, 48.1, 52.2, 42.5, 21.6, 8.7, 13.6, 24.3, 65.7, 53.7, 0],
             'period' => '2001-2025',
             'version' => 'v2.10.2',
+            'accessed_on' => '2026-12-24',
         ];
-        $item = $this->createItem($this->createCategory(), ['climate' => $climate, 'climate_synced_at' => '2026-12-24 07:00:00']);
+        $item = $this->createItem($this->createCategory(), ['climate' => $climate, 'climate_synced_at' => null]);
 
         $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
-        $this->assertEquals([...$climate, 'accessed_on' => '2026-12-24'], $data['climate']);
+        $this->assertEquals($climate, $data['climate']);
 
         $this->getJson('/api/items')->assertOk()
             ->assertJsonPath('data.0.id', $item->id)

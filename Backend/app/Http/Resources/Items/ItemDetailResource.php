@@ -49,9 +49,7 @@ class ItemDetailResource extends ItemListResource
             'watch_providers' => $item->watch_providers ?: null,
             // Media de cada mes, de enero a diciembre: °C y mm al mes. La versión y la fecha son para citar a NASA POWER.
             /** @var array{temperatures: list<float>, precipitation: list<float>, period: string, version: string, accessed_on: string}|null */
-            'climate' => $item->climate !== null
-                ? [...$item->climate, 'accessed_on' => $item->climate_synced_at->toDateString()]
-                : null,
+            'climate' => $item->climate,
             'people' => ItemCreditResource::collection($this->whenLoaded('credits')),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [

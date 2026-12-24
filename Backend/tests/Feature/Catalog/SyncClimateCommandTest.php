@@ -11,6 +11,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
@@ -88,6 +89,7 @@ class SyncClimateCommandTest extends TestCase
             'precipitation' => [37.5, 38.7, 48.1, 52.2, 42.5, 21.6, 8.7, 13.6, 24.3, 65.7, 53.7, 40.3],
             'period' => '2001-2025',
             'version' => 'v2.10.2',
+            'accessed_on' => now()->toDateString(),
         ], $fresh->climate);
         $this->assertEquals(now()->startOfSecond(), $fresh->climate_synced_at);
         $this->assertEquals($item->updated_at->startOfSecond(), $fresh->updated_at);
@@ -117,9 +119,12 @@ class SyncClimateCommandTest extends TestCase
         $this->assertNotNull($item->fresh()->climate_synced_at);
     }
 
-    public function test_si_cambian_las_unidades_falla_sin_reintentos_y_no_guarda_nada(): void
+    #[TestWith([['parameters.T2M.units' => 'K']])]
+    #[TestWith([['properties.parameter.T2M' => ['01' => 3.8]]])]
+    #[TestWith([['header.fill_value' => null]])]
+    public function test_si_cambian_las_unidades_o_el_formato_falla_sin_reintentos_y_no_guarda_nada(array $changes): void
     {
-        $this->fakePower(['parameters.T2M.units' => 'K']);
+        $this->fakePower($changes);
         $item = $this->city();
         $job = (new SyncClimateJob($item->id))->withFakeQueueInteractions();
 

@@ -22,9 +22,9 @@ final class NasaPowerClient
     ];
 
     /**
-     * Temperatura media (°C) y precipitación (mm al mes) de cada mes, de enero a diciembre, o null si falta algún mes.
+     * Temperatura media (°C) y precipitación (mm al mes) de cada mes, de enero a diciembre, o null si algún mes no tiene dato.
      *
-     * @return array{temperatures: list<float>, precipitation: list<float>, period: string, version: string}|null
+     * @return array{temperatures: list<float>, precipitation: list<float>, period: string, version: string, accessed_on: string}|null
      *
      * @throws RequestException ante un 429/5xx persistente u otro estado de error
      * @throws ConnectionException si no hay conexión tras los reintentos
@@ -46,35 +46,32 @@ final class NasaPowerClient
             ->throw()
             ->json();
 
+        $monthly = fn (string $parameter): array => array_map(
+            fn (string $month) => $data['properties']['parameter'][$parameter][$month] ?? null,
+            array_keys(self::DAYS),
+        );
+        $temperatures = $monthly('T2M');
+        $perDay = $monthly('PRECTOTCORR');
         $units = [$data['parameters']['T2M']['units'] ?? null, $data['parameters']['PRECTOTCORR']['units'] ?? null];
         $version = $data['header']['api']['version'] ?? null;
+        $fillValue = $data['header']['fill_value'] ?? null;
 
-        if ($units !== ['C', 'mm/day'] || ! is_string($version)
+        if ($units !== ['C', 'mm/day'] || in_array(null, [$version, $fillValue, ...$temperatures, ...$perDay], true)
             || preg_match('/\(January (\d{4}) - December (\d{4})\)/', $data['header']['range'] ?? '', $years) !== 1) {
             throw new UnexpectedValueException('NASA POWER ha cambiado las unidades o el formato de la climatología.');
         }
 
-        $temperatures = [];
-        $precipitation = [];
-
-        foreach (self::DAYS as $month => $days) {
-            $temperature = $data['properties']['parameter']['T2M'][$month] ?? null;
-            $perDay = $data['properties']['parameter']['PRECTOTCORR'][$month] ?? null;
-
-            // fill_value (-999) es la marca de «sin dato». Sin comparar tipos: llega como entero o con decimales.
-            if ($temperature === null || $perDay === null || in_array($data['header']['fill_value'], [$temperature, $perDay])) {
-                return null;
-            }
-
-            $temperatures[] = round($temperature, 1);
-            $precipitation[] = round($perDay * $days, 1);
+        // fill_value (-999) es la marca de «sin dato». Sin comparar tipos: llega como entero o con decimales.
+        if (in_array($fillValue, [...$temperatures, ...$perDay])) {
+            return null;
         }
 
         return [
-            'temperatures' => $temperatures,
-            'precipitation' => $precipitation,
+            'temperatures' => array_map(fn (float $temperature) => round($temperature, 1), $temperatures),
+            'precipitation' => array_map(fn (float $mm, float $days) => round($mm * $days, 1), $perDay, array_values(self::DAYS)),
             'period' => "{$years[1]}-{$years[2]}",
             'version' => $version,
+            'accessed_on' => now()->toDateString(),
         ];
     }
 }
