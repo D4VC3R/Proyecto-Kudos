@@ -94,8 +94,7 @@ class RemoteImageDownloader
 
     /**
      * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
-     * El tipo y el peso cortan la descarga en cuanto se conocen. Sin `stream`, que usaría el manejador de PHP: ignora
-     * las opciones de curl y volvería a resolver el host.
+     * El tipo y el peso cortan la descarga en cuanto se conocen. Sin `stream`, para que se use la IP validada.
      */
     private function client(string $absolutePath): PendingRequest
     {

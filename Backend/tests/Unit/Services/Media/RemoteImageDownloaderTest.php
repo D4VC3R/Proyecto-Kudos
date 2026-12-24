@@ -7,6 +7,7 @@ use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\RemoteImageDownloader;
 use App\Services\Media\RemoteImageException;
 use App\Services\Media\RemoteImageRateLimitedException;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\Client\Request;
@@ -103,7 +104,12 @@ class RemoteImageDownloaderTest extends TestCase
         config(['media.max_upload_size' => 1000]);
         $this->fakeHostResolver();
         Http::fake(function (Request $request, array $options) use ($contentType, $total, $downloaded) {
-            $options['on_headers'](new Response(200, ['Content-Type' => $contentType]));
+            $response = new Response(200, ['Content-Type' => $contentType]);
+            try {
+                $options['on_headers']($response);
+            } catch (RemoteImageException $e) {
+                throw new RequestException('on_headers', $request->toPsrRequest(), $response, $e); // como Guzzle
+            }
             $options['progress']($total, $downloaded);
 
             return Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']);
@@ -170,6 +176,7 @@ class RemoteImageDownloaderTest extends TestCase
         });
         $connections = [];
         Http::fake(function (Request $request, array $options) use (&$connections) {
+            $this->assertArrayNotHasKey('stream', $options);
             $connections[$request->url()] = $options['curl'][CURLOPT_CONNECT_TO];
 
             return count($connections) === 1
@@ -189,6 +196,7 @@ class RemoteImageDownloaderTest extends TestCase
     #[TestWith(['http://image.tmdb.org/b.png'], 'de https a http')]
     #[TestWith(['ftp://image.tmdb.org/a.png'], 'otro esquema')]
     #[TestWith(['https://image.tmdb.org:8443/a.png'], 'otro puerto')]
+    #[TestWith(['http://'], 'mal escrita')]
     public function test_rechaza_una_redireccion_no_permitida_sin_pedirla(string $location): void
     {
         $this->fakeHostResolver('8.8.8.8', ['interno.test' => '10.0.0.5']);

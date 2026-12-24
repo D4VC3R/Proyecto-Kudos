@@ -175,7 +175,7 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 - Las imágenes de los usuarios se procesan en la propia petición (`dispatchSync`), no en el *worker*: de ahí el limitador `image-uploads` y el tope de píxeles (`media.max_pixels`), que se comprueba leyendo la cabecera antes de decodificar.
 - Solo `TemporaryUploadStore` escribe en `temp_uploads` desde HTTP, y lo hace antes de tocar la base de datos, para que una imagen no válida dé un 422 sin dejar nada a medias. Los jobs borran el temporal también si fallan.
 - Toda descarga de una URL pasa por `RemoteImageDownloader` (protección contra SSRF, tipo, tamaño y píxeles). El host se valida en la URL inicial y en cada redirección, antes de pedirla.
-  - La conexión va a la IP validada, que tiene que ser una IPv4 pública, por los puertos 80 o 443, y ninguna redirección pasa de `https` a `http`. Por eso no usa `stream`: ese manejador de Guzzle ignora las opciones de curl y resuelve el host otra vez.
+  - La conexión va a la IP validada, que tiene que ser una IPv4 pública, por los puertos 80 o 443, y ninguna redirección pasa de `https` a `http`. Sin `stream`, para que se use la IP validada.
   - Sus fallos son una `RemoteImageException`: en el avatar da un 422; en una propuesta, solo si sobran píxeles, y si no se crea con `meta.images_failed`.
 - Los ficheros que se sustituyen o se rechazan se borran después del commit (`DB::afterCommit`).
 - El formato de `items.images` está en [base-de-datos.md](base-de-datos.md) §3.
