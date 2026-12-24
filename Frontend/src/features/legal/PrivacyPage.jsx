@@ -3,7 +3,7 @@ import LegalSection from './LegalSection.jsx';
 import LegalLink from './LegalLink.jsx';
 import LegalContactEmail from './LegalContactEmail.jsx';
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes, el 2026-12-24; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23).
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes y YouTube, el 2026-12-24; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23; YouTube en la §10, el 2026-12-24).
 const PrivacyPage = () => {
   const email = <LegalContactEmail/>;
 
@@ -129,6 +129,12 @@ const PrivacyPage = () => {
           los datos técnicos de cualquier petición web, igual que con el mapa.
         </p>
         <p className="mt-2">
+          Los tráileres están en YouTube (Google). No se carga nada de YouTube hasta que pulsas «Ver tráiler»: en ese
+          momento tu navegador se conecta a <code>youtube-nocookie.com</code>, y Google recibe tu dirección IP y puede
+          guardar información en tu navegador, según su{' '}
+          <LegalLink href="https://policies.google.com/privacy">política de privacidad</LegalLink>.
+        </p>
+        <p className="mt-2">
           La tipografía de la web se sirve desde nuestro propio servidor: no se contacta con Google ni con otros
           proveedores de fuentes.
         </p>
@@ -152,8 +158,9 @@ const PrivacyPage = () => {
 
       <LegalSection title="10. Cookies y almacenamiento local">
         <p>
-          No usamos cookies de terceros ni analítica. Usamos solo cookies propias y técnicas, necesarias para que la web
-          funcione, por lo que no requieren tu consentimiento:
+          No usamos cookies de terceros ni analítica. La única excepción es YouTube, si decides reproducir un tráiler
+          (apartado 7). Usamos solo cookies propias y técnicas, necesarias para que la web funcione, por lo que no
+          requieren tu consentimiento:
         </p>
         <ul className="mt-2 list-disc pl-5">
           <li>

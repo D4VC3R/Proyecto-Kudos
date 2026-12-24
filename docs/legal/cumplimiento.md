@@ -46,7 +46,7 @@ Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprob�
 | 2026-12-14 | §10: cookies y `localStorage` |
 | 2026-12-22 | Datos de la cuenta y correo opcional del perfil (§2), «Almas gemelas» (§3 y §9), mensajes privados (§3) y su conservación (§5) |
 | 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
-| 2026-12-24 | §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia |
+| 2026-12-24 | §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia. §7 y §10: tráileres de YouTube, que solo se cargan al pulsar |
 
 **Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
 
@@ -95,4 +95,4 @@ La nota media de las personas afines no necesita consentimiento porque es anóni
 
 ### Cookies
 
-Solo hay cookies propias y técnicas, de `.kudos.dcerdan.es` y desde que se carga la SPA: la de sesión (`httpOnly`) y `XSRF-TOKEN` (protección CSRF); con «Recordarme», también `remember_web_…` (`httpOnly`, 30 días). El nombre de la de sesión sale de `APP_NAME` (`Kudos` → `kudos-session`) mientras no se fije `SESSION_COOKIE`; cambiarlo obliga a revisar la §10 de `/privacidad`. En `localStorage` solo están los datos del usuario para pintar la interfaz (`kudos_session`) y el tema (`kudos.theme`).
+Salvo lo que YouTube pueda guardar si se reproduce un tráiler, solo hay cookies propias y técnicas, de `.kudos.dcerdan.es` y desde que se carga la SPA: la de sesión (`httpOnly`) y `XSRF-TOKEN` (protección CSRF); con «Recordarme», también `remember_web_…` (`httpOnly`, 30 días). El nombre de la de sesión sale de `APP_NAME` (`Kudos` → `kudos-session`) mientras no se fije `SESSION_COOKIE`; cambiarlo obliga a revisar la §10 de `/privacidad`. En `localStorage` solo están los datos del usuario para pintar la interfaz (`kudos_session`) y el tema (`kudos.theme`).
