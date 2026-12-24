@@ -3,7 +3,9 @@
 namespace Tests\Feature\Votes;
 
 use App\Models\Vote;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
@@ -73,6 +75,15 @@ class VoteRatingTest extends TestCase
 
         $this->assertDatabaseCount('votes', 1);
         $this->assertDatabaseHas('votes', ['id' => $existing->id, 'rating' => 50]);
+    }
+
+    public function test_la_base_de_datos_rechaza_una_nota_fuera_de_la_escala(): void
+    {
+        $vote = Vote::factory()->forItem($this->createItem($this->createCategory()))->rated(80)->create();
+
+        $this->expectException(QueryException::class);
+        $this->expectExceptionMessage('votes_rating_check');
+        DB::table('votes')->where('id', $vote->id)->update(['rating' => 101]);
     }
 
     public function test_want_con_nota_devuelve_422_aunque_sea_un_0(): void
