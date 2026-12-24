@@ -79,7 +79,7 @@ class VoteRatingTest extends TestCase
     {
         $category = $this->createCategory();
         $user = $this->actingAsUser();
-        $wanted = Vote::factory()->byUser($user)->forItem($this->createItem($category))->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        $wanted = Vote::factory()->byUser($user)->forItem($this->createItem($category))->want()->create();
 
         $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'want', 'rating' => 0])
             ->assertStatus(422)->assertJsonStructure(['error' => ['details' => ['rating']]]);
@@ -91,7 +91,7 @@ class VoteRatingTest extends TestCase
     {
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
-        $wanted = Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        $wanted = Vote::factory()->byUser($user)->forItem($item)->want()->create();
 
         $this->putJson("/api/votes/{$wanted->id}", ['type' => 'vote', 'rating' => 0])
             ->assertOk()

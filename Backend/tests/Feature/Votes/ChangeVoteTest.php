@@ -18,7 +18,7 @@ class ChangeVoteTest extends TestCase
 
         // Voto ajeno de 6 (la media y el contador se fijan a mano).
         $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->withScore(6)->create();
+        Vote::factory()->byUser($other)->forItem($item)->rated(6)->create();
         $item->update(['vote_count' => 1, 'vote_avg' => 6]);
 
         // Voto propio de 8 por HTTP: media 7, contador 2.
@@ -47,7 +47,7 @@ class ChangeVoteTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
         $other = User::factory()->create();
-        $vote = Vote::factory()->byUser($other)->forItem($item)->withScore(6)->create();
+        $vote = Vote::factory()->byUser($other)->forItem($item)->rated(6)->create();
         $item->update(['vote_count' => 1, 'vote_avg' => 6]);
 
         $this->actingAsUser();

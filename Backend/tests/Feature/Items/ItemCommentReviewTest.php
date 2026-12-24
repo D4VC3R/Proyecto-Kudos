@@ -10,12 +10,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 class ItemCommentReviewTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function newItem(): Item
     {
@@ -63,7 +62,7 @@ class ItemCommentReviewTest extends TestCase
     {
         $item = $this->newItem();
         $user = $this->actingAsUser();
-        Vote::factory()->forItem($item)->byUser($user)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($item)->byUser($user)->want()->create();
 
         $this->postComment($item, ['content' => 'Reseña con un want', 'is_review' => true])
             ->assertStatus(422)

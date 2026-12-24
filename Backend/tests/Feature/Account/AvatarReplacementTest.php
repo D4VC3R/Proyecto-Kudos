@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use RuntimeException;
 use Tests\Concerns\FakesRemoteImages;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -19,7 +18,7 @@ use Tests\TestCase;
  */
 class AvatarReplacementTest extends TestCase
 {
-    use FakesRemoteImages, InteractsWithUsers, RefreshDatabase;
+    use FakesRemoteImages, RefreshDatabase;
 
     private const TEMP_PATH = 'temp_uploads/imagen.png';
 

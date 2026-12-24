@@ -9,11 +9,9 @@ use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -21,7 +19,7 @@ use Tests\TestCase;
  */
 class ActivityTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private User $ana;
 
@@ -42,10 +40,7 @@ class ActivityTest extends TestCase
 
     private function publicUser(string $username): User
     {
-        $user = User::factory()->create(['username' => $username]);
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
+        return User::factory()->publicProfile()->create(['username' => $username]);
     }
 
     private function rate(User $user, Item $item, array $attrs = []): Vote
@@ -60,7 +55,7 @@ class ActivityTest extends TestCase
             'item_id' => $this->item->id, 'user_id' => $this->berto->id, 'vote_id' => $vote->id,
             'content' => 'Una maravilla', 'created_at' => now()->subHours(2),
         ]);
-        $list = UserList::factory()->create(['user_id' => $this->berto->id, 'visibility' => 'public', 'title' => 'Desiertos']);
+        $list = UserList::factory()->public()->create(['user_id' => $this->berto->id, 'title' => 'Desiertos']);
         $this->rate($this->publicUser('carla'), $this->item);
 
         $response = $this->getJson('/api/activity')->assertOk();
@@ -81,7 +76,7 @@ class ActivityTest extends TestCase
         $category = $this->item->category;
         $this->rate($this->berto, $this->item, ['imported_at' => now()]);
         foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED] as $type) {
-            Vote::factory()->forItem($this->createItem($category))->byUser($this->berto)->create(['type' => $type, 'score' => null]);
+            Vote::factory()->forItem($this->createItem($category))->byUser($this->berto)->unrated($type)->create();
         }
         $vote = $this->rate($this->berto, $this->createItem($category, ['status' => 'inactive']));
         $comment = ['item_id' => $this->item->id, 'user_id' => $this->berto->id];
@@ -95,8 +90,8 @@ class ActivityTest extends TestCase
 
     public function test_valorar_un_titulo_de_la_wishlist_sale_con_la_fecha_de_la_nota(): void
     {
-        $wanted = Vote::factory()->forItem($this->item)->byUser($this->berto)
-            ->create(['type' => Vote::TYPE_WANT, 'score' => null, 'created_at' => now()->subYear(), 'updated_at' => now()->subYear()]);
+        $wanted = Vote::factory()->forItem($this->item)->byUser($this->berto)->want()
+            ->create(['created_at' => now()->subYear(), 'updated_at' => now()->subYear()]);
         $yesterday = $this->rate($this->berto, $this->createItem($this->item->category), ['updated_at' => now()->subDay()]);
 
         $wanted->update(['type' => Vote::TYPE_VOTE, 'rating' => 90]);
@@ -189,20 +184,15 @@ class ActivityTest extends TestCase
 
     public function test_propone_perfiles_publicos_afines_que_aun_no_sigue(): void
     {
-        $affine = function (User $user, int $percentage): void {
-            DB::table('user_affinities')->insert([
-                'user_id' => $this->ana->id, 'affine_user_id' => $user->id, 'percentage' => $percentage, 'common' => 5, 'calculated_at' => now(),
-            ]);
-        };
-        $affine($this->berto, 99);
-        $affine($this->publicUser('carla'), 70);
-        $affine($this->publicUser('dario'), 90);
+        $this->affine($this->ana, $this->berto, 99);
+        $this->affine($this->ana, $this->publicUser('carla'), 70);
+        $this->affine($this->ana, $this->publicUser('dario'), 90);
         $private = $this->publicUser('elena');
         $private->profile->update(['is_public' => false]);
-        $affine($private, 95);
+        $this->affine($this->ana, $private, 95);
         $dismissed = $this->publicUser('fran');
         $this->ana->dismissedSoulmates()->attach($dismissed);
-        $affine($dismissed, 95);
+        $this->affine($this->ana, $dismissed, 95);
 
         $response = $this->getJson('/api/activity/suggestions')->assertOk()->assertJsonMissingPath('data.0.percentage');
 

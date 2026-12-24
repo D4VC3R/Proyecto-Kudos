@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -19,7 +18,7 @@ use Tests\TestCase;
  */
 class ProposalRejectionImagesTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private Category $category;
 

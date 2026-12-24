@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -24,7 +23,7 @@ use Tests\TestCase;
  */
 class UserBlockTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private User $ana;
 
@@ -51,11 +50,7 @@ class UserBlockTest extends TestCase
 
     private function publicUser(string $username): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
+        return User::factory()->publicProfile()->create(['username' => $username]);
     }
 
     /** Bloquea por la API y deja la sesión de Ana iniciada. */
@@ -77,7 +72,7 @@ class UserBlockTest extends TestCase
 
     private function listOf(User $owner): UserList
     {
-        return UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        return UserList::factory()->public()->create(['user_id' => $owner->id]);
     }
 
     public function test_bloquear_y_desbloquear_es_idempotente_y_la_lista_solo_trae_los_bloqueos_propios(): void

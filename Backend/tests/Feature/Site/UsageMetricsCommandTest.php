@@ -36,9 +36,9 @@ class UsageMetricsCommandTest extends TestCase
      */
     private function vote(User $user, Item $item, string $createdAt, string $type = Vote::TYPE_VOTE, ?string $updatedAt = null, ?string $importedAt = null): Vote
     {
-        return Vote::factory()->byUser($user)->forItem($item)->create([
-            'type' => $type,
-            'score' => $type === Vote::TYPE_VOTE ? 8 : null,
+        $vote = $type === Vote::TYPE_VOTE ? Vote::factory() : Vote::factory()->unrated($type);
+
+        return $vote->byUser($user)->forItem($item)->create([
             'created_at' => $createdAt,
             'updated_at' => $updatedAt ?? $createdAt,
             'imported_at' => $importedAt,
@@ -169,8 +169,7 @@ class UsageMetricsCommandTest extends TestCase
         $inactive = $this->createItem($category, ['status' => 'inactive']);
         $deleted = $this->createItem($category);
         $deleted->delete();
-        $inactiveCategory = $this->createCategory('politicos', 'Políticos');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('politicos', 'Políticos', ['is_active' => false]);
         $ofInactiveCategory = $this->createItem($inactiveCategory);
 
         $at = '2026-03-09 10:00:00';
@@ -290,9 +289,7 @@ class UsageMetricsCommandTest extends TestCase
         }
         // Luis tiene a alguien afín, pero no ha estado activo.
         foreach ([[$ana, $luis], [$ana, $eva], [$luis, $ana]] as [$user, $affine]) {
-            DB::table('user_affinities')->insert([
-                'user_id' => $user->id, 'affine_user_id' => $affine->id, 'percentage' => 80, 'common' => 20, 'calculated_at' => now(),
-            ]);
+            $this->affine($user, $affine);
         }
 
         $from = $service->periodStart(7, now());

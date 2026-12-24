@@ -18,9 +18,7 @@ class ItemCatalogApiTest extends TestCase
 
     private function movieCategory(): Category
     {
-        return Category::factory()->create([
-            'slug' => 'peliculas',
-            'name' => 'Películas',
+        return $this->createCategory('peliculas', 'Películas', [
             'attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA,
         ]);
     }
@@ -90,7 +88,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_un_juego_de_igdb_atribuye_a_igdb_y_la_descripcion_a_steam(): void
     {
-        $category = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos']);
+        $category = $this->createCategory('videojuegos', 'Videojuegos');
         $item = $this->createItem($category, [
             'name' => 'Hades',
             'description_source' => 'steam',
@@ -243,7 +241,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_el_listado_expone_las_variantes_thumb_y_banner_de_la_primera_imagen(): void
     {
-        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $category = $this->createCategory('destinos', 'Destinos');
         $this->createItem($category, ['images' => [
             $this->commonsImage(0, 'CC BY-SA 4.0', ['meta' => ['width' => 2000, 'height' => 1500]]),
             $this->commonsImage(1, 'CC BY-SA 4.0'),
@@ -261,7 +259,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_el_listado_devuelve_banner_nulo_si_la_imagen_solo_tiene_miniatura(): void
     {
-        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $category = $this->createCategory('destinos', 'Destinos');
         $this->createItem($category, ['images' => [
             $this->commonsImage(0, 'CC BY-SA 4.0', ['variants' => ['thumb' => 'items/tests/madrid-0-thumb.webp']]),
         ]]);
@@ -304,7 +302,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_el_detalle_expone_la_licencia_el_autor_y_la_pagina_de_una_foto_de_commons(): void
     {
-        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $category = $this->createCategory('destinos', 'Destinos');
         $item = $this->createItem($category, ['images' => [$this->commonsImage(0, 'CC BY-SA 4.0')]]);
 
         $this->getJson("/api/items/{$item->id}")
@@ -320,7 +318,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_la_licencia_de_cada_foto_enlaza_a_su_texto_cuando_se_conoce(): void
     {
-        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $category = $this->createCategory('destinos', 'Destinos');
         $item = $this->createItem($category, ['images' => [
             $this->commonsImage(0, 'CC BY 2.0'),
             $this->commonsImage(1, 'CC BY-SA 3.0 de'),
@@ -357,7 +355,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_una_portada_de_igdb_no_tiene_autor_ni_enlace_de_licencia(): void
     {
-        $category = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos']);
+        $category = $this->createCategory('videojuegos', 'Videojuegos');
         $item = $this->createItem($category, ['images' => [$this->commonsImage(0, '© titular de derechos', [
             'author' => null,
             'source_url' => 'https://www.igdb.com/games/hades--1',
@@ -373,7 +371,7 @@ class ItemCatalogApiTest extends TestCase
 
     public function test_una_descripcion_de_steam_en_ingles_enlaza_a_la_tienda_en_ingles(): void
     {
-        $category = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos']);
+        $category = $this->createCategory('videojuegos', 'Videojuegos');
         $item = $this->createItem($category, [
             'description_source' => 'steam',
             'description_url' => 'https://store.steampowered.com/app/1145360/?l=english',
@@ -390,7 +388,7 @@ class ItemCatalogApiTest extends TestCase
     public function test_el_siguiente_item_para_votar_incluye_el_credito_de_la_foto(): void
     {
         $this->actingAsUser();
-        $category = Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos']);
+        $category = $this->createCategory('destinos', 'Destinos');
         $this->createItem($category, ['images' => [$this->commonsImage(0, 'CC BY-SA 4.0')]]);
 
         $this->getJson('/api/categories/destinos/next-item')

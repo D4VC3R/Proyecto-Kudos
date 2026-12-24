@@ -8,9 +8,8 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\Account\UserStatisticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -18,7 +17,7 @@ use Tests\TestCase;
  */
 class ProfileStatisticsTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_las_estadisticas_cuentan_cada_tipo_y_excluyen_lo_borrado(): void
     {
@@ -33,12 +32,12 @@ class ProfileStatisticsTest extends TestCase
         $other2 = $this->createItem($categoryB, ['name' => 'Otro 2']);
         $other3 = $this->createItem($categoryB, ['name' => 'Otro 3']);
 
-        Vote::factory()->byUser($user)->forItem($itemA1)->withScore(8)->create();
-        Vote::factory()->byUser($user)->forItem($itemA2)->withScore(9)->create();
-        Vote::factory()->byUser($user)->forItem($itemB)->withScore(8)->create();
-        Vote::factory()->byUser($user)->forItem($other)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($other2)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($other3)->create(['type' => Vote::TYPE_SKIP, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($itemA1)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($itemA2)->rated(9)->create();
+        Vote::factory()->byUser($user)->forItem($itemB)->rated(8)->create();
+        Vote::factory()->byUser($user)->forItem($other)->want()->create();
+        Vote::factory()->byUser($user)->forItem($other2)->notInterested()->create();
+        Vote::factory()->byUser($user)->forItem($other3)->unrated(Vote::TYPE_SKIP)->create();
 
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id]);
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id])->delete();
@@ -94,9 +93,6 @@ class ProfileStatisticsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        DB::enableQueryLog();
-        app(UserStatisticsService::class)->forUser($user);
-
-        $this->assertCount(2, DB::getQueryLog());
+        $this->assertSame(2, $this->countQueries(fn () => app(UserStatisticsService::class)->forUser($user)));
     }
 }

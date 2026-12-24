@@ -129,7 +129,7 @@ class CircleRatingsTest extends TestCase
      */
     public function test_quien_sale_con_su_nombre_no_cuenta_en_la_media(): void
     {
-        $this->affineTo($this->berto);
+        $this->affine($this->ana, $this->berto);
         $this->rate($this->berto, 10);
         $this->affinePeople(5, 5, 5, 5);
         $this->ratings()->assertJsonPath('data.affinity_rating', null)->assertJsonCount(1, 'data.connections');
@@ -191,14 +191,14 @@ class CircleRatingsTest extends TestCase
 
     private function wants(User $user): void
     {
-        Vote::factory()->byUser($user)->forItem($this->item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($this->item)->want()->create();
     }
 
     /** Persona afín a Ana, con su nota si se indica. */
     private function affinePerson(?float $score = null): User
     {
         $person = User::factory()->create();
-        $this->affineTo($person);
+        $this->affine($this->ana, $person);
         if ($score !== null) {
             $this->rate($person, $score);
         }
@@ -211,14 +211,6 @@ class CircleRatingsTest extends TestCase
         foreach ($scores as $score) {
             $this->affinePerson($score);
         }
-    }
-
-    private function affineTo(User $person): void
-    {
-        DB::table('user_affinities')->insert([
-            'user_id' => $this->ana->id, 'affine_user_id' => $person->id,
-            'percentage' => 80, 'common' => 5, 'calculated_at' => now(),
-        ]);
     }
 
     private function block(User $blocker, User $blocked): void

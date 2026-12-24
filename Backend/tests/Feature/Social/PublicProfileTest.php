@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Social;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
@@ -11,7 +10,6 @@ use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -19,15 +17,13 @@ use Tests\TestCase;
  */
 class PublicProfileTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function profileUser(bool $public = true, string $username = 'ana_99'): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid']);
-
-        return $user;
+        return User::factory()
+            ->publicProfile(['is_public' => $public, 'biography' => 'Cinéfila', 'city' => 'Madrid'])
+            ->create(['username' => $username]);
     }
 
     private function rate(User $user, Item $item, float $score): Vote
@@ -89,8 +85,7 @@ class PublicProfileTest extends TestCase
     public function test_un_perfil_publico_sin_username_no_existe_y_un_nombre_inexistente_da_el_mismo_404(): void
     {
         $this->profileUser(false);
-        $sinNombre = User::factory()->create();
-        $sinNombre->profile->update(['is_public' => true]);
+        User::factory()->publicProfile()->create(['username' => null]);
 
         $privado = $this->getJson('/api/users/ana_99')->assertNotFound();
         $inexistente = $this->getJson('/api/users/nadie')->assertNotFound();
@@ -114,14 +109,14 @@ class PublicProfileTest extends TestCase
         $user = $this->profileUser();
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $libros = $this->createCategory('libros', 'Libros');
-        $juegos = Category::factory()->create(['slug' => 'juegos', 'name' => 'Juegos', 'is_active' => false]);
+        $juegos = $this->createCategory('juegos', 'Juegos', ['is_active' => false]);
 
         $scores = [10, 9, 8, 7, 6, 5];
         foreach ($scores as $score) {
             $this->rate($user, $this->createItem($peliculas, ['name' => "Peli {$score}"]), $score);
         }
         // Un want, un ítem inactivo y un ítem borrado no cuentan
-        Vote::factory()->forItem($this->createItem($peliculas))->byUser($user)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($this->createItem($peliculas))->byUser($user)->want()->create();
         $this->rate($user, $this->createItem($peliculas, ['status' => Item::STATUS_INACTIVE]), 10);
         $borrado = $this->createItem($peliculas);
         $this->rate($user, $borrado, 10);
@@ -147,11 +142,11 @@ class PublicProfileTest extends TestCase
     public function test_solo_salen_las_listas_publicas_de_usuario(): void
     {
         $user = $this->profileUser();
-        $public = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $public = UserList::factory()->public()->create(['user_id' => $user->id]);
         UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_UNLISTED]);
         UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PRIVATE]);
         UserList::factory()->editorial()->create(['user_id' => $user->id]);
-        UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC])->delete();
+        UserList::factory()->public()->create(['user_id' => $user->id])->delete();
 
         $response = $this->getJson('/api/users/ana_99')->assertOk();
 

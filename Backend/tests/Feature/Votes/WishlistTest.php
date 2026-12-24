@@ -32,13 +32,8 @@ class WishlistTest extends TestCase
     private function createWant(User $user, ?string $createdAt = null, array $itemAttrs = []): Vote
     {
         $item = $this->createItem($this->category, $itemAttrs);
-        $attrs = ['type' => 'want', 'score' => null];
 
-        if ($createdAt !== null) {
-            $attrs['created_at'] = $createdAt;
-        }
-
-        return Vote::factory()->byUser($user)->forItem($item)->create($attrs);
+        return Vote::factory()->byUser($user)->forItem($item)->want()->create($createdAt === null ? [] : ['created_at' => $createdAt]);
     }
 
     private function wishlistItemIds($response): array
@@ -53,9 +48,9 @@ class WishlistTest extends TestCase
         $this->createWant(User::factory()->create());
 
         $voted = $this->createItem($this->category);
-        Vote::factory()->byUser($user)->forItem($voted)->withScore(8)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(8)->create();
         $skipped = $this->createItem($this->category);
-        Vote::factory()->byUser($user)->forItem($skipped)->create(['type' => 'not_interested', 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($skipped)->notInterested()->create();
 
         $this->getJson('/api/votes/my-votes?type=want')
             ->assertOk()
@@ -174,9 +169,9 @@ class WishlistTest extends TestCase
         $this->createWant($user);
         $series = $this->createCategory('series', 'Series');
         $wanted = $this->createItem($series);
-        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => 'want', 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         $voted = $this->createItem($series);
-        Vote::factory()->byUser($user)->forItem($voted)->withScore(8)->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(8)->create();
 
         $response = $this->getJson('/api/votes/my-votes?type=want&category_slug=series')
             ->assertOk()
@@ -206,7 +201,7 @@ class WishlistTest extends TestCase
         $this->createWant($user)->item->update(['status' => Item::STATUS_INACTIVE]);
         $this->createWant($user)->item->delete();
         $hidden = $this->createItem($this->createCategory('series', 'Series'));
-        Vote::factory()->byUser($user)->forItem($hidden)->create(['type' => 'want', 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($hidden)->want()->create();
         $hidden->category->update(['is_active' => false]);
 
         $this->getJson('/api/votes/my-votes?type=want&available_on='.today()->toDateString())
@@ -241,7 +236,7 @@ class WishlistTest extends TestCase
             $this->createItem($series, ['released_at' => '2026-03-13']),
         ];
         foreach ([$previous, $other, $upcoming] as $item) {
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => 'want', 'score' => null]);
+            Vote::factory()->byUser($user)->forItem($item)->want()->create();
         }
 
         $response = $this->getJson('/api/votes/my-votes?type=want&category_slug=series&available_on=2026-03-12'

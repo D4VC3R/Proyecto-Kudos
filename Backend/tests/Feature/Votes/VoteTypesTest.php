@@ -37,7 +37,7 @@ class VoteTypesTest extends TestCase
         $this->postJson('/api/votes', ['item_id' => $item1->id, 'type' => 'vote', 'score' => 8])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item2->id, 'type' => 'want'])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item3->id, 'type' => 'not_interested'])->assertCreated();
-        Vote::factory()->byUser($user)->forItem($item4)->create(['type' => 'skip', 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($item4)->unrated(Vote::TYPE_SKIP)->create();
 
         return $user;
     }

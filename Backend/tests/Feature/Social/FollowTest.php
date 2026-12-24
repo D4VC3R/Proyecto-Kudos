@@ -7,7 +7,6 @@ use App\Notifications\NewFollowerNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,7 +14,7 @@ use Tests\TestCase;
  */
 class FollowTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     private User $ana;
 
@@ -32,10 +31,7 @@ class FollowTest extends TestCase
 
     private function publicUser(string $username): User
     {
-        $user = User::factory()->create(['username' => $username]);
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
+        return User::factory()->publicProfile()->create(['username' => $username]);
     }
 
     public function test_seguir_y_dejar_de_seguir_se_ve_en_el_perfil_publico(): void

@@ -22,12 +22,11 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 class VoteImportApiTest extends TestCase
 {
-    use BuildsVoteFiles, CreatesItems, FakesVoteImportSources, InteractsWithUsers, RefreshDatabase;
+    use BuildsVoteFiles, CreatesItems, FakesVoteImportSources, RefreshDatabase;
 
     private User $user;
 

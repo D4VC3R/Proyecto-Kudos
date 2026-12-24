@@ -3,7 +3,6 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -59,9 +58,7 @@ class ItemDetailTest extends TestCase
     {
         // Token Bearer real (sin Sanctum::actingAs): la ruta es pública y el guard por defecto es 'web',
         // como en producción. Comprueba que la policy recibe al usuario del guard 'sanctum'.
-        $this->seedRoles();
-        $admin = User::factory()->create(['is_banned' => false]);
-        $admin->assignRole('admin');
+        $admin = $this->createAdmin();
         $token = $admin->createToken('test')->plainTextToken;
 
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);

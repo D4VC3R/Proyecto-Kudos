@@ -52,10 +52,8 @@ class OnboardingItemsTest extends TestCase
     public function test_reparte_los_items_por_turnos_entre_las_categorias(): void
     {
         $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         $moviesItems = $this->createItems($peliculas, 8);
         $seriesItems = $this->createItems($series, 8);
 
@@ -78,10 +76,8 @@ class OnboardingItemsTest extends TestCase
     public function test_si_una_categoria_tiene_pocos_items_las_demas_completan_el_cupo(): void
     {
         $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         $moviesItems = $this->createItems($peliculas, 2);
         $this->createItems($series, 10);
 
@@ -110,9 +106,9 @@ class OnboardingItemsTest extends TestCase
         $deleted = $this->createItem($peliculas, ['name' => 'Borrado', 'popularity' => 1000]);
         $otherCategory = $this->createItem($series, ['name' => 'De otra categoría', 'popularity' => 1000]);
 
-        Vote::factory()->byUser($user)->forItem($voted)->withScore(7)->create();
-        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($notInterested)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
+        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
+        Vote::factory()->byUser($user)->forItem($notInterested)->notInterested()->create();
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $poor->fresh()->quality_score);
         $deleted->delete();
 
@@ -130,7 +126,7 @@ class OnboardingItemsTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $item = $this->createItem($peliculas, ['popularity' => 5]);
         $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->withScore(8)->create();
+        Vote::factory()->byUser($other)->forItem($item)->rated(8)->create();
 
         $this->getJson('/api/onboarding/items?categories=peliculas')
             ->assertOk()
@@ -151,8 +147,8 @@ class OnboardingItemsTest extends TestCase
         foreach ([$third, $ratedSeries, $voted] as $item) {
             Vote::factory()->byUser($inviter)->forItem($item)->create(['rating' => 0]);
         }
-        Vote::factory()->byUser($inviter)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
-        Vote::factory()->byUser($user)->forItem($voted)->withScore(7)->create();
+        Vote::factory()->byUser($inviter)->forItem($wanted)->want()->create();
+        Vote::factory()->byUser($user)->forItem($voted)->rated(7)->create();
         $url = '/api/onboarding/items?categories=peliculas&comparison_code='.$inviter->issueComparisonCode();
 
         $ids = $this->getJson($url)->assertOk()->json('data.*.id');
@@ -196,8 +192,7 @@ class OnboardingItemsTest extends TestCase
     {
         $this->actingAsUser();
         $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $series->update(['is_active' => false]);
+        $series = $this->createCategory('series', 'Series', ['is_active' => false]);
 
         $this->getJson('/api/onboarding/items?categories=peliculas,no-existe')
             ->assertStatus(422)

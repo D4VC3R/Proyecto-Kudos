@@ -6,7 +6,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BrowsesAsFrontend;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,7 +14,7 @@ use Tests\TestCase;
  */
 class SessionRevocationTest extends TestCase
 {
-    use BrowsesAsFrontend, InteractsWithUsers, RefreshDatabase;
+    use BrowsesAsFrontend, RefreshDatabase;
 
     private User $user;
 

@@ -85,7 +85,7 @@ class WatchTogetherTest extends TestCase
         }
         $new = $this->drama($this->movies);
         foreach ([Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
-            Vote::factory()->byUser($this->berto)->forItem($this->drama($this->movies))->create(['type' => $type, 'score' => null]);
+            Vote::factory()->byUser($this->berto)->forItem($this->drama($this->movies))->unrated($type)->create();
         }
         // Lo que solo gusta a una no sirve de origen.
         $onlyAna = $this->drama($this->movies, 'Terror');
@@ -201,7 +201,7 @@ class WatchTogetherTest extends TestCase
     {
         $item = $this->drama($category);
         foreach ($users as $user) {
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+            Vote::factory()->byUser($user)->forItem($item)->want()->create();
         }
 
         return $item;

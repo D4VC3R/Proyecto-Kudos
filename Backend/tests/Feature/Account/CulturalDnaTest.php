@@ -7,9 +7,8 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -17,7 +16,7 @@ use Tests\TestCase;
  */
 class CulturalDnaTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private function rate(User $user, Category $category, int $rating, array $attrs = []): Item
     {
@@ -45,7 +44,7 @@ class CulturalDnaTest extends TestCase
         $movies = $this->createCategory();
         $this->rateMany($user, $movies, 8, 90, ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9]);
         $this->rate($user, $movies, 90, ['status' => Item::STATUS_INACTIVE]);
-        Vote::factory()->byUser($user)->forItem($this->createItem($movies))->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($this->createItem($movies))->want()->create();
 
         $this->getJson('/api/profile/dna')->assertOk()->assertExactJson(['data' => [
             'rated' => 8,
@@ -208,31 +207,21 @@ class CulturalDnaTest extends TestCase
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
         $attrs = ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9];
+        $request = fn () => $this->getJson('/api/profile/dna')->assertOk();
         // La primera petición con un título carga además los roles y los permisos.
         $this->rateMany($user, $movies, 10, 90, $attrs);
-        $this->countQueries();
+        $request();
 
         foreach ([1, 20] as $more) {
             $this->rateMany($user, $movies, $more, 90, $attrs);
 
-            $this->assertSame([5, 4], [$this->countQueries(), $this->countQueries()]);
+            $this->assertSame([5, 4], [$this->countQueries($request), $this->countQueries($request)]);
         }
-    }
-
-    private function countQueries(): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->getJson('/api/profile/dna')->assertOk();
-        DB::disableQueryLog();
-
-        return count(DB::getQueryLog());
     }
 
     public function test_el_perfil_publico_solo_ensena_el_adn_si_su_dueno_lo_activa(): void
     {
-        $user = User::factory()->create(['username' => 'ana_99']);
-        $user->profile->update(['is_public' => true]);
+        $user = User::factory()->publicProfile()->create(['username' => 'ana_99']);
         $this->rateMany($user, $this->createCategory(), 10, 90, ['attributes' => ['genres' => ['Drama']]]);
 
         $this->getJson('/api/users/ana_99')->assertOk()->assertJsonPath('data.dna', null);
@@ -253,8 +242,7 @@ class CulturalDnaTest extends TestCase
 
     public function test_el_perfil_publico_no_dice_cuantos_titulos_faltan(): void
     {
-        $user = User::factory()->create(['username' => 'ana_99']);
-        $user->profile->update(['is_public' => true, 'show_dna' => true]);
+        $user = User::factory()->publicProfile(['show_dna' => true])->create(['username' => 'ana_99']);
         $this->rateMany($user, $this->createCategory(), 9, 90);
 
         $this->getJson('/api/users/ana_99')->assertOk()->assertJsonPath('data.dna', null);

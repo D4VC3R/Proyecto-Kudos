@@ -25,10 +25,7 @@ class AffinityRecommendationsTest extends TestCase
     private function affinePerson(User $user, array $items, int $percentage = 80, float $score = 9): User
     {
         $person = User::factory()->create();
-        DB::table('user_affinities')->insert([
-            'user_id' => $user->id, 'affine_user_id' => $person->id,
-            'percentage' => $percentage, 'common' => 5, 'calculated_at' => now(),
-        ]);
+        $this->affine($user, $person, $percentage);
         foreach ($items as $item) {
             Vote::factory()->byUser($person)->forItem($item)->rated($score)->create();
         }
@@ -60,7 +57,7 @@ class AffinityRecommendationsTest extends TestCase
         $this->affinePerson($user, [$loved, $almost], score: 8);
         $this->affinePerson($user, [$almost], score: 7.9);
         // Le encanta, pero no es afín
-        Vote::factory()->byUser(User::factory()->create())->forItem($almost)->rated(10)->create();
+        Vote::factory()->forItem($almost)->rated(10)->create();
         $this->assertNull($this->row());
 
         $this->affinePerson($user, [$loved], score: 8);
@@ -103,9 +100,9 @@ class AffinityRecommendationsTest extends TestCase
         $inactiveCategory = $this->createCategory('libros', 'Libros');
         $new = $this->createItem($peliculas, ['name' => 'Nueva']);
         $voted = [];
-        foreach (['vote' => 3, 'want' => null, 'not_interested' => null] as $type => $score) {
-            $voted[] = $item = $this->createItem($peliculas, ['name' => $type]);
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => $type, 'score' => $score]);
+        foreach ([Vote::factory()->rated(3), Vote::factory()->want(), Vote::factory()->notInterested()] as $vote) {
+            $voted[] = $item = $this->createItem($peliculas);
+            $vote->byUser($user)->forItem($item)->create();
         }
         $hidden = [
             $this->createItem($peliculas, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]),
@@ -129,7 +126,7 @@ class AffinityRecommendationsTest extends TestCase
         $similar = $this->createItem($peliculas, ['name' => 'Similar', ...$genre('Drama')]);
         $loved = $this->createItem($peliculas, ['name' => 'Les encanta', ...$genre('Terror')]);
         $popular = $this->createItem($peliculas, ['name' => 'Popular', ...$genre('Comedia')]);
-        Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
         foreach (range(1, 3) as $ignored) {
             $this->affinePerson($user, [$similar, $loved]);
         }
@@ -146,10 +143,8 @@ class AffinityRecommendationsTest extends TestCase
     public function test_pesa_la_afinidad_de_cada_persona_y_las_categorias_se_turnan(): void
     {
         $user = $this->actingAsUser();
-        $peliculas = $this->createCategory('peliculas', 'Películas');
-        $series = $this->createCategory('series', 'Series');
-        $peliculas->update(['sort_order' => 1]);
-        $series->update(['sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
         [$first, $second, $third] = array_map(fn (int $i) => $this->createItem($peliculas, ['name' => "Película {$i}"]), [1, 2, 3]);
         $show = $this->createItem($series, ['name' => 'Serie']);
 

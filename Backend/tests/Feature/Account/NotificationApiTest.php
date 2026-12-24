@@ -8,13 +8,11 @@ use App\Notifications\WishlistReleasedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 class NotificationApiTest extends TestCase
 {
     use CreatesItems;
-    use InteractsWithUsers;
     use RefreshDatabase;
 
     private ?Item $item = null;

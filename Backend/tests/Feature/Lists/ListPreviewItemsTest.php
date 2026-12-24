@@ -3,14 +3,12 @@
 namespace Tests\Feature\Lists;
 
 use App\Models\Item;
-use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -19,46 +17,7 @@ use Tests\TestCase;
  */
 class ListPreviewItemsTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
-
-    /**
-     * Número de consultas de una petición, con la caché vacía para que todas las mediciones sigan el mismo camino.
-     */
-    private function countQueries(callable $request): int
-    {
-        Cache::flush();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
-    }
-
-    private function profileUser(): User
-    {
-        $user = User::factory()->create(['name' => 'Ana']);
-        $user->forceFill(['username' => 'ana_99'])->save();
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
-    }
+    use CountsQueries, CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_el_indice_trae_como_mucho_cuatro_entradas_por_lista_en_orden_de_posicion(): void
     {
@@ -88,8 +47,7 @@ class ListPreviewItemsTest extends TestCase
     {
         $user = $this->actingAsUser();
         $category = $this->createCategory();
-        $inactiveCategory = $this->createCategory('series', 'Series');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('series', 'Series', ['is_active' => false]);
         $list = UserList::factory()->create(['user_id' => $user->id]);
 
         $this->addEntry($list, $this->createItem($category, ['status' => Item::STATUS_INACTIVE]), 1);
@@ -131,13 +89,13 @@ class ListPreviewItemsTest extends TestCase
         // Calentamiento: la primera petición carga los roles del usuario autenticado una sola vez.
         $this->getJson('/api/profile/lists')->assertOk();
 
-        $few = $this->countQueries(fn () => $this->getJson('/api/profile/lists')->assertOk());
+        $few = $this->countColdQueries(fn () => $this->getJson('/api/profile/lists')->assertOk());
 
         $fill();
         $fill();
         $fill();
 
-        $many = $this->countQueries(function () {
+        $many = $this->countColdQueries(function () {
             $this->getJson('/api/profile/lists')->assertOk()->assertJsonCount(4, 'data');
         });
 
@@ -146,9 +104,9 @@ class ListPreviewItemsTest extends TestCase
 
     public function test_el_perfil_publico_trae_la_vista_previa_de_sus_listas(): void
     {
-        $user = $this->profileUser();
+        $user = User::factory()->publicProfile()->create(['username' => 'ana_99']);
         $category = $this->createCategory();
-        $list = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $list = UserList::factory()->public()->create(['user_id' => $user->id]);
 
         foreach (range(1, 5) as $position) {
             $this->addEntry($list, $this->createItem($category), $position);

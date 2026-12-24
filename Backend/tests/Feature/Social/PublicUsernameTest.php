@@ -31,11 +31,9 @@ class PublicUsernameTest extends TestCase
 
     private function userWithProfile(?string $username, bool $isPublic): User
     {
-        $user = User::factory()->create(['total_kudos' => 100]);
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => $isPublic]);
-
-        return $user->fresh();
+        return User::factory()
+            ->publicProfile(['is_public' => $isPublic])
+            ->create(['username' => $username, 'total_kudos' => 100]);
     }
 
     #[DataProvider('profiles')]

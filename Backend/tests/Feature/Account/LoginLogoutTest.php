@@ -101,9 +101,7 @@ class LoginLogoutTest extends TestCase
 
     public function test_login_de_un_admin_devuelve_el_rol_admin(): void
     {
-        $this->seedRoles();
-        $admin = User::factory()->create(['email' => 'admin@kudos.test']);
-        $admin->assignRole('admin');
+        $admin = $this->createAdmin(['email' => 'admin@kudos.test']);
 
         $this->postJson('/api/login', ['email' => 'admin@kudos.test', 'password' => 'password'])
             ->assertOk()

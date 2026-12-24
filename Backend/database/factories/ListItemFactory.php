@@ -18,7 +18,7 @@ class ListItemFactory extends Factory
     {
         return [
             'list_id' => UserList::factory(),
-            'item_id' => fn () => Item::query()->inRandomOrder()->value('id'),
+            'item_id' => Item::factory(),
             'position' => 1,
             'note' => null,
         ];

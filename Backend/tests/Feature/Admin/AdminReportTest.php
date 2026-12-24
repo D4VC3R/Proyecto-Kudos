@@ -14,12 +14,11 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 class AdminReportTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private Item $item;
 
@@ -363,9 +362,7 @@ class AdminReportTest extends TestCase
 
     public function test_la_cola_enlaza_al_perfil_publico_del_usuario_reportado(): void
     {
-        $target = User::factory()->create();
-        $target->forceFill(['username' => 'ana_99'])->save();
-        $target->profile->update(['is_public' => true]);
+        $target = User::factory()->publicProfile()->create(['username' => 'ana_99']);
         $this->reportOf($target);
 
         $this->actingAsAdmin();

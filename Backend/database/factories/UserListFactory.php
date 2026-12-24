@@ -25,14 +25,16 @@ class UserListFactory extends Factory
         ];
     }
 
+    public function public(): static
+    {
+        return $this->state(['visibility' => UserList::VISIBILITY_PUBLIC]);
+    }
+
     /**
      * Lista editorial: pública y creada por el equipo.
      */
     public function editorial(): static
     {
-        return $this->state(fn () => [
-            'is_editorial' => true,
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-        ]);
+        return $this->public()->state(['is_editorial' => true]);
     }
 }

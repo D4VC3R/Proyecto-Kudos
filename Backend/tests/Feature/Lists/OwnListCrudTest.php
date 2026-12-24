@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -16,20 +16,7 @@ use Tests\TestCase;
  */
 class OwnListCrudTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_sin_sesion_da_401(): void
     {
@@ -196,7 +183,7 @@ class OwnListCrudTest extends TestCase
         $this->assertSame(2, $list->fresh()->items_count);
         $this->assertSame(
             [$book->id => 1, $game->id => 2],
-            ListItem::where('list_id', $list->id)->pluck('position', 'item_id')->all()
+            ListItem::where('list_id', $list->id)->orderBy('position')->pluck('position', 'item_id')->all()
         );
 
         // Hay que enviar todos los ítems
@@ -252,7 +239,7 @@ class OwnListCrudTest extends TestCase
     public function test_el_detalle_de_edicion_incluye_items_inactivos(): void
     {
         $user = $this->actingAsUser();
-        $list = UserList::factory()->create(['user_id' => $user->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $list = UserList::factory()->public()->create(['user_id' => $user->id]);
         $category = $this->createCategory();
         $active = $this->createItem($category, ['name' => 'Activo']);
         $inactive = $this->createItem($category, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);

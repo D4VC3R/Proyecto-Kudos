@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class SitemapTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private const BASE = 'https://kudos.example.test';
 
@@ -49,21 +49,12 @@ class SitemapTest extends TestCase
         return $this->createItem($category, ['vote_count' => (int) config('seo.index.min_votes'), ...$attrs]);
     }
 
-    private function publicProfile(string $username): User
-    {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['is_public' => true]);
-
-        return $user;
-    }
-
     public function test_devuelve_xml_con_portada_categorias_fichas_listas_y_perfiles_publicos(): void
     {
         $category = $this->createCategory();
         $item = $this->indexableItem($category, ['name' => 'Alien']);
         $list = UserList::factory()->editorial()->create(['title' => 'Mi selección']);
-        $this->publicProfile('ana_99');
+        User::factory()->publicProfile()->create(['username' => 'ana_99']);
 
         $response = $this->get('/api/sitemap.xml')->assertOk();
 
@@ -84,7 +75,7 @@ class SitemapTest extends TestCase
     public function test_excluye_fichas_inactivas_y_de_categorias_inactivas(): void
     {
         $category = $this->createCategory();
-        $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactiveCategory = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
         $visible = $this->indexableItem($category, ['name' => 'Visible']);
         $inactive = $this->indexableItem($category, ['name' => 'Inactiva', 'status' => Item::STATUS_INACTIVE]);
         $hidden = $this->indexableItem($inactiveCategory, ['name' => 'En categoría oculta']);
@@ -145,14 +136,10 @@ class SitemapTest extends TestCase
 
     public function test_excluye_listas_privadas_no_listadas_y_ocultadas(): void
     {
-        $public = UserList::factory()->create(['title' => 'Pública', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $public = UserList::factory()->public()->create(['title' => 'Pública']);
         UserList::factory()->create(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
         UserList::factory()->create(['title' => 'No listada', 'visibility' => UserList::VISIBILITY_UNLISTED]);
-        UserList::factory()->create([
-            'title' => 'Ocultada',
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-            'hidden_by_moderation_at' => now(),
-        ]);
+        UserList::factory()->public()->create(['title' => 'Ocultada', 'hidden_by_moderation_at' => now()]);
 
         $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
 
@@ -164,15 +151,9 @@ class SitemapTest extends TestCase
 
     public function test_excluye_perfiles_privados_y_sin_nombre_de_usuario(): void
     {
-        $this->publicProfile('visible_1');
-
-        $private = User::factory()->create();
-        $private->forceFill(['username' => 'privado_1'])->save();
-        $private->profile->update(['is_public' => false]);
-
-        $noName = User::factory()->create();
-        $noName->forceFill(['username' => null])->save();
-        $noName->profile->update(['is_public' => true]);
+        User::factory()->publicProfile()->create(['username' => 'visible_1']);
+        User::factory()->create(['username' => 'privado_1']);
+        User::factory()->publicProfile()->create(['username' => null]);
 
         $locs = $this->locs($this->get('/api/sitemap.xml')->assertOk()->getContent());
 
@@ -184,28 +165,19 @@ class SitemapTest extends TestCase
     public function test_no_hace_consultas_por_cada_url(): void
     {
         $category = $this->createCategory();
-        $countQueries = function () {
-            Cache::flush();
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get('/api/sitemap.xml')->assertOk();
-            $count = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $count;
-        };
+        $request = fn () => $this->get('/api/sitemap.xml')->assertOk();
 
         foreach (range(1, 2) as $i) {
             $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
-        $few = $countQueries();
+        $few = $this->countColdQueries($request);
 
         foreach (range(3, 8) as $i) {
             $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
-        $many = $countQueries();
+        $many = $this->countColdQueries($request);
 
         $this->assertSame($few, $many);
     }

@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -28,7 +27,7 @@ use Tests\TestCase;
  */
 class AccountDeletionTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function rate(User $user, Item $item, float $score): Vote
     {
@@ -45,11 +44,7 @@ class AccountDeletionTest extends TestCase
 
     private function publicList(User $owner, string $title = 'Mi lista'): UserList
     {
-        return UserList::factory()->create([
-            'user_id' => $owner->id,
-            'title' => $title,
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-        ]);
+        return UserList::factory()->public()->create(['user_id' => $owner->id, 'title' => $title]);
     }
 
     private function destroyAs(User $user, string $password = 'password')
@@ -86,7 +81,7 @@ class AccountDeletionTest extends TestCase
         $created = $this->createItem($category, ['creator_id' => $a->id]);
 
         $vote = $this->rate($a, $itemOne, 8);
-        Vote::factory()->forItem($itemTwo)->byUser($a)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         $this->comment($a, $itemOne);
         $list = $this->publicList($a);
         ListItem::factory()->create(['list_id' => $list->id, 'item_id' => $itemOne->id]);
@@ -105,7 +100,7 @@ class AccountDeletionTest extends TestCase
 
         $this->assertNoRowsFor($a->id);
         $this->assertNull(Item::query()->find($created->id)->creator_id);
-        $this->assertDatabaseCount('profiles', 1);
+        $this->assertDatabaseHas('profiles', ['user_id' => $b->id]);
     }
 
     public function test_los_comentarios_con_respuestas_ajenas_se_anonimizan(): void
@@ -175,7 +170,7 @@ class AccountDeletionTest extends TestCase
         $this->rate($b, $x, 8);
         $this->rate($a, $x, 4);
         $this->rate($a, $y, 6);
-        Vote::factory()->forItem($z)->byUser($a)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->forItem($z)->byUser($a)->want()->create();
         $this->rate($a, $w, 5);
         $w->delete();
         $zBefore = $z->fresh()->only(['vote_count', 'vote_avg', 'bayes_score']);

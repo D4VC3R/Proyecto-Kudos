@@ -7,7 +7,6 @@ use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,20 +14,11 @@ use Tests\TestCase;
  */
 class AdminPolicyTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
-
-    private function makeAdmin(): User
-    {
-        $this->seedRoles();
-        $admin = User::factory()->create(['is_banned' => false]);
-        $admin->assignRole('admin');
-
-        return $admin;
-    }
+    use RefreshDatabase;
 
     public function test_la_policy_de_usuarios_solo_autoriza_al_admin(): void
     {
-        $admin = $this->makeAdmin();
+        $admin = $this->createAdmin();
         $user = User::factory()->create();
 
         $this->assertTrue(Gate::forUser($admin)->allows('manage', User::class));
@@ -37,7 +27,7 @@ class AdminPolicyTest extends TestCase
 
     public function test_la_policy_de_reportes_solo_autoriza_al_admin(): void
     {
-        $admin = $this->makeAdmin();
+        $admin = $this->createAdmin();
         $user = User::factory()->create();
 
         $this->assertTrue(Gate::forUser($admin)->allows('manage', Report::class));
@@ -46,7 +36,7 @@ class AdminPolicyTest extends TestCase
 
     public function test_la_policy_solo_deja_borrar_su_propia_cuenta_a_quien_no_es_admin(): void
     {
-        $admin = $this->makeAdmin();
+        $admin = $this->createAdmin();
         $user = User::factory()->create();
         $other = User::factory()->create();
 
@@ -61,7 +51,7 @@ class AdminPolicyTest extends TestCase
         $this->withoutMiddleware(EnsureUserIsAdmin::class);
         $this->seedRoles();
         $this->actingAsUser();
-        $target = User::factory()->create(['is_banned' => false]);
+        $target = User::factory()->create();
 
         $this->getJson('/api/admin/users')->assertForbidden()->assertJsonPath('error.code', 'forbidden');
         $this->getJson("/api/admin/users/{$target->id}")->assertForbidden()->assertJsonPath('error.code', 'forbidden');

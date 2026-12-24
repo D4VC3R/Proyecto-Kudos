@@ -6,7 +6,6 @@ use App\Actions\Account\UpdateProfileAction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -14,7 +13,7 @@ use Tests\TestCase;
  */
 class ProfileEmailTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_el_correo_se_anade_se_cambia_y_se_borra(): void
     {

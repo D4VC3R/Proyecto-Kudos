@@ -6,7 +6,6 @@ use App\Catalog\Providers\TmdbMovieProvider;
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -14,13 +13,11 @@ use Tests\TestCase;
  */
 class CategoryResourceTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function createMovieCategory(): Category
     {
-        return Category::factory()->create([
-            'slug' => 'peliculas',
-            'name' => 'Películas',
+        return $this->createCategory('peliculas', 'Películas', [
             'attribute_schema' => TmdbMovieProvider::ATTRIBUTE_SCHEMA,
             'icon' => 'clapperboard',
             'sort_order' => 1,
@@ -99,7 +96,7 @@ class CategoryResourceTest extends TestCase
     public function test_el_listado_indica_si_la_categoria_tiene_proveedor_de_catalogo(): void
     {
         $this->createMovieCategory();
-        Category::factory()->create(['slug' => 'libros', 'name' => 'Libros', 'is_active' => true]);
+        $this->createCategory('libros', 'Libros', ['is_active' => true]);
 
         $response = $this->getJson('/api/categories')->assertOk();
 
@@ -111,7 +108,7 @@ class CategoryResourceTest extends TestCase
     public function test_destinos_no_ofrece_la_importacion_bajo_demanda(): void
     {
         $this->createMovieCategory();
-        Category::factory()->create(['slug' => 'destinos', 'name' => 'Destinos', 'is_active' => true]);
+        $this->createCategory('destinos', 'Destinos', ['is_active' => true]);
 
         $response = $this->getJson('/api/categories')->assertOk();
 

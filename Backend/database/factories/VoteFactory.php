@@ -16,72 +16,49 @@ class VoteFactory extends Factory
 {
     protected $model = Vote::class;
 
-    /**
-     * Define el estado por defecto de los atributos de un voto.
-     * Genera datos aleatorios para el usuario, el item, el tipo de voto y la puntuación.
-     *
-     * @return array Los atributos del voto con datos generados.
-     */
     public function definition(): array
     {
         return [
-            'user_id' => User::inRandomOrder()->first()->id,
-            'item_id' => Item::where('status', Item::STATUS_ACTIVE)->inRandomOrder()->first()->id,
+            'user_id' => User::factory(),
+            'item_id' => Item::factory(),
             'type' => Vote::TYPE_VOTE,
-            'score' => fake()->numberBetween(0, 10),
+            'score' => 7,
         ];
     }
 
-    /**
-     * Define un estado para un voto asociado a un ítem específico.
-     *
-     * @param  Item  $item  El ítem al que se asociará el voto.
-     * @return static La instancia de la fábrica con el estado actualizado para el ítem especificado.
-     */
     public function forItem(Item $item): static
     {
-        return $this->state(fn (array $attributes) => [
-            'item_id' => $item->id,
-        ]);
+        return $this->state(['item_id' => $item->id]);
     }
 
-    /**
-     * Define un estado para un voto asociado a un usuario específico.
-     *
-     * @param  User  $user  El usuario al que se asociará el voto.
-     * @return static La instancia de la fábrica con el estado actualizado para el usuario especificado.
-     */
     public function byUser(User $user): static
     {
-        return $this->state(fn (array $attributes) => [
-            'user_id' => $user->id,
-        ]);
+        return $this->state(['user_id' => $user->id]);
     }
 
     /**
-     * Define un estado para un voto con una puntuación específica, asegurando que la puntuación esté entre 0 y 10.
-     *
-     * @param  int  $score  La puntuación del voto (entre 0 y 10).
-     * @return static La instancia de la fábrica con el estado actualizado para la puntuación especificada.
-     */
-    public function withScore(int $score): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'score' => max(0, min(10, $score)),
-        ]);
-    }
-
-    /**
-     * Define un estado para un voto con una puntuación decimal (admite medios puntos).
-     *
-     * @param  float  $score  La puntuación del voto (entre 0 y 10).
-     * @return static La instancia de la fábrica con el estado actualizado.
+     * Voto con nota de 0 a 10; admite medios puntos.
      */
     public function rated(float $score): static
     {
-        return $this->state(fn (array $attributes) => [
-            'type' => Vote::TYPE_VOTE,
-            'score' => max(0, min(10, $score)),
-        ]);
+        return $this->state(['type' => Vote::TYPE_VOTE, 'score' => $score]);
+    }
+
+    /**
+     * Voto sin nota de cualquiera de los otros tipos.
+     */
+    public function unrated(string $type): static
+    {
+        return $this->state(['type' => $type, 'score' => null]);
+    }
+
+    public function want(): static
+    {
+        return $this->unrated(Vote::TYPE_WANT);
+    }
+
+    public function notInterested(): static
+    {
+        return $this->unrated(Vote::TYPE_NOT_INTERESTED);
     }
 }

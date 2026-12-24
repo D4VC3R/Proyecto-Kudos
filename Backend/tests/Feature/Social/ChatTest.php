@@ -17,8 +17,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesConversations;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -26,7 +26,7 @@ use Tests\TestCase;
  */
 class ChatTest extends TestCase
 {
-    use CreatesConversations, InteractsWithUsers, RefreshDatabase;
+    use CountsQueries, CreatesConversations, RefreshDatabase;
 
     private User $ana;
 
@@ -45,7 +45,7 @@ class ChatTest extends TestCase
     public function test_dos_personas_conectadas_se_escriben_y_se_leen(): void
     {
         // Sin mensajes: se puede abrir, pero no sale en la lista
-        $this->as($this->ana)->getJson($this->url($this->berto))->assertOk()->assertExactJson([
+        $this->as($this->ana)->getJson($this->messagesUrl($this->berto))->assertOk()->assertExactJson([
             'data' => [],
             'meta' => [
                 'partner' => ['id' => $this->berto->id, 'name' => 'berto', 'username' => 'berto', 'avatar' => null],
@@ -62,7 +62,7 @@ class ChatTest extends TestCase
             ->json('data.id');
         $this->send($this->berto, $this->ana, 'Bien');
 
-        $this->as($this->berto)->getJson($this->url($this->ana))->assertOk()
+        $this->as($this->berto)->getJson($this->messagesUrl($this->ana))->assertOk()
             ->assertJsonPath('data.0', [
                 'id' => $id,
                 'position' => 1,
@@ -89,7 +89,7 @@ class ChatTest extends TestCase
         foreach (range(1, 5) as $n) {
             $this->send($n % 2 ? $this->ana : $this->berto, $n % 2 ? $this->berto : $this->ana, "Mensaje {$n}");
         }
-        $url = $this->url($this->berto);
+        $url = $this->messagesUrl($this->berto);
         $this->as($this->ana);
 
         foreach ([
@@ -116,12 +116,12 @@ class ChatTest extends TestCase
         $id = $this->send($this->ana, $this->berto, 'Dos')->json('data.id');
 
         // Solo lo borra quien lo escribió
-        $this->as($this->berto)->deleteJson("{$this->url($this->ana)}/{$id}")->assertNotFound();
-        $this->as($this->ana)->deleteJson("{$this->url($this->berto)}/{$id}")->assertOk();
+        $this->as($this->berto)->deleteJson("{$this->messagesUrl($this->ana)}/{$id}")->assertNotFound();
+        $this->as($this->ana)->deleteJson("{$this->messagesUrl($this->berto)}/{$id}")->assertOk();
         $this->assertDatabaseMissing('messages', ['id' => $id]);
 
         $this->send($this->ana, $this->berto, 'Tres');
-        $this->as($this->berto)->getJson("{$this->url($this->ana)}?after=2")->assertJsonPath('data.*.body', ['Tres']);
+        $this->as($this->berto)->getJson("{$this->messagesUrl($this->ana)}?after=2")->assertJsonPath('data.*.body', ['Tres']);
     }
 
     public function test_los_no_leidos_bajan_al_leer_y_nunca_vuelven_atras(): void
@@ -170,7 +170,7 @@ class ChatTest extends TestCase
             $this->send($this->ana, $this->berto, $body, 422)->assertJsonPath('error.code', 'validation_error');
         }
         $this->send($this->ana, $this->berto, 'Hola', 422, 'no-es-un-uuid');
-        $this->post($this->url($this->berto), ['client_id' => (string) Str::uuid(), 'body' => "mal\xC3\x28"], ['Accept' => 'application/json'])
+        $this->post($this->messagesUrl($this->berto), ['client_id' => (string) Str::uuid(), 'body' => "mal\xC3\x28"], ['Accept' => 'application/json'])
             ->assertUnprocessable();
     }
 
@@ -225,7 +225,7 @@ class ChatTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/conversations')->assertUnauthorized();
-        $this->getJson($this->url($this->ana))->assertUnauthorized();
+        $this->getJson($this->messagesUrl($this->ana))->assertUnauthorized();
     }
 
     /**
@@ -261,10 +261,10 @@ class ChatTest extends TestCase
     {
         $this->send($this->ana, $this->berto, 'Hola');
         $this->berto->forceFill(['is_banned' => true, 'banned_until' => now()->addDays(7)])->save();
-        $this->as($this->ana)->getJson($this->url($this->berto))->assertNotFound();
+        $this->as($this->ana)->getJson($this->messagesUrl($this->berto))->assertNotFound();
 
         $this->travel(8)->days();
-        $this->getJson($this->url($this->berto))->assertOk()->assertJsonPath('data.0.body', 'Hola');
+        $this->getJson($this->messagesUrl($this->berto))->assertOk()->assertJsonPath('data.0.body', 'Hola');
     }
 
     public function test_al_volver_a_conectar_empieza_otra_conversacion_y_la_cerrada_se_borra_a_los_30_dias(): void
@@ -273,7 +273,7 @@ class ChatTest extends TestCase
         app(ConnectionService::class)->disconnect($this->berto, $this->ana);
         $this->connected($this->ana, $this->berto);
 
-        $this->as($this->ana)->getJson($this->url($this->berto))->assertOk()->assertJsonPath('data', []);
+        $this->as($this->ana)->getJson($this->messagesUrl($this->berto))->assertOk()->assertJsonPath('data', []);
         $this->send($this->ana, $this->berto, 'Después')->assertJsonPath('data.position', 1);
 
         $this->travelTo('2027-01-21 11:59:00');
@@ -318,17 +318,19 @@ class ChatTest extends TestCase
     {
         $this->send($this->berto, $this->ana, 'Hola');
 
-        foreach (["{$this->url($this->berto)}?after=0", "{$this->url($this->berto)}?after=1"] as $url) {
-            $this->assertLessThanOrEqual(3, $this->countQueries($url));
+        foreach (["{$this->messagesUrl($this->berto)}?after=0", "{$this->messagesUrl($this->berto)}?after=1"] as $url) {
+            $this->as($this->ana);
+            $this->assertLessThanOrEqual(3, $this->countQueries(fn () => $this->getJson($url)->assertOk()));
         }
 
-        $one = $this->countQueries('/api/conversations');
+        $request = fn () => $this->as($this->ana)->getJson('/api/conversations')->assertOk();
+        $one = $this->countQueries($request);
         foreach (['carla', 'diego', 'elena'] as $name) {
             $other = $this->person($name);
             $this->connected($this->ana, $other);
             $this->send($other, $this->ana, 'Hola');
         }
-        $this->assertSame($one, $this->countQueries('/api/conversations'));
+        $this->assertSame($one, $this->countQueries($request));
     }
 
     public function test_el_texto_no_acaba_en_los_logs_ni_en_la_respuesta_si_falla_el_guardado(): void
@@ -341,7 +343,7 @@ class ChatTest extends TestCase
 
         // Sin send(): la traza lleva los argumentos de las funciones del test.
         $response = $this->as($this->ana)
-            ->postJson($this->url($this->berto), ['client_id' => (string) Str::uuid(), 'body' => 'Secreto'])
+            ->postJson($this->messagesUrl($this->berto), ['client_id' => (string) Str::uuid(), 'body' => 'Secreto'])
             ->assertServerError();
 
         $this->assertStringContainsString('insert into "messages"', $logged);
@@ -365,32 +367,16 @@ class ChatTest extends TestCase
         $this->assertStringNotContainsString('Recibido', $export->getContent());
     }
 
-    private function url(User $partner): string
-    {
-        return "/api/conversations/{$partner->id}/messages";
-    }
-
-    private function countQueries(string $url): int
-    {
-        $this->as($this->ana);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->getJson($url)->assertOk();
-        DB::disableQueryLog();
-
-        return count(DB::getQueryLog());
-    }
-
     private function assertClosedFor(User $user, User $partner, string $messageId): void
     {
         $this->as($user);
         foreach ([
-            $this->getJson($this->url($partner)),
-            $this->getJson("{$this->url($partner)}?after=0"),
+            $this->getJson($this->messagesUrl($partner)),
+            $this->getJson("{$this->messagesUrl($partner)}?after=0"),
             $this->getJson("/api/conversations/{$partner->id}/matches"),
-            $this->postJson($this->url($partner), ['client_id' => (string) Str::uuid(), 'body' => 'Hola']),
+            $this->postJson($this->messagesUrl($partner), ['client_id' => (string) Str::uuid(), 'body' => 'Hola']),
             $this->postJson("/api/conversations/{$partner->id}/read", ['position' => 1]),
-            $this->deleteJson("{$this->url($partner)}/{$messageId}"),
+            $this->deleteJson("{$this->messagesUrl($partner)}/{$messageId}"),
         ] as $response) {
             $response->assertNotFound()
                 ->assertExactJson(['error' => ['code' => 'not_found', 'message' => 'La conversación no existe.']]);

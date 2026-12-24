@@ -18,8 +18,7 @@ class CategoryFiltersTest extends TestCase
 
     private function gamesCategory(): Category
     {
-        $category = $this->createCategory('videojuegos', 'Videojuegos');
-        $category->update(['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
+        $category = $this->createCategory('videojuegos', 'Videojuegos', ['attribute_schema' => IgdbGameProvider::ATTRIBUTE_SCHEMA]);
 
         return $category;
     }
@@ -50,8 +49,7 @@ class CategoryFiltersTest extends TestCase
 
     public function test_devuelve_los_valores_de_un_atributo_de_texto(): void
     {
-        $places = $this->createCategory('destinos', 'Destinos');
-        $places->update(['attribute_schema' => [
+        $places = $this->createCategory('destinos', 'Destinos', ['attribute_schema' => [
             ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
             ['key' => 'region', 'label' => 'Región', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
         ]]);

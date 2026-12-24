@@ -11,8 +11,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesConversations;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class ConnectionTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesConversations, CreatesItems, RefreshDatabase;
 
     /** @var list<Item> */
     private array $items;
@@ -37,8 +37,8 @@ class ConnectionTest extends TestCase
         $this->travelTo('2026-12-22 12:00:00');
         $category = $this->createCategory();
         $this->items = array_map(fn () => $this->createItem($category), range(1, 5));
-        $this->ana = $this->person('ana');
-        $this->berto = $this->person('berto');
+        $this->ana = $this->voter('ana');
+        $this->berto = $this->voter('berto');
         app(UserAffinityService::class)->recalculate([$this->ana->id, $this->berto->id]);
     }
 
@@ -119,7 +119,7 @@ class ConnectionTest extends TestCase
 
     public function test_quien_rompe_no_vuelve_a_salir_a_la_otra_persona_en_90_dias_y_no_se_avisa(): void
     {
-        $this->connected();
+        $this->connectBoth();
         $this->as($this->ana)->deleteJson("/api/connections/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
@@ -135,7 +135,7 @@ class ConnectionTest extends TestCase
 
     public function test_bloquear_rompe_la_conexion_y_borra_sus_avisos(): void
     {
-        $this->connected();
+        $this->connectBoth();
         $this->as($this->ana)->postJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
@@ -165,7 +165,7 @@ class ConnectionTest extends TestCase
     #[DataProvider('unreachable')]
     public function test_con_quien_no_se_puede_conectar_la_respuesta_es_la_de_siempre(callable $makeUnreachable): void
     {
-        $other = $this->person('carla');
+        $other = $this->voter('carla');
         $expected = $this->connect($this->ana, $other)->getContent();
 
         $this->connect($this->berto, $this->ana);
@@ -190,7 +190,7 @@ class ConnectionTest extends TestCase
     {
         $this->ana->profile->update(['birthdate' => '2009-01-10']);
         $this->berto->profile->update(['birthdate' => '2010-05-10']);
-        $this->connected();
+        $this->connectBoth();
 
         $this->travelTo('2027-01-10 12:00:00');
 
@@ -202,7 +202,7 @@ class ConnectionTest extends TestCase
     {
         $this->ana->profile->update(['birthdate' => '2009-01-10']);
         $this->berto->profile->update(['birthdate' => '2010-05-10']);
-        $this->connected();
+        $this->connectBoth();
         $this->travelTo('2027-01-10 12:00:00');
 
         foreach ([[$this->ana, $this->berto], [$this->berto, $this->ana]] as [$user, $other]) {
@@ -231,7 +231,7 @@ class ConnectionTest extends TestCase
     #[DataProvider('breakups')]
     public function test_al_romper_no_queda_un_interes_de_cuando_la_conexion_no_tenia_efecto(callable $break): void
     {
-        $this->connected();
+        $this->connectBoth();
         $this->ana->forceFill(['is_banned' => true])->save();
         $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'interested');
         $this->ana->forceFill(['is_banned' => false])->save();
@@ -244,7 +244,7 @@ class ConnectionTest extends TestCase
 
     public function test_una_suspension_deja_la_conexion_sin_efecto_mientras_dura(): void
     {
-        $this->connected();
+        $this->connectBoth();
         $this->berto->forceFill(['is_banned' => true, 'banned_until' => now()->addDays(7)])->save();
         $this->assertNotConnected();
 
@@ -267,8 +267,8 @@ class ConnectionTest extends TestCase
     #[DataProvider('withdrawals')]
     public function test_desactivar_almas_gemelas_rompe_las_conexiones_y_retira_los_intereses(array $change): void
     {
-        $this->connected();
-        $carla = $this->person('carla');
+        $this->connectBoth();
+        $carla = $this->voter('carla');
         $this->connect($this->ana, $carla);
 
         $this->as($this->ana)->putJson('/api/profile', $change)->assertOk();
@@ -299,7 +299,7 @@ class ConnectionTest extends TestCase
         $this->connect($this->ana, $this->ana, 422);
         $this->connect($this->ana, $this->berto);
         $this->connect($this->ana, $this->berto);
-        $this->connect($this->ana, $this->person('carla'), 429)->assertJsonPath('error.code', 'too_many_requests');
+        $this->connect($this->ana, $this->voter('carla'), 429)->assertJsonPath('error.code', 'too_many_requests');
         $this->connect($this->berto, $this->ana);
 
         $this->travel(1)->days();
@@ -309,7 +309,7 @@ class ConnectionTest extends TestCase
     public function test_el_aviso_de_alguien_con_el_perfil_privado_lleva_a_las_conexiones(): void
     {
         $this->berto->profile->update(['is_public' => false]);
-        $this->connected();
+        $this->connectBoth();
 
         $this->assertSame('/conexiones', $this->ana->notifications()->sole()->data['url']);
         $this->as($this->ana)->getJson('/api/connections')->assertJsonPath('data.0.name', 'berto')->assertJsonPath('data.0.username', null);
@@ -343,11 +343,11 @@ class ConnectionTest extends TestCase
 
     public function test_la_exportacion_lleva_las_conexiones_y_lo_propio_y_se_borra_con_la_cuenta(): void
     {
-        $this->connected();
-        $this->connect($this->ana, $this->person('carla'));
+        $this->connectBoth();
+        $this->connect($this->ana, $this->voter('carla'));
         // Un nombre que no pueda salir en los datos aleatorios de Ana: su correo podría ser «diego.ruiz@…»
-        $this->connect($this->person('diego_interesado'), $this->ana);
-        $elena = $this->person('elena');
+        $this->connect($this->voter('diego_interesado'), $this->ana);
+        $elena = $this->voter('elena');
         $this->connect($this->ana, $elena);
         $this->connect($elena, $this->ana);
         $this->as($this->ana)->deleteJson("/api/connections/{$elena->id}")->assertOk();
@@ -366,12 +366,10 @@ class ConnectionTest extends TestCase
         }
     }
 
-    private function person(string $username): User
+    /** Persona que ha valorado igual que las demás los cinco títulos de la prueba. */
+    private function voter(string $username): User
     {
-        $user = User::factory()->create();
-        $user->forceFill(['username' => $username])->save();
-        $user->profile->update(['birthdate' => '1990-05-10', 'soulmates_enabled' => true, 'is_public' => true]);
-
+        $user = $this->person($username);
         foreach ($this->items as $item) {
             Vote::factory()->create(['user_id' => $user->id, 'item_id' => $item->id, 'rating' => 90]);
         }
@@ -379,19 +377,12 @@ class ConnectionTest extends TestCase
         return $user;
     }
 
-    private function as(User $user): static
-    {
-        Sanctum::actingAs($user->fresh());
-
-        return $this;
-    }
-
     private function connect(User $user, User $target, int $status = 200): TestResponse
     {
         return $this->as($user)->postJson("/api/connections/{$target->id}")->assertStatus($status);
     }
 
-    private function connected(): void
+    private function connectBoth(): void
     {
         $this->connect($this->ana, $this->berto);
         $this->connect($this->berto, $this->ana)->assertJsonPath('data.status', 'connected');

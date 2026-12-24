@@ -5,8 +5,10 @@ namespace Tests\Feature\Site;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\Vote;
+use Database\Factories\VoteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -16,7 +18,7 @@ use Tests\TestCase;
  */
 class RecommendationQueryCountTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
      * Número de consultas de una petición con la caché de similares llena: la primera petición la rellena.
@@ -25,15 +27,7 @@ class RecommendationQueryCountTest extends TestCase
     {
         $request();
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
+        return $this->countQueries($request);
     }
 
     /**
@@ -41,7 +35,7 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addLikedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
-        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_VOTE, 'score' => 9]);
+        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->rated(9));
     }
 
     /**
@@ -49,13 +43,13 @@ class RecommendationQueryCountTest extends TestCase
      */
     private function addWantedGenre(User $user, Category $category, string $genre, int $daysAgo): void
     {
-        $this->addSeed($user, $category, $genre, $daysAgo, ['type' => Vote::TYPE_WANT, 'score' => null]);
+        $this->addSeed($user, $category, $genre, $daysAgo, Vote::factory()->want());
     }
 
-    private function addSeed(User $user, Category $category, string $genre, int $daysAgo, array $vote): void
+    private function addSeed(User $user, Category $category, string $genre, int $daysAgo, VoteFactory $votes): void
     {
         $seed = $this->createItem($category, ['name' => "Origen {$genre}", 'attributes' => ['genres' => [$genre]]]);
-        $vote = Vote::factory()->byUser($user)->forItem($seed)->create($vote);
+        $vote = $votes->byUser($user)->forItem($seed)->create();
         DB::table('votes')->where('id', $vote->id)->update(['updated_at' => now()->subDays($daysAgo)]);
 
         $this->createItem($category, ['name' => "Candidato {$genre}", 'attributes' => ['genres' => [$genre]]]);
@@ -114,10 +108,7 @@ class RecommendationQueryCountTest extends TestCase
         $add = function (int $people, int $items) use ($user, $categories): void {
             $loved = array_map(fn (int $i) => $this->createItem($categories[$i % 2], ['name' => "Les encanta {$i}"]), range(1, $items));
             foreach (User::factory()->count($people)->create() as $person) {
-                DB::table('user_affinities')->insert([
-                    'user_id' => $user->id, 'affine_user_id' => $person->id,
-                    'percentage' => 80, 'common' => 5, 'calculated_at' => now(),
-                ]);
+                $this->affine($user, $person);
                 foreach ($loved as $item) {
                     Vote::factory()->byUser($person)->forItem($item)->rated(9)->create();
                 }

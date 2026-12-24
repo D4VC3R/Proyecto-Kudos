@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesRemoteImages;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -20,7 +19,7 @@ use Tests\TestCase;
  */
 class ImagePixelLimitTest extends TestCase
 {
-    use CreatesItems, FakesRemoteImages, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, FakesRemoteImages, RefreshDatabase;
 
     private const IMAGE_URL = 'https://image.tmdb.org/t/p/w780/a.png';
 

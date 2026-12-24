@@ -10,12 +10,13 @@ use App\Services\Social\AffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class AffinityServiceTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private User $ana;
 
@@ -127,7 +128,7 @@ class AffinityServiceTest extends TestCase
         $this->rateAll(array_fill(0, 5, [90, 90]));
         $item = $this->createItem($this->peliculas);
         foreach ([$this->ana, $this->luis] as $user) {
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+            Vote::factory()->byUser($user)->forItem($item)->notInterested()->create();
         }
 
         $this->assertSame(75, $this->compare()['percentage']);
@@ -182,8 +183,7 @@ class AffinityServiceTest extends TestCase
 
     public function test_solo_cuentan_las_fichas_visibles_que_han_valorado_los_dos(): void
     {
-        $inactiveCategory = $this->createCategory('libros', 'Libros');
-        $inactiveCategory->update(['is_active' => false]);
+        $inactiveCategory = $this->createCategory('libros', 'Libros', ['is_active' => false]);
         $this->rateAll([[90, 90]], $inactiveCategory);
 
         [$inactive, $deleted, $visible] = $this->rateAll([[90, 90], [90, 90], [90, 90]]);
@@ -207,10 +207,7 @@ class AffinityServiceTest extends TestCase
         $this->rateAll(array_fill(0, 8, [90, 20]), $this->createCategory('series', 'Series'));
         $this->wantBoth(3);
 
-        DB::enableQueryLog();
-        $this->compare();
-
-        $this->assertCount(1, DB::getQueryLog());
+        $this->assertSame(1, $this->countQueries($this->compare(...)));
     }
 
     private function compare(): array
@@ -249,6 +246,6 @@ class AffinityServiceTest extends TestCase
 
     private function want(User $user, Item $item): void
     {
-        Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        Vote::factory()->byUser($user)->forItem($item)->want()->create();
     }
 }

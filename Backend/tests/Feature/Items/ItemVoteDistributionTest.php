@@ -3,17 +3,17 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
-use App\Models\User;
 use App\Models\Vote;
 use App\Services\Items\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ItemVoteDistributionTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
      * Lista esperada de la ficha a partir de los recuentos por nivel (los niveles que faltan, a 0).
@@ -33,7 +33,7 @@ class ItemVoteDistributionTest extends TestCase
     private function rateAs(Item $item, array $scores): void
     {
         foreach ($scores as $score) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->rated($score)->create();
+            Vote::factory()->forItem($item)->rated($score)->create();
         }
     }
 
@@ -81,7 +81,7 @@ class ItemVoteDistributionTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
         foreach ([0, 9, 10, 19, 55, 89, 90, 99, 100] as $rating) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->create(['type' => Vote::TYPE_VOTE, 'rating' => $rating]);
+            Vote::factory()->forItem($item)->create(['rating' => $rating]);
         }
 
         $distribution = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data.rating_distribution');
@@ -108,7 +108,7 @@ class ItemVoteDistributionTest extends TestCase
 
         $this->rateAs($item, [8]);
         foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
-            Vote::factory()->byUser(User::factory()->create())->forItem($item)->create(['type' => $type, 'score' => null]);
+            Vote::factory()->forItem($item)->unrated($type)->create();
         }
 
         $this->assertSame(
@@ -138,17 +138,10 @@ class ItemVoteDistributionTest extends TestCase
      */
     private function queriesOfDetail(Item $item): array
     {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
+        $total = $this->countQueries(fn () => $this->getJson("/api/items/{$item->id}")->assertOk());
+        $votes = array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'from "votes"'));
 
-        $this->getJson("/api/items/{$item->id}")->assertOk();
-
-        $log = DB::getQueryLog();
-        DB::disableQueryLog();
-
-        $votes = array_filter($log, fn (array $query) => str_contains($query['query'], 'from "votes"'));
-
-        return [count($votes), count($log)];
+        return [count($votes), $total];
     }
 
     public function test_el_reparto_se_actualiza_al_votar(): void

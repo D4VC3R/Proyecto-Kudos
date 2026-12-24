@@ -9,7 +9,6 @@ use App\Services\Site\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -17,14 +16,11 @@ use Tests\TestCase;
  */
 class ListLikeTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function publicList(?User $owner = null, array $attrs = []): UserList
     {
-        return UserList::factory()->create(array_merge([
-            'user_id' => ($owner ?? User::factory()->create())->id,
-            'visibility' => UserList::VISIBILITY_PUBLIC,
-        ], $attrs));
+        return UserList::factory()->public()->create(['user_id' => $owner ?? User::factory(), ...$attrs]);
     }
 
     private function likedNotifications(User $owner)

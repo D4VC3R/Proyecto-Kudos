@@ -128,7 +128,7 @@ class UserAffinityServiceTest extends TestCase
         Vote::query()->where('user_id', $changes->id)->first()->update(['rating' => 91]);
         Vote::query()->where('user_id', $deletes->id)->first()->delete();
         $this->want($wants, $item);
-        Vote::factory()->byUser($same)->forItem($item)->create(['type' => Vote::TYPE_NOT_INTERESTED, 'score' => null]);
+        Vote::factory()->byUser($same)->forItem($item)->notInterested()->create();
 
         $this->assertEqualsCanonicalizing([$rates->id, $changes->id, $deletes->id, $wants->id], $this->outdated());
     }
@@ -259,7 +259,7 @@ class UserAffinityServiceTest extends TestCase
     private function want(User $user, Item ...$items): void
     {
         foreach ($items as $item) {
-            Vote::factory()->byUser($user)->forItem($item)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+            Vote::factory()->byUser($user)->forItem($item)->want()->create();
         }
     }
 }

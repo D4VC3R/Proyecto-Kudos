@@ -35,7 +35,7 @@ class VoteTransitionsTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
         $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->withScore(6)->create();
+        Vote::factory()->byUser($other)->forItem($item)->rated(6)->create();
         $item->update(['vote_count' => 1, 'vote_avg' => 6]);
 
         return $item;
@@ -131,7 +131,7 @@ class VoteTransitionsTest extends TestCase
         $reward = config('kudos.voting.reward');
         $item = $this->itemWithOtherVote();
         $user = $this->actingAsUser();
-        $vote = Vote::factory()->byUser($user)->forItem($item)->create(['type' => 'skip', 'score' => null]);
+        $vote = Vote::factory()->byUser($user)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
 
         $this->putJson("/api/votes/{$vote->id}", ['type' => 'vote', 'score' => 7.5])
             ->assertOk()
@@ -237,12 +237,9 @@ class VoteTransitionsTest extends TestCase
         $user = $this->actingAsUser();
         $category = $this->createCategory();
 
-        $skipA = Vote::factory()->byUser($user)->forItem($this->createItem($category))
-            ->create(['type' => 'skip', 'score' => null]);
-        $skipB = Vote::factory()->byUser($user)->forItem($this->createItem($category))
-            ->create(['type' => 'skip', 'score' => null]);
-        $skipC = Vote::factory()->byUser($user)->forItem($this->createItem($category))
-            ->create(['type' => 'skip', 'score' => null]);
+        $skipA = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
+        $skipB = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
+        $skipC = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
 
         $this->putJson("/api/votes/{$skipA->id}", ['type' => 'skip'])
             ->assertOk()
@@ -357,7 +354,7 @@ class VoteTransitionsTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
         $other = User::factory()->create();
-        $vote = Vote::factory()->byUser($other)->forItem($item)->create(['type' => 'want', 'score' => null]);
+        $vote = Vote::factory()->byUser($other)->forItem($item)->want()->create();
 
         $this->actingAsUser();
 

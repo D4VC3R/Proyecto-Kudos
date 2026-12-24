@@ -4,12 +4,12 @@ namespace Tests\Feature\Items;
 
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\ListItem;
 use App\Models\UserList;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesLists;
 use Tests\TestCase;
 
 /**
@@ -17,25 +17,7 @@ use Tests\TestCase;
  */
 class HomeTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    private function editorialList(array $attrs = []): UserList
-    {
-        return UserList::factory()->editorial()->create($attrs);
-    }
-
-    private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
-    {
-        $entry = ListItem::factory()->create([
-            'list_id' => $list->id,
-            'item_id' => $item->id,
-            'position' => $position,
-            'note' => $note,
-        ]);
-        $list->update(['items_count' => $list->listItems()->count()]);
-
-        return $entry;
-    }
+    use CreatesItems, CreatesLists, RefreshDatabase;
 
     public function test_sin_sesion_devuelve_todas_las_secciones(): void
     {
@@ -56,7 +38,7 @@ class HomeTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $series = $this->createCategory('series', 'Series');
-        $inactive = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactive = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $p1 = $this->createItem($peliculas, ['name' => 'P1', 'popularity' => 90]);
         $p2 = $this->createItem($peliculas, ['name' => 'P2', 'popularity' => 50]);
@@ -129,7 +111,7 @@ class HomeTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $wanted = $this->createItem($peliculas, ['name' => 'Pendiente', 'attributes' => ['genres' => ['Terror']]]);
         $similar = $this->createItem($peliculas, ['name' => 'Similar', 'attributes' => ['genres' => ['Terror']]]);
-        $vote = Vote::factory()->byUser($user)->forItem($wanted)->create(['type' => Vote::TYPE_WANT, 'score' => null]);
+        $vote = Vote::factory()->byUser($user)->forItem($wanted)->want()->create();
 
         $this->getJson('/api/home')
             ->assertOk()
@@ -165,7 +147,7 @@ class HomeTest extends TestCase
     public function test_new_releases_filtra_por_fecha_categoria_activa_y_calidad(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $inactive = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactive = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $in59 = $this->createItem($peliculas, ['name' => 'Hace 59', 'released_at' => today()->subDays(59), 'popularity' => 10]);
         $today = $this->createItem($peliculas, ['name' => 'Hoy', 'released_at' => today(), 'popularity' => 30]);
@@ -187,8 +169,8 @@ class HomeTest extends TestCase
     /** Películas (sort_order 1) con popularity de miles y videojuegos (sort_order 2) con decenas, todos de hoy. */
     private function crearNovedadesDeDosEscalas(): array
     {
-        $peliculas = Category::factory()->create(['slug' => 'peliculas', 'name' => 'Películas', 'sort_order' => 1]);
-        $videojuegos = Category::factory()->create(['slug' => 'videojuegos', 'name' => 'Videojuegos', 'sort_order' => 2]);
+        $peliculas = $this->createCategory('peliculas', 'Películas', ['sort_order' => 1]);
+        $videojuegos = $this->createCategory('videojuegos', 'Videojuegos', ['sort_order' => 2]);
 
         $crear = fn (Category $category, string $name, int $popularity) => $this->createItem($category, [
             'name' => $name, 'released_at' => today(), 'popularity' => $popularity,
@@ -248,7 +230,7 @@ class HomeTest extends TestCase
 
         // 5 listas editoriales públicas con ítems y distinto updated_at
         $lists = collect(range(1, 5))->map(function (int $i) use ($items) {
-            $list = $this->editorialList(['title' => "Lista {$i}"]);
+            $list = UserList::factory()->editorial()->create(['title' => "Lista {$i}"]);
             $this->addEntry($list, $items[0], 1);
             DB::table('lists')->where('id', $list->id)->update(['updated_at' => now()->subDays(10 - $i)]);
 
@@ -263,11 +245,11 @@ class HomeTest extends TestCase
         DB::table('lists')->where('id', $big->id)->update(['updated_at' => now()]);
 
         // No salen: pública no editorial, editorial privada y editorial vacía
-        $userList = UserList::factory()->create(['title' => 'De usuario', 'visibility' => UserList::VISIBILITY_PUBLIC]);
+        $userList = UserList::factory()->public()->create(['title' => 'De usuario']);
         $this->addEntry($userList, $items[0], 1);
-        $private = $this->editorialList(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
+        $private = UserList::factory()->editorial()->create(['title' => 'Privada', 'visibility' => UserList::VISIBILITY_PRIVATE]);
         $this->addEntry($private, $items[0], 1);
-        $this->editorialList(['title' => 'Vacía']);
+        UserList::factory()->editorial()->create(['title' => 'Vacía']);
 
         $response = $this->getJson('/api/home')->assertOk();
 
@@ -285,7 +267,7 @@ class HomeTest extends TestCase
     public function test_editorial_lists_ocultan_items_inactivos_y_omiten_listas_sin_items_visibles(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
-        $inactiveCategory = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactiveCategory = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $ok = $this->createItem($peliculas, ['name' => 'Visible']);
         $inactive = $this->createItem($peliculas, ['name' => 'Inactivo', 'status' => Item::STATUS_INACTIVE]);
@@ -293,12 +275,12 @@ class HomeTest extends TestCase
         $hiddenCategory = $this->createItem($inactiveCategory, ['name' => 'De categoría oculta']);
         $deleted->delete();
 
-        $mixed = $this->editorialList(['title' => 'Mixta']);
+        $mixed = UserList::factory()->editorial()->create(['title' => 'Mixta']);
         $this->addEntry($mixed, $inactive, 1);
         $this->addEntry($mixed, $ok, 2);
         $this->addEntry($mixed, $deleted, 3);
 
-        $onlyHidden = $this->editorialList(['title' => 'Solo ocultos']);
+        $onlyHidden = UserList::factory()->editorial()->create(['title' => 'Solo ocultos']);
         $this->addEntry($onlyHidden, $inactive, 1);
         $this->addEntry($onlyHidden, $hiddenCategory, 2);
 
@@ -313,14 +295,14 @@ class HomeTest extends TestCase
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $items = collect(range(1, 8))->map(fn (int $i) => $this->createItem($peliculas, ['name' => "Peli {$i}"]));
 
-        $big = $this->editorialList(['title' => 'Grande']);
+        $big = UserList::factory()->editorial()->create(['title' => 'Grande']);
         foreach ($items as $index => $item) {
             $this->addEntry($big, $item, $index + 1);
         }
         DB::table('lists')->where('id', $big->id)->update(['updated_at' => now()->subDay()]);
 
         // Otra lista que repite el ítem 8, que en la grande queda fuera de los 6 primeros
-        $small = $this->editorialList(['title' => 'Pequeña']);
+        $small = UserList::factory()->editorial()->create(['title' => 'Pequeña']);
         $this->addEntry($small, $items[7], 1);
 
         $response = $this->getJson('/api/home')->assertOk();
@@ -331,10 +313,10 @@ class HomeTest extends TestCase
 
     public function test_categories_devuelve_solo_las_activas_en_orden(): void
     {
-        Category::factory()->create(['slug' => 'zeta', 'name' => 'Zeta', 'sort_order' => 1]);
-        Category::factory()->create(['slug' => 'beta', 'name' => 'Beta', 'sort_order' => 2]);
-        Category::factory()->create(['slug' => 'alfa', 'name' => 'Alfa', 'sort_order' => 2]);
-        Category::factory()->create(['slug' => 'oculta', 'name' => 'Oculta', 'sort_order' => 0, 'is_active' => false]);
+        $this->createCategory('zeta', 'Zeta', ['sort_order' => 1]);
+        $this->createCategory('beta', 'Beta', ['sort_order' => 2]);
+        $this->createCategory('alfa', 'Alfa', ['sort_order' => 2]);
+        $this->createCategory('oculta', 'Oculta', ['sort_order' => 0, 'is_active' => false]);
 
         $response = $this->getJson('/api/home')->assertOk();
 
@@ -361,7 +343,7 @@ class HomeTest extends TestCase
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
         $item = $this->createItem($peliculas, ['name' => 'Peli']);
-        $list = $this->editorialList(['title' => 'Mi lista']);
+        $list = UserList::factory()->editorial()->create(['title' => 'Mi lista']);
         $this->addEntry($list, $this->createItem($peliculas, ['name' => 'Otra']), 1);
 
         // Llena la caché sin sesión

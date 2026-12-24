@@ -2,12 +2,10 @@
 
 namespace Tests\Feature\Items;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,7 +13,7 @@ use Tests\TestCase;
  */
 class ItemVisibilityTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private Item $visible;
 
@@ -26,7 +24,7 @@ class ItemVisibilityTest extends TestCase
         parent::setUp();
 
         $active = $this->createCategory('peliculas', 'Películas');
-        $inactive = Category::factory()->create(['slug' => 'ocultas', 'name' => 'Ocultas', 'is_active' => false]);
+        $inactive = $this->createCategory('ocultas', 'Ocultas', ['is_active' => false]);
 
         $this->visible = $this->createItem($active, ['name' => 'Matrix visible']);
         $this->hidden = $this->createItem($inactive, ['name' => 'Matrix oculta']);

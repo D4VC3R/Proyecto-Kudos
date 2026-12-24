@@ -42,4 +42,12 @@ class UserFactory extends Factory
             Profile::factory()->create(['user_id' => $user->id]);
         });
     }
+
+    /**
+     * Perfil público, con los atributos del perfil que se indiquen.
+     */
+    public function publicProfile(array $profile = []): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->profile->update(['is_public' => true, ...$profile]));
+    }
 }
