@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# Lo cargan visual-check.sh, og-image.sh y perf/measure.sh, que definen antes FRONTEND_DIR: ejecutan su script en la imagen
-# de Playwright de compose.e2e.yml, sin instalar nada en el host.
+# Lo cargan visual-check.sh y perf/measure.sh, que definen antes FRONTEND_DIR: ejecutan su script en la imagen de
+# Playwright de compose.e2e.yml, sin instalar nada en el host.
 COMPOSE=(docker compose -f "$FRONTEND_DIR/compose.e2e.yml")
 
 # playwright_run [argumentos de docker run]… -- 'orden de sh' [argumentos de la orden]…

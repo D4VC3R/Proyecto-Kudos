@@ -12,7 +12,7 @@ import { formatTitles } from '../../src/lib/text.js';
 /** Longitud máxima de la descripción (meta description y og:description). */
 const DESCRIPTION_MAX_LENGTH = 160;
 
-/** Imagen del sitio (`public/og.png`, generada con `scripts/og-image/`) para las páginas sin imagen propia. */
+/** Imagen del sitio (`public/og.png`) para las páginas sin imagen propia. */
 const SITE_IMAGE = {
   path: '/og.png',
   width: 1200,
