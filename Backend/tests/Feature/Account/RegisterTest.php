@@ -153,42 +153,18 @@ class RegisterTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }
 
-    public function test_registro_sin_aceptar_la_privacidad_da_422(): void
+    #[TestWith(['accept_privacy', null, 'Debes aceptar la política de privacidad.'], 'sin la privacidad')]
+    #[TestWith(['accept_privacy', false, 'Debes aceptar la política de privacidad.'], 'privacidad desmarcada')]
+    #[TestWith(['age_confirmation', null, 'Debes confirmar que tienes 14 años o más.'], 'sin la edad')]
+    #[TestWith(['age_confirmation', false, 'Debes confirmar que tienes 14 años o más.'], 'edad desmarcada')]
+    public function test_registro_sin_marcar_una_casilla_da_422(string $field, ?bool $value, string $message): void
     {
-        $payload = $this->validPayload();
-        unset($payload['accept_privacy']);
+        $payload = array_filter($this->validPayload([$field => $value]), fn ($sent) => $sent !== null);
 
         $this->postJson('/api/register', $payload)
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['accept_privacy']]])
-            ->assertJsonPath('error.details.accept_privacy.0', 'Debes aceptar la política de privacidad.');
-
-        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
-    }
-
-    public function test_registro_sin_confirmar_la_edad_da_422(): void
-    {
-        $payload = $this->validPayload();
-        unset($payload['age_confirmation']);
-
-        $this->postJson('/api/register', $payload)
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['age_confirmation']]])
-            ->assertJsonPath('error.details.age_confirmation.0', 'Debes confirmar que tienes 14 años o más.');
-
-        $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
-    }
-
-    public function test_registro_con_las_casillas_desmarcadas_da_422(): void
-    {
-        $payload = $this->validPayload(['accept_privacy' => false, 'age_confirmation' => false]);
-
-        $this->postJson('/api/register', $payload)
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['accept_privacy', 'age_confirmation']]]);
+            ->assertJsonPath('error.details', [$field => [$message]]);
 
         $this->assertDatabaseMissing('users', ['username' => 'usuario_nuevo']);
     }

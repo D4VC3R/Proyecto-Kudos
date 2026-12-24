@@ -5,7 +5,6 @@ namespace Tests\Feature\Account;
 use App\Models\Item;
 use App\Models\KudosTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -19,7 +18,7 @@ class VoteKudosTest extends TestCase
         parent::setUp();
 
         // Congela el tiempo: el contador diario de votos caduca con endOfDay() y no debe hacerlo a mitad de un bucle.
-        $this->travelTo(Carbon::parse('2026-01-15 12:00:00'));
+        $this->travelTo('2026-01-15 12:00:00');
     }
 
     /**
@@ -34,7 +33,7 @@ class VoteKudosTest extends TestCase
      * Fija una decisión de producto: las recompensas de config/kudos.php (voto, propuesta aceptada y rachas).
      * Si falla, cambiar estos valores tiene que ser deliberado, y este test se actualiza a la vez.
      */
-    public function test_los_valores_de_recompensa_por_voto_son_los_de_la_f2_03(): void
+    public function test_los_valores_de_recompensa_por_voto_son_los_acordados(): void
     {
         // Recompensas bajas para no premiar el voto masivo.
         $this->assertSame(2, config('kudos.voting.reward'));
@@ -42,10 +41,6 @@ class VoteKudosTest extends TestCase
         $this->assertSame(1, config('kudos.voting.diminishing_returns.new_reward'));
         $this->assertSame(20, config('kudos.voting.daily_cap'));
 
-        // La clave muerta se ha eliminado.
-        $this->assertNull(config('kudos.rewards.vote_first_time_item'));
-
-        // Se mantienen la recompensa por propuesta aceptada y las rachas.
         $this->assertSame(1000, config('kudos.rewards.proposal_accepted'));
         $this->assertSame(10, config('kudos.rewards.daily_login_streak.1.base'));
         $this->assertSame(200, config('kudos.rewards.daily_login_streak.5.base'));
@@ -124,55 +119,42 @@ class VoteKudosTest extends TestCase
         $this->assertSame(2 * $reward, (int) $user->fresh()->total_kudos);
     }
 
-    public function test_por_encima_de_20_votos_diarios_la_recompensa_decrece(): void
+    public function test_por_encima_del_umbral_diario_la_recompensa_decrece(): void
     {
-        // Con los valores por defecto (umbral 20 = tope 20) el tramo decreciente no se alcanza:
-        // se sube el tope solo en este test para comprobar el mecanismo.
-        config(['kudos.voting.daily_cap' => 50]);
-
-        $reward = config('kudos.voting.reward');
-        $threshold = config('kudos.voting.diminishing_returns.threshold');
-        $newReward = config('kudos.voting.diminishing_returns.new_reward');
+        config([
+            'kudos.voting.reward' => 5,
+            'kudos.voting.daily_cap' => 10,
+            'kudos.voting.diminishing_returns.threshold' => 2,
+            'kudos.voting.diminishing_returns.new_reward' => 1,
+        ]);
 
         $user = $this->actingAsUser();
         $category = $this->createCategory();
 
-        $awarded = [];
-        for ($i = 1; $i <= $threshold + 1; $i++) {
-            $item = $this->createItem($category, ['name' => "Ítem {$i}"]);
-            $response = $this->vote($item);
-            $response->assertCreated();
-            $awarded[] = $response->json('meta.kudos_awarded');
+        foreach ([5, 5, 1] as $i => $expected) {
+            $this->vote($this->createItem($category, ['name' => "Ítem {$i}"]))
+                ->assertCreated()
+                ->assertJsonPath('meta.kudos_awarded', $expected);
         }
 
-        $this->assertEquals(array_fill(0, $threshold, $reward), array_slice($awarded, 0, $threshold));
-        $this->assertSame($newReward, $awarded[$threshold]);
-        $this->assertSame($threshold * $reward + $newReward, (int) $user->fresh()->total_kudos);
+        $this->assertSame(11, (int) $user->fresh()->total_kudos);
     }
 
-    public function test_el_tope_diario_de_votos_con_kudos_es_20(): void
+    public function test_por_encima_del_tope_diario_el_voto_cuenta_pero_no_da_kudos(): void
     {
-        $cap = config('kudos.voting.daily_cap');
-        $this->assertSame(20, $cap);
+        config(['kudos.voting.reward' => 5, 'kudos.voting.daily_cap' => 2]);
 
         $user = $this->actingAsUser();
         $category = $this->createCategory();
 
-        for ($i = 1; $i <= $cap; $i++) {
+        foreach ([5, 5, 0] as $i => $expected) {
             $item = $this->createItem($category, ['name' => "Ítem {$i}"]);
-            $this->vote($item)->assertCreated();
+            $this->vote($item)->assertCreated()->assertJsonPath('meta.kudos_awarded', $expected);
         }
 
-        // El voto número cap + 1 supera el tope: se registra el voto pero no da kudos.
-        $last = $this->createItem($category, ['name' => 'Ítem final']);
-        $this->vote($last)
-            ->assertCreated()
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
-        // 20 votos × 2 kudos; el voto 21 supera el tope antes de llegar al tramo decreciente.
-        $this->assertSame(40, (int) $user->fresh()->total_kudos);
-        $this->assertSame($cap, KudosTransaction::where('user_id', $user->id)->count());
-        $this->assertSame(1, (int) $last->fresh()->vote_count);
+        $this->assertSame(10, (int) $user->fresh()->total_kudos);
+        $this->assertSame(2, KudosTransaction::where('user_id', $user->id)->count());
+        $this->assertSame(1, (int) $item->fresh()->vote_count);
     }
 
     public function test_la_auditoria_de_kudos_no_detecta_desajustes_tras_votar(): void

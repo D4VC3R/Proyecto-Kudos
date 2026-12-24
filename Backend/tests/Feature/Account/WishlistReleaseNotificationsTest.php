@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\WishlistReleasedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\CreatesItems;
@@ -29,8 +28,9 @@ class WishlistReleaseNotificationsTest extends TestCase
         return $user->notifications()->where('type', WishlistReleasedNotification::class)->get();
     }
 
-    private function runCommand(): void
+    private function runCommandOn(string $date): void
     {
+        $this->travelTo("{$date} 06:00:00");
         $this->artisan('wishlist:notify-releases')->assertSuccessful();
     }
 
@@ -40,12 +40,10 @@ class WishlistReleaseNotificationsTest extends TestCase
         $item = $this->createItem($this->createCategory(), ['released_at' => '2026-12-18']);
         $this->wantFor($user, $item);
 
-        $this->travelTo(Carbon::parse('2026-12-17 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-17');
         $this->assertCount(0, $this->wishlistNotificationsFor($user));
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
         $notifications = $this->wishlistNotificationsFor($user);
         $this->assertCount(1, $notifications);
         $data = $notifications->first()->data;
@@ -53,11 +51,10 @@ class WishlistReleaseNotificationsTest extends TestCase
         $this->assertSame($item->id, $data['item_id']);
         $this->assertSame('2026-12-18', $data['released_at']);
 
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
         $this->assertCount(1, $this->wishlistNotificationsFor($user));
 
-        $this->travelTo(Carbon::parse('2026-12-19 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-19');
         $this->assertCount(1, $this->wishlistNotificationsFor($user));
     }
 
@@ -67,12 +64,11 @@ class WishlistReleaseNotificationsTest extends TestCase
         $item = $this->createItem($this->createCategory(), ['released_at' => '2026-12-18']);
         $this->wantFor($user, $item);
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
         $this->assertCount(1, $this->wishlistNotificationsFor($user));
 
         Cache::forget(NotifyWishlistReleasesCommand::CACHE_KEY);
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $this->assertCount(1, $this->wishlistNotificationsFor($user));
     }
@@ -90,8 +86,7 @@ class WishlistReleaseNotificationsTest extends TestCase
         Vote::factory()->byUser($notInterested)->forItem($item)->notInterested()->create();
         Vote::factory()->byUser($skipped)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $this->assertCount(1, $this->wishlistNotificationsFor($want));
         $this->assertCount(0, $this->wishlistNotificationsFor($voted));
@@ -115,25 +110,9 @@ class WishlistReleaseNotificationsTest extends TestCase
         }
         $deleted->delete();
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $this->assertCount(0, $this->wishlistNotificationsFor($user));
-    }
-
-    public function test_no_avisa_de_estrenos_futuros(): void
-    {
-        $user = User::factory()->create();
-        $item = $this->createItem($this->createCategory(), ['released_at' => '2026-12-19']);
-        $this->wantFor($user, $item);
-
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
-        $this->assertCount(0, $this->wishlistNotificationsFor($user));
-
-        $this->travelTo(Carbon::parse('2026-12-19 06:00:00'));
-        $this->runCommand();
-        $this->assertCount(1, $this->wishlistNotificationsFor($user));
     }
 
     public function test_avisa_de_los_estrenos_de_los_dias_en_que_no_se_ejecuto(): void
@@ -145,12 +124,10 @@ class WishlistReleaseNotificationsTest extends TestCase
         $this->wantFor($user, $first);
         $this->wantFor($user, $second);
 
-        $this->travelTo(Carbon::parse('2026-12-15 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-15');
         $this->assertCount(0, $this->wishlistNotificationsFor($user));
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $this->assertCount(2, $this->wishlistNotificationsFor($user));
     }
@@ -166,8 +143,7 @@ class WishlistReleaseNotificationsTest extends TestCase
         $this->wantFor($user, $inside);
         $this->wantFor($user, $outside);
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $notifications = $this->wishlistNotificationsFor($user);
         $this->assertCount(1, $notifications);
@@ -176,8 +152,7 @@ class WishlistReleaseNotificationsTest extends TestCase
 
     public function test_guarda_la_marca_con_la_fecha_de_hoy(): void
     {
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         $this->assertSame('2026-12-18', Cache::get(NotifyWishlistReleasesCommand::CACHE_KEY));
     }
@@ -192,8 +167,7 @@ class WishlistReleaseNotificationsTest extends TestCase
         $this->createItem($category, ['released_at' => '2026-12-18']);
         $this->wantFor($user, $wanted);
 
-        $this->travelTo(Carbon::parse('2026-12-18 06:00:00'));
-        $this->runCommand();
+        $this->runCommandOn('2026-12-18');
 
         Queue::assertPushedOn('default', NotifyWishlistReleasesJob::class);
         Queue::assertPushed(NotifyWishlistReleasesJob::class, 1);

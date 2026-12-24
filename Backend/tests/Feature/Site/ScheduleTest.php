@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 class ScheduleTest extends TestCase
 {
-    /** Todas las tareas de routes/console.php: ninguna comparte hora con otra. */
+    /** Las tareas de routes/console.php, salvo las de items:recalculate-*, que comprueban los tests de esos comandos. */
     private const EXPECTED = [
         'affinities:recalculate' => '0 2 * * *',
         'conversations:prune' => '30 2 * * *',
@@ -18,8 +18,6 @@ class ScheduleTest extends TestCase
         'imports:prune' => '45 2 * * *',
         'queue:prune-failed --hours=720' => '50 2 * * *',
         'connection-breaks:prune' => '55 2 * * *',
-        'items:recalculate-stats' => '0 3 * * *',
-        'items:recalculate-quality' => '30 3 * * 1',
         'catalog:fetch-new --all' => '0 4 * * *',
         'catalog:refresh' => '0 5 * * *',
         'catalog:purge-stale' => '30 5 * * 0',
@@ -30,7 +28,8 @@ class ScheduleTest extends TestCase
     {
         // schedule:list carga routes/console.php, donde se registra la programación.
         Artisan::call('schedule:list');
-        $events = collect(app(Schedule::class)->events());
+        $events = collect(app(Schedule::class)->events())
+            ->reject(fn ($event) => str_contains($event->command ?? '', 'items:recalculate-'));
 
         $this->assertEquals(
             self::EXPECTED,

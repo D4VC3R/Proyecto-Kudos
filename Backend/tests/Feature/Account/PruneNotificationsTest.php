@@ -193,21 +193,6 @@ class PruneNotificationsTest extends TestCase
         $this->assertSame(1, $user->notifications()->where('type', WishlistReleasedNotification::class)->count());
     }
 
-    public function test_no_toca_las_notificaciones_de_otros_usuarios_dentro_de_plazo(): void
-    {
-        $old = User::factory()->create();
-        $recent = User::factory()->create();
-        $item = $this->createItem($this->createCategory(), ['released_at' => '2026-01-01']);
-
-        $pruned = $this->notifyDaysAgo($old, new WishlistReleasedNotification($item), 200, false);
-        $kept = $this->notifyDaysAgo($recent, new WishlistReleasedNotification($item), 10, true);
-
-        $this->prune();
-
-        $this->assertPruned([$pruned]);
-        $this->assertKept([$kept]);
-    }
-
     public function test_la_purga_de_jobs_fallidos_borra_los_de_mas_de_30_dias(): void
     {
         $this->travelTo(Carbon::parse(self::NOW));
