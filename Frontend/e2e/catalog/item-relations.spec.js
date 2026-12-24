@@ -1,4 +1,4 @@
-import { test, expect, expectAccessible, holdResponse, nextFrames, storeMode } from '../support/fixtures.js';
+import { test, expect, expectAccessible, holdResponse, login, nextFrames, registerUser, storeMode, wantButton } from '../support/fixtures.js';
 import { API_URL, FILTER_ITEM, LIST_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM, itemPath } from '../support/env.js';
 
 const row = (page, title) => page.getByRole('region', { name: title });
@@ -12,13 +12,13 @@ for (const mode of ['light', 'dark']) {
     await page.goto(itemPath(LIST_ITEM));
 
     await expect(row(page, 'Ambientada en').getByRole('listitem')).toHaveCount(1);
-    await expectAccessible(page, 'section:has(#items-set-in)');
+    await expectAccessible(page, 'section:has(#set-in-items)');
     await row(page, 'Ambientada en').getByRole('link', { name: PLACE_ITEM.name }).click();
 
     await expect(page).toHaveURL(itemPath(PLACE_ITEM));
     await expect(row(page, 'Ambientadas aquí').getByRole('listitem')).toHaveCount(1);
     await expect(row(page, 'Ambientada en')).toHaveCount(0);
-    await expectAccessible(page, 'section:has(#items-set-here)');
+    await expectAccessible(page, 'section:has(#set-here-items)');
     await row(page, 'Ambientadas aquí').getByRole('link', { name: LIST_ITEM.name }).click();
 
     await expect(page).toHaveURL(itemPath(LIST_ITEM));
@@ -42,14 +42,24 @@ test('los similares esperan a las relaciones, que van antes, para no moverse', a
 
   release();
   await expect(similarCard(page)).toBeVisible();
-  await expect(page.locator('section:has(#items-set-in) + section')).toHaveAccessibleName('Similares');
+  await expect(page.locator('section:has(#set-in-items) + section')).toHaveAccessibleName('Similares');
   await expect(row(page, 'Ambientado en').getByRole('link', { name: PLACE_ITEM.name })).toBeVisible();
 });
 
-test('si las relaciones fallan, la ficha sigue igual, con sus similares', async ({ page }) => {
+test('si las relaciones fallan, la ficha sigue igual, con sus similares, también al votar', async ({ page }) => {
+  await login(page, await registerUser());
   await page.route(GAME_RELATIONS, (route) => route.fulfill({ status: 500, json: {} }));
   await page.goto(itemPath(FILTER_ITEM));
 
   await expect(page.getByText('Nota de la comunidad')).toBeVisible();
   await expect(similarCard(page)).toBeVisible();
+
+  // Votar vuelve a pedir las relaciones: se retienen para mirar la ficha mientras se esperan.
+  const release = await holdResponse(page, GAME_RELATIONS);
+  const retry = page.waitForRequest(GAME_RELATIONS);
+  await wantButton(page).click();
+  await retry;
+  await nextFrames(page);
+  await expect(similarCard(page)).toBeVisible();
+  release();
 });

@@ -25,8 +25,8 @@ const ItemDetailPage = () => {
 
   // Desde una tarjeta, `item` es primero el del listado (`isPlaceholderData`): el póster y el nombre salen ya.
   const {data: item, isLoading, isError, error, isPlaceholderData} = useItem(itemId, {preview: true});
-  const {data: similarItems, isPending: isSimilarPending} = useSimilarItems(itemId);
-  const {data: relations, isPending: isRelationsPending} = useItemRelations(itemId);
+  const {data: similarItems, isFetched: isSimilarFetched} = useSimilarItems(itemId);
+  const {data: relations, isFetched: isRelationsFetched} = useItemRelations(itemId);
   const relatedRows = getRelatedRows({categorySlug: item?.category?.slug, relations, similarItems});
   const isNotFound = error?.status === 404;
   // Si se llega con la transición del póster (la de una tarjeta, que abre el router), la entrada ya está animada: el
@@ -87,8 +87,9 @@ const ItemDetailPage = () => {
             )}
           </div>
           {/* Lo que sigue sale de una vez, cuando han respondido (o fallado) las dos consultas: la que llegase tarde
-              empujaría lo que ya se está viendo. */}
-          {!isSimilarPending && !isRelationsPending && (
+              empujaría lo que ya se está viendo. Con `isPending` se quitaría al votar: una consulta fallida que se vuelve a
+              pedir está otra vez pendiente. */}
+          {isSimilarFetched && isRelationsFetched && (
             <>
               {relatedRows.length > 0 && (
                 <div key={`related-${item.id}`} className="mt-12 flex flex-col gap-12">
