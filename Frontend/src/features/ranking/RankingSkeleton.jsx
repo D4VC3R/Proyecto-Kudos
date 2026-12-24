@@ -2,8 +2,8 @@ import Skeleton from "../../components/ui/Skeleton";
 
 // Copia la estructura del ranking real (Ranking, PodiumItem y Pagination): filas con el mismo relleno y el mismo
 // círculo de puesto, el primero más grande, y la paginación debajo. Así mide lo mismo y el pie no salta al cargar.
-// `rows` es el tamaño de página del ranking que sustituye.
-const RankingSkeleton = ({ rows: rowCount = 10 }) => {
+// `rows` es el tamaño de página del ranking que sustituye y `withAvatar`, el hueco de la foto en el de usuarios.
+const RankingSkeleton = ({ rows: rowCount = 10, withAvatar = false }) => {
   const rows = Array.from({ length: rowCount });
 
   return (
@@ -16,6 +16,7 @@ const RankingSkeleton = ({ rows: rowCount = 10 }) => {
           {rows.map((_, i) => (
             <li key={i} className="flex items-center gap-3.5 border-t border-line py-3.5 first:border-t-0">
               <Skeleton className={`shrink-0 rounded-full ${i === 0 ? 'h-16 w-16' : 'h-11 w-11'}`} />
+              {withAvatar && <Skeleton className="h-10 w-10 shrink-0 rounded-full" />}
               <Skeleton className={`flex-1 ${i === 0 ? 'h-7' : 'h-5'}`} />
               <Skeleton className="h-6 w-9 shrink-0" />
             </li>
