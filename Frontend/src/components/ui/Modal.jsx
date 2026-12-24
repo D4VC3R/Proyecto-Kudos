@@ -1,4 +1,5 @@
 import {Fragment, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import clsx from 'clsx';
 import {X} from 'lucide-react';
 import Button from './Button.jsx';
 
@@ -8,7 +9,7 @@ import Button from './Button.jsx';
 // por `cancel`, que no deja al navegador cerrarlo y le pide el cierre a `onClose`.
 const Modal = ({
   isOpen, onClose, title, children, footer, returnFocusRef,
-  isBusy = false, error = null, describeContent = false,
+  isBusy = false, error = null, describeContent = false, isWide = false, onKeyDown,
 }) => {
   const dialogRef = useRef(null);
   const titleId = useId();
@@ -85,6 +86,7 @@ const Modal = ({
   // eso lo haría `preventDefault()`.
   const handleKeyDown = (event) => {
     if (event.key === 'Escape') event.stopPropagation();
+    onKeyDown?.(event);
   };
 
   return (
@@ -98,7 +100,10 @@ const Modal = ({
       onCancel={handleCancel}
       onClose={handleClose}
       onKeyDown={handleKeyDown}
-      className="modal max-h-modal w-full max-w-modal flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-raised backdrop:bg-ink/40 focus:outline-hidden open:flex dark:backdrop:bg-canvas/80"
+      className={clsx(
+        'modal max-h-modal w-full flex-col overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-raised backdrop:bg-ink/40 focus:outline-hidden open:flex dark:backdrop:bg-canvas/80',
+        isWide ? 'max-w-modal-wide' : 'max-w-modal',
+      )}
     >
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-6 py-4">
         <h1 id={titleId} className="font-display text-h3 text-ink">{shown.title}</h1>
