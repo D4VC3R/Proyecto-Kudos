@@ -19,6 +19,7 @@
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 
 const PROFILES = {
@@ -38,41 +39,39 @@ const fail = (message) => {
   process.exit(2);
 };
 
-const parseArgs = (argv) => {
-  const repeated = new Set(['selector', 'hold', 'build']);
-  const out = { selector: [], hold: [], build: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i];
-    if (!arg.startsWith('--')) fail(`argumento inesperado: ${arg}`);
-    let [key, value] = arg.slice(2).split(/=(.*)/s);
-    if (value === undefined) {
-      if (key === 'auth') value = true;
-      else value = argv[++i];
-    }
-    if (value === undefined) fail(`falta el valor de --${key}`);
-    if (repeated.has(key)) out[key].push(value);
-    else out[key] = value;
+const string = { type: 'string', default: '' };
+const repeated = { type: 'string', multiple: true, default: [] };
+const readArgs = () => {
+  try {
+    return parseArgs({
+      options: {
+        mode: string, routes: string, profiles: { ...string, default: 'desktop,mobile' },
+        runs: { ...string, default: '5' }, settle: { ...string, default: '2000' }, selector: repeated, hold: repeated,
+        auth: { type: 'boolean' }, 'api-url': string, 'api-kind': string, 'app-url': string, build: repeated, out: string,
+      },
+    }).values;
+  } catch (e) {
+    return fail(e.message);
   }
-  return out;
 };
 
-const args = parseArgs(process.argv.slice(2));
-const modes = String(args.mode ?? '').split(',').filter(Boolean);
+const args = readArgs();
+const modes = args.mode.split(',').filter(Boolean);
 if (!modes.length || modes.some((m) => !MODES.includes(m))) fail(`--mode tiene que ser ${MODES.join(', ')} o una lista`);
 if (modes.includes('heights') && modes.length > 1) fail('heights retiene peticiones: no se combina con cls, lcp ni bytes');
 if (modes.includes('modal') && modes.length > 1) fail('modal abre y cierra modales: no se combina con otros modos');
 if (modes.includes('heights') && !args.selector.length) fail('heights necesita al menos un --selector');
-const routes = String(args.routes ?? '').split(',').filter(Boolean).map((r) => {
+const routes = args.routes.split(',').filter(Boolean).map((r) => {
   const [path, extra] = r.split(/=(.*)/s);
   if (!path.startsWith('/')) fail(`la ruta "${path}" tiene que empezar por /`);
   if (modes.includes('modal')) return { path, apiPattern: null, trigger: extra || null };
   return { path, apiPattern: extra ? new RegExp(extra) : null };
 });
 if (!routes.length) fail('--routes es obligatorio');
-const profiles = String(args.profiles ?? 'desktop,mobile').split(',').filter(Boolean);
+const profiles = args.profiles.split(',').filter(Boolean);
 if (profiles.some((p) => !PROFILES[p])) fail('--profiles admite desktop, tablet y mobile');
-const runs = Number(args.runs ?? 5);
-const settle = Number(args.settle ?? 2000);
+const runs = Number(args.runs);
+const settle = Number(args.settle);
 if (!Number.isInteger(runs) || runs < 1 || !Number.isInteger(settle) || settle < 0) fail('--runs y --settle son enteros');
 if (!args['api-url'] || !args['app-url'] || !args.build.length || !args.out) fail('faltan argumentos de measure.sh');
 // Una sesión escribe un token en la base de datos de la API: solo en la de los E2E, que vive en memoria.
@@ -187,8 +186,20 @@ async function createSession(browser) {
 const allowedHosts = [...new Set([APP.hostname, new URL(API).hostname, 'localhost', '127.0.0.1'])];
 const launchArgs = [`--host-resolver-rules=MAP * ~NOTFOUND, ${allowedHosts.map((h) => `EXCLUDE ${h}`).join(', ')}`];
 
+// En la página: el nombre con el que salen los elementos en los informes.
+function installDescribe() {
+  window.__describe = (node) => {
+    if (!node) return null;
+    if (node.nodeType !== 1) return '#text';
+    const classes = typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
+    return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${classes.map((c) => `.${c}`).join('')}`;
+  };
+}
+
 async function newContext(browser, profile, storageState) {
-  return browser.newContext({ ...PROFILES[profile].context, locale: 'es-ES', timezoneId: 'Europe/Madrid', storageState });
+  const ctx = await browser.newContext({ ...PROFILES[profile].context, locale: 'es-ES', timezoneId: 'Europe/Madrid', storageState });
+  await ctx.addInitScript(installDescribe);
+  return ctx;
 }
 
 async function throttle(ctx, page, profile) {
@@ -202,12 +213,6 @@ async function throttle(ctx, page, profile) {
 }
 
 function observe() {
-  const describe = (node) => {
-    if (!node) return null;
-    if (node.nodeType !== 1) return '#text';
-    const classes = typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 3) : [];
-    return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${classes.map((c) => `.${c}`).join('')}`;
-  };
   window.__perf = { lcp: null, shifts: [] };
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) {
@@ -215,7 +220,7 @@ function observe() {
       window.__perf.lcp = {
         time: e.startTime,
         url: e.url || null,
-        element: describe(el),
+        element: window.__describe(el),
         text: el && !e.url ? (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40) : null,
         loading: el?.getAttribute?.('loading') ?? null,
         fetchpriority: el?.getAttribute?.('fetchpriority') ?? null,
@@ -229,7 +234,7 @@ function observe() {
         value: e.value,
         time: e.startTime,
         sources: e.sources.map((s) => ({
-          node: describe(s.node),
+          node: window.__describe(s.node),
           y: [Math.round(s.previousRect.y), Math.round(s.currentRect.y)],
           height: [Math.round(s.previousRect.height), Math.round(s.currentRect.height)],
         })),
@@ -392,7 +397,6 @@ function observeModal() {
     };
   }
   addEventListener('click', (e) => m.events.push({ type: 'input', t: e.timeStamp }), true);
-  const describe = (node) => (node?.nodeType === 1 ? `${node.tagName.toLowerCase()}${typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('') : ''}` : null);
   try {
     new PerformanceObserver((list) => {
       for (const e of list.getEntries()) {
@@ -408,7 +412,7 @@ function observeModal() {
     }).observe({ type: 'long-animation-frame', buffered: true });
   } catch { /* sin LoAF: se miden solo los fotogramas */ }
   new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) m.shifts.push({ value: e.value, time: e.startTime, nodes: e.sources.map((s) => describe(s.node)) });
+    for (const e of list.getEntries()) m.shifts.push({ value: e.value, time: e.startTime, nodes: e.sources.map((s) => window.__describe(s.node)) });
   }).observe({ type: 'layout-shift', buffered: true });
 }
 
@@ -717,7 +721,7 @@ const meta = {
   date: new Date().toISOString(),
   modes,
   builds,
-  apiKind: args['api-kind'] ?? 'url',
+  apiKind: args['api-kind'],
   apiUrl: API,
   appUrl: APP.origin,
   session: Boolean(session),

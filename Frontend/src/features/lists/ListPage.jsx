@@ -67,7 +67,7 @@ const ListPage = () => {
         </Button>
         {state.canReport && (
           <div className="relative">
-            <ReportMenu type="list" id={list.id} label="lista" />
+            <ReportMenu type="list" id={list.id} label="de la lista" />
           </div>
         )}
       </PageHeader>

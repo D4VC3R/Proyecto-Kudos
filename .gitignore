@@ -1,41 +1,21 @@
-# --- BACKEND (Laravel) ---
-/Backend/vendor/
-/Backend/node_modules/
-/Backend/public/storage
-/Backend/public/hot
-/Backend/public/build
-/Backend/.env
-/Backend/.env.backup
-/Backend/.env.production
-/Backend/storage/*.key
-/Backend/.phpunit.result.cache
-/Backend/phpunit.guard.xml
-/Backend/auth.json
-/Backend/storage/framework/testing/
-/Backend/storage/logs/*
-!/Backend/storage/logs/.gitignore
+# Lo que vale para todo el repo. Lo propio de cada parte está en Backend/.gitignore y Frontend/.gitignore.
 
-# --- FRONTEND (React) ---
-/Frontend/node_modules/
-/Frontend/dist/
-/Frontend/.env
-/Frontend/.env.local
-/Frontend/.env.development.local
-/Frontend/.env.test.local
-/Frontend/.env.production.local
-/Frontend/npm-debug.log*
-/Frontend/yarn-debug.log*
-/Frontend/yarn-error.log*
+# Secretos
+.env
+.env.backup
+.env.production
+.env.local
+.env.*.local
 
-# --- GENERAL & IDEs ---
+# Sistema, editores y registros
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.log
+
 # Versión desplegada en el servidor (la escribe deploy.sh)
 /.deployed-tag
 
-# --- AGENTES (/ciclo-tareas) ---
 # Planes, informes y correcciones que se pasan los agentes entre sí
 /.claude/ciclo/

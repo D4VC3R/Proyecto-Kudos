@@ -27,7 +27,7 @@ export function localizeDestination(destination, apiUrl) {
 }
 
 /** Comprueba las condiciones `has` de una reescritura contra las cabeceras de la petición. */
-export function matchesHas(has = [], headers = {}) {
+function matchesHas(has = [], headers = {}) {
   return has.every((item) => {
     if (item.type !== 'header') return false;
     const raw = headers[item.key.toLowerCase()];

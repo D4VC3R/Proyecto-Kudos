@@ -15,7 +15,7 @@ Decisiones, reglas y trampas de la SPA. No es un inventario: qué hay en cada ca
   - La `og:image` la ve cualquiera a quien le llegue el enlace, así que solo lleva lo que la API da sin sesión. Ninguna imagen lleva notas, carátulas ni avatares; la afinidad solo sale en la vertical, que comparte quien ya la ha visto.
   - El parámetro `v` de la URL es un resumen del contenido: si cambian los datos, cambia la URL y las redes piden la imagen nueva. La función no lo lee: dibuja siempre los datos actuales.
   - Se guarda un minuto en el CDN y sin `stale-while-revalidate`, para que al anular un enlace u ocultar el ADN deje de salir enseguida. Sin perfil público, sin ADN a la vista o con el enlace anulado, la función responde 404.
-- **`noindex`:** lo llevan las listas no listadas y las fichas con menos de `INDEX_MIN_VOTES` votos, porque sin votos solo repiten la descripción de la fuente. El sitemap de la API deja fuera las mismas fichas con `seo.index.min_votes` (`Backend/config/seo.php`): los dos valores deben coincidir, y un test de `tests/seo/seo.test.js` lo comprueba (se salta en el contenedor, que solo monta `Frontend/`; en el CI no).
+- **`noindex`:** lo llevan las listas no listadas y las fichas con menos de `INDEX_MIN_VOTES` votos, porque sin votos solo repiten la descripción de la fuente. El sitemap de la API deja fuera las mismas fichas con `seo.index.min_votes` (`Backend/config/seo.php`): los dos valores deben coincidir, y un test de `tests/seo/items.test.js` lo comprueba (se salta en el contenedor, que solo monta `Frontend/`; en el CI no).
 
 **Vistas previas:** Vercel construye las de las ramas que cambian `Frontend/` en algún commit desde que salieron de `main`; el resto salen como «Canceled by Ignored Build Step». Lo decide `scripts/vercel-ignore-build.sh` (el `ignoreCommand` de `vercel.json`), que explica sus casos. Ante la duda construye, y en producción siempre: `main` no se publica con cada push, sino con el *deploy hook* ([infra/produccion.md](../infra/produccion.md) §7).
 
@@ -45,7 +45,7 @@ Cada función de la aplicación tiene una carpeta en `features/` con todo lo suy
 
 Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una función.
 
-Fuera de `src/`: `api/` (función SEO de Vercel), `e2e/`, `tests/` (`node:test`) y `scripts/` ([README](../../Frontend/README.md#-scripts)).
+Fuera de `src/`: `api/` (función SEO de Vercel), `e2e/`, `tests/` (`node:test`) y `scripts/` ([README](../../Frontend/README.md#comandos)).
 
 - **Sesión.** La credencial es la cookie `httpOnly` de la API ([ADR 0007](../adr/0007-cookie-sanctum.md)); `localStorage['kudos_session']` solo guarda el `user`. `selectIsAuthenticated` mira si hay `user`, y un 401 lo limpia. `useSessionSync` lo refresca al arrancar.
 - **Elementos globales.** `AddToListModal`, la recompensa diaria y el botón de subir se montan una vez, en `App.jsx`.
@@ -180,7 +180,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **Textos** en español, tuteando y cortos; mayúscula solo en la inicial («Guardar cambios»); «kudos» es la moneda y «Kudos», la marca.
 - **Accesibilidad:** `aria-label` en los botones que solo tienen icono, y con el nombre del elemento si se repiten («Eliminar «X»»); los campos, con etiqueta; todo se usa con el teclado; si desaparece lo que tenía el foco, el foco pasa a un sitio con sentido; contraste AA. ESLint (`jsx-a11y`) y `scripts/visual-check.sh` cubren una parte.
 - ***Mobile-first*:** prueba a 360 px.
-- **Verificación:** `pnpm lint`, `pnpm test`, `pnpm build`, los E2E ([e2e.md](e2e.md)) y `scripts/visual-check.sh` para lo visual ([uso](../../Frontend/README.md#-scripts)).
+- **Verificación:** `pnpm lint`, `pnpm test`, `pnpm build`, los E2E ([e2e.md](e2e.md)) y `scripts/visual-check.sh` para lo visual ([uso](../../Frontend/README.md#comandos)).
 
 ## 6. Navegadores
 
@@ -191,6 +191,6 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **No Baseline** (*anchor positioning*, `focusgroup`…): solo con una alternativa.
 - El grupo de cada característica se mira en MDN, en webstatus.dev o con `modern-web-guidance` (desde `Frontend/`, `docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest search "…"`).
 
-**Configuración.** El objetivo de compilación está en dos sitios que deben coincidir: `build.target` de `vite.config.js` y `browserslist` de `package.json`. Los dos son Baseline Widely available a 1 de mayo de 2025, fijado a una fecha para que el *build* no cambie solo al actualizar dependencias (la palabra clave de Vite se mueve con cada versión mayor). Es un suelo de compilación, no la lista de navegadores con soporte. Adelantar la fecha es una decisión aparte.
+**Configuración.** El objetivo de compilación, `build.target` de `vite.config.js`, es Baseline Widely available a 1 de mayo de 2025, fijado a una fecha para que el *build* no cambie solo al actualizar dependencias (la palabra clave de Vite se mueve con cada versión mayor). Es un suelo de compilación, no la lista de navegadores con soporte. Adelantar la fecha es una decisión aparte.
 
 **Tailwind 4** pide Safari 16.4, Chrome 111 y Firefox 128, y no se puede cambiar. Por debajo, la opacidad de los tokens cae al color de Azulejo en claro.

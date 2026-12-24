@@ -1,10 +1,10 @@
-// Renderiza og-image.html a public/og.png (1200×630). Lo lanza og-image.sh dentro de la imagen de Playwright.
-import { chromium } from 'playwright';
+// Renderiza og-image.html a public/og.png (1200×630). Lo lanza og-image.sh.
+import { chromium } from '@playwright/test';
 
 const browser = await chromium.launch({ channel: 'chromium' });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 
-await page.goto('file:///src/scripts/og-image/og-image.html', { waitUntil: 'load' });
+await page.goto(new URL('og-image.html', import.meta.url).href, { waitUntil: 'load' });
 await page.evaluate(() => document.fonts.ready);
 
 // Sin las fuentes la imagen saldría con las de reserva: mejor fallar.
@@ -16,5 +16,5 @@ if (missing.length > 0) {
   throw new Error(`Fuentes sin cargar: ${missing.join(', ')}. ¿Están instaladas las dependencias?`);
 }
 
-await page.screenshot({ path: '/src/public/og.png' });
+await page.screenshot({ path: 'public/og.png' });
 await browser.close();

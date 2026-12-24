@@ -1,29 +1,51 @@
-import { test as base, expect } from '@playwright/test';
-import { API_URL, APP_URL, DRAMA_ITEM_IDS } from './env.js';
+import { test as base, expect, request as playwrightRequest } from '@playwright/test';
+import { API_URL, APP_URL, DRAMA_ITEMS } from './env.js';
 
 const ALLOWED_ORIGINS = new Set([new URL(API_URL).origin, new URL(APP_URL).origin]);
 
 // El navegador solo habla con la SPA y con la API de los E2E: cualquier otra petición (TMDB, IGDB, mapas,
 // imágenes remotas) se corta, para que ningún test dependa de un servicio externo ni lo llame.
+const blockExternalRequests = (context) => context.route(
+  (url) => url.protocol.startsWith('http') && !ALLOWED_ORIGINS.has(url.origin),
+  (route) => route.abort('blockedbyclient'),
+);
+
+// La recompensa diaria se abre sola tras el primer inicio de sesión del día y no es parte de estos flujos: se da por
+// recogida. El test que la prueba registra después su propia ruta, que es la que vale.
+const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
+  json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
+}));
+
+const apiContexts = [];
+
+const newApiContext = async (extraHTTPHeaders) => {
+  const context = await playwrightRequest.newContext({ extraHTTPHeaders: { Accept: 'application/json', ...extraHTTPHeaders } });
+  apiContexts.push(context);
+  return context;
+};
+
 export const test = base.extend({
   context: async ({ context }, use) => {
-    await context.route(
-      (url) => url.protocol.startsWith('http') && !ALLOWED_ORIGINS.has(url.origin),
-      (route) => route.abort('blockedbyclient'),
-    );
+    await blockExternalRequests(context);
     await use(context);
+    await Promise.all(apiContexts.splice(0).map((apiContext) => apiContext.dispose()));
   },
-  // La recompensa diaria se abre sola tras el primer inicio de sesión del día, en cuanto llega su consulta:
-  // no es parte de estos flujos, así que se cierra cuando tape lo que el test quiere pulsar.
   page: async ({ page }, use) => {
-    await page.addLocatorHandler(page.getByRole('dialog', { name: 'Recompensa diaria' }), async (dialog) => {
-      await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
-    });
+    await skipDailyReward(page);
     await use(page);
   },
 });
 
 export { expect };
+
+// Página de otra persona, con sus propias cookies.
+export const openPage = async (browser, options) => {
+  const context = await browser.newContext(options);
+  await blockExternalRequests(context);
+  const page = await context.newPage();
+  await skipDailyReward(page);
+  return page;
+};
 
 // Datos únicos por llamada: cada test usa su propia cuenta, así no comparten votos ni listas y un reintento
 // empieza de cero.
@@ -35,83 +57,153 @@ export const newUserData = () => {
   };
 };
 
-// Da de alta una cuenta por la API (sin pasar por el formulario) y devuelve sus credenciales y su código de
+// Cuerpo de una respuesta que tiene que ser correcta.
+const dataOf = async (response) => {
+  const body = await response.text();
+  expect(response.ok(), `${response.status()} ${response.url()}: ${body}`).toBe(true);
+  return body ? JSON.parse(body).data : null;
+};
+
+// Da de alta una cuenta por la API (sin pasar por el formulario) y devuelve sus credenciales, su id y su código de
 // recuperación.
-export const registerUser = async (request) => {
+export const registerUser = async () => {
   const user = newUserData();
-  const response = await request.post(`${API_URL}/api/register`, {
-    headers: { Accept: 'application/json' },
-    data: {
-      ...user,
-      password_confirmation: user.password,
-      accept_privacy: true,
-      age_confirmation: true,
-    },
-  });
-  expect(response.status(), await response.text()).toBe(201);
-  const { data } = await response.json();
-  return { ...user, recoveryCode: data.recovery_code };
+  const context = await newApiContext();
+  const { user: { id }, recovery_code: recoveryCode } = await dataOf(await context.post(`${API_URL}/api/register`, {
+    data: { ...user, password_confirmation: user.password, accept_privacy: true, age_confirmation: true },
+  }));
+  return { ...user, id, recoveryCode };
 };
 
-// Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN) en el `request` del
-// test, sin pasar por el navegador. Devuelve `post` y `put`, que escriben con esa sesión.
-export const apiSession = async (request, { username, password }) => {
-  const headers = { Accept: 'application/json', Origin: APP_URL, Referer: `${APP_URL}/` };
-  // El login cambia el token CSRF: se lee de la cookie en cada escritura.
-  const write = async (method, path, data) => {
-    const { cookies } = await request.storageState();
-    const xsrf = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN');
-    return request.fetch(`${API_URL}/api${path}`, {
+// Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN), sin pasar por el
+// navegador. `get`, `post` y `put` exigen una respuesta correcta y devuelven su `data`.
+export const apiSession = async ({ username, password }) => {
+  const context = await newApiContext({ Origin: APP_URL, Referer: `${APP_URL}/` });
+  const cookies = async () => (await context.storageState()).cookies;
+  // El login cambia el token CSRF: se lee de la cookie en cada petición.
+  const send = async (method, path, data) => {
+    const xsrf = (await cookies()).find(({ name }) => name === 'XSRF-TOKEN');
+    return dataOf(await context.fetch(`${API_URL}/api${path}`, {
       method,
-      headers: { ...headers, 'X-XSRF-TOKEN': decodeURIComponent(xsrf?.value ?? '') },
+      headers: { 'X-XSRF-TOKEN': decodeURIComponent(xsrf.value) },
       data,
-    });
+    }));
   };
+  const get = (path) => send('GET', path);
+  const post = (path, data) => send('POST', path, data);
+  const put = (path, data) => send('PUT', path, data);
 
-  const post = (path, data) => write('POST', path, data);
-  const put = (path, data) => write('PUT', path, data);
-
-  await request.get(`${API_URL}/sanctum/csrf-cookie`, { headers });
-  const session = await post('/login', { username, password });
-  expect(session.status(), await session.text()).toBe(200);
-  return { post, put };
+  await context.get(`${API_URL}/sanctum/csrf-cookie`);
+  const { user } = await post('/login', { username, password });
+  return { user, cookies, get, post, put };
 };
 
-// Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad. `request` guarda una sola
-// sesión: hay que cerrarla antes de crear la siguiente.
-export const createVoter = async (request, settings = {}) => {
-  const user = await registerUser(request);
-  const api = await apiSession(request, user);
-  for (const id of DRAMA_ITEM_IDS) {
-    expect((await api.post('/votes', { item_id: id, type: 'vote', rating: 90 })).status()).toBe(201);
-  }
-  expect((await api.put('/profile', settings)).status()).toBe(200);
+export const rateItems = async (api, items, rating) => {
+  for (const { id } of items) await api.post('/votes', { item_id: id, type: 'vote', rating });
+};
+
+// Cuenta que ha valorado los mismos cinco títulos con un 90: con otra igual, tiene afinidad.
+export const createVoter = async (settings = {}) => {
+  const user = await registerUser();
+  const api = await apiSession(user);
+  await rateItems(api, DRAMA_ITEMS, 90);
+  await api.put('/profile', settings);
   return { ...user, api };
 };
 
-// La recompensa diaria se da por recogida, para los tests que usan el teclado: con él no salta el cierre de arriba.
-export const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
-  json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
-}));
+// Entra sin el formulario, que prueban los specs de `auth/`: deja en el navegador las cookies de una sesión nueva y el
+// usuario como lo guarda `useSessionStore`. Acaba en la portada.
+export const login = async (page, credentials) => {
+  const { user, cookies } = await apiSession(credentials);
+  const session = JSON.stringify({ state: { user, onboardingPending: false }, version: 1 });
+  await page.context().setStorageState({
+    cookies: await cookies(),
+    origins: [{ origin: APP_URL, localStorage: [{ name: 'kudos_session', value: session }] }],
+  });
+  await page.goto('/');
+  await expect(userPill(page)).toBeVisible();
+};
 
-// Rellena y envía el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y eso
-// devuelve a la página desde la que se fue a entrar.
-export const submitLogin = async (page, { username, password }, { remember = false } = {}) => {
+export const sendLoginForm = async (page, { username, password }, { remember = false } = {}) => {
   await page.getByLabel('Nombre de usuario').fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   if (remember) await page.getByLabel('Recordarme').check();
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+};
 
+// Entra por el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y eso
+// devuelve a la página desde la que se fue a entrar.
+export const submitLogin = async (page, user, options) => {
+  await sendLoginForm(page, user, options);
   await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByRole('button', { name: 'Saltar' }).click();
 };
 
-export const login = async (page, user, options) => {
-  await page.goto('/login');
-  await submitLogin(page, user, options);
-  await expect(page).toHaveURL(`${APP_URL}/`);
-  await expect(userPill(page)).toBeVisible();
+// Guarda el método y el cuerpo de las escrituras que envía la página a las rutas de la API que empiezan por `path`.
+export const recordWrites = (page, path) => {
+  const writes = [];
+  page.on('request', (sent) => {
+    if (sent.method() !== 'GET' && sent.url().startsWith(`${API_URL}/api${path}`)) writes.push([sent.method(), sent.postDataJSON()]);
+  });
+  return writes;
 };
+
+// Retiene las peticiones a `url`, para ver la página mientras se espera la respuesta, hasta llamar a lo que devuelve.
+export const holdResponse = async (page, url) => {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route(url, async (route) => {
+    await promise;
+    await route.continue();
+  });
+  return resolve;
+};
+
+// Dos fotogramas: da tiempo a que se aplique lo que la página deja para el siguiente.
+export const nextFrames = (page) => page.evaluate(() => new Promise((resolve) => {
+  requestAnimationFrame(() => requestAnimationFrame(resolve));
+}));
+
+// Cuenta las transiciones de vista que se abren, sin cambiar lo que hacen, y guarda cómo empieza cada una: `ready`
+// se rechaza (`InvalidStateError`) si, por ejemplo, dos elementos llevan el mismo `view-transition-name`.
+export const countViewTransitions = (page) => page.addInitScript(() => {
+  window.__viewTransitions = 0;
+  window.__viewTransitionsReady = [];
+  window.__viewTransitionsDone = 0;
+  const start = document.startViewTransition?.bind(document);
+  if (!start) return;
+  document.startViewTransition = (...args) => {
+    window.__viewTransitions += 1;
+    const transition = start(...args);
+    transition.ready.then(
+      () => { window.__viewTransitionsReady.push('ready'); },
+      (error) => { window.__viewTransitionsReady.push(error.name); },
+    );
+    transition.finished.finally(() => { window.__viewTransitionsDone += 1; });
+    return transition;
+  };
+});
+
+export const content = (page) => page.locator('#contenido');
+
+// Los botones de la ficha: valorar, «La quiero», listas.
+export const actionBar = (page) => page.getByRole('group', { name: 'Acciones' });
+// Su texto cambia al marcarlo: el localizador vale para los dos estados.
+export const wantButton = (page) => actionBar(page).getByRole('button', { name: /^(La quiero|En tu wishlist)$/ });
+
+// La tarjeta de una persona en «Almas gemelas» y en «Conexiones».
+export const personCard = (page, name) => page.getByRole('listitem')
+  .filter({ has: page.getByRole('heading', { level: 2, name, exact: true }) });
+
+// Abre la página de una lista no listada de otra cuenta: tiene el menú «⋯ → Reportar».
+export const openForeignList = async (page) => {
+  const api = await apiSession(await registerUser());
+  const { slug } = await api.post('/profile/lists', { title: 'Lista ajena E2E', visibility: 'unlisted' });
+  await page.goto(`/listas/${slug}`);
+};
+
+// Los mensajes de la conversación abierta. Uno nuevo llega con la siguiente consulta, cada 5 segundos.
+export const messages = (page) => page.getByRole('group', { name: 'Mensajes' });
+export const ARRIVES = { timeout: 12_000 };
 
 // La píldora de la cabecera: en escritorio es el botón de «Mi Kudos» y en el móvil, un enlace al perfil.
 export const userPill = (page) => page.getByLabel(/kudos, posición/);
@@ -121,31 +213,13 @@ export const userMenuButton = (page) => page.getByRole('button', { name: /Abrir 
 // Con 15 o 16 años, para no llenar la primera página de «Almas gemelas» de los tests que la miran, que son de adultos.
 const CONNECTED = { soulmates_enabled: true, birthdate: `${new Date().getFullYear() - 16}-06-15` };
 
-const userId = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('kudos_session')).state.user.id);
+// Dos personas conectadas, cada una con su sesión en su página.
+export const connectPeople = async ({ page, browser }) => {
+  const [ana, berto] = await Promise.all([createVoter(CONNECTED), createVoter(CONNECTED)]);
+  await ana.api.post(`/connections/${berto.id}`);
+  expect((await berto.api.post(`/connections/${ana.id}`)).status).toBe('connected');
 
-// Página de otra persona, con su propia sesión.
-export const openPage = async (browser) => {
-  const page = await (await browser.newContext()).newPage();
-  await skipDailyReward(page);
-  return page;
-};
-
-// Dos personas conectadas, cada una con su sesión en su página. `ana` es la de `request`.
-export const connectPeople = async ({ page, browser, request }) => {
-  const berto = await createVoter(request, CONNECTED);
-  expect((await berto.api.post('/logout')).ok()).toBe(true);
-  const ana = await createVoter(request, CONNECTED);
   const bertoPage = await openPage(browser);
-  await login(page, ana);
-  await login(bertoPage, berto);
-  ana.id = await userId(page);
-  berto.id = await userId(bertoPage);
-
-  expect((await ana.api.post(`/connections/${berto.id}`)).status()).toBe(200);
-  expect((await ana.api.post('/logout')).ok()).toBe(true);
-  const bertoApi = await apiSession(request, berto);
-  expect((await (await bertoApi.post(`/connections/${ana.id}`)).json()).data.status).toBe('connected');
-  expect((await bertoApi.post('/logout')).ok()).toBe(true);
-  ana.api = await apiSession(request, ana);
+  await Promise.all([login(page, ana), login(bertoPage, berto)]);
   return { ana, berto, bertoPage };
 };

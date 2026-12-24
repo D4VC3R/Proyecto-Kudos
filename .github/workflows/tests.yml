@@ -51,15 +51,8 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v7
 
-      - name: Instalar PHP 8.5
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
-          coverage: none
-
-      - name: Instalar las dependencias de Composer
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Preparar PHP y las dependencias
+        uses: ./.github/actions/preparar-php
 
       - name: Comprobar el formato con Pint
         run: vendor/bin/pint --test
@@ -94,19 +87,8 @@ jobs:
       - name: Descargar el código
         uses: actions/checkout@v7
 
-      - name: Instalar Node 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Instalar pnpm
-        # La versión sale del campo "packageManager" de package.json (F0-19), el mismo que usa corepack en la imagen local.
-        run: |
-          PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-          npm install -g "pnpm@$PNPM_VERSION"
-
-      - name: Instalar las dependencias
-        run: pnpm install --frozen-lockfile
+      - name: Preparar Node y las dependencias
+        uses: ./.github/actions/preparar-node
 
       - name: ESLint
         run: pnpm lint
@@ -114,7 +96,10 @@ jobs:
       - name: Compilar
         run: pnpm build
 
-      - name: Tests de Node (SEO y lib/)
+      - name: Comprobar que las clases de Tailwind existen en el CSS compilado
+        run: pnpm check:classes
+
+      - name: Tests de Node
         run: pnpm test
 
   e2e:
@@ -135,43 +120,23 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    # El mismo entorno de la API que Frontend/compose.e2e.yml (docs/frontend/e2e.md §4), salvo DB_HOST.
+    # Solo la base de datos: el resto del entorno de la API lo pone Backend/scripts/e2e-api.sh.
     env:
-      APP_ENV: e2e
-      APP_DEBUG: 'true'
-      APP_URL: http://127.0.0.1:8000
-      FRONTEND_URL: http://127.0.0.1:4174
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: '5432'
       DB_DATABASE: kudos_e2e
       DB_USERNAME: sail
       DB_PASSWORD: password
-      CACHE_STORE: database
-      SESSION_DRIVER: database
-      SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:4174
-      QUEUE_CONNECTION: sync
-      LOG_CHANNEL: stderr
-      BCRYPT_ROUNDS: '4'
-      KUDOS_AUTH_PER_MINUTE: '240'
-      KUDOS_REGISTRATIONS_PER_DAY: '10000'
     steps:
       - name: Descargar el código
         uses: actions/checkout@v7
 
-      - name: Instalar PHP 8.5
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
-          coverage: none
-
-      - name: Instalar las dependencias de Composer
-        working-directory: Backend
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Preparar PHP y las dependencias
+        uses: ./.github/actions/preparar-php
 
       - name: Sembrar la base de datos y levantar la API
-        # Sin .env: todo llega por las variables del job. El servidor sigue en segundo plano en los pasos siguientes.
+        # Sin .env: todo llega del job y del script. El servidor sigue en segundo plano en los pasos siguientes.
         # El proxy va solo en este paso: en el job también lo usarían Composer, pnpm y la descarga de Chromium.
         # NO_PROXY deja pasar las peticiones a la propia API (la espera a /up de este paso). Las versiones en
         # minúsculas, con los mismos valores, se exportan en el script: las claves de `env` no distinguen mayúsculas.
@@ -184,17 +149,8 @@ jobs:
           bash Backend/scripts/e2e-api.sh > "$RUNNER_TEMP/api.log" 2>&1 &
           curl --silent --show-error --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/up > /dev/null
 
-      - name: Instalar Node 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Instalar pnpm y las dependencias
-        working-directory: Frontend
-        run: |
-          PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1].split('+')[0]")"
-          npm install -g "pnpm@$PNPM_VERSION"
-          pnpm install --frozen-lockfile
+      - name: Preparar Node y las dependencias
+        uses: ./.github/actions/preparar-node
 
       - name: Instalar Chromium
         working-directory: Frontend
@@ -229,19 +185,12 @@ jobs:
       - name: Comprobar los scripts con shellcheck
         run: |
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 deploy.sh deploy/*.sh deploy/tests/*.bash \
-            Frontend/scripts/vercel-ignore-build.sh Frontend/scripts/perf/measure.sh Frontend/scripts/tests/*.bash
+            Frontend/scripts/*.sh Frontend/scripts/*/*.sh Frontend/scripts/tests/*.bash
 
-      - name: Probar el script de despliegue con docker y git falsos
-        run: bash deploy/tests/run-deploy-script-test.bash
-
-      - name: Probar el script de entrada SSH del despliegue
-        run: bash deploy/tests/run-deploy-entry-test.bash
-
-      - name: Probar el script de vigilancia con docker y curl falsos
-        run: bash deploy/tests/run-monitor-test.bash
-
-      - name: Probar el Ignored Build Step de Vercel con clones superficiales
-        run: bash Frontend/scripts/tests/run-vercel-ignore-test.bash
-
-      - name: Probar measure.sh con el puerto del servidor de desarrollo ocupado
-        run: bash Frontend/scripts/tests/run-measure-test.bash
+      - name: Probar los scripts con docker, git y curl falsos
+        run: |
+          for prueba in deploy/tests/*.bash Frontend/scripts/tests/*.bash; do
+            echo "::group::$prueba"
+            bash "$prueba"
+            echo '::endgroup::'
+          done

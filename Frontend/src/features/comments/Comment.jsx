@@ -58,7 +58,7 @@ const Comment = ({ comment, itemId, onRequestHide, onRequestDelete, onReply, onB
               <Button onClick={onReply} variant="ghost" className={ICON_BUTTON} title="Responder" aria-label="Responder" icon={Reply} />
             )}
             {isAuthenticated && !isOwner && !isAdmin && !comment.is_hidden && !isDeletedUser && (
-              <ReportMenu type="comment" id={comment.id} label="comentario" user={author} onBlocked={onBlocked} />
+              <ReportMenu type="comment" id={comment.id} label="del comentario" user={author} onBlocked={onBlocked} />
             )}
           </div>
         </div>

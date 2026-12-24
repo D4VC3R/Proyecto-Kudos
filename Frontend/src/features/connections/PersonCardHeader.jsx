@@ -34,7 +34,7 @@ const PersonCardHeader = ({ person, onBlocked }) => {
           <ReportMenu
             type="user"
             id={person.id}
-            label={`perfil de ${person.name}`}
+            label={`del perfil de ${person.name}`}
             user={{ id: person.id, name: person.name }}
             onBlocked={onBlocked}
           />

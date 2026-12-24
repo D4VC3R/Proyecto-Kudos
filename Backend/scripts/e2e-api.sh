@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # API de los tests E2E de Playwright (docs/frontend/e2e.md): rehace la base de datos de los E2E con
-# E2eSeeder y sirve la API en el puerto 8000. La usan el CI y Frontend/compose.e2e.yml; el entorno
-# (base de datos, caché…) llega por variables, que mandan sobre el .env.
+# E2eSeeder y sirve la API en el puerto 8000. La usan el CI y Frontend/compose.e2e.yml: de cada uno llega solo la
+# conexión con la base de datos. Las variables de entorno mandan sobre el .env.
 #
 # Uso: DB_DATABASE=kudos_e2e … Backend/scripts/e2e-api.sh
 set -euo pipefail
@@ -13,6 +13,25 @@ if [ "${DB_DATABASE:-}" != "kudos_e2e" ]; then
     echo "e2e-api.sh solo funciona con DB_DATABASE=kudos_e2e (ahora: '${DB_DATABASE:-}')." >&2
     exit 1
 fi
+
+export APP_ENV=e2e
+export APP_DEBUG=true
+export APP_URL=http://127.0.0.1:8000
+export FRONTEND_URL=http://127.0.0.1:4174
+export LOG_CHANNEL=stderr
+# Todo en la base de datos de los E2E o en memoria: ni Redis ni archivos que sobrevivan a la ejecución.
+export CACHE_STORE=database
+export QUEUE_CONNECTION=sync
+# La SPA se autentica con la cookie de sesión de Sanctum, como en producción: las sesiones tienen que durar
+# entre peticiones (array no) y la SPA tiene que ser stateful.
+export SESSION_DRIVER=database
+export SANCTUM_STATEFUL_DOMAINS=127.0.0.1:4174
+# El mínimo, como en phpunit.xml: casi todos los tests crean una cuenta e inician sesión.
+export BCRYPT_ROUNDS=4
+# Todas las peticiones salen de la misma IP: cada test con sesión gasta dos del limitador "auth" (alta e inicio
+# de sesión), y la suite entera pasa de 240 en un minuto.
+export KUDOS_AUTH_PER_MINUTE=1000
+export KUDOS_REGISTRATIONS_PER_DAY=10000
 
 # Clave de usar y tirar si no llega otra: los datos y los tokens solo viven durante la ejecución.
 if [ -z "${APP_KEY:-}" ]; then

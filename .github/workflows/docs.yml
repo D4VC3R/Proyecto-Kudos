@@ -1,12 +1,15 @@
-name: Generate API Documentation
+name: Documentación de la API
 
 # Especificación OpenAPI de /api generada con Scramble (rutas, Form Requests y Resources) y publicada en
 # GitHub Pages: openapi.json y la misma página que se ve en local en /docs/api. Scramble es una
 # dependencia de desarrollo; en la imagen de producción no existe y la API no sirve esas rutas.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+    paths:
+      - Backend/**
+      - .github/actions/preparar-php/**
+      - .github/workflows/docs.yml
   workflow_dispatch:
 
 permissions:
@@ -46,18 +49,11 @@ jobs:
       CACHE_STORE: array
       SESSION_DRIVER: array
     steps:
-      - name: Checkout code
+      - name: Descargar el código
         uses: actions/checkout@v7
 
-      - name: Instalar PHP 8.5
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.5'
-          extensions: pdo_pgsql, pgsql, gd, intl, mbstring, redis
-          coverage: none
-
-      - name: Instalar las dependencias de Composer
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Preparar PHP y las dependencias
+        uses: ./.github/actions/preparar-php
 
       - name: Preparar .env y el esquema
         run: |
@@ -82,14 +78,14 @@ jobs:
           touch "$RUNNER_TEMP/api-docs/.nojekyll"
           ls -la "$RUNNER_TEMP/api-docs"
 
-      - name: Setup Pages
+      - name: Preparar GitHub Pages
         uses: actions/configure-pages@v4
 
-      - name: Upload artifact
+      - name: Subir la documentación
         uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/api-docs
 
-      - name: Deploy to GitHub Pages
+      - name: Publicar en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

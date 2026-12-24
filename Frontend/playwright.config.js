@@ -10,7 +10,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  workers: isCI ? 2 : undefined,
+  workers: 4,
   reporter: isCI ? [['github'], ['list']] : 'list',
   use: {
     baseURL: APP_URL,
