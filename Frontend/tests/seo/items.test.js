@@ -17,29 +17,9 @@ import {
   truncateText,
 } from '../../api/_lib/seo.js';
 import { SITE_DESCRIPTION } from '../../src/lib/site.js';
+import { ENV, ORIGIN, TEMPLATE, makeReq, makeRes, mockFetch, runMeta } from './support.js';
 
 const ITEM_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
-const ENV = {
-  VITE_API_URL: 'https://api.example.test/api',
-  VITE_STORAGE_URL: 'https://api.example.test/storage/',
-};
-const TEMPLATE = `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon-CYvQuHf9.svg" />
-    <link rel="alternate icon" href="/assets/favicon-BuU_IiDV.ico" />
-    <title>Kudos</title>
-    <script type="module" crossorigin src="/assets/index-test.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/vendor-react-test.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-test.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
-</html>
-`;
 const LONG_DESCRIPTION = 'Un torneo de artes marciales reúne a los mejores luchadores del mundo en una competición '
   + 'que cambiará para siempre el destino de todos ellos y de quienes los rodean, con combates espectaculares.';
 
@@ -69,44 +49,9 @@ function makeItem(overrides = {}) {
   };
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    headers: {},
-    body: null,
-    setHeader(key, value) { this.headers[key.toLowerCase()] = value; },
-    end(body) { this.body = body; },
-  };
-}
-
-function makeFetch({ template = TEMPLATE, item = makeItem(), apiStatus = 200, templateFails = false, apiThrows = false } = {}) {
-  const calls = [];
-  const fetchImpl = async (url, options) => {
-    calls.push({ url, options });
-    if (url.endsWith('/index.html')) {
-      if (templateFails) throw new Error('template unavailable');
-      return new Response(template, { status: 200 });
-    }
-    if (url.includes('/items/')) {
-      if (apiThrows) throw new Error('api unavailable');
-      return new Response(JSON.stringify({ data: item }), {
-        status: apiStatus,
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-    throw new Error(`Unexpected request: ${url}`);
-  };
-  fetchImpl.calls = calls;
-  return fetchImpl;
-}
-
-function makeReq(url, headers = {}) {
-  return { url, headers: { host: 'kudos.example.test', 'x-forwarded-proto': 'https', ...headers } };
-}
-
 const itemUrl = `/api/meta?type=item&itemId=${ITEM_ID}`;
-const itemCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.includes('/items/'));
-const templateCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.endsWith('/index.html'));
+/** `fetch` que da la ficha, u otra respuesta (`entry`). */
+const itemFetch = (entry = { data: makeItem() }, options) => mockFetch({ [`/items/${ITEM_ID}`]: entry }, options);
 
 test('escape_html_escapes_special_characters', () => {
   const escaped = escapeHtml(`<a href="x">'&'</a>`);
@@ -158,8 +103,7 @@ test('get_item_image_prefers_landscape_banner', () => {
 });
 
 test('build_item_meta_maps_category_to_schema_type', () => {
-  const origin = 'https://kudos.example.test';
-  const build = (slug) => buildItemMeta(makeItem({ category: { slug, name: slug } }), { origin, env: ENV });
+  const build = (slug) => buildItemMeta(makeItem({ category: { slug, name: slug } }), { origin: ORIGIN, env: ENV });
 
   assert.equal(build('peliculas').jsonLd['@type'], 'Movie');
   assert.equal(build('peliculas').ogType, 'video.movie');
@@ -178,7 +122,7 @@ test('build_item_meta_maps_category_to_schema_type', () => {
 });
 
 test('build_item_meta_builds_title_url_and_image', () => {
-  const meta = buildItemMeta(makeItem(), { origin: 'https://kudos.example.test', env: ENV });
+  const meta = buildItemMeta(makeItem(), { origin: ORIGIN, env: ENV });
   assert.equal(meta.title, 'Street Fighter (2026) · Kudos');
   assert.equal(meta.ogTitle, 'Street Fighter (2026)');
   assert.equal(meta.url, `https://kudos.example.test/peliculas/item/${ITEM_ID}`);
@@ -188,34 +132,32 @@ test('build_item_meta_builds_title_url_and_image', () => {
 });
 
 test('build_item_meta_includes_aggregate_rating_only_with_votes', () => {
-  const origin = 'https://kudos.example.test';
-  const withVotes = buildItemMeta(makeItem(), { origin, env: ENV }).jsonLd.aggregateRating;
+  const withVotes = buildItemMeta(makeItem(), { origin: ORIGIN, env: ENV }).jsonLd.aggregateRating;
   assert.equal(withVotes.ratingValue, 73);
   assert.equal(withVotes.ratingCount, 4);
   assert.equal(withVotes.bestRating, 100);
   assert.equal(withVotes.worstRating, 0);
 
-  const withoutVotes = buildItemMeta(makeItem({ vote_count: 0 }), { origin, env: ENV });
+  const withoutVotes = buildItemMeta(makeItem({ vote_count: 0 }), { origin: ORIGIN, env: ENV });
   assert.equal(withoutVotes.jsonLd.aggregateRating, undefined);
 });
 
 test('build_item_meta_sets_noindex_only_below_the_vote_threshold', () => {
-  const origin = 'https://kudos.example.test';
-  const below = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES - 1 }), { origin, env: ENV });
-  const atThreshold = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES }), { origin, env: ENV });
+  const below = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES - 1 }), { origin: ORIGIN, env: ENV });
+  const atThreshold = buildItemMeta(makeItem({ vote_count: INDEX_MIN_VOTES }), { origin: ORIGIN, env: ENV });
 
   assert.equal(below.robots, ROBOTS_NOINDEX);
   assert.ok(renderMetaTags(below).includes('<meta name="robots" content="noindex">'));
   assert.equal(atThreshold.robots, null);
   assert.ok(!renderMetaTags(atThreshold).some((tag) => tag.includes('name="robots"')));
-  assert.equal(buildItemMeta(makeItem({ vote_count: 0 }), { origin, env: ENV }).robots, ROBOTS_NOINDEX);
-  assert.equal(buildItemMeta(makeItem({ vote_count: undefined }), { origin, env: ENV }).robots, ROBOTS_NOINDEX);
+  assert.equal(buildItemMeta(makeItem({ vote_count: 0 }), { origin: ORIGIN, env: ENV }).robots, ROBOTS_NOINDEX);
+  assert.equal(buildItemMeta(makeItem({ vote_count: undefined }), { origin: ORIGIN, env: ENV }).robots, ROBOTS_NOINDEX);
 
   // El noindex no recorta el JSON-LD: solo cambia el número de votos.
   for (const [meta, count] of [[below, INDEX_MIN_VOTES - 1], [atThreshold, INDEX_MIN_VOTES]]) {
     assert.equal(meta.jsonLd['@type'], 'Movie');
     assert.equal(meta.jsonLd.name, 'Street Fighter');
-    assert.equal(meta.jsonLd.url, `${origin}/peliculas/item/${ITEM_ID}`);
+    assert.equal(meta.jsonLd.url, `${ORIGIN}/peliculas/item/${ITEM_ID}`);
     assert.ok(meta.jsonLd.description);
     assert.ok(meta.jsonLd.image);
     assert.equal(meta.jsonLd.aggregateRating.ratingCount, count);
@@ -240,35 +182,32 @@ test('index_min_votes_matches_the_backend_config', (t) => {
 });
 
 test('build_item_meta_uses_fallback_description_without_description', () => {
-  const origin = 'https://kudos.example.test';
-  const meta = buildItemMeta(makeItem({ description: null, images: [] }), { origin, env: ENV });
+  const meta = buildItemMeta(makeItem({ description: null, images: [] }), { origin: ORIGIN, env: ENV });
   assert.equal(meta.description, 'Street Fighter en Kudos: mira su nota media y deja tu valoración.');
   assert.equal(meta.jsonLd.description, undefined);
 });
 
 test('build_item_meta_without_images_uses_the_site_image', () => {
-  const origin = 'https://kudos.example.test';
-  const meta = buildItemMeta(makeItem({ images: [] }), { origin, env: ENV });
-  assert.equal(meta.image, `${origin}/og.png`);
+  const meta = buildItemMeta(makeItem({ images: [] }), { origin: ORIGIN, env: ENV });
+  assert.equal(meta.image, `${ORIGIN}/og.png`);
   assert.equal(meta.twitterCard, 'summary_large_image');
   assert.equal(meta.jsonLd.image, undefined, 'el JSON-LD solo lleva imágenes del propio ítem');
 });
 
 test('render_meta_tags_adds_dimensions_only_to_the_site_image', () => {
-  const origin = 'https://kudos.example.test';
-  const site = renderMetaTags(buildItemMeta(makeItem({ images: [] }), { origin, env: ENV }));
+  const site = renderMetaTags(buildItemMeta(makeItem({ images: [] }), { origin: ORIGIN, env: ENV }));
   assert.ok(site.includes('<meta property="og:image:width" content="1200">'));
   assert.ok(site.includes('<meta property="og:image:height" content="630">'));
   assert.ok(site.includes('<meta property="og:image:alt" content="Kudos: puntúa pelis, series, videojuegos y destinos">'));
 
-  const own = renderMetaTags(buildItemMeta(makeItem(), { origin, env: ENV }));
+  const own = renderMetaTags(buildItemMeta(makeItem(), { origin: ORIGIN, env: ENV }));
   assert.ok(own.some((tag) => tag.startsWith('<meta property="og:image" ')));
   assert.ok(!own.some((tag) => tag.includes('og:image:width')), 'las medidas del banner no se conocen');
 });
 
 test('inject_meta_replaces_title_and_inserts_tags_before_head_end', () => {
   const item = makeItem({ name: 'Cash $& Co' });
-  const meta = buildItemMeta(item, { origin: 'https://kudos.example.test', env: ENV });
+  const meta = buildItemMeta(item, { origin: ORIGIN, env: ENV });
   const html = injectMeta(TEMPLATE, meta);
 
   assert.equal(html.match(/<title>/g).length, 1);
@@ -283,7 +222,7 @@ test('inject_meta_replaces_title_and_inserts_tags_before_head_end', () => {
 });
 
 test('inject_meta_uses_fallback_template_without_head', () => {
-  const meta = buildItemMeta(makeItem(), { origin: 'https://kudos.example.test', env: ENV });
+  const meta = buildItemMeta(makeItem(), { origin: ORIGIN, env: ENV });
   const html = injectMeta('<p>x</p>', meta);
   assert.ok(html.includes('<div id="root"></div>'));
   assert.ok(html.includes('property="og:title"'));
@@ -292,7 +231,7 @@ test('inject_meta_uses_fallback_template_without_head', () => {
 
 test('serialize_json_ld_escapes_script_closing', () => {
   const name = '</script><script>alert(1)</script>';
-  const meta = buildItemMeta(makeItem({ name }), { origin: 'https://kudos.example.test', env: ENV });
+  const meta = buildItemMeta(makeItem({ name }), { origin: ORIGIN, env: ENV });
   const html = injectMeta(TEMPLATE, meta);
 
   const start = html.indexOf('<script type="application/ld+json">');
@@ -307,10 +246,8 @@ test('serialize_json_ld_escapes_script_closing', () => {
 });
 
 test('handler_returns_item_meta_with_compiled_template', async () => {
-  const fetchImpl = makeFetch();
-  const handler = createMetaHandler({ fetchImpl, env: ENV });
-  const res = makeRes();
-  await handler(makeReq(itemUrl), res);
+  const fetchImpl = itemFetch();
+  const res = await runMeta(fetchImpl, itemUrl);
 
   assert.equal(res.statusCode, 200);
   assert.ok(res.headers['content-type'].startsWith('text/html'));
@@ -320,20 +257,15 @@ test('handler_returns_item_meta_with_compiled_template', async () => {
   assert.ok(res.body.includes('"@type":"Movie"'));
   assert.ok(res.body.includes('<script type="module"'));
 
-  const api = itemCalls(fetchImpl);
+  const api = fetchImpl.apiCalls();
   assert.equal(api.length, 1);
   assert.equal(api[0].url, `https://api.example.test/api/items/${ITEM_ID}`);
   assert.equal(api[0].options.headers.Accept, 'application/json');
-  assert.equal(templateCalls(fetchImpl)[0].url, 'https://kudos.example.test/index.html');
+  assert.equal(fetchImpl.templateCalls()[0].url, 'https://kudos.example.test/index.html');
 });
 
 test('handler_sends_noindex_for_items_below_the_vote_threshold', async () => {
-  const render = async (voteCount) => {
-    const handler = createMetaHandler({ fetchImpl: makeFetch({ item: makeItem({ vote_count: voteCount }) }), env: ENV });
-    const res = makeRes();
-    await handler(makeReq(itemUrl), res);
-    return res;
-  };
+  const render = (voteCount) => runMeta(itemFetch({ data: makeItem({ vote_count: voteCount }) }), itemUrl);
 
   const below = await render(INDEX_MIN_VOTES - 1);
   assert.equal(below.statusCode, 200);
@@ -349,19 +281,15 @@ test('handler_sends_noindex_for_items_below_the_vote_threshold', async () => {
 });
 
 test('handler_reads_params_from_path_when_query_missing', async () => {
-  const handler = createMetaHandler({ fetchImpl: makeFetch(), env: ENV });
-  const res = makeRes();
-  await handler(makeReq(`/peliculas/item/${ITEM_ID}`), res);
+  const res = await runMeta(itemFetch(), `/peliculas/item/${ITEM_ID}`);
 
   assert.equal(res.statusCode, 200);
   assert.ok(res.body.includes('property="og:title" content="Street Fighter (2026)"'));
 });
 
 test('handler_returns_404_for_missing_item', async () => {
-  for (const apiStatus of [404, 403]) {
-    const handler = createMetaHandler({ fetchImpl: makeFetch({ apiStatus }), env: ENV });
-    const res = makeRes();
-    await handler(makeReq(itemUrl), res);
+  for (const status of [404, 403]) {
+    const res = await runMeta(itemFetch({ status }), itemUrl);
 
     assert.equal(res.statusCode, 404);
     assert.ok(res.body.includes('<title>Kudos</title>'));
@@ -371,36 +299,32 @@ test('handler_returns_404_for_missing_item', async () => {
 });
 
 test('handler_returns_404_without_calling_api_for_invalid_id', async () => {
-  const fetchImpl = makeFetch();
-  const handler = createMetaHandler({ fetchImpl, env: ENV });
-  const res = makeRes();
-  await handler(makeReq('/api/meta?type=item&itemId=no-es-uuid'), res);
+  const fetchImpl = itemFetch();
+  const res = await runMeta(fetchImpl, '/api/meta?type=item&itemId=no-es-uuid');
 
   assert.equal(res.statusCode, 404);
-  assert.equal(itemCalls(fetchImpl).length, 0);
+  assert.equal(fetchImpl.apiCalls().length, 0);
 });
 
 test('handler_falls_back_to_generic_meta_when_api_fails', async () => {
   const cases = [
-    { fetchImpl: makeFetch({ apiStatus: 500 }), env: ENV, expectsApiCall: true },
-    { fetchImpl: makeFetch({ apiThrows: true }), env: ENV, expectsApiCall: true },
-    { fetchImpl: makeFetch(), env: {}, expectsApiCall: false },
+    { fetchImpl: itemFetch({ status: 500 }), env: ENV, expectsApiCall: true },
+    { fetchImpl: itemFetch('throw'), env: ENV, expectsApiCall: true },
+    { fetchImpl: itemFetch(), env: {}, expectsApiCall: false },
   ];
 
   for (const { fetchImpl, env, expectsApiCall } of cases) {
-    const handler = createMetaHandler({ fetchImpl, env });
-    const res = makeRes();
-    await handler(makeReq(itemUrl), res);
+    const res = await runMeta(fetchImpl, itemUrl, { env });
 
     assert.equal(res.statusCode, 200);
     assert.ok(res.body.includes(SITE_DESCRIPTION));
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
-    assert.equal(itemCalls(fetchImpl).length > 0, expectsApiCall);
+    assert.equal(fetchImpl.apiCalls().length > 0, expectsApiCall);
   }
 });
 
 test('handler_uses_fallback_template_when_index_fetch_fails', async () => {
-  const fetchImpl = makeFetch({ templateFails: true });
+  const fetchImpl = itemFetch(undefined, { template: null });
   const handler = createMetaHandler({ fetchImpl, env: ENV });
 
   const first = makeRes();
@@ -411,30 +335,29 @@ test('handler_uses_fallback_template_when_index_fetch_fails', async () => {
   assert.equal(first.headers['cache-control'], CACHE_CONTROL_NONE);
 
   await handler(makeReq(itemUrl), makeRes());
-  assert.equal(templateCalls(fetchImpl).length, 2);
+  assert.equal(fetchImpl.templateCalls().length, 2);
 });
 
 test('handler_caches_template_between_requests', async () => {
-  const fetchImpl = makeFetch();
+  const fetchImpl = itemFetch();
   const handler = createMetaHandler({ fetchImpl, env: ENV });
 
   await handler(makeReq(itemUrl), makeRes());
   await handler(makeReq(itemUrl), makeRes());
 
-  assert.equal(templateCalls(fetchImpl).length, 1);
-  assert.equal(itemCalls(fetchImpl).length, 2);
+  assert.equal(fetchImpl.templateCalls().length, 1);
+  assert.equal(fetchImpl.apiCalls().length, 2);
 });
 
 test('handler_forwards_protection_bypass_header_to_template_fetch', async () => {
-  const fetchImpl = makeFetch();
-  const handler = createMetaHandler({ fetchImpl, env: ENV });
-  await handler(makeReq(itemUrl, { 'x-vercel-protection-bypass': 'secreto', cookie: 'a=b' }), makeRes());
+  const fetchImpl = itemFetch();
+  await runMeta(fetchImpl, itemUrl, { headers: { 'x-vercel-protection-bypass': 'secreto', cookie: 'a=b' } });
 
-  const templateHeaders = templateCalls(fetchImpl)[0].options.headers;
+  const templateHeaders = fetchImpl.templateCalls()[0].options.headers;
   assert.equal(templateHeaders['x-vercel-protection-bypass'], 'secreto');
   assert.equal(templateHeaders.cookie, 'a=b');
 
-  const apiHeaders = itemCalls(fetchImpl)[0].options.headers;
+  const apiHeaders = fetchImpl.apiCalls()[0].options.headers;
   assert.equal(apiHeaders['x-vercel-protection-bypass'], undefined);
   assert.equal(apiHeaders.cookie, undefined);
 });

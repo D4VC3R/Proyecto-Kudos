@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { loadImage } from '@napi-rs/canvas';
 import { IMAGE_CACHE_CONTROL, createShareImageHandler } from '../../api/_lib/shareImage.js';
 import { CACHE_CONTROL_NONE, buildComparisonMeta, buildProfileMeta, renderMetaTags } from '../../api/_lib/seo.js';
+import { ENV, ORIGIN, makeReq, makeRes, mockFetch } from './support.js';
 
-const ORIGIN = 'https://kudos.example.test';
-const ENV = { VITE_API_URL: 'https://api.example.test/api', VITE_STORAGE_URL: 'https://api.example.test/storage' };
 const CODE = 'Abcdefghij0123456789';
 const COMPARISON_URL = `/api/share-image?type=comparison&code=${CODE}`;
 const PROFILE_URL = '/api/share-image?type=profile&username=ana';
@@ -20,18 +19,10 @@ const PROFILE = { username: 'ana', name: 'ana', avatar: 'avatars/ana.webp', biog
 
 /** Pide la imagen con una API falsa que siempre responde lo mismo. */
 async function run(url, { status = 200, data = null } = {}) {
-  const calls = [];
-  const fetchImpl = async (apiUrl) => {
-    calls.push(apiUrl);
-    return new Response(JSON.stringify({ data }), { status });
-  };
-  const res = {
-    headers: {},
-    setHeader(key, value) { this.headers[key.toLowerCase()] = value; },
-    end(body) { this.body = body; },
-  };
-  await createShareImageHandler({ fetchImpl, env: ENV })({ url, headers: {} }, res);
-  return { res, calls };
+  const fetchImpl = mockFetch({ [new URL(url, ORIGIN).searchParams.get('type') === 'profile' ? '/users/ana' : `/comparisons/${CODE}`]: { status, data } });
+  const res = makeRes();
+  await createShareImageHandler({ fetchImpl, env: ENV })(makeReq(url), res);
+  return { res, calls: fetchImpl.apiCalls().map((call) => call.url) };
 }
 
 test('handler_draws_a_cached_1200x630_png_for_public_dna_and_comparison_links', async () => {

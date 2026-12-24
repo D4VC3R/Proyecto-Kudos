@@ -5,7 +5,6 @@ import {
   CACHE_CONTROL_OK,
   buildListMeta,
   buildProfileMeta,
-  createMetaHandler,
   injectMeta,
   isListSlug,
   isUsername,
@@ -13,33 +12,11 @@ import {
   renderMetaTags,
 } from '../../api/_lib/seo.js';
 import { SITE_DESCRIPTION } from '../../src/lib/site.js';
+import { ENV, ORIGIN, TEMPLATE, mockFetch, runMeta } from './support.js';
 
-const ORIGIN = 'https://kudos.example.test';
 const FIRST_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
 const COVER_ID = '01a18c59-f943-7066-a3eb-c6abc586883c';
 const SLUG = 'mejores-pelis-de-2026';
-const ENV = {
-  VITE_API_URL: 'https://api.example.test/api',
-  VITE_STORAGE_URL: 'https://api.example.test/storage/',
-};
-const TEMPLATE = `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon-CYvQuHf9.svg" />
-    <link rel="alternate icon" href="/assets/favicon-BuU_IiDV.ico" />
-    <title>Kudos</title>
-    <script type="module" crossorigin src="/assets/index-test.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/vendor-react-test.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-test.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
-</html>
-`;
-
 function makeListItem(id, name) {
   return {
     id,
@@ -120,70 +97,18 @@ function makeProfile(overrides = {}) {
   };
 }
 
-function makeRes() {
-  return {
-    statusCode: 200,
-    headers: {},
-    body: null,
-    setHeader(key, value) { this.headers[key.toLowerCase()] = value; },
-    end(body) { this.body = body; },
-  };
-}
-
-function makeJsonResponse(entry) {
-  if (entry === 'throw') throw new Error('api unavailable');
-  return new Response(JSON.stringify({ data: entry.data }), {
-    status: entry.status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
-/** fetch simulado: la plantilla, y listas, usuarios, comparaciones e ítems según los mapas (`{ status, data }` o `'throw'`). */
-function makeRoutedFetch({ template = TEMPLATE, lists = {}, users = {}, comparisons = {}, items = {} } = {}) {
-  const calls = [];
-  const fetchImpl = async (url, options) => {
-    calls.push({ url, options });
-    if (url.endsWith('/index.html')) return new Response(template, { status: 200 });
-
-    for (const [segment, map] of [['/lists/', lists], ['/users/', users], ['/comparisons/', comparisons], ['/items/', items]]) {
-      const index = url.indexOf(segment);
-      if (index !== -1) {
-        const entry = map[decodeURIComponent(url.slice(index + segment.length))];
-        if (entry) return makeJsonResponse(entry);
-        return new Response('{}', { status: 404 });
-      }
-    }
-    throw new Error(`Unexpected request: ${url}`);
-  };
-  fetchImpl.calls = calls;
-  return fetchImpl;
-}
-
-function makeReq(url, headers = {}) {
-  return { url, headers: { host: 'kudos.example.test', 'x-forwarded-proto': 'https', ...headers } };
-}
-
 const listUrl = `/api/meta?type=list&slug=${SLUG}`;
 const profileUrl = '/api/meta?type=profile&username=ana_f309';
 const COMPARISON_CODE = 'Ab3dEf6hIj9kLm2nOp5q';
 const comparisonUrl = `/api/meta?type=comparison&code=${COMPARISON_CODE}`;
-const apiCalls = (fetchImpl) => fetchImpl.calls.filter((call) => !call.url.endsWith('/index.html'));
-const itemCalls = (fetchImpl) => fetchImpl.calls.filter((call) => call.url.includes('/items/'));
 const bannerUrl = (id) => `https://api.example.test/storage/items/peliculas/${id}/backdrop-banner.webp`;
 
-async function run(url, options = {}, headers = {}) {
-  const fetchImpl = makeRoutedFetch(options.fetch);
-  const handler = createMetaHandler({ fetchImpl, env: options.env ?? ENV });
-  const res = makeRes();
-  await handler(makeReq(url, headers), res);
-  return { res, fetchImpl };
-}
-
-const okList = (list = makeList()) => ({ [list.slug ?? SLUG]: { status: 200, data: list } });
+const okList = (overrides) => ({ [`/lists/${SLUG}`]: { data: makeList(overrides) } });
 const okItems = () => ({
-  [COVER_ID]: { status: 200, data: makeItemDetail(COVER_ID, 'Peli de portada') },
-  [FIRST_ID]: { status: 200, data: makeItemDetail(FIRST_ID, 'Primera peli') },
+  [`/items/${COVER_ID}`]: { data: makeItemDetail(COVER_ID, 'Peli de portada') },
+  [`/items/${FIRST_ID}`]: { data: makeItemDetail(FIRST_ID, 'Primera peli') },
 });
+const okProfile = (overrides) => ({ '/users/ana_f309': { data: makeProfile(overrides) } });
 
 test('is_list_slug_and_is_username_validate_format', () => {
   assert.equal(isListSlug('mejores-pelis-2'), true);
@@ -292,11 +217,8 @@ test('build_profile_meta_without_avatar_or_biography', () => {
 });
 
 test('handler_returns_list_meta_with_cover_item_banner', async () => {
-  const { res, fetchImpl } = await run(
-    listUrl,
-    { fetch: { lists: okList(), items: okItems() } },
-    { cookie: 'sesion=abc', 'x-vercel-protection-bypass': 'secreto' },
-  );
+  const fetchImpl = mockFetch({ ...okList(), ...okItems() });
+  const res = await runMeta(fetchImpl, listUrl, { headers: { cookie: 'sesion=abc', 'x-vercel-protection-bypass': 'secreto' } });
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_OK);
@@ -307,47 +229,38 @@ test('handler_returns_list_meta_with_cover_item_banner', async () => {
   assert.equal(res.headers['x-robots-tag'], undefined);
 
   assert.deepEqual(
-    apiCalls(fetchImpl).map((call) => call.url),
+    fetchImpl.apiCalls().map((call) => call.url),
     [`https://api.example.test/api/lists/${SLUG}`, `https://api.example.test/api/items/${COVER_ID}`],
   );
-  for (const call of apiCalls(fetchImpl)) {
+  for (const call of fetchImpl.apiCalls()) {
     assert.equal(call.options.headers.cookie, undefined);
     assert.equal(call.options.headers['x-vercel-protection-bypass'], undefined);
   }
 });
 
 test('handler_uses_first_item_banner_when_list_has_no_cover', async () => {
-  const { res, fetchImpl } = await run(listUrl, {
-    fetch: { lists: okList(makeList({ cover_item_id: null })), items: okItems() },
-  });
+  const fetchImpl = mockFetch({ ...okList({ cover_item_id: null }), ...okItems() });
+  const res = await runMeta(fetchImpl, listUrl);
 
   assert.equal(res.statusCode, 200);
   assert.ok(res.body.includes(`property="og:image" content="${bannerUrl(FIRST_ID)}"`));
-  assert.equal(itemCalls(fetchImpl).length, 1);
+  assert.equal(fetchImpl.apiCalls().length, 2, 'la lista y su primer ítem');
 });
 
 test('handler_falls_back_to_first_item_when_cover_item_is_unavailable', async () => {
-  const { res, fetchImpl } = await run(listUrl, {
-    fetch: {
-      lists: okList(),
-      items: { [COVER_ID]: { status: 403, data: null }, [FIRST_ID]: okItems()[FIRST_ID] },
-    },
-  });
+  const fetchImpl = mockFetch({ ...okList(), ...okItems(), [`/items/${COVER_ID}`]: { status: 403 } });
+  const res = await runMeta(fetchImpl, listUrl);
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.headers['cache-control'], CACHE_CONTROL_OK);
   assert.ok(res.body.includes(`property="og:image" content="${bannerUrl(FIRST_ID)}"`));
-  assert.equal(itemCalls(fetchImpl).length, 2);
+  assert.equal(fetchImpl.apiCalls().length, 3, 'la lista, la portada y el primer ítem');
 });
 
 test('handler_uses_list_thumb_when_item_details_fail', async () => {
-  const failures = [
-    { [COVER_ID]: { status: 500, data: null }, [FIRST_ID]: { status: 500, data: null } },
-    { [COVER_ID]: 'throw', [FIRST_ID]: 'throw' },
-  ];
-
-  for (const items of failures) {
-    const { res } = await run(listUrl, { fetch: { lists: okList(), items } });
+  for (const failure of [{ status: 500 }, 'throw']) {
+    const items = { [`/items/${COVER_ID}`]: failure, [`/items/${FIRST_ID}`]: failure };
+    const res = await runMeta(mockFetch({ ...okList(), ...items }), listUrl);
 
     assert.equal(res.statusCode, 200);
     assert.ok(res.body.includes(`property="og:image" content="https://api.example.test/storage/items/peliculas/${COVER_ID}/poster-thumb.webp"`));
@@ -356,9 +269,7 @@ test('handler_uses_list_thumb_when_item_details_fail', async () => {
 });
 
 test('handler_marks_unlisted_list_noindex', async () => {
-  const { res } = await run(listUrl, {
-    fetch: { lists: okList(makeList({ visibility: 'unlisted' })), items: okItems() },
-  });
+  const res = await runMeta(mockFetch({ ...okList({ visibility: 'unlisted' }), ...okItems() }), listUrl);
 
   assert.equal(res.statusCode, 200);
   const head = res.body.slice(0, res.body.indexOf('</head>'));
@@ -367,7 +278,7 @@ test('handler_marks_unlisted_list_noindex', async () => {
 });
 
 test('handler_returns_404_without_leaking_private_list', async () => {
-  const { res: missing } = await run(listUrl, { fetch: { lists: {} } });
+  const missing = await runMeta(mockFetch(), listUrl);
   assert.equal(missing.statusCode, 404);
   assert.ok(missing.body.includes('<title>Kudos</title>'));
   assert.ok(!missing.body.includes('application/ld+json'));
@@ -375,15 +286,14 @@ test('handler_returns_404_without_leaking_private_list', async () => {
 
   const secret = { title: 'Titulo-Secreto-TOPSECRET', description: 'Descripcion-Secreta-TOPSECRET' };
   for (const overrides of [{ visibility: 'private' }, { is_hidden_by_moderation: true }]) {
-    const { res, fetchImpl } = await run(listUrl, {
-      fetch: { lists: okList(makeList({ ...secret, ...overrides })), items: okItems() },
-    });
+    const fetchImpl = mockFetch({ ...okList({ ...secret, ...overrides }), ...okItems() });
+    const res = await runMeta(fetchImpl, listUrl);
 
     assert.equal(res.statusCode, 404);
     assert.ok(!res.body.includes('TOPSECRET'));
     assert.ok(res.body.includes('<title>Kudos</title>'));
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
-    assert.equal(itemCalls(fetchImpl).length, 0);
+    assert.equal(fetchImpl.apiCalls().length, 1, 'no pide los ítems');
   }
 });
 
@@ -397,18 +307,18 @@ test('handler_returns_404_without_calling_api_for_invalid_list_slug_username_or_
   ];
 
   for (const url of urls) {
-    const { res, fetchImpl } = await run(url, { fetch: { lists: okList(), users: { ana_f309: { status: 200, data: makeProfile() } } } });
+    const fetchImpl = mockFetch({ ...okList(), ...okProfile() });
+    const res = await runMeta(fetchImpl, url);
 
     assert.equal(res.statusCode, 404, url);
-    assert.equal(apiCalls(fetchImpl).length, 0, url);
+    assert.equal(fetchImpl.apiCalls().length, 0, url);
   }
 });
 
 test('handler_returns_profile_meta', async () => {
-  for (const url of [profileUrl, '/api/meta?type=profile&username=Ana_F309']) {
-    const { res, fetchImpl } = await run(url, {
-      fetch: { users: { ana_f309: { status: 200, data: makeProfile() }, Ana_F309: { status: 200, data: makeProfile() } } },
-    });
+  for (const username of ['ana_f309', 'Ana_F309']) {
+    const fetchImpl = mockFetch({ [`/users/${username}`]: { data: makeProfile() } });
+    const res = await runMeta(fetchImpl, `/api/meta?type=profile&username=${username}`);
 
     assert.equal(res.statusCode, 200);
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_OK);
@@ -416,23 +326,18 @@ test('handler_returns_profile_meta', async () => {
     assert.ok(res.body.includes('name="twitter:card" content="summary"'));
     assert.ok(res.body.includes('https://api.example.test/storage/avatars/u1/avatar.webp'));
     assert.ok(res.body.includes(`<link rel="canonical" href="${ORIGIN}/u/ana_f309">`));
-    assert.equal(apiCalls(fetchImpl).length, 1);
+    assert.deepEqual(fetchImpl.apiCalls().map((call) => call.url), [`https://api.example.test/api/users/${username}`]);
   }
-
-  const { fetchImpl } = await run(profileUrl, { fetch: { users: { ana_f309: { status: 200, data: makeProfile() } } } });
-  assert.equal(apiCalls(fetchImpl)[0].url, 'https://api.example.test/api/users/ana_f309');
 });
 
 test('handler_returns_404_for_private_or_missing_profile', async () => {
-  const { res: missing } = await run(profileUrl, { fetch: { users: {} } });
+  const missing = await runMeta(mockFetch(), profileUrl);
   assert.equal(missing.statusCode, 404);
   assert.ok(missing.body.includes('<title>Kudos</title>'));
   assert.ok(missing.body.includes(SITE_DESCRIPTION));
   assert.equal(missing.headers['cache-control'], CACHE_CONTROL_NONE);
 
-  const { res: hidden } = await run(profileUrl, {
-    fetch: { users: { ana_f309: { status: 200, data: makeProfile({ is_public: false }) } } },
-  });
+  const hidden = await runMeta(mockFetch(okProfile({ is_public: false })), profileUrl);
   assert.equal(hidden.statusCode, 404);
   assert.ok(!hidden.body.includes('Ana'));
   assert.ok(!hidden.body.includes('Cinéfila'));
@@ -440,27 +345,28 @@ test('handler_returns_404_for_private_or_missing_profile', async () => {
 
 test('handler_falls_back_to_generic_meta_when_list_or_profile_api_fails', async () => {
   const cases = [
-    { url: listUrl, fetch: { lists: { [SLUG]: { status: 500, data: null } } }, env: ENV, expectsApiCall: true },
-    { url: listUrl, fetch: { lists: { [SLUG]: 'throw' } }, env: ENV, expectsApiCall: true },
-    { url: listUrl, fetch: { lists: okList() }, env: {}, expectsApiCall: false },
-    { url: profileUrl, fetch: { users: { ana_f309: { status: 500, data: null } } }, env: ENV, expectsApiCall: true },
-    { url: profileUrl, fetch: { users: { ana_f309: 'throw' } }, env: ENV, expectsApiCall: true },
-    { url: profileUrl, fetch: { users: { ana_f309: { status: 200, data: makeProfile() } } }, env: {}, expectsApiCall: false },
+    { url: listUrl, routes: { [`/lists/${SLUG}`]: { status: 500 } } },
+    { url: listUrl, routes: { [`/lists/${SLUG}`]: 'throw' } },
+    { url: listUrl, routes: okList(), env: {}, apiCalls: 0 },
+    { url: profileUrl, routes: { '/users/ana_f309': { status: 500 } } },
+    { url: profileUrl, routes: { '/users/ana_f309': 'throw' } },
+    { url: profileUrl, routes: okProfile(), env: {}, apiCalls: 0 },
   ];
 
-  for (const { url, fetch, env, expectsApiCall } of cases) {
-    const { res, fetchImpl } = await run(url, { fetch, env });
+  for (const { url, routes, env, apiCalls = 1 } of cases) {
+    const fetchImpl = mockFetch(routes);
+    const res = await runMeta(fetchImpl, url, { env });
 
     assert.equal(res.statusCode, 200, url);
     assert.ok(res.body.includes(SITE_DESCRIPTION));
     assert.equal(res.headers['cache-control'], CACHE_CONTROL_NONE);
-    assert.equal(apiCalls(fetchImpl).length > 0, expectsApiCall);
+    assert.equal(fetchImpl.apiCalls().length, apiCalls);
   }
 });
 
 test('handler_returns_comparison_meta_noindex_and_uncached', async () => {
   const data = { inviter: { name: 'ana_f309', avatar: null, rated_count: 12 }, is_owner: false, comparison: null };
-  const { res } = await run(comparisonUrl, { fetch: { comparisons: { [COMPARISON_CODE]: { status: 200, data } } } });
+  const res = await runMeta(mockFetch({ [`/comparisons/${COMPARISON_CODE}`]: { data } }), comparisonUrl);
 
   assert.equal(res.statusCode, 200);
   assert.ok(res.body.includes('<title>Compara tus gustos con ana_f309 · Kudos</title>'));
@@ -471,7 +377,7 @@ test('handler_returns_comparison_meta_noindex_and_uncached', async () => {
 });
 
 test('handler_returns_404_for_a_revoked_comparison_link', async () => {
-  const { res } = await run(comparisonUrl);
+  const res = await runMeta(mockFetch(), comparisonUrl);
 
   assert.equal(res.statusCode, 404);
   assert.ok(res.body.includes('<title>Kudos</title>'));
