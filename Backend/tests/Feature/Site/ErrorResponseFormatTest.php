@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Site;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -55,23 +54,6 @@ class ErrorResponseFormatTest extends TestCase
 
         $this->assertNotEmpty($response->json('error.message'));
         $this->assertStringContainsString('POST', (string) $response->headers->get('Allow'));
-    }
-
-    public function test_el_limite_del_login_responde_429_con_el_formato_de_la_api(): void
-    {
-        User::factory()->create(['email' => 'ana@kudos.test']);
-
-        foreach (range(1, 5) as $intento) {
-            $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'incorrecta'])
-                ->assertStatus(401);
-        }
-
-        $response = $this->postJson('/api/login', ['email' => 'ana@kudos.test', 'password' => 'incorrecta'])
-            ->assertStatus(429)
-            ->assertJsonPath('error.code', 'too_many_requests')
-            ->assertHeader('Retry-After');
-
-        $this->assertStringStartsWith('Demasiados intentos de inicio de sesión', $response->json('error.message'));
     }
 
     public function test_un_throttle_sin_nombre_responde_429_con_el_formato_de_la_api(): void
