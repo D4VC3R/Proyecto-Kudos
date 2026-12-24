@@ -3,10 +3,7 @@ import clsx from 'clsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import GalleryViewer from './GalleryViewer.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
-
-// En el móvil sangra hasta el borde de la pantalla, como `ItemRow`; en escritorio cabe en la columna del póster. El
-// relleno deja sitio al anillo de foco, que la fila recortaría.
-const TRACK = 'scroll-track -mx-4 mt-2 grid snap-x snap-mandatory auto-cols-row grid-flow-col gap-3 overflow-x-auto scroll-px-4 px-4 pb-2.5 pt-1 md:-mx-6 md:auto-cols-row-md md:scroll-px-6 md:px-6 lg:-mx-1 lg:auto-cols-row lg:scroll-px-1 lg:px-1';
+import { GALLERY_TRACK } from './galleryStyles.js';
 
 const getAlt = (name, index, total) => `${name}, imagen ${index + 1} de ${total}`;
 
@@ -36,7 +33,7 @@ const ItemGallery = ({ item, preview = false }) => {
   return (
     <section aria-labelledby="item-gallery" className="min-w-0">
       <h2 id="item-gallery" className="font-display text-h3 text-ink">Imágenes</h2>
-      <ul className={TRACK}>
+      <ul className={`mt-2 ${GALLERY_TRACK}`}>
         {preview ? [0, 1, 2].map((slot) => (
           <li key={slot}><Skeleton className="aspect-video" /></li>
         )) : images.map(({ thumb }, index) => (

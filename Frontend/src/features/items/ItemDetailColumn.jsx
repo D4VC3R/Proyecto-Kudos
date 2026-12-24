@@ -4,6 +4,7 @@ import CircleRatings from './CircleRatings.jsx';
 import ItemActionBar from './ItemActionBar.jsx';
 import ItemFacts from './ItemFacts.jsx';
 import ItemHeading from './ItemHeading.jsx';
+import ItemLandmarks from './ItemLandmarks.jsx';
 import ItemPlaceMap from './ItemPlaceMap.jsx';
 import ItemTrailer from './ItemTrailer.jsx';
 import ScoreStamp from './ScoreStamp.jsx';
@@ -85,6 +86,12 @@ const ItemDetailColumn = ({ item }) => {
       {cast.length > 0 && (
         <div className="mt-10">
           <CastSection cast={cast} />
+        </div>
+      )}
+
+      {item.landmarks?.length > 0 && (
+        <div className="mt-10">
+          <ItemLandmarks item={item} />
         </div>
       )}
 

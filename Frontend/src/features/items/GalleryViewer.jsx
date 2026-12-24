@@ -1,13 +1,16 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Modal from '../../components/ui/Modal.jsx';
 import Button from '../../components/ui/Button.jsx';
+import StorageImage from '../../components/ui/StorageImage.jsx';
+import { SourceLink } from './ItemAttribution.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
 import { getCommonsImageCredit } from './attribution.js';
 
 const ARROW_STEPS = { ArrowLeft: -1, ArrowRight: 1 };
 
 // Visor de la galería. Da la vuelta al llegar al final: un botón que se desactivara en el extremo perdería el foco.
-// El pie sale si la imagen trae `title` o el crédito de Commons, con los mismos campos que las de `images`.
+// El pie sale si la imagen trae `title` o el crédito de Commons, con los mismos campos que las de `images`; los lugares
+// de interés pueden traer además su artículo de Wikipedia.
 const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, onMove, onError }) => {
   const credit = getCommonsImageCredit(image);
   const hasSeveral = total > 1;
@@ -42,18 +45,21 @@ const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, on
       <figure>
         <div className="aspect-video max-h-viewer w-full overflow-hidden rounded-md bg-line">
           {/* Con `key`, al cambiar no se queda a la vista la anterior mientras carga la nueva. */}
-          <img
+          <StorageImage
             key={image.large}
             src={image.large}
             alt={alt}
-            onError={() => onError(image.thumb)}
-            className="h-full w-full object-contain"
+            onError={() => onError?.(image.thumb)}
+            className="h-full w-full object-contain!"
           />
         </div>
         {(image.title || credit) && (
           <figcaption className="mt-3">
             {image.title && <p className="text-small font-semibold text-ink">{image.title}</p>}
             {credit && <ItemImageCredit credit={credit} />}
+            {image.wikipedia_url && (
+              <p className="mt-1 text-small"><SourceLink href={image.wikipedia_url}>Leer más en Wikipedia</SourceLink></p>
+            )}
           </figcaption>
         )}
       </figure>
