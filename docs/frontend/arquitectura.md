@@ -109,6 +109,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **En los destinos, la galería son los lugares de interés** (`landmarks`), con el mismo visor. El lugar cuya foto no carga no se quita: queda con el respaldo, porque su nombre y sus enlaces valen sin ella. El crédito solo sale en el visor.
 - **El tráiler se carga al pulsar.** Hasta entonces no se pide nada a YouTube ni a Google, tampoco la miniatura ni un `preconnect`: lo dice el §7 de `/privacidad`. El idioma sale junto al botón si no es el español y se conoce (IGDB no lo da).
 - **Personas (`/persona/:slug`).** La API manda `slug` solo a quien tiene página; sin él, el nombre va como texto. En «Dirección» y «Creación» los nombres salen de los atributos y se enlazan si coinciden con uno de `people` con ese papel.
+- **Las relaciones, los similares y la atribución salen a la vez**, cuando sus dos consultas han respondido o fallado. Nada avisa antes de cuántas filas habrá, así que no se puede reservar su sitio: la que llegase tarde empujaría a las otras. Los títulos conciertan con la categoría de la ficha (`features/items/relations.js`): una categoría nueva de género masculino se añade ahí.
 - **La ficha arranca con el ítem de la tarjeta.** `placeholderData`: el póster sale en el primer render y la transición no espera a la API.
 
 ### Imágenes
