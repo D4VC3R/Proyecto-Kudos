@@ -77,6 +77,18 @@ final class DescriptionResolver
         return $this->fallback($data);
     }
 
+    /**
+     * Resumen de Wikipedia ES de una entidad de Wikidata, o null si no tiene artículo o falla la consulta.
+     *
+     * @return array{title: string, extract: string, url: string}|null
+     */
+    public function wikipediaSummary(string $qid): ?array
+    {
+        $title = $this->entity($qid)['eswiki'] ?? null;
+
+        return $title === null ? null : $this->summary($title);
+    }
+
     /** Último paso: la descripción de respaldo del proveedor (Steam en inglés) o, si no hay, null. */
     private function fallback(CatalogItemData $data): CatalogItemData
     {
