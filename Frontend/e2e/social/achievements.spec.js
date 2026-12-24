@@ -56,31 +56,33 @@ test('ganar una insignia: se celebra aparte de los kudos, el aviso lleva al perf
   await expect(badges(page).getByRole('listitem')).toHaveText(['Alma gemelaConecta con alguien por primera vez.']);
 });
 
+const mockDailyReward = (page, onClaim) => page.route(`${API_URL}/api/profile/daily-claim`, async (route) => {
+  onClaim?.();
+  await route.fulfill({
+    json: {
+      data: { status: 'claimed', kudos: 510, streak: 1 },
+      meta: { server_date: '2000-01-01', is_new_record: false, kudos_awarded: 20, base_kudos: 20, multiplier: 1, is_critical: false },
+    },
+  });
+});
+
 test('el nivel que llega con la recompensa diaria se celebra al cerrarla', async ({ page }) => {
-  await login(page, await registerUser());
   const levelReached = {
     id: 'level', kind: 'level_reached', is_read: false, read_at: null, created_at: '2030-01-01T00:00:00+00:00',
     data: { kind: 'level_reached', title: 'Has subido de nivel', message: 'Ya eres «Aficionado».', url: '/profile', level: 2 },
   };
   let claimed = false;
+  await mockDailyReward(page, () => { claimed = true; });
   await patchJson(page, `${API_URL}/api/notifications*`, (notifications) => {
     if (claimed) notifications.unshift(levelReached);
   });
-  await page.route(`${API_URL}/api/profile/daily-claim`, async (route) => {
-    // Lo que tardaría en cobrarse: los avisos que había al entrar ya están pedidos.
-    await expect(page.getByRole('button', { name: 'Notificaciones', exact: true })).toBeVisible();
-    await loaded;
-    claimed = true;
-    await route.fulfill({
-      json: {
-        data: { status: 'claimed', kudos: 510, streak: 1 },
-        meta: { server_date: '2000-01-01', is_new_record: false, kudos_awarded: 20, base_kudos: 20, multiplier: 1, is_critical: false },
-      },
-    });
-  });
-  const loaded = page.waitForResponse(`${API_URL}/api/notifications*`);
-  await page.reload();
+  // La primera lista tarda más que el cobro: si no se espera a tenerla, trae ya el nivel y parece que estaba al entrar.
+  await page.route(`${API_URL}/api/notifications*`, async (route) => {
+    await new Promise((resolve) => { setTimeout(resolve, 1000); });
+    await route.fallback();
+  }, { times: 1 });
   const refreshed = page.waitForResponse(async (response) => response.url().includes('/api/notifications') && (await response.text()).includes('level_reached'));
+  await login(page, await registerUser());
 
   const reward = page.getByRole('dialog', { name: 'Recompensa diaria' });
   await expect(reward).toBeVisible();
@@ -88,6 +90,13 @@ test('el nivel que llega con la recompensa diaria se celebra al cerrarla', async
   await expect(toast(page, 'Has subido de nivel')).toHaveCount(0);
   await reward.getByRole('button', { name: 'Cerrar modal' }).click();
   await expect(toast(page, 'Has subido de nivel')).toHaveText('Has subido de nivelYa eres «Aficionado».');
+});
+
+test('sin poder cargar los avisos, la recompensa diaria se cobra igual', async ({ page }) => {
+  await mockDailyReward(page);
+  await page.route(`${API_URL}/api/notifications*`, (route) => route.fulfill({ status: 500, json: { message: 'Error' } }));
+  await login(page, await registerUser());
+  await expect(page.getByRole('dialog', { name: 'Recompensa diaria' })).toBeVisible();
 });
 
 for (const mode of ['light', 'dark']) {

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { useNotifications } from '../notifications/useNotificationQueries.js';
 import { useClaimDailyReward } from '../profile/useUserMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 
@@ -10,12 +11,15 @@ const useDailyRewardCheck = () => {
 
   const user = useSessionStore((state) => state.user);
   const { mutateAsync: claimDailyReward } = useClaimDailyReward();
+  // La recompensa puede traer un nivel o una insignia, y `useAchievementToast` solo celebra lo que no estaba en la
+  // primera lista de avisos: se cobra cuando ya ha llegado, o ha fallado.
+  const { isFetched: areNotificationsFetched } = useNotifications({ enabled: false });
 
   // Candado ligado al ID del usuario para evitar llamadas duplicadas en la misma sesión
   const checkedUserId = useRef(null);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !areNotificationsFetched) return;
 
     const isAlreadyCheckedInSession = checkedUserId.current === user.id;
     const todayClientDate = new Date().toLocaleDateString('en-CA');
@@ -47,7 +51,7 @@ const useDailyRewardCheck = () => {
       }
     );
 
-  }, [user?.id, user?.last_login_streak_date, claimDailyReward]);
+  }, [user?.id, user?.last_login_streak_date, areNotificationsFetched, claimDailyReward]);
 
   const closeRewardModal = () => setIsRewardOpen(false);
 
