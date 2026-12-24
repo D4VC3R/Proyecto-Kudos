@@ -5,7 +5,7 @@ namespace App\Http\Requests\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Gestiona y valida las peticiones de baneo de usuarios por parte de administradores.
+ * Gestiona y valida las peticiones de suspensión de usuarios por parte de administradores.
  */
 class BanUserRequest extends FormRequest
 {
@@ -22,7 +22,7 @@ class BanUserRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             if ($this->user()->is($this->route('user'))) {
-                $validator->errors()->add('user', 'No puedes banear tu propia cuenta.');
+                $validator->errors()->add('user', 'No puedes suspender tu propia cuenta.');
             }
         });
     }

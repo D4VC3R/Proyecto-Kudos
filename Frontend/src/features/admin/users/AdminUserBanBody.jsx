@@ -17,7 +17,7 @@ const AdminUserBanBody = ({ ban, setBan }) => {
 
       <Checkbox
         className="mt-2"
-        label="Baneo permanente"
+        label="Suspensión permanente"
         checked={ban.is_permanent}
         onChange={(e) => setBan({ ...ban, is_permanent: e.target.checked })}
       />

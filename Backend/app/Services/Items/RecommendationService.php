@@ -122,7 +122,7 @@ class RecommendationService
 
     /**
      * Fila de lo que ha gustado a sus personas afines (ninguna si no hay ítems), por turnos entre las categorías. Los
-     * votos pueden ser privados: cada ítem necesita 'min_people' personas, contadas sin las bloqueadas ni las baneadas,
+     * votos pueden ser privados: cada ítem necesita 'min_people' personas, contadas sin las bloqueadas ni las suspendidas,
      * y ni cuántas son ni el peso salen de la consulta. Sin caché, para que un bloqueo se note al momento.
      *
      * @param  array<int, string>  $excludeIds  Ítems que ya salen en otra fila.

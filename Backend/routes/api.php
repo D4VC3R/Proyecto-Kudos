@@ -14,7 +14,7 @@ require __DIR__.'/api/public.php';
  * -------------------------------------------
  * RUTAS AUTENTICADAS
  * -------------------------------------------
- * Requieren sesión y que el usuario no esté baneado.
+ * Requieren sesión y que el usuario no esté suspendido.
  */
 Route::middleware(['auth:sanctum', 'not_banned'])->group(__DIR__.'/api/user.php');
 

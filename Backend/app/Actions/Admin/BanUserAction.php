@@ -8,7 +8,7 @@ use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Acción para banear a un usuario: registra el baneo y cierra todas sus sesiones.
+ * Acción para suspender a un usuario: registra la suspensión y cierra todas sus sesiones.
  */
 class BanUserAction
 {

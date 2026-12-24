@@ -29,7 +29,7 @@ const AdminUsersPage = () => {
           selectClassName="w-auto"
           options={[
             { value: '0', label: 'Activos' },
-            { value: '1', label: 'Baneados' }
+            { value: '1', label: 'Suspendidos' }
           ]}
         />
         <Select

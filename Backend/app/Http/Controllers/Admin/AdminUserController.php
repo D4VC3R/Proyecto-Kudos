@@ -57,7 +57,7 @@ class AdminUserController extends Controller
             $request->input('reason'),
         );
 
-        return $this->respondMutation('Usuario baneado correctamente.', new AdminUserListResource($banned));
+        return $this->respondMutation('Usuario suspendido correctamente.', new AdminUserListResource($banned));
     }
 
     public function unban(Request $request, User $user): JsonResponse
@@ -66,7 +66,7 @@ class AdminUserController extends Controller
 
         $this->moderationAuditLogger->logUserBanChange($user, $request->user(), 'unban');
 
-        return $this->respondMutation('Usuario desbaneado correctamente.', new AdminUserListResource($user->fresh()));
+        return $this->respondMutation('Suspensión levantada correctamente.', new AdminUserListResource($user->fresh()));
     }
 
     public function revokeTokens(Request $request, User $user): JsonResponse
