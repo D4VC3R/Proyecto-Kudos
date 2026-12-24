@@ -155,11 +155,11 @@ class WikidataClientTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_label_devuelve_la_etiqueta_en_espanol(): void
+    public function test_labels_devuelve_las_etiquetas_en_espanol(): void
     {
         Http::fake(['www.wikidata.org/w/api.php*' => Http::response($this->fixture('catalog/wikidata/labels-Q29.json'))]);
 
-        $this->assertSame('España', app(WikidataClient::class)->label('q29'));
+        $this->assertSame(['Q29' => 'España'], app(WikidataClient::class)->labels(['Q29']));
         Http::assertSent(fn (Request $request) => $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
             && $request['action'] === 'wbgetentities'
             && $request['ids'] === 'Q29'
@@ -167,37 +167,38 @@ class WikidataClientTest extends TestCase
             && $request['languages'] === 'es|mul|en');
     }
 
-    public function test_label_usa_mul_y_despues_en_si_no_hay_es(): void
+    public function test_labels_usa_mul_y_despues_en_y_null_si_la_entidad_no_existe(): void
     {
-        Http::fake(['www.wikidata.org/w/api.php*' => Http::sequence()
-            ->push($this->fixture('catalog/wikidata/labels-Q29-sin-es.json'))
-            ->push(['entities' => ['Q29' => ['id' => 'Q29', 'labels' => [
-                'mul' => ['language' => 'mul', 'value' => 'Espanha'],
-                'en' => ['language' => 'en', 'value' => 'Spain'],
-            ]]]]),
-        ]);
+        Http::fake(['www.wikidata.org/w/api.php*' => Http::response(['entities' => [
+            'Q29' => ['id' => 'Q29', 'labels' => ['en' => ['language' => 'en', 'value' => 'Spain']]],
+            'Q45' => ['id' => 'Q45', 'labels' => [
+                'mul' => ['language' => 'mul', 'value' => 'Portugal (mul)'],
+                'en' => ['language' => 'en', 'value' => 'Portugal'],
+            ]],
+            'Q999999999' => ['id' => 'Q999999999', 'missing' => ''],
+        ]])]);
 
-        $client = app(WikidataClient::class);
-
-        $this->assertSame('Spain', $client->label('Q29'));
-        $this->assertSame('Espanha', $client->label('Q29'));
+        $this->assertSame(
+            ['Q29' => 'Spain', 'Q45' => 'Portugal (mul)', 'Q999999999' => null],
+            app(WikidataClient::class)->labels(['Q29', 'Q45', 'Q999999999']),
+        );
     }
 
-    public function test_label_devuelve_null_si_la_entidad_no_existe(): void
+    public function test_labels_pide_las_entidades_en_lotes_de_50(): void
     {
-        Http::fake(['www.wikidata.org/w/api.php*' => Http::response([
-            'entities' => ['Q999999999' => ['id' => 'Q999999999', 'missing' => '']],
-        ])]);
+        Http::fake(['www.wikidata.org/w/api.php*' => Http::response(['entities' => []])]);
 
-        $this->assertNull(app(WikidataClient::class)->label('Q999999999'));
+        app(WikidataClient::class)->labels(array_map(fn (int $number) => "Q{$number}", range(1, 51)));
+
+        $this->assertSame([50, 1], Http::recorded()->map(fn (array $pair) => count(explode('|', $pair[0]['ids'])))->all());
     }
 
-    public function test_label_rechaza_un_qid_mal_formado(): void
+    public function test_labels_rechaza_un_qid_mal_formado(): void
     {
         Http::fake();
 
         $this->assertThrows(
-            fn () => app(WikidataClient::class)->label('tt0133093'),
+            fn () => app(WikidataClient::class)->labels(['Q29', 'tt0133093']),
             InvalidArgumentException::class,
         );
 
