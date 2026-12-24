@@ -13,7 +13,7 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 | Fuente | Qué se muestra | Dónde |
 |---|---|---|
 | TMDB | Logo de TMDB, menos prominente que el de Kudos (`Frontend/public/tmdb-logo.svg`, descargado sin modificar de https://www.themoviedb.org/about/logos-attribution) + "This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." (literal de los [términos](https://www.themoviedb.org/api-terms-of-use) §3; traducción: "Esta web usa TMDB y sus API, pero TMDB no la respalda, certifica ni aprueba.") | Pie o "Acerca de", y enlace a TMDB en cada ficha con sus datos |
-| JustWatch | "Datos de JustWatch", con enlace a `https://www.justwatch.com/es`. TMDB exige citarlo, sin un texto exacto ([documentación](https://developer.themoviedb.org/reference/movie-watch-providers)) | Al pie de «Dónde verla», en cada ficha con plataformas |
+| JustWatch | "Datos de JustWatch", con enlace a `https://www.justwatch.com/es`. TMDB exige citarlo, sin un texto exacto ([documentación](https://developer.themoviedb.org/reference/movie-watch-providers)) | Al pie de «Dónde verla», en cada ficha con plataformas; en la pestaña «Plataformas» del perfil y junto al filtro «En mis plataformas» de Explorar |
 | Wikipedia ES | "Descripción: Wikipedia, licencia CC BY-SA 4.0", con enlace a `description_url` y a la licencia | Cada ficha con `description_source = wikipedia_es` |
 | Wikimedia Commons | Pie "Foto: autor, licencia, vía Wikimedia Commons": la licencia enlaza a Creative Commons cuando se reconoce (CC BY, CC BY-SA, CC0…) y "Wikimedia Commons", a la página del archivo. Si la foto no tiene autor (dominio público, sin atribución obligatoria), el pie es "Foto: licencia, vía Wikimedia Commons" | Bajo la foto de la ficha y, en los lugares de interés de un destino, bajo cada foto en el visor que se abre al pulsarla |
 | OpenStreetMap | "© OpenStreetMap contributors" con enlace (la atribución por defecto de Leaflet) | En el mapa de la ficha |
@@ -47,7 +47,7 @@ Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprob�
 | 2026-12-14 | §10: cookies y `localStorage` |
 | 2026-12-22 | Datos de la cuenta y correo opcional del perfil (§2), «Almas gemelas» (§3 y §9), mensajes privados (§3) y su conservación (§5) |
 | 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
-| 2026-12-24 | §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia. §7 y §10: tráileres de YouTube, que solo se cargan al pulsar |
+| 2026-12-24 | §2: plataformas de vídeo del perfil. §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia. §7 y §10: tráileres de YouTube, que solo se cargan al pulsar |
 
 **Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
 
