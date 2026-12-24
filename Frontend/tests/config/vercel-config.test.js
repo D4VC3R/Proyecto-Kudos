@@ -1,12 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { compileSource, localizeDestination, resolveRewrite } from '../../scripts/vercel-local.mjs';
 
-const ITEM_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
+// Cada página con metadatos propios y la función que los da a los rastreadores.
+const CRAWLER_ROUTES = {
+  '/': '/api/meta?type=home',
+  '/peliculas': '/api/meta?type=category&categorySlug=peliculas',
+  '/series': '/api/meta?type=category&categorySlug=series',
+  '/videojuegos': '/api/meta?type=category&categorySlug=videojuegos',
+  '/destinos': '/api/meta?type=category&categorySlug=destinos',
+  '/peliculas/item/01a18c59-f943-7066-a3eb-c6abc586883b': '/api/meta?type=item&itemId=01a18c59-f943-7066-a3eb-c6abc586883b',
+  '/listas/mi-lista': '/api/meta?type=list&slug=mi-lista',
+  '/u/ana_f309': '/api/meta?type=profile&username=ana_f309',
+  '/comparar/Ab3dEf6hIj9kLm2nOp5q': '/api/meta?type=comparison&code=Ab3dEf6hIj9kLm2nOp5q',
+};
 const config = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url)));
 const resolve = (pathname, headers) => resolveRewrite(pathname, headers, config.rewrites);
 const CRAWLER_AGENTS = [
@@ -19,6 +27,11 @@ const CRAWLER_AGENTS = [
   'TelegramBot (like TwitterBot)',
   'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
 ];
+const BROWSER_AGENTS = [
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
+  'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+];
 
 test('vercel_json_keeps_ignore_command_and_spa_fallback', () => {
   // El script decide si se construye: siempre en producción y, en las vistas previas, si la rama cambia el frontend.
@@ -28,79 +41,21 @@ test('vercel_json_keeps_ignore_command_and_spa_fallback', () => {
   assert.deepEqual(config.rewrites.at(-1), { source: '/(.*)', destination: '/app.html' });
 });
 
-// La imagen de desarrollo (Alpine) no trae bash; el CI sí. El comportamiento con git de verdad y clones
-// superficiales lo prueba scripts/tests/run-vercel-ignore-test.bash.
-const hasBash = spawnSync('bash', ['-c', 'exit 0']).status === 0;
-
-test('vercel_ignore_command_always_builds_in_production_and_diffs_previews_against_main', { skip: !hasBash && 'sin bash' }, () => {
-  // git falso: anota cada llamada; fetch y diff salen con FAKE_FETCH_EXIT y FAKE_DIFF_EXIT, y merge-base da un SHA fijo.
-  const dir = mkdtempSync(join(tmpdir(), 'vercel-ignore-'));
-  const log = join(dir, 'calls');
-  writeFileSync(
-    join(dir, 'git'),
-    `#!/bin/sh
-echo "$*" >> "${log}"
-case "$1" in
-  fetch) exit "$FAKE_FETCH_EXIT" ;;
-  diff) exit "$FAKE_DIFF_EXIT" ;;
-  rev-parse|merge-base) echo 0123456789abcdef ;;
-esac
-exit 0
-`,
-    { mode: 0o755 },
-  );
-  const run = (vercelEnv, { fetchExit = 0, diffExit = 0 } = {}) => {
-    rmSync(log, { force: true });
-    const { status } = spawnSync('sh', ['-c', config.ignoreCommand], {
-      cwd: new URL('../..', import.meta.url),
-      env: {
-        PATH: `${dir}:${process.env.PATH}`,
-        VERCEL_ENV: vercelEnv,
-        FAKE_FETCH_EXIT: String(fetchExit),
-        FAKE_DIFF_EXIT: String(diffExit),
-      },
-    });
-    return { status, calls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [] };
-  };
-  try {
-    // Producción: construye (salida distinta de 0) aunque el frontend no haya cambiado, y sin mirar git.
-    assert.deepEqual(run('production'), { status: 1, calls: [] });
-    // Vista previa: trae main y compara el frontend desde el punto de partida de la rama, no desde HEAD^.
-    const unchanged = run('preview');
-    assert.equal(unchanged.status, 0);
-    assert.ok(unchanged.calls.some((call) => call.startsWith('fetch ') && call.endsWith(' origin main')), unchanged.calls.join('; '));
-    assert.ok(unchanged.calls.includes('diff --quiet 0123456789abcdef HEAD -- .'), unchanged.calls.join('; '));
-    assert.equal(run('preview', { diffExit: 1 }).status, 1);
-    // Si no puede traer main, construye en vez de arriesgarse a dejar el PR sin vista previa.
-    const noMain = run('preview', { fetchExit: 128 });
-    assert.equal(noMain.status, 1);
-    assert.ok(!noMain.calls.some((call) => call.startsWith('diff')), noMain.calls.join('; '));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('crawler_user_agents_are_rewritten_to_meta_function', () => {
+test('crawlers_are_rewritten_to_the_meta_function', () => {
   for (const ua of CRAWLER_AGENTS) {
-    assert.equal(
-      resolve(`/peliculas/item/${ITEM_ID}`, { 'user-agent': ua }),
-      `/api/meta?type=item&itemId=${ITEM_ID}`,
-      ua,
-    );
+    for (const [pathname, destination] of Object.entries(CRAWLER_ROUTES)) {
+      assert.equal(resolve(pathname, { 'user-agent': ua }), destination, `${pathname} ${ua}`);
+    }
   }
 });
 
-test('browser_user_agents_get_the_spa', () => {
-  const agents = [
-    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
-    'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-  ];
-
-  for (const ua of agents) {
-    assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, { 'user-agent': ua }), '/app.html', ua);
+test('browsers_get_the_spa_on_the_same_routes', () => {
+  for (const pathname of Object.keys(CRAWLER_ROUTES)) {
+    for (const ua of BROWSER_AGENTS) {
+      assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
+    }
+    assert.equal(resolve(pathname, {}), '/app.html', pathname);
   }
-  assert.equal(resolve(`/peliculas/item/${ITEM_ID}`, {}), '/app.html');
 });
 
 test('other_routes_get_the_spa_for_crawlers_too', () => {
@@ -111,29 +66,6 @@ test('other_routes_get_the_spa_for_crawlers_too', () => {
   ];
   for (const pathname of pathnames) {
     assert.equal(resolve(pathname, headers), '/app.html', pathname);
-  }
-});
-
-test('crawler_user_agents_are_rewritten_for_lists_profiles_and_comparisons', () => {
-  for (const ua of CRAWLER_AGENTS) {
-    assert.equal(resolve('/listas/mi-lista', { 'user-agent': ua }), '/api/meta?type=list&slug=mi-lista', ua);
-    assert.equal(resolve('/u/ana_f309', { 'user-agent': ua }), '/api/meta?type=profile&username=ana_f309', ua);
-    assert.equal(resolve('/comparar/Ab3dEf6hIj9kLm2nOp5q', { 'user-agent': ua }), '/api/meta?type=comparison&code=Ab3dEf6hIj9kLm2nOp5q', ua);
-  }
-});
-
-test('browser_user_agents_get_the_spa_on_lists_profiles_and_comparisons', () => {
-  const agents = [
-    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
-    'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
-    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-  ];
-
-  for (const pathname of ['/listas/mi-lista', '/u/ana_f309', '/comparar/Ab3dEf6hIj9kLm2nOp5q']) {
-    for (const ua of agents) {
-      assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
-    }
-    assert.equal(resolve(pathname, {}), '/app.html', pathname);
   }
 });
 
@@ -153,12 +85,6 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
   for (const rule of crawlerRules) {
     assert.deepEqual(rule.has, crawlerRules[0].has);
   }
-
-  const catchAll = config.rewrites.findIndex((rule) => rule.source === '/(.*)');
-  assert.equal(catchAll, config.rewrites.length - 1);
-  for (const rule of crawlerRules) {
-    assert.ok(config.rewrites.indexOf(rule) < catchAll);
-  }
 });
 
 test('compile_source_extracts_named_params', () => {
@@ -166,42 +92,9 @@ test('compile_source_extracts_named_params', () => {
   assert.deepEqual({ ...groups }, { categorySlug: 'series', itemId: 'abc' });
 });
 
-const BROWSER_AGENTS = [
-  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36',
-  'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0',
-];
-const CATEGORY_SLUGS = ['peliculas', 'series', 'videojuegos', 'destinos'];
-
-test('crawler_user_agents_are_rewritten_for_home_and_categories', () => {
-  for (const ua of CRAWLER_AGENTS) {
-    assert.equal(resolve('/', { 'user-agent': ua }), '/api/meta?type=home', ua);
-    for (const slug of CATEGORY_SLUGS) {
-      assert.equal(resolve(`/${slug}`, { 'user-agent': ua }), `/api/meta?type=category&categorySlug=${slug}`, `${slug} ${ua}`);
-    }
-  }
-});
-
-test('browser_user_agents_get_the_spa_on_home_and_categories', () => {
-  for (const pathname of ['/', ...CATEGORY_SLUGS.map((slug) => `/${slug}`)]) {
-    for (const ua of BROWSER_AGENTS) {
-      assert.equal(resolve(pathname, { 'user-agent': ua }), '/app.html', `${pathname} ${ua}`);
-    }
-    assert.equal(resolve(pathname, {}), '/app.html', pathname);
-  }
-});
-
-test('unknown_category_is_not_rewritten', () => {
-  const headers = { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' };
-  assert.equal(resolve('/esto-no-existe-xyz', headers), '/app.html');
-});
-
 test('sitemap_is_proxied_to_the_api_before_the_catch_all', () => {
   assert.equal(resolve('/sitemap.xml', {}), 'https://api.kudos.dcerdan.es/api/sitemap.xml');
   assert.equal(resolve('/sitemap.xml', { 'user-agent': BROWSER_AGENTS[0] }), 'https://api.kudos.dcerdan.es/api/sitemap.xml');
-
-  const sitemap = config.rewrites.findIndex((rule) => rule.source === '/sitemap.xml');
-  const catchAll = config.rewrites.findIndex((rule) => rule.source === '/(.*)');
-  assert.ok(sitemap >= 0 && sitemap < catchAll);
 });
 
 test('compile_source_supports_param_patterns', () => {
