@@ -19,7 +19,7 @@ const CategoryPage = () => {
       <div className="flex min-h-loading w-full flex-col gap-12" aria-busy="true">
         <CategoryHeaderSkeleton title="Cargando la categoría" />
         <SliderSkeleton />
-        <RankingSkeleton rows={RANKING_PER_PAGE} />
+        <RankingSkeleton perPage={RANKING_PER_PAGE} />
       </div>
     );
   }
@@ -43,14 +43,13 @@ const CategoryPage = () => {
       )}
 
       {state.isLoadingRanking ? (
-        <RankingSkeleton rows={RANKING_PER_PAGE} />
+        <RankingSkeleton perPage={RANKING_PER_PAGE} />
       ) : state.rankingError && state.rankingItems.length === 0 ? (
         <Card><p className="text-small text-ink-muted">No se ha podido cargar el ranking.</p></Card>
       ) : (
         <Ranking
-          title={state.category?.name}
+          category={state.category}
           items={state.rankingItems}
-          categorySlug={state.categorySlug}
           meta={state.rankingMeta}
           onPageChange={actions.setRankingPage}
           isChangingPage={state.isChangingRankingPage}

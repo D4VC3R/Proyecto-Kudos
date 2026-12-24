@@ -84,7 +84,7 @@ class Category extends Model
     public function getRankingPaginator(int $perPage = 10): LengthAwarePaginator
     {
         return $this->items()
-            ->select(['id', 'category_id', 'name', 'vote_avg', 'vote_count'])
+            ->select(['id', 'category_id', 'name', 'images', 'vote_avg', 'vote_count'])
             ->active()
             ->orderByDesc('bayes_score')
             ->orderByDesc('vote_count')

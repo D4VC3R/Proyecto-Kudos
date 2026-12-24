@@ -1,23 +1,24 @@
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
 import { FOCUS_RING } from '../../components/ui/styles.js';
+import { PODIUM_GRID, PODIUM_STEPS } from './podium.js';
 
-// Los altos son los de `UserRankingSkeleton`.
-const STEPS = {
-  1: { place: 'col-start-2 min-h-52 @md:min-h-64', image: 'h-16 w-16 @md:h-24 @md:w-24', edge: 'border-kudos', medal: 'bg-kudos', delay: 6 },
-  2: { place: 'col-start-1 min-h-44 @md:min-h-56', image: 'h-12 w-12 @md:h-18 @md:w-18', edge: 'border-silver', medal: 'bg-silver', delay: 3 },
-  3: { place: 'col-start-3 min-h-40 @md:min-h-48', image: 'h-12 w-12 @md:h-18 @md:w-18', edge: 'border-bronze', medal: 'bg-bronze', delay: 0 },
+const MEDALS = {
+  1: { edge: 'border-kudos', medal: 'bg-kudos', delay: 6 },
+  2: { edge: 'border-silver', medal: 'bg-silver', delay: 3 },
+  3: { edge: 'border-bronze', medal: 'bg-bronze', delay: 0 },
 };
 
 // Los tres primeros de un ranking, cada uno en su peldaño. En el DOM van 1, 2 y 3, que es como se leen y se recorren con
-// el teclado; solo la columna pone al primero en el centro. `image` llena el hueco que le da el peldaño y `figure` es
-// la cifra por la que se ordena.
-const Podium = ({ entries }) => (
+// el teclado; solo la columna pone al primero en el centro. `image` llena el hueco que le da el peldaño, que tiene la
+// forma `shape` (`avatar` o `poster`), y `figure` es la cifra por la que se ordena.
+const Podium = ({ entries, shape = 'avatar' }) => (
   <div className="@container">
     {/* En el móvil sale un poco de los márgenes de la banda para que quepa entero un nombre de doce letras. */}
-    <ol className="-mx-2.5 grid grid-cols-3 items-end gap-1 border-b border-line @md:mx-0 @md:gap-3">
+    <ol className={PODIUM_GRID}>
       {entries.map(({ id, rank, image, name, to, figure, isMe }) => {
-        const { place, image: imageSize, edge, medal, delay } = STEPS[rank];
+        const { place, image: imageSize } = PODIUM_STEPS[shape][rank];
+        const { edge, medal, delay } = MEDALS[rank];
 
         return (
           <li
