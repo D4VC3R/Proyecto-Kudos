@@ -71,7 +71,7 @@ trait BrowsesAsFrontend
     protected function loginFromFrontend(string $email, bool $remember = false): array
     {
         $jar = [];
-        $this->browse('POST', '/api/login', $jar, ['email' => $email, 'password' => 'password', 'remember' => $remember])
+        $this->browse('POST', '/api/login', $jar, ['username' => $email, 'password' => 'password', 'remember' => $remember])
             ->assertOk();
 
         return $jar;

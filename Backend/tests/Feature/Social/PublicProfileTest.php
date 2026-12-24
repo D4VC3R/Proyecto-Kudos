@@ -85,13 +85,6 @@ class PublicProfileTest extends TestCase
         );
     }
 
-    public function test_un_perfil_publico_sin_username_no_se_ve_por_su_id(): void
-    {
-        $unnamed = User::factory()->publicProfile()->create(['username' => null]);
-
-        $this->getJson("/api/users/{$unnamed->id}")->assertNotFound();
-    }
-
     public function test_el_nombre_de_usuario_no_distingue_mayusculas(): void
     {
         $this->profileUser();

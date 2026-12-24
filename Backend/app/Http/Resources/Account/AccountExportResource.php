@@ -56,10 +56,9 @@ class AccountExportResource extends JsonResource
             'exported_at' => now()->toIso8601String(),
             'account' => [
                 'id' => $this->id,
-                'name' => $this->name,
+                'name' => $this->username,
                 'username' => $this->username,
                 'email' => $this->email,
-                'email_verified_at' => $this->email_verified_at?->toIso8601String(),
                 'privacy_accepted_at' => $this->privacy_accepted_at?->toIso8601String(),
                 'total_kudos' => $this->total_kudos,
                 'comparison_code' => $this->comparison_code,

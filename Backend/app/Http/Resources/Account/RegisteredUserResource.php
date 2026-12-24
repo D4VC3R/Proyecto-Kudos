@@ -25,8 +25,6 @@ class RegisteredUserResource extends JsonResource
                 'name' => $this->username,
                 'username' => $this->username,
             ],
-            // Para la web anterior, que puede seguir abierta en una pestaña: sin él, pide confirmar el correo.
-            'requires_email_verification' => false,
             'recovery_code' => $this->recoveryCode,
         ];
     }

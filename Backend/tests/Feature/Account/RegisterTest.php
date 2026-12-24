@@ -56,17 +56,16 @@ class RegisterTest extends TestCase
             'message' => 'Usuario creado correctamente.',
             'data' => [
                 'user' => ['id' => $user->id, 'name' => 'usuario_nuevo', 'username' => 'usuario_nuevo'],
-                'requires_email_verification' => false,
                 'recovery_code' => $code,
             ],
         ]);
     }
 
-    public function test_el_nombre_y_el_correo_enviados_no_se_leen(): void
+    public function test_el_correo_enviado_no_se_lee(): void
     {
-        $this->postJson('/api/register', $this->validPayload(['name' => 'Ana Pérez', 'email' => 'no-es-un-correo']))->assertCreated();
+        $this->postJson('/api/register', $this->validPayload(['email' => 'no-es-un-correo']))->assertCreated();
 
-        $this->assertDatabaseHas('users', ['username' => 'usuario_nuevo', 'name' => 'usuario_nuevo', 'email' => null]);
+        $this->assertDatabaseHas('users', ['username' => 'usuario_nuevo', 'email' => null]);
     }
 
     public function test_el_nombre_de_usuario_se_guarda_en_minusculas(): void
@@ -127,13 +126,6 @@ class RegisterTest extends TestCase
         $this->assertTrue($user->hasRole('user'));
         $this->assertNotNull($user->profile);
         $this->assertTrue(Hash::check('Secreta123!', $user->password));
-    }
-
-    public function test_la_cuenta_nace_con_la_fecha_que_exige_la_version_anterior(): void
-    {
-        $this->postJson('/api/register', $this->validPayload())->assertCreated();
-
-        $this->assertNotNull(User::query()->where('username', 'usuario_nuevo')->value('email_verified_at'));
     }
 
     public function test_si_falla_el_perfil_no_queda_el_usuario(): void

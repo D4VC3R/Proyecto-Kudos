@@ -31,7 +31,6 @@ class User extends Authenticatable
     public const PUBLIC_CARD = 'profile:id,user_id,avatar,is_public';
 
     protected $fillable = [
-        'name',
         'email',
         'password',
     ];
@@ -55,7 +54,6 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'total_kudos' => 'integer',
             'creations_accepted' => 'integer',
@@ -90,11 +88,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Indica si el perfil público (/u/{username}) se puede abrir: tiene nombre de usuario y el perfil es público.
+     * Indica si el perfil público (/u/{username}) se puede abrir.
      */
     public function hasPublicProfile(): bool
     {
-        return $this->username !== null && (bool) $this->profile?->is_public;
+        return (bool) $this->profile?->is_public;
     }
 
     /**
@@ -206,7 +204,7 @@ class User extends Authenticatable
      */
     public function scopeWithPublicProfile($query)
     {
-        return $query->whereNotNull('username')->whereHas('profile', fn ($profile) => $profile->where('is_public', true));
+        return $query->whereHas('profile', fn ($profile) => $profile->where('is_public', true));
     }
 
     /**

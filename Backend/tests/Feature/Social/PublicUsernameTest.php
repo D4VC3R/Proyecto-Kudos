@@ -17,18 +17,17 @@ class PublicUsernameTest extends TestCase
     use CreatesItems, RefreshDatabase;
 
     /**
-     * @return array<string, array{?string, bool, ?string}>
+     * @return array<string, array{string, bool, ?string}>
      */
     public static function profiles(): array
     {
         return [
             'perfil público' => ['ana_99', true, 'ana_99'],
             'perfil privado' => ['ana_99', false, null],
-            'sin nombre de usuario' => [null, true, null],
         ];
     }
 
-    private function userWithProfile(?string $username, bool $isPublic): User
+    private function userWithProfile(string $username, bool $isPublic): User
     {
         return User::factory()
             ->publicProfile(['is_public' => $isPublic])
@@ -36,7 +35,7 @@ class PublicUsernameTest extends TestCase
     }
 
     #[DataProvider('profiles')]
-    public function test_el_autor_de_un_comentario_y_el_de_una_respuesta(?string $username, bool $isPublic, ?string $expected): void
+    public function test_el_autor_de_un_comentario_y_el_de_una_respuesta(string $username, bool $isPublic, ?string $expected): void
     {
         $author = $this->userWithProfile($username, $isPublic);
         $item = $this->createItem($this->createCategory());
@@ -57,7 +56,7 @@ class PublicUsernameTest extends TestCase
     }
 
     #[DataProvider('profiles')]
-    public function test_un_comentario_recien_creado_y_editado(?string $username, bool $isPublic, ?string $expected): void
+    public function test_un_comentario_recien_creado_y_editado(string $username, bool $isPublic, ?string $expected): void
     {
         $item = $this->createItem($this->createCategory());
         $this->actingAs($this->userWithProfile($username, $isPublic), 'sanctum');
@@ -72,7 +71,7 @@ class PublicUsernameTest extends TestCase
     }
 
     #[DataProvider('profiles')]
-    public function test_las_filas_del_ranking_de_usuarios(?string $username, bool $isPublic, ?string $expected): void
+    public function test_las_filas_del_ranking_de_usuarios(string $username, bool $isPublic, ?string $expected): void
     {
         $user = $this->userWithProfile($username, $isPublic);
         User::factory()->create(['total_kudos' => 10]);
@@ -88,7 +87,7 @@ class PublicUsernameTest extends TestCase
     }
 
     #[DataProvider('profiles')]
-    public function test_el_creador_de_la_ficha(?string $username, bool $isPublic, ?string $expected): void
+    public function test_el_creador_de_la_ficha(string $username, bool $isPublic, ?string $expected): void
     {
         $creator = $this->userWithProfile($username, $isPublic);
         $item = $this->createItem($this->createCategory(), ['creator_id' => $creator->id]);

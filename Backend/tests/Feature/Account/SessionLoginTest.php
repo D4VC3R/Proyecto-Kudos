@@ -52,7 +52,7 @@ class SessionLoginTest extends TestCase
         $this->browse('GET', '/sanctum/csrf-cookie', $jar)->assertNoContent();
         $anonymous = $jar[config('session.cookie')];
 
-        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
+        $this->browse('POST', '/api/login', $jar, ['username' => 'ana@kudos.test', 'password' => 'password'])->assertOk();
 
         $this->assertNotSame($anonymous, $jar[config('session.cookie')]);
         $this->assertFalse(DB::table('sessions')->where('id', $anonymous)->exists());
@@ -71,7 +71,7 @@ class SessionLoginTest extends TestCase
         $this->freezeTime();
         $jar = [];
         $response = $this->browse('POST', '/api/login', $jar, [
-            'email' => 'ana@kudos.test', 'password' => 'password', 'remember' => true,
+            'username' => 'ana@kudos.test', 'password' => 'password', 'remember' => true,
         ])->assertOk();
 
         $recaller = collect($response->headers->getCookies())->first(fn ($c) => $c->getName() === $this->recallerName());
@@ -90,7 +90,7 @@ class SessionLoginTest extends TestCase
     public function test_recordarme_tiene_que_ser_booleano(): void
     {
         $jar = [];
-        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password', 'remember' => 'quizas'])
+        $this->browse('POST', '/api/login', $jar, ['username' => 'ana@kudos.test', 'password' => 'password', 'remember' => 'quizas'])
             ->assertStatus(422)
             ->assertJsonStructure(['error' => ['details' => ['remember']]]);
     }
@@ -100,7 +100,7 @@ class SessionLoginTest extends TestCase
         $this->user->forceFill(['is_banned' => true, 'ban_reason' => 'Spam reiterado'])->save();
 
         $jar = [];
-        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password', 'remember' => true])
+        $this->browse('POST', '/api/login', $jar, ['username' => 'ana@kudos.test', 'password' => 'password', 'remember' => true])
             ->assertForbidden()
             ->assertJsonPath('error.details.ban_reason', 'Spam reiterado');
 
@@ -113,7 +113,7 @@ class SessionLoginTest extends TestCase
     public function test_credenciales_incorrectas_no_abren_sesion(): void
     {
         $jar = [];
-        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'incorrecta'])
+        $this->browse('POST', '/api/login', $jar, ['username' => 'ana@kudos.test', 'password' => 'incorrecta'])
             ->assertStatus(401);
 
         $this->assertSame(0, $this->sessionRowsOf($this->user->id));
@@ -144,7 +144,7 @@ class SessionLoginTest extends TestCase
         $jar = $this->loginFromFrontend('ana@kudos.test');
 
         // El middleware 'guest' de Laravel respondería con un 302 a la portada, que la SPA no entiende.
-        $this->browse('POST', '/api/login', $jar, ['email' => 'ana@kudos.test', 'password' => 'password'])
+        $this->browse('POST', '/api/login', $jar, ['username' => 'ana@kudos.test', 'password' => 'password'])
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'already_authenticated');
         $this->browse('POST', '/api/register', $jar, [
@@ -164,7 +164,7 @@ class SessionLoginTest extends TestCase
         $jar = $this->loginFromFrontend('ana@kudos.test', remember: true);
         $recallerOnly = [$this->recallerName() => $jar[$this->recallerName()]];
 
-        $this->browse('POST', '/api/login', $recallerOnly, ['email' => 'ana@kudos.test', 'password' => 'password'])
+        $this->browse('POST', '/api/login', $recallerOnly, ['username' => 'ana@kudos.test', 'password' => 'password'])
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'already_authenticated');
     }

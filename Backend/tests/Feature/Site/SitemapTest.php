@@ -132,11 +132,10 @@ class SitemapTest extends TestCase
         $this->assertNotContains(self::BASE.'/listas/ocultada', $locs);
     }
 
-    public function test_excluye_perfiles_privados_y_sin_nombre_de_usuario(): void
+    public function test_excluye_perfiles_privados(): void
     {
         User::factory()->publicProfile()->create(['username' => 'visible_1']);
         User::factory()->create(['username' => 'privado_1']);
-        User::factory()->publicProfile()->create(['username' => null]);
 
         $locs = $this->locs();
 

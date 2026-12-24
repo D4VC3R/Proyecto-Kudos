@@ -110,17 +110,6 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame('ana_99', $user->fresh()->username);
     }
 
-    public function test_no_se_puede_hacer_publico_un_perfil_sin_username(): void
-    {
-        $user = $this->actingAsUser(['username' => null]);
-
-        $this->putJson('/api/profile', ['is_public' => true])
-            ->assertStatus(422)
-            ->assertJsonStructure(['error' => ['details' => ['is_public']]]);
-
-        $this->assertFalse((bool) $user->profile->fresh()->is_public);
-    }
-
     public function test_sin_username_ni_is_public_no_se_tocan(): void
     {
         $user = $this->actingAsUser(['username' => 'ana_99']);
