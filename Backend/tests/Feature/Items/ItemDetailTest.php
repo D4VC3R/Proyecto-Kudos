@@ -41,6 +41,7 @@ class ItemDetailTest extends TestCase
 
         $this->getJson('/api/items')->assertOk()
             ->assertJsonPath('data.0.id', $item->id)
+            ->assertJsonPath('data.0.has_gallery', true)
             ->assertJsonMissingPath('data.0.gallery')
             ->assertJsonMissingPath('data.0.trailer');
     }
@@ -51,6 +52,7 @@ class ItemDetailTest extends TestCase
 
         $this->getJson("/api/items/{$item->id}")->assertOk()
             ->assertJsonPath('data.gallery', [])
+            ->assertJsonPath('data.has_gallery', false)
             ->assertJsonPath('data.trailer', null);
     }
 }
