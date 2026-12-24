@@ -23,7 +23,7 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 
 - **Wikipedia (CC BY-SA):** un texto modificado sigue bajo CC BY-SA y se atribuye igual. Nunca se presenta como contenido propio.
 - **Descripciones de Steam:** son texto promocional del editor sin licencia explícita (riesgo aceptado). Solo se guarda la `short_description` (en español, o en inglés si no hay otra fuente), atribuida y enlazada, y se deja de usar si Valve o el editor lo piden.
-- **Imágenes:** se guardan reducidas (`thumb`/`banner`), con `license`, `author` y `source_url`. Las portadas comerciales (TMDB, IGDB) llevan `license: "© titular de derechos"` y solo ilustran la ficha. Las fotos de Commons llevan su pie en la ficha (§1); en tarjetas, listados y la cola de descubrimiento no se repite (la tarjeta enlaza a la ficha; pendiente de validar por el humano).
+- **Imágenes:** la portada se guarda reducida (`thumb`/`banner`), con `license`, `author` y `source_url`; las de la galería no se guardan, se enlazan desde el CDN de la fuente. Las portadas comerciales (TMDB, IGDB) llevan `license: "© titular de derechos"` y solo ilustran la ficha. Las fotos de Commons llevan su pie en la ficha (§1); en tarjetas, listados y la cola de descubrimiento no se repite (la tarjeta enlaza a la ficha; pendiente de validar por el humano).
 
 ## 3. DSA (Ley de Servicios Digitales)
 
@@ -46,6 +46,7 @@ Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprob�
 | 2026-12-14 | §10: cookies y `localStorage` |
 | 2026-12-22 | Datos de la cuenta y correo opcional del perfil (§2), «Almas gemelas» (§3 y §9), mensajes privados (§3) y su conservación (§5) |
 | 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
+| 2026-12-24 | §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia |
 
 **Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
 
