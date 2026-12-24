@@ -79,13 +79,13 @@ class ImagePixelLimitTest extends TestCase
     {
         $user = $this->actingAsUser();
 
-        $this->putJson('/api/profile', ['bio' => 'Nueva biografía', 'avatar' => $this->hugeImage($uploaded)])
+        $this->putJson('/api/profile', ['biography' => 'Nueva biografía', 'avatar' => $this->hugeImage($uploaded)])
             ->assertUnprocessable()
             ->assertJsonPath('error.code', 'validation_error')
             ->assertJsonPath('error.details.avatar.0', self::MESSAGE);
 
         $this->assertNull($user->profile->fresh()->avatar);
-        $this->assertNotSame('Nueva biografía', $user->profile->fresh()->bio);
+        $this->assertNotSame('Nueva biografía', $user->profile->fresh()->biography);
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
@@ -165,10 +165,10 @@ class ImagePixelLimitTest extends TestCase
         config(['kudos.image_uploads.per_minute' => 2]);
         $this->actingAsUser();
 
-        $this->putJson('/api/profile', ['bio' => 'Uno'])->assertOk();
+        $this->putJson('/api/profile', ['biography' => 'Uno'])->assertOk();
         $this->postJson('/api/proposals', $this->proposalPayload(null))->assertCreated();
 
-        $this->putJson('/api/profile', ['bio' => 'Tres'])
+        $this->putJson('/api/profile', ['biography' => 'Tres'])
             ->assertTooManyRequests()
             ->assertJsonPath('error.code', 'too_many_requests');
         $this->postJson('/api/proposals', $this->proposalPayload(null))->assertTooManyRequests();
