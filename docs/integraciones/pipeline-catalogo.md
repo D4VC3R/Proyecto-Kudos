@@ -26,7 +26,8 @@ Backend/app/Catalog/
 │   ├── TmdbMovieProvider.php
 │   ├── TmdbTvProvider.php                 # comparte TmdbClient
 │   ├── IgdbGameProvider.php               # videojuegos (descripción de SteamStoreClient, QID por haswbstatement)
-│   └── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
+│   ├── WikidataPlaceProvider.php          # destinos (SPARQL por país, foto de Commons con licencia; el autor, si Commons exige atribución)
+│   └── WikidataPlaceQueries.php           # las consultas SPARQL de destinos
 ├── Clients/
 │   ├── TmdbClient.php                     # token, rate limit, idioma
 │   ├── WikidataClient.php                 # wbgetentities (+ label()) y SPARQL
@@ -190,7 +191,7 @@ return [
         'tmdb' => ['token' => env('TMDB_API_TOKEN') ?: null, 'rate_per_second' => 20, 'genres_cache_days' => 7],
         'igdb' => ['client_id' => env('IGDB_CLIENT_ID') ?: null, 'client_secret' => env('IGDB_CLIENT_SECRET') ?: null, 'rate_per_second' => 3],
         'steam' => ['max_requests' => 1, 'per_seconds' => 2],   // appdetails sin clave, 1 petición cada 2 s
-        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons (HEAD y GET)
+        'wikimedia' => ['rate_per_minute' => 150, 'sparql_timeout_seconds' => 60, 'cache_days' => 7],   // rate_per_minute es una sola cuota (`catalog:wikimedia`) para Wikidata, Wikipedia, Commons y las descargas de fotos de Commons
     ],
     'places' => [                               // destinos
         'min_city_population' => 300000,        // ciudades con más habitantes (P1082); estados y capitales de provincia entran siempre

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Catalog\Providers;
 
 use App\Catalog\Providers\WikidataPlaceProvider;
+use App\Catalog\Providers\WikidataPlaceQueries;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -477,7 +478,7 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_always_in_scope_contiene_filadelfia_y_halifax(): void
     {
-        $this->assertSame(['Q1345', 'Q2141'], WikidataPlaceProvider::ALWAYS_IN_SCOPE);
+        $this->assertSame(['Q1345', 'Q2141'], WikidataPlaceQueries::ALWAYS_IN_SCOPE);
     }
 
     public function test_deduplica_la_ciudad_y_su_municipio_y_conserva_homonimos_lejanos(): void
