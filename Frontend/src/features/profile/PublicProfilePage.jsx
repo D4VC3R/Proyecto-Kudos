@@ -9,6 +9,7 @@ import SliderSkeleton from '../../components/ui/SliderSkeleton.jsx';
 import FollowButton from '../follows/FollowButton.jsx';
 import FollowersSection from '../follows/FollowersSection.jsx';
 import ReportMenu from '../moderation/ReportMenu.jsx';
+import BadgeList from '../rewards/BadgeList.jsx';
 import ProfileIdentityCard from './ProfileIdentityCard.jsx';
 import CulturalDnaCard from './CulturalDnaCard.jsx';
 import PublicTopCategoryRow from './PublicTopCategoryRow.jsx';
@@ -67,6 +68,7 @@ const PublicProfilePage = () => {
         headingAs="h1"
         username={profile.username}
         avatar={profile.avatar}
+        level={profile.level}
         biography={profile.biography}
       >
         <p className="text-small text-ink-muted">
@@ -103,6 +105,12 @@ const PublicProfilePage = () => {
       {profile.dna && (
         <PageSection id="profile-dna" title="Su ADN cultural">
           <CulturalDnaCard dna={profile.dna} username={profile.username} />
+        </PageSection>
+      )}
+
+      {state.badges.length > 0 && (
+        <PageSection id="profile-badges" title="Insignias">
+          <BadgeList badges={state.badges} />
         </PageSection>
       )}
 

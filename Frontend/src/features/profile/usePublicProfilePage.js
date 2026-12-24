@@ -7,7 +7,7 @@ import { useBlockedUsers, usePublicProfile } from './useUserQueries';
 /**
  * Hook para la página del perfil público (/u/:username).
  *
- * @returns {object} `state` con el perfil, sus secciones (`topByCategory`, `lists`, `reviews`), `isOwner`,
+ * @returns {object} `state` con el perfil, sus secciones (`badges`, `topByCategory`, `lists`, `reviews`), `isOwner`,
  * `canReport`, `canToggleFollow`, `blockedUser` (si lo ha bloqueado quien mira) e `isEmpty`, y `actions`.
  */
 export const usePublicProfilePage = () => {
@@ -34,6 +34,7 @@ export const usePublicProfilePage = () => {
     document.getElementById('contenido').focus();
   }, [isLoading]);
 
+  const badges = profile?.badges ?? [];
   const topByCategory = profile?.top_by_category ?? [];
   const lists = profile?.lists ?? [];
   const reviews = profile?.reviews ?? [];
@@ -49,10 +50,11 @@ export const usePublicProfilePage = () => {
       // "⋯ → Reportar": solo usuarios con sesión que no sean admin ni el dueño.
       canReport: isAuthenticated && !isAdmin && !profile?.is_owner,
       canToggleFollow: Boolean(profile?.is_following || profile?.can_follow),
+      badges,
       topByCategory,
       lists,
       reviews,
-      isEmpty: topByCategory.length === 0 && lists.length === 0 && reviews.length === 0,
+      isEmpty: badges.length === 0 && topByCategory.length === 0 && lists.length === 0 && reviews.length === 0,
     },
     actions: {
       handleBlocked: markReload,
