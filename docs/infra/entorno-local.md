@@ -26,7 +26,7 @@ sail artisan storage:link   # una sola vez: crea public/storage (la app ya no lo
 
 - `WWWUSER`/`WWWGROUP` = 1000 en `.env.example`. Si `id -u`/`id -g` dan otro valor, cámbialos antes de `sail up`.
 - `APP_SERVICE=kudos-app` en `.env`: el servicio de la app no se llama `laravel.test` (el nombre que Sail usa por defecto). Sin esa variable, `sail artisan` y `sail test` fallan con `service "laravel.test" is not running`.
-- **Versión de PHP.** `docker/dev/Dockerfile` fija `php:8.5.12-cli-bookworm`. Tras cambiar el Dockerfile (o si `sail php -v` no da 8.5.12), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
+- **Versión de PHP.** La fija `docker/dev/Dockerfile`, y es la misma de `Dockerfile` y de `config.platform` en `composer.json`. Tras cambiar el Dockerfile (o si `sail php -v` da otra), ejecuta `sail build --no-cache && sail up -d` y comprueba con `sail php -v`. Solo toca la imagen `sail-8.5/app` (la antigua queda sin etiqueta); no afecta a la imagen `kudos-api` ni al stack `kudos` (`compose.prod.yml`).
 - **Imagen de redis.** Va fijada en `compose.yml`, en la misma versión que `compose.prod.yml`. Para actualizarla, se cambia la etiqueta.
 - **`composer.lock`.** Si cambias `composer.json` (también `config.platform`), regenera el lock: `sail composer update --lock` si solo cambia la configuración o el `content-hash`, y `sail composer update <paquete>` para actualizar un paquete. Comprueba con `sail composer validate --no-check-publish` (sin errores del lock) y `sail composer install` (sin aviso).
 - **Sembrado.** `sail artisan migrate:fresh --seed` **borra la base de desarrollo** y crea las categorías (las cuatro activas, `peliculas`, `series`, `videojuegos` y `destinos`, cada una con su `attribute_schema`), los roles, el admin (`SEED_ADMIN_*`) y, solo en local, 50 usuarios de prueba. **No crea ítems.** El catálogo se importa de TMDB (hace falta `TMDB_API_TOKEN`; con `QUEUE_CONNECTION=sync` el comando hace todo el trabajo, imágenes incluidas, y tarda unos minutos) y después se siembran los votos de prueba:
@@ -75,7 +75,7 @@ docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de 
 docker compose run --rm kudos-frontend pnpx modern-web-guidance@latest search "<consulta>"   # guías de la skill modern-web-guidance (en el host no hay Node)
 ```
 
-La versión de pnpm está fijada en `Frontend/package.json` (`"packageManager": "pnpm@12.15.0"`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
+La versión de pnpm está fijada en `Frontend/package.json` (`packageManager`): la imagen la activa con corepack y el CI lee la versión de ahí. Para cambiarla, edita ese campo, deja que pnpm actualice `pnpm-lock.yaml` (el lock incluye la sección `packageManagerDependencies`; sin ella, `--frozen-lockfile` falla) y ejecuta `docker compose up --build`.
 
 CORS: `FRONTEND_URL` en `Backend/.env` ya incluye `http://localhost:5174`.
 
@@ -99,7 +99,7 @@ Para probar en local lo que reciben los rastreadores: [seo.md](../frontend/seo.m
 |---|---|
 | `permission denied` en `storage/` o `bootstrap/cache` | Ajusta `WWWUSER`/`WWWGROUP` y ejecuta `sail build --no-cache && sail up -d` |
 | `database "testing" does not exist` | §4 |
-| `sail php -v` no da 8.5.12 | `sail build --no-cache && sail up -d` |
+| `sail php -v` no da la versión de `docker/dev/Dockerfile` | `sail build --no-cache && sail up -d` |
 | `could not find driver` en los tests | Estás usando el PHP del host: usa `sail test` |
 | `extension "pg_trgm" is not available` | El servicio debe ser `postgres:18-alpine` |
 | CORS en el frontend | Revisa `FRONTEND_URL` y ejecuta `sail artisan config:clear` |
