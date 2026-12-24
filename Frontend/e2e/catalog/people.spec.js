@@ -1,4 +1,4 @@
-import { test, expect, expectAccessible, patchJson, storeMode } from '../support/fixtures.js';
+import { test, expect, actionBar, expectAccessible, login, patchJson, registerUser, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
 const CDN = 'https://image.tmdb.org/t/p';
@@ -72,6 +72,26 @@ for (const mode of ['light', 'dark']) {
     await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
   });
 }
+
+test('al votar un título y volver, su tarjeta enseña la nota nueva', async ({ page }) => {
+  await mockPeople(page);
+  await login(page, await registerUser());
+  await page.goto('/persona/ana-directora');
+  const card = page.getByRole('region', { name: 'Dirección' }).getByRole('listitem');
+  await card.getByRole('link', { name: LIST_ITEM.name }).click();
+
+  await actionBar(page).getByRole('button', { name: 'Valorar' }).click();
+  const dialog = page.getByRole('dialog', { name: LIST_ITEM.name });
+  await dialog.getByRole('slider', { name: 'Tu nota' }).fill('84');
+  await dialog.getByRole('button', { name: 'Confirmar 84' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Otros tests pueden votar a la vez: se compara con la respuesta y no con un número fijo.
+  const refreshed = page.waitForResponse(`${API_URL}/api/people/${PERSON.slug}`);
+  await page.goBack();
+  const { data } = await (await refreshed).json();
+  await expect(card.getByText(`Nota ${Math.round(data.filmography.director[0].rating_avg)} de 100`)).toBeVisible();
+});
 
 test('la página de una persona no deja huecos con los datos que faltan', async ({ page }) => {
   await mockPeople(page, {
