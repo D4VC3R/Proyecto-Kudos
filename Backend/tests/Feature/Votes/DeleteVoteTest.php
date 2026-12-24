@@ -17,12 +17,12 @@ class DeleteVoteTest extends TestCase
     {
         $item = $this->createItem($this->createCategory());
 
-        // Voto ajeno de 6 (la media y el contador se fijan a mano).
+        // Voto ajeno de 60 (la media y el contador se fijan a mano).
         $other = User::factory()->create();
         Vote::factory()->byUser($other)->forItem($item)->rated(60)->create();
         $item->update(['vote_count' => 1, 'vote_avg' => 60]);
 
-        // Voto propio de 8 por HTTP: media 7, contador 2.
+        // Voto propio de 80 por HTTP: media 70, contador 2.
         $this->actingAsUser();
         $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'rating' => 80]);
         $created->assertCreated();

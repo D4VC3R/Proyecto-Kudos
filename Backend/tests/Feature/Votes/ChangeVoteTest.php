@@ -30,7 +30,7 @@ class ChangeVoteTest extends TestCase
     }
 
     /**
-     * Ítem con un voto ajeno de 6 (contador 1, media 6) para comprobar el recálculo.
+     * Ítem con un voto ajeno de 60 (contador 1, media 60) para comprobar el recálculo.
      */
     private function itemWithOtherVote(): Item
     {
