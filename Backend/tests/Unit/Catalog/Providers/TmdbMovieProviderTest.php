@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Catalog\Providers;
 
+use App\Catalog\CatalogItemData;
 use App\Catalog\Providers\TmdbMovieProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
@@ -111,7 +113,7 @@ class TmdbMovieProviderTest extends TestCase
         ], $data->images);
     }
 
-    public function test_fetch_pide_el_detalle_en_espanol_con_external_ids_y_credits(): void
+    public function test_fetch_pide_en_una_sola_peticion_el_detalle_en_espanol_con_todo_lo_demas(): void
     {
         Http::fake(['api.themoviedb.org/3/movie/603*' => Http::response($this->fixture('catalog/tmdb/movie-603-es.json'))]);
 
@@ -119,8 +121,69 @@ class TmdbMovieProviderTest extends TestCase
 
         Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
             && $request['language'] === 'es-ES'
-            && $request['append_to_response'] === 'external_ids,credits');
+            && $request['append_to_response'] === 'external_ids,credits,images,videos'
+            && $request['include_image_language'] === 'null'
+            && str_starts_with($request['include_video_language'], 'es,en,ja,'));
         Http::assertSentCount(1); // el detalle no pide la lista de géneros
+    }
+
+    /** @param  array<string, mixed>  $overrides */
+    private function fetchMovie(array $overrides): CatalogItemData
+    {
+        Http::fake(['api.themoviedb.org/3/movie/603*' => Http::response([...$this->fixture('catalog/tmdb/movie-603-es.json'), ...$overrides])]);
+
+        return $this->provider()->fetch('movie:603');
+    }
+
+    /** @return array<string, mixed> */
+    private function video(string $key, string $language, bool $official = true, string $type = 'Trailer', string $site = 'YouTube'): array
+    {
+        return ['key' => $key, 'name' => "Vídeo {$key}", 'iso_639_1' => $language, 'official' => $official, 'type' => $type, 'site' => $site];
+    }
+
+    public function test_la_galeria_lleva_hasta_diez_fondos_sin_repetir_el_banner(): void
+    {
+        $paths = ['/fNG7i7RqMErkcqhohV2a6cV1Ehy.jpg', '/1.jpg', '/1.jpg', ...array_map(fn (int $i) => "/{$i}.jpg", range(2, 12))];
+
+        $gallery = $this->fetchMovie(['images' => ['backdrops' => array_map(fn (string $path) => ['file_path' => $path], $paths)]])->gallery;
+
+        $this->assertSame(array_map(fn (int $i) => [
+            'thumb' => "https://image.tmdb.org/t/p/w780/{$i}.jpg",
+            'large' => "https://image.tmdb.org/t/p/w1280/{$i}.jpg",
+        ], range(1, 10)), $gallery);
+    }
+
+    public function test_sin_imagenes_ni_videos_no_hay_galeria_ni_trailer(): void
+    {
+        $data = $this->fetchMovie(['images' => ['backdrops' => []], 'videos' => ['results' => []]]);
+
+        $this->assertSame([], $data->gallery);
+        $this->assertNull($data->trailer);
+    }
+
+    /** @param  list<array<int, mixed>>  $videos */
+    #[TestWith([[['ingles00000', 'en'], ['original000', 'ko'], ['espanol0000', 'es', false]], 'espanol0000'], 'en español, aunque no sea oficial')]
+    #[TestWith([[['ingles00000', 'en'], ['frances0000', 'fr'], ['original000', 'ko']], 'original000'], 'en el idioma original')]
+    #[TestWith([[['frances0000', 'fr'], ['ingles00000', 'en']], 'ingles00000'], 'en inglés')]
+    #[TestWith([[['frances0000', 'fr']], null], 'en otro idioma no vale')]
+    #[TestWith([[['espanol0000', 'es', false], ['oficial0000', 'es']], 'oficial0000'], 'el oficial')]
+    #[TestWith([[['teaser00000', 'es', true, 'Teaser'], ['ingles00000', 'en']], 'ingles00000'], 'solo de tipo Trailer')]
+    #[TestWith([[['vimeo000000', 'es', true, 'Trailer', 'Vimeo'], ['ingles00000', 'en']], 'ingles00000'], 'solo de YouTube')]
+    public function test_elige_el_trailer(array $videos, ?string $expected): void
+    {
+        $data = $this->fetchMovie([
+            'original_language' => 'ko',
+            'videos' => ['results' => array_map(fn (array $video) => $this->video(...$video), $videos)],
+        ]);
+
+        $this->assertSame($expected, $data->trailer['youtube_id'] ?? null);
+    }
+
+    public function test_el_trailer_lleva_su_nombre_y_su_idioma(): void
+    {
+        $data = $this->fetchMovie(['videos' => ['results' => [$this->video('Zd8Jw1Z_j4w', 'es')]]]);
+
+        $this->assertSame(['youtube_id' => 'Zd8Jw1Z_j4w', 'name' => 'Vídeo Zd8Jw1Z_j4w', 'language' => 'es'], $data->trailer);
     }
 
     public function test_fetch_con_overview_vacio_deja_la_descripcion_a_null(): void

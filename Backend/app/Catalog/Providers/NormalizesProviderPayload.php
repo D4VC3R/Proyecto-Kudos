@@ -66,4 +66,9 @@ trait NormalizesProviderPayload
             'source_url' => $sourceUrl,
         ];
     }
+
+    protected function isYoutubeId(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^[A-Za-z0-9_-]{11}$/', $value) === 1;
+    }
 }

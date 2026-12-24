@@ -36,6 +36,17 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public const BANNER_SIZE = 'w1280';
 
+    public const GALLERY_THUMB_SIZE = 'w780';
+
+    public const GALLERY_LARGE_SIZE = 'w1280';
+
+    /**
+     * Idiomas de los vídeos que se piden. Tienen que ir en la misma petición que el detalle, antes de saber el idioma
+     * original, así que están los de casi todo el catálogo de TMDB. No caben todos: con sus 187 idiomas responde sin vídeos.
+     */
+    public const VIDEO_LANGUAGES = 'es,en,ja,ko,fr,de,it,pt,zh,cn,hi,ta,te,ml,kn,tr,ru,uk,pl,nl,sv,da,no,fi,is,cs,sk,hu,ro,el,'
+        .'sr,hr,bg,he,ar,fa,th,id,tl,vi,ca,gl,eu';
+
     /** Máximo de candidatos de search() (pipeline §3: ~10). */
     public const SEARCH_LIMIT = 10;
 
@@ -128,7 +139,11 @@ abstract class AbstractTmdbProvider implements CatalogProvider
     {
         $id = $this->tmdbId($externalId);
 
-        $response = $this->client->get(static::MEDIA_TYPE."/{$id}", ['append_to_response' => static::DETAIL_APPENDS]);
+        $response = $this->client->get(static::MEDIA_TYPE."/{$id}", [
+            'append_to_response' => static::DETAIL_APPENDS,
+            'include_image_language' => 'null', // las que no llevan texto
+            'include_video_language' => self::VIDEO_LANGUAGES,
+        ]);
 
         if ($response->notFound()) {
             return null;
@@ -229,6 +244,8 @@ abstract class AbstractTmdbProvider implements CatalogProvider
             wikidataId: $wikidataId,
             sourceUrl: $sourceUrl,
             images: $this->images($payload, $sourceUrl),
+            gallery: $this->gallery($payload),
+            trailer: $this->trailer($payload),
         );
     }
 
@@ -249,6 +266,50 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         }
 
         return $images;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return list<array{thumb: string, large: string}>
+     */
+    protected function gallery(array $payload): array
+    {
+        return collect(data_get($payload, 'images.backdrops'))
+            ->pluck('file_path')
+            ->filter(fn ($path) => is_string($path) && str_starts_with($path, '/') && $path !== ($payload['backdrop_path'] ?? null))
+            ->unique()
+            ->take(CatalogItemData::MAX_GALLERY_IMAGES)
+            ->map(fn (string $path) => [
+                'thumb' => self::IMAGE_BASE_URL.'/'.self::GALLERY_THUMB_SIZE.$path,
+                'large' => self::IMAGE_BASE_URL.'/'.self::GALLERY_LARGE_SIZE.$path,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * El tráiler en español o, si no hay, en el idioma original o en inglés; dentro del mismo idioma, el oficial.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{youtube_id: string, name: ?string, language: ?string}|null
+     */
+    protected function trailer(array $payload): ?array
+    {
+        $languages = ['es', $payload['original_language'] ?? null, 'en'];
+
+        $video = collect(data_get($payload, 'videos.results'))
+            ->filter(fn ($video) => ($video['type'] ?? null) === 'Trailer'
+                && ($video['site'] ?? null) === 'YouTube'
+                && $this->isYoutubeId($video['key'] ?? null)
+                && in_array($video['iso_639_1'] ?? '', $languages, true))
+            ->sortBy(fn (array $video) => [array_search($video['iso_639_1'], $languages, true), ! ($video['official'] ?? false)])
+            ->first();
+
+        return $video === null ? null : [
+            'youtube_id' => $video['key'],
+            'name' => $this->text($video['name'] ?? null),
+            'language' => $video['iso_639_1'],
+        ];
     }
 
     /**
