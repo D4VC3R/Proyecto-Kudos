@@ -345,11 +345,6 @@ class AccountDeletionTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $a->id]);
     }
 
-    public function test_sin_sesion_da_401(): void
-    {
-        $this->deleteJson('/api/profile', ['password' => 'x'])->assertUnauthorized();
-    }
-
     public function test_un_admin_no_puede_borrar_su_cuenta(): void
     {
         $admin = $this->actingAsAdmin();

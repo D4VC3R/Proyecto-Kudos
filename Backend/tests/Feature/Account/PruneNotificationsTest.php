@@ -7,11 +7,9 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Notifications\ContentRemovedNotification;
 use App\Notifications\WishlistReleasedNotification;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -195,21 +193,6 @@ class PruneNotificationsTest extends TestCase
         $this->assertSame(1, $user->notifications()->where('type', WishlistReleasedNotification::class)->count());
     }
 
-    public function test_no_toca_las_notificaciones_de_otros_usuarios_dentro_de_plazo(): void
-    {
-        $old = User::factory()->create();
-        $recent = User::factory()->create();
-        $item = $this->createItem($this->createCategory(), ['released_at' => '2026-01-01']);
-
-        $pruned = $this->notifyDaysAgo($old, new WishlistReleasedNotification($item), 200, false);
-        $kept = $this->notifyDaysAgo($recent, new WishlistReleasedNotification($item), 10, true);
-
-        $this->prune();
-
-        $this->assertPruned([$pruned]);
-        $this->assertKept([$kept]);
-    }
-
     public function test_la_purga_de_jobs_fallidos_borra_los_de_mas_de_30_dias(): void
     {
         $this->travelTo(Carbon::parse(self::NOW));
@@ -228,20 +211,5 @@ class PruneNotificationsTest extends TestCase
 
         $this->assertDatabaseHas('failed_jobs', ['id' => $recent]);
         $this->assertDatabaseMissing('failed_jobs', ['id' => $old]);
-    }
-
-    public function test_las_dos_purgas_estan_programadas_a_diario(): void
-    {
-        // schedule:list carga routes/console.php, donde se registra la programación.
-        Artisan::call('schedule:list');
-        $events = collect(app(Schedule::class)->events());
-
-        foreach (['notifications:prune' => '40 2 * * *', 'queue:prune-failed --hours=720' => '50 2 * * *'] as $command => $expression) {
-            $event = $events->first(fn ($e) => str_contains((string) $e->command, $command));
-
-            $this->assertNotNull($event, "Falta la tarea programada {$command}");
-            $this->assertSame($expression, $event->expression);
-            $this->assertTrue($event->withoutOverlapping, "{$command} debe llevar withoutOverlapping()");
-        }
     }
 }

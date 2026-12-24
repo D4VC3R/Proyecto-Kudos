@@ -118,10 +118,9 @@ class RecommendItemTest extends TestCase
 
     public function test_cuenta_para_el_limite_de_envios(): void
     {
-        foreach (range(1, 20) as $ignored) {
-            $this->recommend(null);
-        }
+        config(['kudos.chat.per_minute' => 1]);
 
+        $this->recommend(null);
         $this->recommend(null, 429);
     }
 

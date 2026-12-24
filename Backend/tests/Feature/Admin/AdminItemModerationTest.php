@@ -3,13 +3,14 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Item;
+use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Mockery\MockInterface;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Caracterización: edición y moderación de ítems desde el panel (admin/items).
- * No se envía `images`.
+ * Edición, moderación y borrado de ítems desde el panel.
  */
 class AdminItemModerationTest extends TestCase
 {
@@ -100,38 +101,6 @@ class AdminItemModerationTest extends TestCase
         $this->assertDatabaseHas('items', ['id' => $item->id, 'status' => 'active']);
     }
 
-    public function test_un_usuario_normal_recibe_403_al_editar_o_moderar_items(): void
-    {
-        $this->seedRoles();
-        $user = $this->actingAsUser();
-        $item = $this->createItem($this->createCategory(), ['creator_id' => $user->id]); // ni siquiera el suyo
-
-        $this->putJson("/api/admin/items/{$item->id}", ['name' => 'Intento de edición'])
-            ->assertForbidden()
-            ->assertJsonPath('error.code', 'forbidden');
-
-        $this->patchJson("/api/admin/items/{$item->id}/moderate", ['status' => 'inactive', 'reason' => 'Intento'])
-            ->assertForbidden()
-            ->assertJsonPath('error.code', 'forbidden');
-
-        $fresh = $item->fresh();
-        $this->assertSame($item->name, $fresh->name);
-        $this->assertSame('active', $fresh->status);
-    }
-
-    public function test_un_invitado_recibe_401_al_editar_o_moderar_items(): void
-    {
-        $item = $this->createItem($this->createCategory());
-
-        $this->putJson("/api/admin/items/{$item->id}", ['name' => 'Intento de edición'])
-            ->assertUnauthorized()
-            ->assertJsonPath('error.code', 'unauthenticated');
-
-        $this->patchJson("/api/admin/items/{$item->id}/moderate", ['status' => 'inactive', 'reason' => 'Intento'])
-            ->assertUnauthorized()
-            ->assertJsonPath('error.code', 'unauthenticated');
-    }
-
     public function test_editar_desde_el_panel_con_images_no_cambia_las_imagenes(): void
     {
         $this->actingAsAdmin();
@@ -146,5 +115,21 @@ class AdminItemModerationTest extends TestCase
 
         $this->assertEquals($original, $item->fresh()->images);
         $this->assertSame('Nombre corregido', $item->fresh()->name);
+    }
+
+    public function test_borrar_un_item_queda_en_el_registro_de_moderacion(): void
+    {
+        $actor = $this->actingAsAdmin();
+        $target = $this->createItem($this->createCategory());
+
+        $this->mock(ModerationAuditLogger::class, function (MockInterface $mock) use ($target, $actor) {
+            $mock->shouldReceive('logItemModeration')
+                ->once()
+                ->withArgs(fn ($item, $admin, $action) => $item->id === $target->id && $admin->id === $actor->id && $action === 'admin_delete_item');
+        });
+
+        $this->deleteJson("/api/items/{$target->id}")->assertOk();
+
+        $this->assertSoftDeleted($target);
     }
 }

@@ -12,7 +12,7 @@ class OpenApiDocumentationTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Generar la especificación recorre las 90 rutas: se hace una vez para toda la clase.
+     * Generar la especificación recorre todas las rutas: se hace una vez para toda la clase.
      */
     private static ?array $spec = null;
 

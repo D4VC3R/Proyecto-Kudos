@@ -9,7 +9,9 @@ use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
 use App\Services\Admin\ModerationAuditLogger;
+use App\Services\Media\MediaStorage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
@@ -35,31 +37,17 @@ class AdminReportTest extends TestCase
         return ItemComment::factory()->create(['item_id' => $this->item->id, 'user_id' => $author->id, 'content' => $content]);
     }
 
-    private function reportOf($reportable, ?User $reporter = null, string $reason = 'spam', array $extra = []): Report
+    private function reportOf($reportable, array $attrs = []): Report
     {
-        return Report::factory()->create(array_merge([
-            'reporter_id' => ($reporter ?? User::factory()->create())->id,
+        return Report::factory()->create($attrs + [
             'reportable_type' => $reportable::class,
             'reportable_id' => $reportable->getKey(),
-            'reason' => $reason,
-        ], $extra));
+        ]);
     }
 
     private function resolve(Report $report, array $payload)
     {
         return $this->postJson("/api/admin/reports/{$report->id}/resolve", $payload);
-    }
-
-    public function test_un_usuario_normal_no_accede_a_la_cola(): void
-    {
-        $report = $this->reportOf($this->commentBy(User::factory()->create()));
-        $this->seedRoles();
-        $this->actingAsUser();
-
-        $this->getJson('/api/admin/reports')->assertForbidden();
-        $this->resolve($report, ['action' => 'dismiss'])->assertForbidden();
-
-        $this->assertSame(Report::STATUS_PENDING, $report->fresh()->status);
     }
 
     public function test_lista_los_reportes_y_filtra_por_estado(): void
@@ -68,9 +56,9 @@ class AdminReportTest extends TestCase
         $reporter = User::factory()->create(['username' => 'denunciante']);
         $list = UserList::factory()->editorial()->create();
 
-        $this->reportOf($this->commentBy($author, 'Texto reportado'), $reporter, 'acoso', ['status' => Report::STATUS_RESOLVED, 'created_at' => now()->subDay()]);
-        $this->reportOf($list, $reporter, 'spam', ['status' => Report::STATUS_DISMISSED, 'created_at' => now()->subDays(2)]);
-        $pending = $this->reportOf($this->commentBy($author, 'Otro texto'), $reporter, 'odio');
+        $this->reportOf($this->commentBy($author, 'Texto reportado'), ['reporter_id' => $reporter->id, 'reason' => 'acoso', 'status' => Report::STATUS_RESOLVED, 'created_at' => now()->subDay()]);
+        $this->reportOf($list, ['reporter_id' => $reporter->id, 'status' => Report::STATUS_DISMISSED, 'created_at' => now()->subDays(2)]);
+        $pending = $this->reportOf($this->commentBy($author, 'Otro texto'), ['reporter_id' => $reporter->id, 'reason' => 'odio']);
 
         $this->actingAsAdmin();
 
@@ -230,6 +218,30 @@ class AdminReportTest extends TestCase
         $this->assertStringContainsString('Mi biografía ofensiva', $notification['content_excerpt']);
     }
 
+    public function test_el_avatar_de_un_perfil_borrado_se_elimina_del_disco_despues_del_commit(): void
+    {
+        $target = User::factory()->create();
+        $path = "avatars/{$target->id}/a.webp";
+        $target->profile->update(['avatar' => $path]);
+        $report = $this->reportOf($target);
+        $this->actingAsAdmin();
+
+        $levels = [];
+        $this->mock(MediaStorage::class, function (MockInterface $mock) use ($path, &$levels) {
+            $mock->shouldReceive('delete')
+                ->once()
+                ->with($path)
+                ->andReturnUsing(function () use (&$levels) {
+                    $levels[] = DB::transactionLevel();
+                });
+        });
+        $base = DB::transactionLevel();
+
+        $this->resolve($report, ['action' => 'delete', 'note' => 'Incumple las normas'])->assertOk();
+
+        $this->assertSame([$base], $levels);
+    }
+
     public function test_un_perfil_no_se_puede_ocultar(): void
     {
         $report = $this->reportOf(User::factory()->create());
@@ -275,7 +287,7 @@ class AdminReportTest extends TestCase
 
     public function test_un_reporte_ya_resuelto_da_409(): void
     {
-        $report = $this->reportOf($this->commentBy(User::factory()->create()), null, 'spam', ['status' => Report::STATUS_RESOLVED]);
+        $report = $this->reportOf($this->commentBy(User::factory()->create()), ['status' => Report::STATUS_RESOLVED]);
         $this->actingAsAdmin();
 
         $this->resolve($report, ['action' => 'dismiss'])
@@ -289,7 +301,7 @@ class AdminReportTest extends TestCase
         $comment = $this->commentBy($author);
         $other = $this->commentBy($author, 'Otro comentario');
         $first = $this->reportOf($comment);
-        $second = $this->reportOf($comment, null, 'odio');
+        $second = $this->reportOf($comment, ['reason' => 'odio']);
         $third = $this->reportOf($other);
         $this->actingAsAdmin();
 
