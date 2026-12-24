@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class WikidataPlaceImportTest extends TestCase
 {
-    use CreatesItems, FakesCatalogSources, FakesCatalogSources, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -36,12 +36,12 @@ class WikidataPlaceImportTest extends TestCase
     }
 
     /** @param  array<string, string>  $entities */
-    private function fakeAll(array $entities = ['Q2807' => 'Q2807-madrid', 'Q29' => 'Q29-espana', 'Q5836' => 'Q2807-madrid'], string $commons = 'imageinfo-con-licencia'): void
+    private function fakeAll(array $entities = ['Q2807' => 'Q2807-madrid', 'Q29' => 'Q29-espana', 'Q5836' => 'Q2807-madrid']): void
     {
         Http::fake([
             'www.wikidata.org/w/api.php*' => $this->wikidataEntities($entities),
             'query.wikidata.org/sparql*' => $this->sparql(),
-            'commons.wikimedia.org/w/api.php*' => Http::response($this->fixture("catalog/commons/{$commons}.json")),
+            'commons.wikimedia.org/w/api.php*' => Http::response($this->fixture('catalog/commons/imageinfo-con-licencia.json')),
             'es.wikipedia.org/api/rest_v1/page/summary/*' => Http::response($this->fixture('catalog/wikipedia/summary-madrid.json')),
         ]);
     }
@@ -92,27 +92,6 @@ class WikidataPlaceImportTest extends TestCase
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(1, ItemSource::query()->count());
         $this->assertTrue(ItemSource::query()->firstOrFail()->is_primary);
-    }
-
-    public function test_sin_eswiki_usa_la_descripcion_de_wikidata(): void
-    {
-        $this->fakeAll(['Q2807' => 'Q2807-madrid-sin-eswiki']);
-
-        $this->import();
-
-        $item = Item::query()->firstOrFail();
-        $this->assertSame('wikidata', $item->description_source);
-        $this->assertStringStartsWith('Capital de España.', (string) $item->description);
-    }
-
-    public function test_una_foto_sin_licencia_no_llega_al_job_de_imagenes(): void
-    {
-        $this->fakeAll(commons: 'imageinfo-sin-licencia');
-
-        $this->import();
-
-        $item = Item::query()->firstOrFail();
-        Bus::assertDispatched(DownloadItemImagesJob::class, fn ($job) => $job->itemId === $item->id && $job->images === []);
     }
 
     public function test_si_la_entidad_ya_no_existe_se_desactiva(): void

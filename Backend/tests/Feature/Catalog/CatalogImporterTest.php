@@ -240,13 +240,6 @@ class CatalogImporterTest extends TestCase
         $this->assertSame(Item::STATUS_INACTIVE, $item->status);
     }
 
-    public function test_un_item_nuevo_se_crea_activo(): void
-    {
-        $item = $this->importer()->import($this->data())->fresh();
-
-        $this->assertSame(Item::STATUS_ACTIVE, $item->status);
-    }
-
     public function test_deactivate_desactiva_el_item_sin_borrarlo(): void
     {
         $item = $this->importer()->import($this->data());

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
@@ -135,41 +136,25 @@ class IgdbGameProviderTest extends TestCase
 
         $body = $this->igdbBodies()[0];
         $this->assertStringContainsString('fields '.IgdbGameProvider::FIELDS, $body);
+        $this->assertStringContainsString('hypes,total_rating_count', $body);
         $this->assertStringContainsString('where id = 113112;', $body);
         $this->assertStringNotContainsString('summary', $body);
         $this->assertStringNotContainsString('storyline', $body);
     }
 
-    public function test_fetch_pide_los_hypes(): void
-    {
-        $this->fakeHades();
-
-        $this->provider()->fetch('113112');
-
-        $this->assertStringContainsString('hypes,total_rating_count', $this->igdbBodies()[0]);
-    }
-
-    public function test_fetch_usa_los_hypes_si_superan_a_total_rating_count(): void
+    #[TestWith([5000, 5000.0])]
+    #[TestWith([10, 1234.0])]
+    public function test_fetch_usa_como_popularidad_el_mayor_entre_hypes_y_valoraciones(int $hypes, float $popularity): void
     {
         $game = $this->fixture('catalog/igdb/game-113112-hades.json');
-        $game[0]['hypes'] = 5000;
+        $game[0]['hypes'] = $hypes;
         $this->fakeHades(games: $game);
 
-        $this->assertSame(5000.0, $this->provider()->fetch('113112')->popularity);
-    }
-
-    public function test_fetch_usa_total_rating_count_si_supera_a_los_hypes(): void
-    {
-        $game = $this->fixture('catalog/igdb/game-113112-hades.json');
-        $game[0]['hypes'] = 10;
-        $this->fakeHades(games: $game);
-
-        $this->assertSame(1234.0, $this->provider()->fetch('113112')->popularity);
+        $this->assertSame($popularity, $this->provider()->fetch('113112')->popularity);
     }
 
     public function test_fetch_nunca_guarda_el_summary_en_ingles(): void
     {
-        Log::spy();
         $this->fakeHades('success-false');
 
         $data = $this->provider()->fetch('113112');
@@ -177,6 +162,7 @@ class IgdbGameProviderTest extends TestCase
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
         $this->assertStringNotContainsString('Defy the god of the dead', json_encode($data));
+        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_con_steam_en_espanol_usa_su_descripcion(): void
@@ -194,6 +180,7 @@ class IgdbGameProviderTest extends TestCase
         $this->assertNull($data->fallbackDescription);
         $this->assertNull($data->fallbackDescriptionSource);
         $this->assertNull($data->fallbackDescriptionUrl);
+        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_con_steam_en_ingles_lo_guarda_solo_como_respaldo(): void
@@ -205,7 +192,10 @@ class IgdbGameProviderTest extends TestCase
         $this->assertNull($data->description);
         $this->assertNull($data->descriptionSource);
         $this->assertNull($data->descriptionUrl);
-        $this->assertStringStartsWith('Defy the god of the dead', (string) $data->fallbackDescription);
+        $this->assertSame(
+            'Defy the god of the dead as you hack and slash out of the Underworld in this rogue-like dungeon crawler from the creators of Bastion, Transistor, and Pyre.',
+            $data->fallbackDescription,
+        );
         $this->assertSame('steam', $data->fallbackDescriptionSource);
         $this->assertSame(self::STEAM_URL.'?l=english', $data->fallbackDescriptionUrl);
     }
@@ -225,17 +215,6 @@ class IgdbGameProviderTest extends TestCase
         $this->assertSame('poster', $data->images[0]['role']);
     }
 
-    public function test_fetch_con_success_false_deja_ambas_descripciones_vacias(): void
-    {
-        $this->fakeHades('success-false');
-
-        $data = $this->provider()->fetch('113112');
-
-        $this->assertNull($data->description);
-        $this->assertNull($data->fallbackDescription);
-        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
-    }
-
     public function test_fetch_con_un_fallo_de_red_en_steam_lo_registra_y_sigue(): void
     {
         Log::spy();
@@ -252,15 +231,6 @@ class IgdbGameProviderTest extends TestCase
         $this->assertNull($data->fallbackDescription);
         $this->assertSame('Hades', $data->name);
         $this->assertLogged('no se pudo consultar Steam');
-    }
-
-    public function test_fetch_hace_una_sola_peticion_a_steam(): void
-    {
-        $this->fakeHades();
-
-        $this->provider()->fetch('113112');
-
-        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_obtiene_el_qid_por_el_slug_de_igdb(): void
@@ -314,7 +284,7 @@ class IgdbGameProviderTest extends TestCase
 
     public function test_fetch_de_un_juego_inexistente_devuelve_null(): void
     {
-        $this->fakeHades(games: $this->fixture('catalog/igdb/empty.json'));
+        $this->fakeHades(games: []);
 
         $this->assertNull($this->provider()->fetch('999999999'));
         $this->assertSame(0, $this->countRequests('store.steampowered.com'));

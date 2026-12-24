@@ -7,10 +7,10 @@ use App\Jobs\Catalog\ImportCatalogItemJob;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemSource;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesCatalogSources;
@@ -24,8 +24,6 @@ class IgdbImportTest extends TestCase
     use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private const SPANISH_TEXT = 'Desafía al dios de los muertos mientras te abres paso a golpes para salir del inframundo en este "roguelike" de los creadores de Bastion, Transistor y Pyre.';
-
-    private const ENGLISH_TEXT = 'Defy the god of the dead as you hack and slash out of the Underworld in this rogue-like dungeon crawler from the creators of Bastion, Transistor, and Pyre.';
 
     private const STEAM_URL = 'https://store.steampowered.com/app/1145360/';
 
@@ -41,28 +39,16 @@ class IgdbImportTest extends TestCase
         $this->createCategory('videojuegos', 'Videojuegos');
     }
 
-    /**
-     * @param  mixed  $steam  fixture de Steam (es, en, success-false) o una respuesta ya hecha
-     * @param  mixed  $wikidata  closure de fakeWikidata()
-     */
-    private function fakeGame(array $games, mixed $steam, mixed $wikidata, bool $withWikipedia = false): void
+    /** @param  string  $steam  idioma de la descripción de Steam: es o en */
+    private function fakeGame(array $games, string $steam, Closure $wikidata): void
     {
-        $steamResponse = is_string($steam)
-            ? Http::response($this->fixture("catalog/steam/appdetails-1145360-{$steam}.json"))
-            : $steam;
-
-        $fakes = [
+        Http::fake([
             'id.twitch.tv/oauth2/token*' => $this->twitchToken(),
             'api.igdb.com/v4/games' => Http::response($games),
-            'store.steampowered.com/api/appdetails*' => $steamResponse,
+            'store.steampowered.com/api/appdetails*' => Http::response($this->fixture("catalog/steam/appdetails-1145360-{$steam}.json")),
             'www.wikidata.org/w/api.php*' => $wikidata,
-        ];
-
-        if ($withWikipedia) {
-            $fakes['es.wikipedia.org/api/rest_v1/page/summary/*'] = Http::response($this->fixture('catalog/wikipedia/summary-hades-videojuego.json'));
-        }
-
-        Http::fake($fakes);
+            'es.wikipedia.org/api/rest_v1/page/summary/*' => Http::response($this->fixture('catalog/wikipedia/summary-hades-videojuego.json')),
+        ]);
     }
 
     private function hades(): array
@@ -82,7 +68,7 @@ class IgdbImportTest extends TestCase
 
     public function test_importa_un_juego_con_la_descripcion_de_steam_en_espanol(): void
     {
-        $this->fakeGame($this->hades(), 'es', $this->wikidataSearches($this->hadesQid(), null));
+        $this->fakeGame($this->hades(), 'es', $this->wikidataSearches($this->hadesQid()));
 
         $this->import();
 
@@ -118,7 +104,6 @@ class IgdbImportTest extends TestCase
             $this->hades(),
             'en',
             $this->wikidataSearches($this->hadesQid(), $this->fixture('catalog/wikidata/Q60745929-eswiki.json')),
-            withWikipedia: true,
         );
 
         $this->import();
@@ -128,58 +113,6 @@ class IgdbImportTest extends TestCase
         $this->assertSame('https://es.wikipedia.org/wiki/Hades_(videojuego)', $item->description_url);
         $this->assertStringNotContainsString('Defy the god', (string) $item->description);
         $this->assertSame(1, $this->countRequests('store.steampowered.com'));
-    }
-
-    public function test_steam_en_ingles_sin_wikipedia_ni_wikidata_usa_el_ingles(): void
-    {
-        $this->fakeGame(
-            $this->hades(),
-            'en',
-            $this->wikidataSearches($this->hadesQid(), $this->fixture('catalog/wikidata/Q60745929-sin-eswiki-ni-descripcion-es.json')),
-        );
-
-        $this->import();
-
-        $item = Item::query()->firstOrFail();
-        $this->assertSame('steam', $item->description_source);
-        $this->assertSame(self::STEAM_URL.'?l=english', $item->description_url);
-        $this->assertSame(self::ENGLISH_TEXT, $item->description);
-        $this->assertSame('Q60745929', $item->wikidata_id);
-        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
-    }
-
-    public function test_steam_en_ingles_sin_qid_usa_el_ingles(): void
-    {
-        $this->fakeGame($this->hades(), 'en', $this->wikidataSearches());
-
-        $this->import();
-
-        $item = Item::query()->firstOrFail();
-        $this->assertSame('steam', $item->description_source);
-        $this->assertSame(self::STEAM_URL.'?l=english', $item->description_url);
-        $this->assertSame(self::ENGLISH_TEXT, $item->description);
-        $this->assertNull($item->wikidata_id);
-        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
-    }
-
-    public function test_juego_sin_wikipedia_es_usa_la_descripcion_de_wikidata(): void
-    {
-        $this->fakeGame(
-            $this->fixture('catalog/igdb/game-119388-sin-steam.json'),
-            'es',
-            $this->wikidataSearches(
-                ['haswbstatement:P5794=the-legend-of-zelda-tears-of-the-kingdom' => $this->fixture('catalog/wikidata/search-Q60745929.json')],
-                $this->fixture('catalog/wikidata/Q60745929-sin-eswiki.json'),
-            ),
-        );
-
-        $this->import('119388');
-
-        $item = Item::query()->firstOrFail();
-        $this->assertSame('wikidata', $item->description_source);
-        $this->assertSame('Videojuego de 2020. Géneros: Aventura. Desarrollo: Nintendo EPD. Plataformas: Nintendo Switch.', $item->description);
-        $this->assertSame(0, $this->countRequests('store.steampowered.com'));
-        $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
     }
 
     public function test_juego_sin_appid_ni_descripcion_queda_sin_descripcion(): void
@@ -192,38 +125,8 @@ class IgdbImportTest extends TestCase
         $this->assertNull($item->description);
         $this->assertNull($item->description_source);
         $this->assertLessThan((int) config('catalog.min_quality_for_discovery'), $item->quality_score);
+        $this->assertSame(0, $item->sources()->where('provider', 'steam')->count());
         $this->assertSame(0, $this->countRequests('store.steampowered.com'));
-    }
-
-    public function test_success_false_de_steam_sigue_la_cadena(): void
-    {
-        $this->fakeGame(
-            $this->hades(),
-            'success-false',
-            $this->wikidataSearches($this->hadesQid(), $this->fixture('catalog/wikidata/Q60745929-eswiki.json')),
-            withWikipedia: true,
-        );
-
-        $this->import();
-
-        $this->assertSame('wikipedia_es', Item::query()->firstOrFail()->description_source);
-        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
-    }
-
-    public function test_un_fallo_de_red_de_steam_sigue_la_cadena(): void
-    {
-        Log::spy();
-        $this->fakeGame(
-            $this->hades(),
-            Http::sequence()->pushFailedConnection()->pushFailedConnection()->pushFailedConnection(),
-            $this->wikidataSearches($this->hadesQid(), $this->fixture('catalog/wikidata/Q60745929-eswiki.json')),
-            withWikipedia: true,
-        );
-
-        $this->import();
-
-        $this->assertSame('wikipedia_es', Item::query()->firstOrFail()->description_source);
-        $this->assertLogged('no se pudo consultar Steam');
     }
 
     public function test_un_404_de_igdb_desactiva_el_item(): void
@@ -240,9 +143,9 @@ class IgdbImportTest extends TestCase
         $this->assertSame(0, $this->countRequests('store.steampowered.com'));
     }
 
-    public function test_reimportar_no_duplica_la_fuente_de_steam(): void
+    public function test_reimportar_no_duplica_las_fuentes_y_encola_las_imagenes_con_el_tamano_nuevo(): void
     {
-        $this->fakeGame($this->hades(), 'es', $this->wikidataSearches($this->hadesQid(), null));
+        $this->fakeGame($this->hades(), 'es', $this->wikidataSearches($this->hadesQid()));
 
         $this->import();
         $this->import();
@@ -250,15 +153,6 @@ class IgdbImportTest extends TestCase
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(1, ItemSource::query()->where('provider', 'steam')->count());
         $this->assertSame(3, ItemSource::query()->count());
-    }
-
-    public function test_reimportar_encola_las_imagenes_con_el_tamano_nuevo(): void
-    {
-        $this->fakeGame($this->hades(), 'es', $this->wikidataSearches($this->hadesQid(), null));
-
-        $this->import();
-        $this->import();
-
         Bus::assertDispatched(DownloadItemImagesJob::class, 2);
         Bus::assertDispatched(DownloadItemImagesJob::class, function ($job) {
             $poster = $job->images[0];

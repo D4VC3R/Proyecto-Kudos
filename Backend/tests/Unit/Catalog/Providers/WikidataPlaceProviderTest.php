@@ -3,15 +3,16 @@
 namespace Tests\Unit\Catalog\Providers;
 
 use App\Catalog\Providers\WikidataPlaceProvider;
-use App\Catalog\Providers\WikidataPlaceQueries;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
@@ -47,6 +48,14 @@ class WikidataPlaceProviderTest extends TestCase
             self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response($this->fixture("catalog/commons/{$commons}.json")),
         ]);
+    }
+
+    /** @return Collection<int, string> las consultas SPARQL enviadas */
+    private function sparqlQueries(): Collection
+    {
+        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
+            ->map(fn (array $pair) => $pair[0]['query'])
+            ->values();
     }
 
     public function test_key_y_recognizes(): void
@@ -146,28 +155,18 @@ class WikidataPlaceProviderTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_una_foto_sin_autor_no_se_guarda(): void
+    #[TestWith(['imageinfo-sin-autor'])]
+    #[TestWith(['imageinfo-sin-licencia'])]
+    public function test_una_foto_sin_autor_o_sin_licencia_no_se_guarda(string $commons): void
     {
         Log::spy();
-        $this->fakeMadrid('imageinfo-sin-autor');
+        $this->fakeMadrid($commons);
 
         $data = $this->provider()->fetch('Q2807');
 
         $this->assertSame([], $data->images);
         $this->assertSame('Madrid', $data->name);
         $this->assertSame('ciudad', $data->attributes['kind']);
-        $this->assertLogged('no tiene licencia o autor');
-    }
-
-    public function test_una_foto_sin_licencia_no_se_guarda(): void
-    {
-        Log::spy();
-        $this->fakeMadrid('imageinfo-sin-licencia');
-
-        $data = $this->provider()->fetch('Q2807');
-
-        $this->assertSame([], $data->images);
-        $this->assertSame('Madrid', $data->name);
         $this->assertLogged('no tiene licencia o autor');
     }
 
@@ -232,7 +231,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame(2, $this->countRequests('query.wikidata.org')); // países y capitales; no las ciudades de España
     }
 
-    public function test_fetch_new_sigue_si_falla_la_consulta_de_un_pais(): void
+    public function test_fetch_new_sigue_si_falla_la_consulta_de_un_pais_y_deja_un_error(): void
     {
         Log::spy();
         Http::fake([self::SPARQL => $this->sparql(failCountry: 'Q142')]);
@@ -241,6 +240,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142'], $items);
         $this->assertLogged('falló una consulta SPARQL', ['country' => 'Q142']);
+        $this->assertLogged('no se pudieron listar', ['countries' => ['Q142']], level: 'error');
     }
 
     public function test_fetch_new_repite_al_final_la_consulta_de_un_pais_que_fallo(): void
@@ -261,16 +261,6 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142', 'Q90'], $items);
         $this->assertSame(2, $calls); // falló una vez y se repitió al final
         Sleep::assertSlept(fn (CarbonInterval $duration) => (int) $duration->totalSeconds === 60);
-    }
-
-    public function test_si_la_consulta_vuelve_a_fallar_queda_un_error_con_los_paises(): void
-    {
-        Log::spy();
-        Http::fake([self::SPARQL => $this->sparql(failCountry: 'Q142')]);
-
-        iterator_to_array($this->provider()->fetchNew(), false);
-
-        $this->assertLogged('no se pudieron listar', ['countries' => ['Q142']], level: 'error');
     }
 
     public function test_fetch_new_pausa_tras_cada_consulta_de_ciudades(): void
@@ -309,10 +299,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
-        $queries = Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
-            ->map(function ($pair) {
-                return $pair[0]['query'];
-            });
+        $queries = $this->sparqlQueries();
 
         $countries = $queries->first(fn (string $q) => str_contains($q, 'wd:Q3624078'));
         $capitals = $queries->first(fn (string $q) => str_contains($q, 'wd:Q162620'));
@@ -343,24 +330,13 @@ class WikidataPlaceProviderTest extends TestCase
         }
     }
 
-    /** @return list<string> las consultas SPARQL enviadas */
-    private function sparqlQueries(): array
-    {
-        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
-            ->map(function ($pair) {
-                return $pair[0]['query'];
-            })
-            ->values()
-            ->all();
-    }
-
     public function test_la_consulta_de_ciudades_excluye_condados_provincias_y_areas_metropolitanas(): void
     {
         Http::fake([self::SPARQL => $this->sparql()]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
-        $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
+        $cities = $this->sparqlQueries()->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
 
         $this->assertNotNull($cities);
 
@@ -382,7 +358,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
-        $cities = collect($this->sparqlQueries())->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
+        $cities = $this->sparqlQueries()->first(fn (string $q) => str_contains($q, 'wd:Q15284'));
 
         $this->assertNotNull($cities);
         $this->assertStringContainsString('?item IN (wd:Q1345, wd:Q2141)', $cities);
@@ -391,11 +367,6 @@ class WikidataPlaceProviderTest extends TestCase
         // WDQS evalúa mal un FILTER NOT EXISTS anidado dentro de EXISTS.
         $this->assertStringNotContainsString('FILTER NOT EXISTS { ?adminClass', $cities);
         $this->assertGreaterThan(strpos($cities, 'wdt:P17 wd:'), strpos($cities, '?adminClass'));
-    }
-
-    public function test_always_in_scope_contiene_filadelfia_y_halifax(): void
-    {
-        $this->assertSame(['Q1345', 'Q2141'], WikidataPlaceQueries::ALWAYS_IN_SCOPE);
     }
 
     public function test_deduplica_la_ciudad_y_su_municipio_y_conserva_homonimos_lejanos(): void

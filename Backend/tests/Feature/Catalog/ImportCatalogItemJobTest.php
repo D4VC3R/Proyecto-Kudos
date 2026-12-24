@@ -23,7 +23,7 @@ use UnexpectedValueException;
 
 class ImportCatalogItemJobTest extends TestCase
 {
-    use CreatesItems, FakesCatalogSources, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -132,23 +132,6 @@ class ImportCatalogItemJobTest extends TestCase
         $this->assertSame(Item::STATUS_INACTIVE, $item->status);
         Bus::assertDispatchedTimes(DownloadItemImagesJob::class, 1);
         $this->assertLogged('404');
-    }
-
-    public function test_un_item_desactivado_sigue_inactivo_al_refrescar(): void
-    {
-        Bus::fake([DownloadItemImagesJob::class]);
-        Http::fake(['api.themoviedb.org/3/movie/603*' => Http::response($this->fixture('catalog/tmdb/movie-603-es.json'))]);
-        ImportCatalogItemJob::dispatchSync('peliculas', 'movie:603');
-        $item = Item::query()->firstOrFail();
-        $item->update(['status' => Item::STATUS_INACTIVE]);
-        $firstSync = $item->fresh()->last_synced_at;
-
-        $this->travel(1)->days();
-        ImportCatalogItemJob::dispatchSync('peliculas', 'movie:603');
-
-        $item = $item->fresh();
-        $this->assertSame(Item::STATUS_INACTIVE, $item->status);
-        $this->assertTrue($item->last_synced_at->greaterThan($firstSync));
     }
 
     public function test_un_404_sin_item_existente_no_crea_nada(): void

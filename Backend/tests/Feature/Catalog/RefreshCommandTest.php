@@ -174,9 +174,11 @@ class RefreshCommandTest extends TestCase
     public function test_falla_con_opciones_no_positivas(): void
     {
         Queue::fake();
+        $this->syncedItem($this->peliculas, 'movie:1', 200);
 
         $this->artisan('catalog:refresh', ['--batch' => 0])->assertFailed();
         $this->artisan('catalog:refresh', ['--older-than' => 'abc'])->assertFailed();
+        $this->artisan('catalog:refresh', ['--older-than' => -1])->assertFailed();
 
         Queue::assertNothingPushed();
     }
@@ -214,16 +216,6 @@ class RefreshCommandTest extends TestCase
         $this->artisan('catalog:refresh', ['--older-than' => 0])->assertSuccessful();
 
         $this->assertSame([['peliculas', 'movie:1'], ['peliculas', 'movie:2']], $this->queuedPairs());
-    }
-
-    public function test_older_than_negativo_falla(): void
-    {
-        Queue::fake();
-        $this->syncedItem($this->peliculas, 'movie:1', 200);
-
-        $this->artisan('catalog:refresh', ['--older-than' => -1])->assertFailed();
-
-        Queue::assertNothingPushed();
     }
 
     public function test_destinos_se_refresca_a_los_90_dias(): void

@@ -66,20 +66,23 @@ class RepairPlacesCommandTest extends TestCase
     }
 
     /** Falsea WDQS: Q1234 queda fuera del alcance y solo Q1748 y Q25319 son instancias directas de «ciudad». */
-    private function fakeSparql(): void
+    private function binding(string $qid, bool $inScope, bool $isCity): array
     {
-        $binding = fn (string $qid, bool $inScope, bool $isCity) => [
+        return [
             'item' => ['value' => "http://www.wikidata.org/entity/{$qid}"],
             'inScope' => ['value' => $inScope ? 'true' : 'false'],
             'isCity' => ['value' => $isCity ? 'true' : 'false'],
         ];
+    }
 
+    private function fakeSparql(): void
+    {
         Http::fake([self::SPARQL => Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
-            $binding('Q1748', true, true),
-            $binding('Q504125', true, false),
-            $binding('Q1234', false, false),
-            $binding('Q25319', true, true),
-            $binding('Q5', true, true),
+            $this->binding('Q1748', true, true),
+            $this->binding('Q504125', true, false),
+            $this->binding('Q1234', false, false),
+            $this->binding('Q25319', true, true),
+            $this->binding('Q5', true, true),
         ]]])]);
     }
 
@@ -157,23 +160,17 @@ class RepairPlacesCommandTest extends TestCase
             $withList = str_contains($query, '?item IN (wd:Q1345, wd:Q2141)');
             $withDirectClasses = str_contains($query, 'MINUS { ?adminClass');
 
-            $binding = fn (string $qid, bool $inScope, bool $isCity) => [
-                'item' => ['value' => "http://www.wikidata.org/entity/{$qid}"],
-                'inScope' => ['value' => $inScope ? 'true' : 'false'],
-                'isCity' => ['value' => $isCity ? 'true' : 'false'],
-            ];
-
             return Http::response(['head' => ['vars' => []], 'results' => ['bindings' => [
-                $binding('Q1748', true, true),
-                $binding('Q504125', true, false),
-                $binding('Q1234', false, false),
-                $binding('Q25319', true, true),
-                $binding('Q5', true, true),
-                $binding('Q1345', $withList, false),
-                $binding('Q2141', $withList, false),
-                $binding('Q35997', $withDirectClasses, false),
-                $binding('Q11299', false, false),
-                $binding('Q370654', false, false),
+                $this->binding('Q1748', true, true),
+                $this->binding('Q504125', true, false),
+                $this->binding('Q1234', false, false),
+                $this->binding('Q25319', true, true),
+                $this->binding('Q5', true, true),
+                $this->binding('Q1345', $withList, false),
+                $this->binding('Q2141', $withList, false),
+                $this->binding('Q35997', $withDirectClasses, false),
+                $this->binding('Q11299', false, false),
+                $this->binding('Q370654', false, false),
             ]]]);
         }]);
 
