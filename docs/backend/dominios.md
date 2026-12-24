@@ -21,7 +21,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - Una fila sin `rating` es un título pendiente: entra en la *wishlist* (`want`) y nunca cambia un voto que ya existe, sea del tipo que sea.
 - Dos jobs en `default`: `MatchVoteImportJob` busca los títulos e `ImportVotesJob`, ya confirmada, guarda los votos. Trabajan en tramos de 30 s y se vuelven a encolar con una pausa, para que una importación larga no retenga los avisos ni dé por enferma la cola.
 - **En la duda, no se elige.** Una fila solo queda `found` si coincide en título y año (±1, si el archivo lo trae) con una única candidata; el resto son `doubtful` y decide la persona. Un fallo de la fuente reintenta el job; solo tras todos los intentos la fila cuenta como no encontrada.
-- Los votos no pasan por `EmitVoteAction`: no dan kudos ni racha, y las medias se recalculan una vez al final. **Nunca cambian una nota que ya existe**; un `want` o un `not_interested` sí pasa a `vote`. `votes.imported_at` los distingue.
+- Los votos no pasan por `EmitVoteAction`: no dan kudos uno a uno ni racha, y las medias se recalculan una vez al final. **Nunca cambian una nota que ya existe**; un `want` o un `not_interested` sí pasa a `vote`. `votes.imported_at` los distingue.
 - Estados: `matching` → `ready` → `importing` → `completed`, o `cancelled`, `expired` (a los 7 días) y `failed`. Al cerrarse se borran las filas y queda el recuento en `summary`. Una fila que falla en la fuente todos los intentos se queda fuera, tanto al buscar como al guardar; con tres seguidas se da la fuente por caída y la importación acaba en `failed`. Entonces, los votos guardados se conservan y repetir la importación sigue por lo que falta.
 - Los límites, en `config/kudos.php` → `imports`.
 
@@ -38,6 +38,28 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 ## Kudos
 
 - Todo pasa por `KudosService`, idempotente gracias a un `action_key` único ([arquitectura.md](arquitectura.md) §4). Los valores están en `config/kudos.php`.
+- Cada recompensa se da una sola vez: borrar y repetir no vuelve a darla. No hay tope de kudos al día; votar tiene un límite de ritmo (`voting.per_minute`).
+
+| Acción | Kudos | Veces | `reason` |
+|---|---|---|---|
+| Valorar un título | 2 | Una por título | `vote_first_time_item` |
+| …que estaba en la *wishlist* | +5 | Una por título | `wishlist_item_rated` |
+| Primera valoración en una categoría | 50 | Una por categoría | `first_rating_in_category` |
+| Llegar a 10, 50, 100, 250, 500 y 1000 valoraciones | 50, 100, 200, 400, 800 y 1500 | Una por hito | `rating_milestone` |
+| Escribir una reseña | 20 | Una por título | `review_written` |
+| Terminar la primera importación | 200 | Una | `first_import_completed` |
+| Completar el perfil (foto y biografía) | 100 | Una | `profile_completed` |
+| Publicar una lista con 5 títulos o más | 50 | En las 5 primeras listas | `list_published` |
+| Recibir un «me gusta» en una lista | 5 | Una por persona y lista | `list_liked` |
+| Conectar con alguien | 25 para cada persona | Una por pareja | `connection_made` |
+| Propuesta aceptada | 1000 | Una por propuesta | `proposal_accepted` |
+| Racha diaria | 10 a 200, con multiplicador al azar | Una al día | `daily_login_streak` |
+
+- Seguir, comentar sin reseña y enviar mensajes no dan nada.
+- **Hitos:** cuentan todas las valoraciones, también las importadas, y se comprueban al valorar: quien ya los había pasado los recibe con su siguiente valoración. Es lo único que se da por lo ya hecho.
+- **Categoría:** una valoración importada cuenta como la primera, así que después ya no hay recompensa.
+- **Importación:** es la primera terminada que ha guardado algún título.
+- **Listas:** se da al pasar a pública con los títulos suficientes o al llegar a ellos siendo pública, nunca en una editorial. Las cinco se cuentan por sus movimientos, no por las listas que siguen existiendo.
 - `kudos:audit-consistency [--fix]` compara los totales con las transacciones.
 
 ## Similares, recomendaciones y portada
