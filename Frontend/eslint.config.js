@@ -7,7 +7,6 @@ const warn = (rule) => ['warn', ...[].concat(a11y[rule]).slice(1)];
 
 // Solo reglas de hooks y de accesibilidad: ni formato ni estilo, para no reescribir el código existente.
 export default [
-  { ignores: ['dist/**'] },
   {
     ...jsxA11y.flatConfigs.recommended,
     files: ['src/**/*.{js,jsx}'],

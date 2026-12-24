@@ -114,7 +114,7 @@ jobs:
       - name: Compilar
         run: pnpm build
 
-      - name: Tests de Node (SEO y lib/)
+      - name: Tests de Node
         run: pnpm test
 
   e2e:

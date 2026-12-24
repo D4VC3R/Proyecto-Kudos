@@ -46,7 +46,7 @@ test('un build fallido muestra su error y no el ENOENT del renombrado a app.html
     );
   }));
 
-const groups = viteConfig({ command: 'build', mode: 'production' }).build.rolldownOptions.output.codeSplitting.groups;
+const groups = viteConfig.build.rolldownOptions.output.codeSplitting.groups;
 
 function chunkOf(id) {
   // El grupo `app` no lleva `test`: captura por etiqueta (`$initial`), no por ruta.

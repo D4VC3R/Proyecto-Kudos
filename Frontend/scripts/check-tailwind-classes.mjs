@@ -31,7 +31,7 @@ const PREFIXES = [
   'tracking', 'overflow', 'object', 'aspect', 'mix', 'drop', 'backdrop', 'duration', 'delay', 'ease', 'transition',
   'cursor', 'select', 'pointer', 'fill', 'stroke', 'line', 'whitespace', 'break', 'underline', 'decoration', 'order',
   'basis', 'grow', 'shrink', 'origin', 'sr', 'list', 'align', 'resize', 'accent', 'caret', 'scroll', 'snap', 'touch',
-  'will', 'columns', 'float', 'clear', 'isolation', 'object', 'table', 'indent', 'placeholder', 'file', 'ps', 'pe',
+  'will', 'columns', 'float', 'clear', 'isolation', 'table', 'indent', 'placeholder', 'file', 'ps', 'pe',
 ];
 const PREFIX_RE = new RegExp(`^(?:${PREFIXES.join('|')})-.`);
 // Margen y relleno: el valor es un número, `auto`, `px` o un valor arbitrario (así `my-lists` no cuenta como clase).
@@ -44,21 +44,11 @@ const STANDALONE = new Set([
   'container', 'blur', 'ring', 'outline', 'invisible', 'visible', 'grow', 'shrink', 'resize', 'antialiased',
 ]);
 
-async function walk(dir) {
-  const files = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...(await walk(full)));
-    else if (/\.(js|jsx)$/.test(entry.name)) files.push(full);
-  }
-  return files;
-}
-
 /**
  * Recorre el código y devuelve los literales de cadena (`'…'`, `"…"` y los fragmentos estáticos de `` `…` ``)
  * ignorando los comentarios (`// …` al principio de línea o tras un espacio, y los de bloque).
  */
-export function extractStrings(src) {
+function extractStrings(src) {
   const strings = [];
   const braceStack = []; // por cada `${` abierto, cuántas llaves anidadas lleva
   let i = 0;
@@ -135,14 +125,14 @@ function baseOf(token) {
   return token.slice(cut + 1).replace(/^[!-]/, '');
 }
 
-export function isCandidate(token) {
+function isCandidate(token) {
   if (IGNORE.has(token) || !/^[\w\-:/.[\]()%#,!&'=>*@+]+$/.test(token)) return false;
   const base = baseOf(token);
   return PREFIX_RE.test(base) || SPACING_RE.test(base) || STANDALONE.has(base);
 }
 
 /** Selector CSS de la clase tal y como lo escribe Tailwind: `\` delante de los caracteres especiales. */
-export function classRegex(token) {
+function classRegex(token) {
   // Barra invertida literal + el carácter, ya escapado para la expresión regular.
   const escape = (c) => (/[\w-]/.test(c) ? c : `\\\\\\${c}`);
   // Un dígito inicial se escribe como `\3N ` en CSS (`2xl:` → `.\32xl\:`).
@@ -152,43 +142,38 @@ export function classRegex(token) {
   return new RegExp(`\\.${body}(?![\\w-]|\\\\)`);
 }
 
-async function main() {
-  let cssFiles;
-  try {
-    cssFiles = (await readdir(cssDir)).filter((f) => f.endsWith('.css'));
-  } catch {
-    cssFiles = [];
-  }
-  if (!cssFiles.length) {
-    console.error('No hay CSS en dist/assets: ejecuta antes `pnpm build`.');
-    process.exit(1);
-  }
-  const css = (await Promise.all(cssFiles.map((f) => readFile(path.join(cssDir, f), 'utf8')))).join('\n');
+let cssFiles;
+try {
+  cssFiles = (await readdir(cssDir)).filter((f) => f.endsWith('.css'));
+} catch {
+  cssFiles = [];
+}
+if (!cssFiles.length) {
+  console.error('No hay CSS en dist/assets: ejecuta antes `pnpm build`.');
+  process.exit(1);
+}
+const css = (await Promise.all(cssFiles.map((f) => readFile(path.join(cssDir, f), 'utf8')))).join('\n');
 
-  const missing = new Map(); // clase → archivos donde aparece
-  const seen = new Map(); // clase → está en el CSS
-  for (const file of await walk(srcDir)) {
-    const src = await readFile(file, 'utf8');
-    for (const str of extractStrings(src)) {
-      for (const token of str.split(/\s+/).filter(Boolean)) {
-        if (!isCandidate(token)) continue;
-        if (!seen.has(token)) seen.set(token, classRegex(token).test(css));
-        if (seen.get(token)) continue;
-        const rel = path.relative(root, file);
-        if (!missing.has(token)) missing.set(token, new Set());
-        missing.get(token).add(rel);
-      }
+const missing = new Map(); // clase → archivos donde aparece
+const seen = new Map(); // clase → está en el CSS
+for (const file of (await readdir(srcDir, { recursive: true })).filter((name) => /\.jsx?$/.test(name))) {
+  const src = await readFile(path.join(srcDir, file), 'utf8');
+  for (const str of extractStrings(src)) {
+    for (const token of str.split(/\s+/).filter(Boolean)) {
+      if (!isCandidate(token)) continue;
+      if (!seen.has(token)) seen.set(token, classRegex(token).test(css));
+      if (seen.get(token)) continue;
+      if (!missing.has(token)) missing.set(token, new Set());
+      missing.get(token).add(path.join('src', file));
     }
   }
-
-  if (missing.size) {
-    console.error(`Clases de Tailwind sin definir en el CSS compilado (${missing.size}):`);
-    for (const [token, files] of [...missing].sort(([a], [b]) => a.localeCompare(b))) {
-      console.error(`  ${token}  ←  ${[...files].join(', ')}`);
-    }
-    process.exit(1);
-  }
-  console.log(`OK: las ${seen.size} clases de Tailwind de src/ existen en el CSS compilado.`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+if (missing.size) {
+  console.error(`Clases de Tailwind sin definir en el CSS compilado (${missing.size}):`);
+  for (const [token, files] of [...missing].sort(([a], [b]) => a.localeCompare(b))) {
+    console.error(`  ${token}  ←  ${[...files].join(', ')}`);
+  }
+  process.exit(1);
+}
+console.log(`OK: las ${seen.size} clases de Tailwind de src/ existen en el CSS compilado.`);

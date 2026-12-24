@@ -1,5 +1,9 @@
 node_modules
+.pnpm-store
 dist
+dist-e2e
+test-results
+playwright-report
 .git
 .gitignore
 README.md

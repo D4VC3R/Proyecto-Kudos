@@ -74,7 +74,7 @@ Desde `Frontend/`:
 cp .env.example .env                                   # VITE_API_URL=http://localhost:8095/api
 docker compose up --build                              # Vite en http://localhost:5174
 docker compose run --rm kudos-frontend pnpm lint       # ESLint (react-hooks y jsx-a11y); sin errores
-docker compose run --rm kudos-frontend pnpm test       # tests de Node de la función SEO y de las funciones puras
+docker compose run --rm kudos-frontend pnpm test       # tests de Node (tests/)
 docker compose run --rm kudos-frontend pnpm build      # comprobación de la definición de hecho
 docker compose run --rm kudos-frontend pnpm add <paquete>@<versión-exacta>   # después, up --build (node_modules vive en un volumen)
 docker compose run --rm kudos-frontend pnpm audit      # avisos de seguridad de las dependencias (añade --prod o --dev para filtrar)
@@ -88,7 +88,6 @@ CORS: `FRONTEND_URL` en `Backend/.env` ya incluye `http://localhost:5174`.
 **SEO de la portada, las categorías, las fichas, las listas y los perfiles, sin la CLI de Vercel** (que exige cuenta). Desde `Frontend/`, con la API local levantada y `pnpm build` hecho:
 
 ```bash
-pnpm test:seo                                          # tests de Node de la función (también en el CI)
 docker run --rm -d --name kudos-seo-local --network host -v "$PWD":/app -v frontend_frontend-node_modules:/app/node_modules -w /app -e PORT=4175 \
   -e VITE_API_URL=http://localhost:8095/api -e VITE_STORAGE_URL=http://localhost:8095/storage/ \
   node:22-alpine node scripts/vercel-local.mjs         # emula el enrutado de Vercel sobre dist/ en http://localhost:4175
