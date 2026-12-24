@@ -5,7 +5,7 @@ const AdminUserBanBody = ({ ban, setBan }) => {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ink-muted">
-        ¿Bloquear el acceso a <span className="font-bold">{ban.user.name}</span>?
+        ¿Suspender a <span className="font-bold">{ban.user.name}</span>?
       </p>
 
       <Input

@@ -96,7 +96,7 @@ export const useUnbanUser = () => {
   return useBaseMutation({
     mutationFn: (userId) => axiosClient.patch(`/admin/users/${userId}/unban`),
     invalidateKeys: [ADMIN_KEYS.users],
-    successMessage: 'Usuario restaurado con éxito',
+    successMessage: 'Suspensión levantada',
   });
 };
 export const useRevokeUserSessions = () => {
