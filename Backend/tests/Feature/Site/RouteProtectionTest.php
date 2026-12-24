@@ -28,6 +28,7 @@ class RouteProtectionTest extends TestCase
         'GET api/items',
         'GET api/items/{item}',
         'GET api/items/{item}/comments',
+        'GET api/items/{item}/relations',
         'GET api/items/{item}/similar',
         'GET api/legal',
         'GET api/lists/{list}',
