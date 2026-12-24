@@ -11,6 +11,7 @@
   <env name="QUEUE_CONNECTION" value="sync"/>
   <env name="SESSION_DRIVER" value="array"/>
   ```
+  También fija credenciales falsas del catálogo (`CATALOG_USER_AGENT`, `TMDB_API_TOKEN`, `IGDB_CLIENT_ID` e `IGDB_CLIENT_SECRET`): los tests no las repiten con `config()`, salvo para probar que faltan.
   `DB_HOST`, `DB_USERNAME` y `DB_PASSWORD` se heredan de `.env` (el servicio `pgsql` y las credenciales con las que se creó el volumen).
 - Cómo crear la base de datos y ejecutar los tests: [../infra/entorno-local.md](../infra/entorno-local.md) §4.
 
@@ -20,10 +21,17 @@
 Backend/tests/
 ├── TestCase.php     # protección de la base de datos (§3) y Http::preventStrayRequests() (§5)
 ├── Concerns/        # helpers que usan dos carpetas o más (§3)
-├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1); un helper que solo use una va dentro
+├── Feature/         # una carpeta por dominio, más Catalog/ y Media/ (arquitectura.md §1)
 ├── Unit/            # lógica pura: fórmulas, mapeadores, normalizadores
 └── Fixtures/catalog/  # respuestas recortadas en tmdb/, wikidata/, wikipedia/, igdb/, steam/ y commons/ (las de TMDB, escritas a mano con la forma de la API)
 ```
+
+En `Feature/`:
+- **La carpeta** es la del dominio de `app/` al que pertenece la ruta, el comando o la clase que se prueba. Lo que no es de ninguno (seeders, sitemap, salud, métricas, protección de rutas) va en `Site/`.
+- **Una clase por ruta o comando.** Los tests de la misma ruta con la misma preparación van juntos; se separan si la preparación es otra.
+- **Un helper que solo usa una carpeta** va dentro de ella, y el que solo usa una clase, en la clase.
+- **Los permisos** se comprueban en `Site/RouteProtectionTest`: recorre todas las rutas y exige que pidan sesión, cuenta no suspendida y, en el panel, el rol `admin`; las excepciones están en sus listas. Las demás clases no repiten el 401 y el 403 de cada ruta: solo prueban lo que decide la *policy* (de quién es el recurso).
+- **La hora de las tareas programadas**, en la tabla de `Site/ScheduleTest`, que falla si se añade una tarea y no se apunta. Las de `items:recalculate-*` van con los tests de esos comandos.
 
 ## 3. `tests/TestCase.php` (obligatorio, R3)
 
@@ -110,6 +118,7 @@ Http::fake([
 
 - **Protección global:** `tests/TestCase.php::setUp()` activa `Http::preventStrayRequests()` para toda clase que extienda `Tests\TestCase`; cada test solo declara sus `Http::fake()`. Las clases no la repiten en su `setUp()`. Los tests `Unit` que extienden `PHPUnit\Framework\TestCase` no arrancan la app ni pueden usar `Http` (si lo necesitan, que extiendan `Tests\TestCase`). `tests/Feature/Site/StrayRequestsTest.php` comprueba la protección.
 - **Fixtures:** capturadas una vez a mano con `curl` y recortadas. **Sin tokens**, ni en las URLs ni en el contenido. `Tests\Concerns\LoadsFixtures::fixture('catalog/tmdb/…')` devuelve el JSON decodificado.
+- **Fuentes del catálogo:** `Tests\Concerns\FakesCatalogSources` tiene las respuestas simuladas del token de Twitch (`twitchToken()`), de Wikidata (`wikidataSearches()`, `wikidataEntities()` y `sparql()`), y `countRequests($urlPart)` y `assertLogged($message, …)`.
 - **Casos de error en cada proveedor:** 404, 429, campo vacío (por ejemplo, sinopsis es-ES vacía) y *timeout*.
 - **Reintentos y límites:** los clientes de `app/Catalog/Clients` reintentan con esperas y limitan con `RateLimiter`; en sus tests usa `Sleep::fake()` (o `Sleep::fake(syncWithCarbon: true)` con `freezeTime()` para probar el límite) y `Http::sequence()` para encadenar 429/5xx.
 - **Imágenes:** `Storage::fake('public')` y `Storage::fake('local')`.
