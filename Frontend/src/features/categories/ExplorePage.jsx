@@ -50,9 +50,11 @@ const ExplorePage = () => {
         <ExploreFilters
           ref={refs.filtersRef}
           filters={state.filters}
+          platforms={state.platforms}
           isLoading={state.isLoadingFilters}
           hasActiveFilters={state.hasActiveFilters}
           onChange={actions.handleFilterChange}
+          onPlatformsChange={actions.handlePlatformsChange}
           onClear={actions.handleClearFilters}
         />
 

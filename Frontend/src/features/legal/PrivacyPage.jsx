@@ -3,7 +3,7 @@ import LegalSection from './LegalSection.jsx';
 import LegalLink from './LegalLink.jsx';
 import LegalContactEmail from './LegalContactEmail.jsx';
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes y YouTube, el 2026-12-24; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23; YouTube en la §10, el 2026-12-24).
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes y YouTube, el 2026-12-24; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; las plataformas de vídeo de la §2, el 2026-12-24; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23; YouTube en la §10, el 2026-12-24).
 const PrivacyPage = () => {
   const email = <LegalContactEmail/>;
 
@@ -21,9 +21,9 @@ const PrivacyPage = () => {
             con <i>hash</i>) y la fecha en que aceptaste esta política. No pedimos correo electrónico.
           </li>
           <li>
-            Datos del perfil que decidas rellenar: correo electrónico, avatar, biografía, ciudad, fecha de nacimiento e
-            intereses. El correo solo lo ves tú y la administración. No enviamos correos: sirve para iniciar sesión con
-            él y para identificarte si nos escribes.
+            Datos del perfil que decidas rellenar: correo electrónico, avatar, biografía, ciudad, fecha de nacimiento,
+            intereses y las plataformas de vídeo que uses. El correo solo lo ves tú y la administración. No enviamos
+            correos: sirve para iniciar sesión con él y para identificarte si nos escribes.
           </li>
           <li>
             Tu actividad: votos y valoraciones, <i>wishlist</i>, comentarios y reseñas, listas, kudos, reportes que envíes,

@@ -27,6 +27,7 @@ class ItemController extends Controller
             'category_slug' => $validated['category_slug'] ?? null,
             'search' => $validated['search'] ?? null,
             'attributes' => $request->attributeFilters(),
+            'watch_providers' => $validated['watch_providers'] ?? [],
             'discoverable' => (bool) ($validated['discoverable'] ?? false),
             'exclude_voted_by' => (($validated['sort_by'] ?? '') === 'random' && $user) ? $user->id : null,
         ];

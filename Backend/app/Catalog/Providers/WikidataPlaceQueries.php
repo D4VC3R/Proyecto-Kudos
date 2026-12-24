@@ -113,11 +113,12 @@ SPARQL;
     /**
      * Lugares de interés de una ciudad: los que tienen alguna protección patrimonial (P1435) o son una atracción turística,
      * hasta dos divisiones administrativas por debajo. No se miran las subclases de atracción turística (P279*) porque la
-     * consulta agota el tiempo de WDQS.
+     * consulta agota el tiempo de WDQS. El mínimo de enlaces (wikibase:sitelinks, que también cuenta Commons) es bajo para
+     * que las ciudades pequeñas no se queden casi vacías.
      */
     public static function cityLandmarks(string $qid): string
     {
-        return self::landmarks("?place wdt:P131/wdt:P131? wd:{$qid} . { ?place wdt:P1435 [] } UNION { ?place wdt:P31 wd:Q570116 } FILTER(?links > 9)");
+        return self::landmarks("?place wdt:P131/wdt:P131? wd:{$qid} . { ?place wdt:P1435 [] } UNION { ?place wdt:P31 wd:Q570116 } FILTER(?links > 1)");
     }
 
     /**
@@ -130,7 +131,7 @@ SPARQL;
         return self::landmarks('VALUES ?country { '.self::values($countryQids).' } ?place wdt:P17 ?country ; wdt:P1435 wd:Q9259 .');
     }
 
-    /** Los 50 lugares con foto y con más Wikipedias que cumplen $condition: caben en una sola petición a Commons. */
+    /** Los 50 lugares con foto y con más enlaces que cumplen $condition: caben en una sola petición a Commons. */
     private static function landmarks(string $condition): string
     {
         return <<<SPARQL

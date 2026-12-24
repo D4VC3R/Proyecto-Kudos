@@ -71,6 +71,7 @@ class AccountExportResource extends JsonResource
                 'birthdate' => $this->profile->birthdate?->format('Y-m-d'),
                 'social_links' => $this->profile->social_links,
                 'interests' => $this->profile->interests ?? [],
+                'watch_provider_ids' => $this->profile->watch_provider_ids ?? [],
                 'is_public' => $this->profile->is_public,
                 'show_dna' => $this->profile->show_dna,
                 'soulmates_enabled' => $this->profile->soulmates_enabled,

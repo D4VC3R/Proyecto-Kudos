@@ -36,6 +36,7 @@ class RouteProtectionTest extends TestCase
         'GET api/sitemap.xml',
         'GET api/users/ranking',
         'GET api/users/{username}',
+        'GET api/watch-providers',
         'POST api/login',
         'POST api/recover',
         'POST api/register',

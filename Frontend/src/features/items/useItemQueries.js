@@ -107,6 +107,16 @@ export const useInfiniteItems = (filters = {}, options = {}) => {
   });
 };
 
+// Plataformas de vídeo del catálogo, de más a menos títulos. El backend las cachea 1 h.
+export const useWatchProviders = () => {
+  return useQuery({
+    queryKey: ['watch-providers'],
+    queryFn: () => axiosClient.get('/watch-providers'),
+    select: (response) => response.data,
+    staleTime: 1000 * 60 * 60,
+  });
+};
+
 // Con `preview`, mientras llega la ficha devuelve el ítem del listado que guardó la tarjeta (`isPlaceholderData`).
 export const useItem = (id, {preview = false} = {}) => {
   const queryClient = useQueryClient();

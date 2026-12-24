@@ -35,6 +35,9 @@ class UpdateProfileRequest extends FormRequest
             // Slugs de categorías activas (onboarding). Lista vacía permitida.
             'interests' => ['sometimes', 'array', 'max:20'],
             'interests.*' => ['required', 'string', 'distinct', Rule::exists('categories', 'slug')->where('is_active', true)],
+            // No se exige que estén en el catálogo: una plataforma puede salir de él sin que el usuario deje de tenerla.
+            'watch_provider_ids' => ['sometimes', 'array', 'max:'.config('discovery.filters.max_watch_providers')],
+            'watch_provider_ids.*' => ['required', 'integer:strict', 'min:1', 'distinct'],
             // username vive en users; sin la clave no se toca, y no se puede vaciar.
             'username' => ['sometimes', ...$this->usernameRules($this->user())],
             'email' => ['sometimes', 'nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->user()->id)],
@@ -63,6 +66,7 @@ class UpdateProfileRequest extends FormRequest
             'password.required' => 'Escribe tu contraseña para cambiar el nombre de usuario o el correo.',
             'birthdate.before' => 'Debes tener al menos 14 años para registrarte.',
             'interests.*.exists' => 'Alguna de las categorías elegidas no existe o no está disponible.',
+            'watch_provider_ids.*' => 'La selección de plataformas no es válida.',
             'is_public.boolean' => 'La visibilidad del perfil no es válida.',
             'show_dna.boolean' => 'La visibilidad de tu ADN no es válida.',
             'soulmates_enabled.boolean' => 'El valor de «Almas gemelas» no es válido.',

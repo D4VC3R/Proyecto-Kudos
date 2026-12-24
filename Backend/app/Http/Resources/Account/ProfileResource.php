@@ -23,6 +23,7 @@ class ProfileResource extends JsonResource
             'city' => $this->city,
             'birthdate' => $this->birthdate?->format('Y-m-d'),
             'interests' => $this->interests ?? [],
+            'watch_provider_ids' => $this->watch_provider_ids ?? [],
             'total_kudos' => $this->user->total_kudos,
             'creations_accepted' => $this->user->creations_accepted,
             // El nombre de usuario y el correo viven en users.

@@ -214,6 +214,9 @@ $guest = [
     'Ranking de la categoría' => "/api/categories/{$categorySlug}/ranking?per_page=12",
     'Listado de la categoría' => "/api/items?category_slug={$categorySlug}&discoverable=1&per_page=20",
     'Explorar' => "/api/items?category_slug={$categorySlug}&per_page=20",
+    // Netflix (8) y Amazon Prime Video (119).
+    'Explorar en mis plataformas' => "/api/items?category_slug={$categorySlug}&watch_providers[]=8&watch_providers[]=119&per_page=20",
+    'Plataformas' => '/api/watch-providers',
     'Ficha' => "/api/items/{$itemId}",
     'Similares' => "/api/items/{$itemId}/similar",
     'Comentarios' => "/api/items/{$itemId}/comments",

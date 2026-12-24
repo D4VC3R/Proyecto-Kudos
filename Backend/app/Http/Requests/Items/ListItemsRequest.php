@@ -24,6 +24,9 @@ class ListItemsRequest extends FormRequest
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             // Excluye los ítems con quality_score por debajo del umbral.
             'discoverable' => ['nullable', 'boolean'],
+            // watch_providers[]=8: ítems que están, por suscripción o gratis, en alguna de esas plataformas.
+            'watch_providers' => ['nullable', 'array', 'max:'.config('discovery.filters.max_watch_providers')],
+            'watch_providers.*' => ['required', 'integer', 'min:1'],
             // filters[genres]=Drama: necesita una categoría y solo admite, con un valor cada uno, sus atributos filtrables.
             'filters' => ['bail', 'nullable', 'array', $this->allowedFilters(...)],
         ];
@@ -107,6 +110,9 @@ class ListItemsRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'watch_providers.array' => 'Las plataformas deben enviarse como watch_providers[]=id.',
+            'watch_providers.max' => 'No se pueden pedir más de :max plataformas.',
+            'watch_providers.*' => 'Alguna de las plataformas no es válida.',
             'filters.array' => 'Los filtros deben enviarse como filters[clave]=valor.',
             'filters.*.required' => 'El filtro no puede estar vacío.',
             'filters.*.string' => 'Cada filtro admite un solo valor, de texto.',

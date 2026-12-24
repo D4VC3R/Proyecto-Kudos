@@ -525,6 +525,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertFalse($landmarks[1]['is_world_heritage']);
         $this->assertNull($landmarks[1]['wikipedia_url']);
         $this->assertStringContainsString('wd:Q2807', $this->sparqlQueries()->last());
+        $this->assertStringContainsString('FILTER(?links > 1)', $this->sparqlQueries()->last());
         // La foto del destino y, en una sola petición, las de los lugares.
         $this->assertSame(2, $this->countRequests('commons.wikimedia.org'));
     }
