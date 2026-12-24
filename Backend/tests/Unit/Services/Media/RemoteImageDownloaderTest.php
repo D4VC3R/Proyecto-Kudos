@@ -5,30 +5,36 @@ namespace Tests\Unit\Services\Media;
 use App\Services\Media\DnsHostResolver;
 use App\Services\Media\ImageTooLargeException;
 use App\Services\Media\RemoteImageDownloader;
+use App\Services\Media\RemoteImageException;
 use App\Services\Media\RemoteImageRateLimitedException;
-use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\TestWith;
-use RuntimeException;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
-use Throwable;
 
 class RemoteImageDownloaderTest extends TestCase
 {
     use FakesRemoteImages;
+
+    private const UNAVAILABLE = 'No se pudo descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
 
     protected function setUp(): void
     {
         parent::setUp();
 
         Storage::fake('local');
+    }
+
+    private function download(string $url = 'https://image.tmdb.org/a.png'): string
+    {
+        return app(RemoteImageDownloader::class)->downloadToTemp($url);
     }
 
     #[TestWith(['image/png'])]
@@ -76,33 +82,43 @@ class RemoteImageDownloaderTest extends TestCase
     {
         $this->assertDownloadRejected(
             Http::response($this->fakePng(), 200, ['Content-Type' => $contentType]),
-            'El recurso remoto no es un formato de imagen permitido (jpeg, png, webp).',
+            'La dirección no lleva a una imagen jpeg, png o webp.',
         );
     }
 
-    public function test_rechaza_el_peso_declarado_antes_de_leer_el_cuerpo(): void
+    public function test_rechaza_un_contenido_que_no_es_la_imagen_que_declara(): void
+    {
+        $this->assertDownloadRejected(
+            Http::response('<html></html>', 200, ['Content-Type' => 'image/png']),
+            'La dirección no lleva a una imagen jpeg, png o webp.',
+        );
+    }
+
+    /** Http::fake() no pasa por curl: aquí se llama a mano a lo que curl llama durante la descarga. */
+    #[TestWith(['text/html', 0, 0, 'La dirección no lleva a una imagen jpeg, png o webp.'], 'tipo de la cabecera')]
+    #[TestWith(['image/png', 1001, 0, 'La imagen de esa dirección supera el tamaño máximo permitido.'], 'peso declarado')]
+    #[TestWith(['image/png', 0, 1001, 'La imagen de esa dirección supera el tamaño máximo permitido.'], 'peso recibido')]
+    #[TestWith(['image/png', 1000, 1000, null], 'permitida')]
+    public function test_corta_la_descarga_sin_esperar_al_final(string $contentType, int $total, int $downloaded, ?string $message): void
     {
         config(['media.max_upload_size' => 1000]);
-        $body = Utils::streamFor('imagen');
+        $this->fakeHostResolver();
+        Http::fake(function (Request $request, array $options) use ($contentType, $total, $downloaded) {
+            $response = new Response(200, ['Content-Type' => $contentType]);
+            try {
+                $options['on_headers']($response);
+            } catch (RemoteImageException $e) {
+                throw new RequestException('on_headers', $request->toPsrRequest(), $response, $e); // como Guzzle
+            }
+            $options['progress']($total, $downloaded);
 
-        $this->assertDownloadRejected(
-            Create::promiseFor(new Response(200, ['Content-Type' => 'image/png', 'Content-Length' => '1001'], $body)),
-            'El recurso remoto supera el máximo permitido.',
-        );
-        $this->assertSame(0, $body->tell());
-    }
+            return Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']);
+        });
 
-    /** El peso declarado puede faltar o mentir: manda lo que se lee. */
-    #[TestWith([[]])]
-    #[TestWith([['Content-Length' => '10']])]
-    public function test_corta_la_descarga_que_supera_el_peso_maximo_y_borra_el_temporal(array $headers): void
-    {
-        config(['media.max_upload_size' => 10_000]);
-
-        $this->assertDownloadRejected(
-            Http::response(str_repeat('a', 10_001), 200, ['Content-Type' => 'image/png', ...$headers]),
-            'La imagen supera el máximo permitido.',
-        );
+        $message === null
+            ? $this->download()
+            : $this->assertThrows(fn () => $this->download(), RemoteImageException::class, $message);
+        $this->assertCount($message === null ? 1 : 0, Storage::disk('local')->allFiles());
     }
 
     private function assertDownloadRejected(PromiseInterface $response, string $message): void
@@ -110,89 +126,84 @@ class RemoteImageDownloaderTest extends TestCase
         $this->fakeHostResolver('8.8.8.8');
         Http::fake(['image.tmdb.org/*' => $response]);
 
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg'),
-            RuntimeException::class,
-            $message,
-        );
+        $this->assertThrows(fn () => $this->download(), RemoteImageException::class, $message);
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_rechaza_un_host_que_resuelve_a_una_ip_privada(): void
+    #[TestWith(['10.0.0.5'], 'privada')]
+    #[TestWith(['127.0.0.1'], 'loopback')]
+    #[TestWith(['169.254.1.1'], 'enlace local')]
+    #[TestWith(['100.64.0.1'], 'operadora')]
+    #[TestWith(['192.0.0.8'], 'protocolos')]
+    #[TestWith(['198.18.0.1'], 'pruebas de rendimiento')]
+    #[TestWith(['224.0.0.1'], 'multidifusión')]
+    #[TestWith(['255.255.255.255'], 'difusión')]
+    #[TestWith(['2606:4700:4700::1111'], 'IPv6')]
+    #[TestWith(['0x08080808'], 'otro formato')]
+    #[TestWith([null], 'sin resolver')]
+    public function test_rechaza_un_host_sin_una_ipv4_publica(?string $ip): void
     {
-        $this->fakeHostResolver('10.0.0.5');
+        $this->fakeHostResolver($ip);
+
+        $this->assertRejectedWithoutRequest('https://image.tmdb.org/a.png', self::UNAVAILABLE);
+    }
+
+    #[TestWith(['file:///etc/passwd'])]
+    #[TestWith(['ftp://image.tmdb.org/a.png'])]
+    #[TestWith(['https://image.tmdb.org:8443/a.png'])]
+    #[TestWith(['http://image.tmdb.org:22/a.png'])]
+    public function test_solo_admite_http_y_https_en_sus_puertos(string $url): void
+    {
+        $this->fakeHostResolver();
+
+        $this->assertRejectedWithoutRequest($url, 'La dirección de la imagen no es válida: debe empezar por http:// o https:// y no indicar un puerto.');
+    }
+
+    private function assertRejectedWithoutRequest(string $url, string $message): void
+    {
         Http::fake();
 
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg'),
-            RuntimeException::class,
-        );
+        $this->assertThrows(fn () => $this->download($url), RemoteImageException::class, $message);
         Http::assertNothingSent();
     }
 
-    public function test_rechaza_un_host_que_resuelve_a_loopback(): void
+    /** La IP validada es la de la conexión, y el host se resuelve una sola vez por petición. */
+    public function test_cada_peticion_se_conecta_a_la_ip_que_se_ha_validado(): void
     {
-        $this->fakeHostResolver('127.0.0.1');
-        Http::fake();
+        $this->mock(DnsHostResolver::class, function (MockInterface $mock) {
+            $mock->shouldReceive('resolve')->once()->with('commons.wikimedia.org')->andReturn('8.8.8.8');
+            $mock->shouldReceive('resolve')->once()->with('upload.wikimedia.org')->andReturn('9.9.9.9');
+        });
+        $connections = [];
+        Http::fake(function (Request $request, array $options) use (&$connections) {
+            $this->assertArrayNotHasKey('stream', $options);
+            $connections[$request->url()] = $options['curl'][CURLOPT_CONNECT_TO];
 
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg'),
-            RuntimeException::class,
-        );
-        Http::assertNothingSent();
+            return count($connections) === 1
+                ? Http::response('', 302, ['Location' => 'https://upload.wikimedia.org/a.png'])
+                : Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']);
+        });
+
+        $this->download('http://commons.wikimedia.org/a.png');
+
+        $this->assertSame([
+            'http://commons.wikimedia.org/a.png' => ['::8.8.8.8:'],
+            'https://upload.wikimedia.org/a.png' => ['::9.9.9.9:'],
+        ], $connections);
     }
 
-    public function test_rechaza_un_host_que_no_se_puede_resolver(): void
-    {
-        $this->fakeHostResolver(null);
-        Http::fake();
-
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg'),
-            RuntimeException::class,
-        );
-        Http::assertNothingSent();
-    }
-
-    public function test_rechaza_un_esquema_no_permitido(): void
-    {
-        $this->fakeHostResolver('8.8.8.8');
-        Http::fake();
-
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('file:///etc/passwd'),
-            RuntimeException::class,
-        );
-        Http::assertNothingSent();
-    }
-
-    public function test_rechaza_una_redireccion_a_una_red_privada_sin_pedirla(): void
+    #[TestWith(['https://interno.test/a.png'], 'red privada')]
+    #[TestWith(['http://image.tmdb.org/b.png'], 'de https a http')]
+    #[TestWith(['ftp://image.tmdb.org/a.png'], 'otro esquema')]
+    #[TestWith(['https://image.tmdb.org:8443/a.png'], 'otro puerto')]
+    #[TestWith(['http://'], 'mal escrita')]
+    public function test_rechaza_una_redireccion_no_permitida_sin_pedirla(string $location): void
     {
         $this->fakeHostResolver('8.8.8.8', ['interno.test' => '10.0.0.5']);
-        Http::fake([
-            'https://image.tmdb.org/a.png' => Http::response('', 302, ['Location' => 'http://interno.test/a.png']),
-            '*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png']),
-        ]);
+        Http::fake(['*' => Http::response('', 302, ['Location' => $location])]);
 
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
-            RuntimeException::class,
-            'El host remoto no es accesible o es una red privada.',
-        );
-        Http::assertSentCount(1);
-    }
-
-    public function test_rechaza_una_redireccion_con_un_esquema_no_permitido(): void
-    {
-        $this->fakeHostResolver('8.8.8.8');
-        Http::fake(['*' => Http::response('', 302, ['Location' => 'ftp://image.tmdb.org/a.png'])]);
-
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
-            Throwable::class,
-            'ftp',
-        );
-        Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), 'ftp:'));
+        $this->assertThrows(fn () => $this->download(), RemoteImageException::class);
+        Http::assertNotSent(fn (Request $request) => $request->url() === $location);
     }
 
     public function test_deja_de_seguir_redirecciones_al_llegar_al_maximo(): void
@@ -205,11 +216,7 @@ class RemoteImageDownloaderTest extends TestCase
             return Http::response('', 302, ['Location' => "/{$requests}.png"]);
         });
 
-        $this->assertThrows(
-            fn () => app(RemoteImageDownloader::class)->downloadToTemp('https://image.tmdb.org/a.png'),
-            Throwable::class,
-            'redirects',
-        );
+        $this->assertThrows(fn () => $this->download(), RemoteImageException::class, self::UNAVAILABLE);
         $this->assertSame(4, $requests); // la inicial y tres saltos
     }
 
@@ -270,7 +277,6 @@ class RemoteImageDownloaderTest extends TestCase
             $this->fail('Debía lanzar RemoteImageRateLimitedException.');
         } catch (RemoteImageRateLimitedException $e) {
             $this->assertSame(45, $e->retryAfter);
-            $this->assertInstanceOf(RuntimeException::class, $e);
         }
     }
 
@@ -290,7 +296,7 @@ class RemoteImageDownloaderTest extends TestCase
     public function test_las_descargas_de_wikimedia_cuentan_en_su_cuota(): void
     {
         $this->fakeHostResolver('8.8.8.8');
-        Http::fake(['*' => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
+        Http::fake(['*' => fn () => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
         $downloader = app(RemoteImageDownloader::class);
 
         $downloader->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg');

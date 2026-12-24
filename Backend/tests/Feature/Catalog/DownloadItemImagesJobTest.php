@@ -114,7 +114,7 @@ class DownloadItemImagesJobTest extends TestCase
         $item = $item->fresh();
         $this->assertCount(1, $item->images);
         $this->assertSame('poster', $item->images[0]['role']);
-        $this->assertLogged('no se pudo descargar una imagen');
+        $this->assertLogged('no se pudo descargar una imagen', ['error' => 'HTTP request returned status code 404']);
     }
 
     public function test_no_vuelve_a_descargar_las_imagenes_que_ya_tiene(): void

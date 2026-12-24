@@ -4,15 +4,18 @@ namespace App\Services\Media;
 
 use App\Catalog\Clients\RetryPolicy;
 use App\Catalog\Clients\UsesWikimediaQuota;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\UriInterface;
-use RuntimeException;
+use Throwable;
 
 /**
  * Servicio encargado de descargar imágenes remotas a un almacenamiento temporal, con validaciones de seguridad y formato.
@@ -31,78 +34,100 @@ class RemoteImageDownloader
 
     /**
      * Descarga una imagen desde una URL remota a un almacenamiento temporal, validando su formato, su tamaño y sus píxeles.
-     * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
      *
      * @param  string  $url  La URL de la imagen remota a descargar.
      * @return string La ruta de la imagen en el disco temporal.
      *
-     * @throws RemoteImageRateLimitedException Si el servidor responde 429 (es una RuntimeException con el Retry-After).
+     * @throws RemoteImageRateLimitedException Si el servidor responde 429 (lleva el Retry-After).
      * @throws ImageTooLargeException Si la imagen supera el tope de píxeles de `media.max_pixels`.
-     * @throws RuntimeException Si la URL es inválida, el recurso no es una imagen permitida, o si ocurre un error durante la descarga o validación.
+     * @throws RemoteImageException Si la URL no es válida, no se puede descargar o no es una imagen permitida.
      */
     public function downloadToTemp(string $url): string
     {
-        $this->assertSafeUrl($url);
-        $maxBytes = config('media.max_upload_size');
-
         // Las fotos de Commons cuentan en la cuota compartida de Wikimedia, igual que sus peticiones a la API.
         if ($this->isWikimedia($url)) {
             $this->throttleWikimedia();
         }
 
-        // En streaming: el tipo y el peso declarado se comprueban antes de descargar el cuerpo.
-        $response = $this->client()->get($url);
+        $disk = Storage::disk(TemporaryUploadStore::DISK);
+        $disk->makeDirectory(TemporaryUploadStore::DIR);
+        $tempPath = TemporaryUploadStore::DIR.'/'.Str::uuid()->toString().'.tmp';
+
+        try {
+            $this->download($url, $disk->path($tempPath));
+        } catch (Throwable $e) {
+            $disk->delete($tempPath);
+
+            throw $e;
+        }
+
+        return $tempPath;
+    }
+
+    private function download(string $url, string $absolutePath): void
+    {
+        try {
+            $response = $this->client($absolutePath)->get($url);
+        } catch (HttpClientException|GuzzleException|MalformedUriException $e) {
+            // Lo que lanza `on_headers` llega envuelto por Guzzle y por Laravel.
+            $cause = $e->getPrevious()?->getPrevious();
+
+            throw $cause instanceof RemoteImageException ? $cause : new RemoteImageException(previous: $e);
+        }
 
         if ($response->status() === 429) {
             throw new RemoteImageRateLimitedException(RetryPolicy::retryAfterSeconds($response));
         }
 
         if (! $response->successful()) {
-            throw new RuntimeException('No se pudo descargar la imagen.');
+            throw new RemoteImageException(previous: $response->toException());
         }
 
-        $this->assertImageHeaders($response, $maxBytes);
-
-        $disk = Storage::disk(TemporaryUploadStore::DISK);
-        $disk->makeDirectory(TemporaryUploadStore::DIR);
-        $tempPath = TemporaryUploadStore::DIR.'/'.Str::uuid()->toString().'.tmp';
-        $absolutePath = $disk->path($tempPath);
-
-        $body = $response->getBody();
-        $handle = fopen($absolutePath, 'wb');
-
-        $bytes = 0;
-        while (! $body->eof()) {
-            $chunk = $body->read(8192);
-            $bytes += strlen($chunk);
-
-            if ($bytes > $maxBytes) {
-                fclose($handle);
-                @unlink($absolutePath);
-                throw new RuntimeException('La imagen supera el máximo permitido.');
-            }
-            fwrite($handle, $chunk);
-        }
-        fclose($handle);
+        $this->assertAllowedType($response->header('Content-Type'));
+        $this->assertAllowedType((string) File::mimeType($absolutePath));
 
         // Antes de que nadie la decodifique: el peso no acota los píxeles (un PNG plano enorme pesa muy poco).
         if (ImagePixelLimit::exceeds($absolutePath)) {
-            @unlink($absolutePath);
             throw new ImageTooLargeException;
         }
-
-        return $tempPath;
     }
 
-    /** Cada redirección se valida igual que la URL inicial, antes de pedirse. */
-    private function client(): PendingRequest
+    /**
+     * User-Agent identificativo (fuentes-externas §1.3): Wikimedia bloquea los genéricos (fotos de Commons).
+     * El tipo y el peso cortan la descarga en cuanto se conocen. Sin `stream`, para que se use la IP validada.
+     */
+    private function client(string $absolutePath): PendingRequest
     {
+        $maxBytes = config('media.max_upload_size');
+
         return Http::timeout(30)
             ->withUserAgent((string) config('catalog.user_agent'))
-            ->withOptions(['stream' => true, 'allow_redirects' => [
-                'max' => self::MAX_REDIRECTS,
-                'on_redirect' => fn (RequestInterface $request, ResponseInterface $response, UriInterface $uri) => $this->assertSafeUrl((string) $uri),
-            ]]);
+            ->withMiddleware(fn (callable $handler) => fn (RequestInterface $request, array $options) => $handler(
+                $request,
+                ['curl' => [CURLOPT_CONNECT_TO => ['::'.$this->publicIp($request->getUri()).':']]] + $options,
+            ))
+            ->withOptions([
+                'sink' => $absolutePath,
+                'decode_content' => false, // descomprimida podría superar el peso máximo
+                'on_headers' => function (ResponseInterface $response) {
+                    if ($response->getStatusCode() === 200) {
+                        $this->assertAllowedType($response->getHeaderLine('Content-Type'));
+                    }
+                },
+                'progress' => function (int $total, int $downloaded) use ($maxBytes) {
+                    if (max($total, $downloaded) > $maxBytes) {
+                        throw new RemoteImageException('La imagen de esa dirección supera el tamaño máximo permitido.');
+                    }
+                },
+                'allow_redirects' => [
+                    'max' => self::MAX_REDIRECTS,
+                    'on_redirect' => function (RequestInterface $request, ResponseInterface $response, UriInterface $uri) {
+                        if ($request->getUri()->getScheme() === 'https' && $uri->getScheme() !== 'https') {
+                            throw new RemoteImageException;
+                        }
+                    },
+                ],
+            ]);
     }
 
     private function isWikimedia(string $url): bool
@@ -121,39 +146,33 @@ class RemoteImageDownloader
         return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }
 
-    /** @throws RuntimeException Si el recurso no es una imagen permitida o declara más peso del máximo. */
-    private function assertImageHeaders(Response $response, int $maxBytes): void
+    /** @throws RemoteImageException Si el tipo no es el de una imagen permitida. */
+    private function assertAllowedType(string $contentType): void
     {
-        $contentType = strtolower(explode(';', $response->header('Content-Type'))[0]);
-        if (! in_array($contentType, config('media.allowed_mimes'), true)) {
-            throw new RuntimeException('El recurso remoto no es un formato de imagen permitido (jpeg, png, webp).');
-        }
-
-        if ((int) $response->header('Content-Length') > $maxBytes) {
-            throw new RuntimeException('El recurso remoto supera el máximo permitido.');
+        if (! in_array(strtolower(explode(';', $contentType)[0]), config('media.allowed_mimes'), true)) {
+            throw new RemoteImageException('La dirección no lleva a una imagen jpeg, png o webp.');
         }
     }
 
     /**
-     * Valida que una URL sea segura para su uso, verificando su esquema, host y dirección IP.
+     * IP pública del host. Se llama en cada petición, también en las redirecciones, y la conexión va a esa misma IP:
+     * el host no se vuelve a resolver. El nombre original sigue en `Host` y en la validación del certificado.
      *
-     * @param  string  $url  La URL a validar.
-     *
-     * @throws RuntimeException Si la URL es inválida, tiene un esquema no permitido, o si el host remoto no es accesible o pertenece a una red privada.
+     * @throws RemoteImageException Si la URL no es válida o su host no tiene una IPv4 pública.
      */
-    private function assertSafeUrl(string $url): void
+    private function publicIp(UriInterface $uri): string
     {
-        $host = parse_url($url, PHP_URL_HOST);
-        $scheme = strtolower(parse_url($url, PHP_URL_SCHEME));
-
-        if (! in_array($scheme, ['http', 'https'], true) || ! $host) {
-            throw new RuntimeException('URL inválida o esquema no permitido.');
+        if (! in_array($uri->getScheme(), ['http', 'https'], true) || $uri->getHost() === '' || ! in_array($uri->getPort(), [null, 80, 443], true)) {
+            throw new RemoteImageException('La dirección de la imagen no es válida: debe empezar por http:// o https:// y no indicar un puerto.');
         }
 
-        $ip = $this->hostResolver->resolve($host);
+        $ip = $this->hostResolver->resolve($uri->getHost());
 
-        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-            throw new RuntimeException('El host remoto no es accesible o es una red privada.');
+        // De 224 en adelante es multidifusión, que el filtro no descarta.
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE) || (int) $ip >= 224) {
+            throw new RemoteImageException;
         }
+
+        return $ip;
     }
 }

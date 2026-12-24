@@ -5,7 +5,7 @@ namespace App\Actions\Account;
 use App\Jobs\ProcessUserAvatarJob;
 use App\Models\Profile;
 use App\Models\User;
-use App\Services\Media\ImageTooLargeException;
+use App\Services\Media\RemoteImageException;
 use App\Services\Media\TemporaryUploadStore;
 use App\Services\Social\ConnectionService;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -29,7 +29,7 @@ class UpdateProfileAction
      * @param  array  $data  Los datos validados; `avatar` puede ser un archivo subido o una URL.
      * @return Profile El perfil actualizado, con su `user`.
      *
-     * @throws ValidationException si el nombre de usuario o el correo ya están en uso, el avatar de la URL tiene demasiados píxeles
+     * @throws ValidationException si el nombre de usuario o el correo ya están en uso, la URL del avatar no se puede descargar o no se admite
      *                             o la fecha de nacimiento no permite el cambio (saveProfile).
      * @throws \Throwable
      */
@@ -37,7 +37,7 @@ class UpdateProfileAction
     {
         try {
             $avatar = $this->uploads->resolve($data['avatar'] ?? null);
-        } catch (ImageTooLargeException $e) {
+        } catch (RemoteImageException $e) {
             throw ValidationException::withMessages(['avatar' => $e->getMessage()]);
         }
         unset($data['avatar']);

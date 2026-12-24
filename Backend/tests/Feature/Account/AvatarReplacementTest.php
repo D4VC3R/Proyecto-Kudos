@@ -4,17 +4,20 @@ namespace Tests\Feature\Account;
 
 use App\Jobs\ProcessUserAvatarJob;
 use App\Services\Media\MediaManager;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Concerns\FakesRemoteImages;
 use Tests\TestCase;
 
 /**
  * Al guardar un avatar nuevo se borra el anterior, pero solo cuando el nuevo ya está guardado y solo si es un
- * fichero de la propia cuenta.
+ * fichero de la propia cuenta. Una URL que no se puede descargar da un error de validación y no cambia nada.
  */
 class AvatarReplacementTest extends TestCase
 {
@@ -79,5 +82,40 @@ class AvatarReplacementTest extends TestCase
 
         $this->assertNotSame($foreign, $user->profile->fresh()->avatar);
         Storage::disk('public')->assertExists($foreign);
+    }
+
+    public static function undownloadableUrls(): array
+    {
+        $response = fn (string $body, int $status, array $headers = []) => fn () => Http::response($body, $status, $headers);
+        $unavailable = 'No se pudo descargar la imagen de esa dirección. Comprueba que se abre en el navegador o sube el archivo.';
+        $format = 'La dirección no lleva a una imagen jpeg, png o webp.';
+
+        return [
+            'esquema no admitido' => ['ftp://example.com/a.png', $response('', 200), 'La dirección de la imagen no es válida: debe empezar por http:// o https:// y no indicar un puerto.'],
+            'el host no resuelve' => ['https://no-existe.test/a.png', $response('', 200), $unavailable],
+            'el host no responde' => ['https://example.com/a.png', fn () => Http::failedConnection(), $unavailable],
+            'error 404' => ['https://example.com/a.png', $response('', 404), $unavailable],
+            'error 429' => ['https://example.com/a.png', $response('', 429), 'El servidor de la imagen ha limitado las peticiones (429): prueba más tarde o sube el archivo.'],
+            'una página web' => ['https://example.com/a.png', $response('<html>', 200, ['Content-Type' => 'text/html']), $format],
+            'una página web declarada como png' => ['https://example.com/a.png', $response('<html>', 200, ['Content-Type' => 'image/png']), $format],
+        ];
+    }
+
+    #[DataProvider('undownloadableUrls')]
+    public function test_una_url_que_no_se_puede_descargar_da_un_error_de_validacion(string $url, Closure $response, string $message): void
+    {
+        $user = $this->actingAsUser();
+        $previous = "avatars/{$user->id}/avatar-anterior.webp";
+        $user->profile->update(['avatar' => $previous, 'biography' => 'Anterior']);
+        $this->fakeHostResolver('8.8.8.8', ['no-existe.test' => 'no-existe.test']);
+        Http::fake(['*' => $response()]);
+
+        $this->putJson('/api/profile', ['biography' => 'Nueva', 'avatar' => $url])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.details.avatar', [$message]);
+
+        $profile = $user->profile->fresh();
+        $this->assertSame([$previous, 'Anterior'], [$profile->avatar, $profile->biography]);
+        $this->assertSame([], Storage::disk('local')->allFiles());
     }
 }
