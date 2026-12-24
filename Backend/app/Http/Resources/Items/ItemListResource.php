@@ -27,6 +27,8 @@ class ItemListResource extends JsonResource
                 ->take(1)
                 ->map(fn ($image) => $this->imageFields($image))
                 ->toArray(),
+            // La ficha pinta primero el ítem de la tarjeta: con esto guarda el sitio de la galería, que llega después.
+            'has_gallery' => ! empty($item->gallery),
             'status' => $item->status,
             /** @var float|null */
             'rating_avg' => $item->rating_avg,

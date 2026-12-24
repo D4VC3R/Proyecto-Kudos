@@ -236,7 +236,7 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `rating_distribution` es el reparto de los votos con nota en diez tramos de la escala de 0 a 100: entradas `{min, max, count}` en orden ascendente (0–9, 10–19 … 90–100), con los tramos sin votos a 0.
 
-`gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay), y `trailer`, `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos.
+`gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay), y `trailer`, `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos, solo `has_gallery`: la ficha arranca con el ítem de la tarjeta y así guarda el sitio de las miniaturas.
 
 `people` es la dirección, la creación y los 10 primeros del reparto, ya en orden: `{id, name, slug, role, character, photo}`. `role` es `director`, `creator` o `cast`; `slug` es `null` si la persona no tiene ficha, y entonces no se enlaza. Solo va en este endpoint, no en los demás que usan el recurso. `attributes.directors` y `attributes.creators` siguen siendo listas de nombres.
 

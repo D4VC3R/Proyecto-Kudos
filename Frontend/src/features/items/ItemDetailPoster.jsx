@@ -10,7 +10,7 @@ import { useLocation, useViewTransitionState } from 'react-router-dom';
 
 const IMAGE_CLASS = 'h-full w-full object-cover';
 
-// Póster de la ficha: se queda fijo mientras se desplaza el texto y nunca se amplía por encima de su tamaño natural.
+// Póster de la ficha: nunca se amplía por encima de su tamaño natural.
 // `preview` indica que el ítem es todavía el de la tarjeta, mientras llega la ficha completa.
 const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   const image = item.images?.[0];
@@ -62,7 +62,7 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   const maxWidth = typeof width === 'number' && width > 0 ? `${width}px` : undefined;
 
   return (
-    <figure className="mx-auto w-full max-w-64 lg:sticky lg:top-sticky-offset lg:max-w-none">
+    <figure className="mx-auto w-full max-w-64 lg:max-w-none">
       <div
         data-detail-poster
         className="relative mx-auto overflow-hidden rounded-md border border-line bg-surface"
