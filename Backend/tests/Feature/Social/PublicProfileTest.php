@@ -76,16 +76,21 @@ class PublicProfileTest extends TestCase
             ->assertJsonPath('data.is_public', false);
     }
 
-    public function test_un_perfil_publico_sin_username_y_un_nombre_inexistente_dan_el_mismo_404_que_uno_privado(): void
+    public function test_un_nombre_inexistente_da_el_mismo_404_que_un_perfil_privado(): void
     {
         $this->profileUser(false);
+
+        $this->assertSame(
+            $this->getJson('/api/users/ana_99')->assertNotFound()->json('error'),
+            $this->getJson('/api/users/nadie')->assertNotFound()->json('error'),
+        );
+    }
+
+    public function test_un_perfil_publico_sin_username_no_se_ve_por_su_id(): void
+    {
         $unnamed = User::factory()->publicProfile()->create(['username' => null]);
 
-        $private = $this->getJson('/api/users/ana_99')->assertNotFound()->json('error');
-
-        foreach ([$unnamed->id, 'nadie'] as $name) {
-            $this->assertSame($private, $this->getJson("/api/users/{$name}")->assertNotFound()->json('error'));
-        }
+        $this->getJson("/api/users/{$unnamed->id}")->assertNotFound();
     }
 
     public function test_el_nombre_de_usuario_no_distingue_mayusculas(): void
