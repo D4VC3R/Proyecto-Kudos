@@ -37,14 +37,10 @@ class WikidataClientTest extends TestCase
         $entity = app(WikidataClient::class)->getEntity('q83495');
 
         $this->assertSame('Matrix', $entity['sitelinks']['eswiki']['title']);
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $query['action'] === 'wbgetentities'
-                && $query['ids'] === 'Q83495'
-                && $query['languages'] === 'es|mul|en';
-        });
+        Http::assertSent(fn (Request $request) => $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request['action'] === 'wbgetentities'
+            && $request['ids'] === 'Q83495'
+            && $request['languages'] === 'es|mul|en');
     }
 
     public function test_get_entity_devuelve_null_si_la_entidad_no_existe(): void
@@ -104,11 +100,9 @@ class WikidataClientTest extends TestCase
         $this->assertCount(1, $rows);
         $this->assertSame('http://www.wikidata.org/entity/Q83495', $rows[0]['item']['value']);
         Http::assertSent(function (Request $request) use ($sparql) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
             return $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
                 && $request->hasHeader('Accept', 'application/sparql-results+json')
-                && $query['query'] === $sparql;
+                && $request['query'] === $sparql;
         });
     }
 
@@ -119,14 +113,10 @@ class WikidataClientTest extends TestCase
         $qid = app(WikidataClient::class)->findByStatement('P5794', 'hades--1');
 
         $this->assertSame('Q60745929', $qid);
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $query['action'] === 'query'
-                && $query['list'] === 'search'
-                && $query['srsearch'] === 'haswbstatement:P5794=hades--1'
-                && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)');
-        });
+        Http::assertSent(fn (Request $request) => $request['action'] === 'query'
+            && $request['list'] === 'search'
+            && $request['srsearch'] === 'haswbstatement:P5794=hades--1'
+            && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)'));
     }
 
     public function test_find_by_statement_sin_resultados_devuelve_null(): void
@@ -170,15 +160,11 @@ class WikidataClientTest extends TestCase
         Http::fake(['www.wikidata.org/w/api.php*' => Http::response($this->fixture('catalog/wikidata/labels-Q29.json'))]);
 
         $this->assertSame('España', app(WikidataClient::class)->label('q29'));
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $query['action'] === 'wbgetentities'
-                && $query['ids'] === 'Q29'
-                && $query['props'] === 'labels'
-                && $query['languages'] === 'es|mul|en';
-        });
+        Http::assertSent(fn (Request $request) => $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request['action'] === 'wbgetentities'
+            && $request['ids'] === 'Q29'
+            && $request['props'] === 'labels'
+            && $request['languages'] === 'es|mul|en');
     }
 
     public function test_label_usa_mul_y_despues_en_si_no_hay_es(): void

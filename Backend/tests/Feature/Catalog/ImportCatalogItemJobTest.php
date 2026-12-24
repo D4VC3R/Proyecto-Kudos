@@ -8,7 +8,6 @@ use App\Jobs\Catalog\ImportCatalogItemJob;
 use App\Jobs\Catalog\PurgeStaleCatalogItemsJob;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -17,14 +16,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\Concerns\FakesRemoteImages;
-use Tests\Concerns\LoadsFixtures;
 use Tests\TestCase;
 use UnexpectedValueException;
 
 class ImportCatalogItemJobTest extends TestCase
 {
-    use CreatesItems, FakesRemoteImages, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -34,16 +33,6 @@ class ImportCatalogItemJobTest extends TestCase
 
         $this->createCategory('peliculas', 'Películas');
         $this->createCategory('series', 'Series');
-    }
-
-    private function wikimediaRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'wikidata.org') || str_contains($request->url(), 'wikipedia.org'))->count();
-    }
-
-    private function imageRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_starts_with($request->url(), 'https://image.tmdb.org/'))->count();
     }
 
     public function test_va_a_la_cola_catalog(): void
@@ -62,7 +51,7 @@ class ImportCatalogItemJobTest extends TestCase
         $item = Item::query()->firstOrFail();
         $this->assertSame('Matrix', $item->name);
         $this->assertSame('tmdb', $item->description_source);
-        $this->assertSame(0, $this->wikimediaRequests());
+        $this->assertSame(0, $this->countRequests('wikidata.org') + $this->countRequests('wikipedia.org'));
         Bus::assertDispatched(DownloadItemImagesJob::class, fn ($job) => $job->itemId === $item->id && count($job->images) === 2);
     }
 
@@ -142,9 +131,7 @@ class ImportCatalogItemJobTest extends TestCase
         $this->assertFalse($item->trashed());
         $this->assertSame(Item::STATUS_INACTIVE, $item->status);
         Bus::assertDispatchedTimes(DownloadItemImagesJob::class, 1);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, '404'))
-            ->once();
+        $this->assertLogged('404');
     }
 
     public function test_un_item_desactivado_sigue_inactivo_al_refrescar(): void
@@ -194,7 +181,7 @@ class ImportCatalogItemJobTest extends TestCase
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(2, $item->sources()->count());
         $this->assertCount(2, $item->images);
-        $this->assertSame(2, $this->imageRequests()); // las dos imágenes, solo la primera vez
+        $this->assertSame(2, $this->countRequests('image.tmdb.org')); // las dos imágenes, solo la primera vez
     }
 
     public function test_el_mismo_titulo_encolado_dos_veces_da_un_solo_job(): void

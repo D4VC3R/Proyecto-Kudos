@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class RepairPlacesCommandTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private const SPARQL = 'query.wikidata.org/sparql*';
 
@@ -136,7 +137,7 @@ class RepairPlacesCommandTest extends TestCase
             $this->assertSame(Item::STATUS_ACTIVE, $this->itemStatus($qid));
         }
         Queue::assertNothingPushed();
-        $this->assertSame(1, Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))->count());
+        $this->assertSame(1, $this->countRequests('query.wikidata.org'));
     }
 
     public function test_conserva_las_ciudades_que_salva_el_alcance_y_retira_condados_y_distritos(): void
@@ -152,8 +153,7 @@ class RepairPlacesCommandTest extends TestCase
         // Falsea WDQS según la consulta: solo salva a Filadelfia y Halifax con la lista fija y a Esmirna con la
         // regla de las clases directas; Manhattan, Waukesha y el condado de ejemplo quedan siempre fuera.
         Http::fake([self::SPARQL => function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-            $query = (string) $params['query'];
+            $query = $request['query'];
             $withList = str_contains($query, '?item IN (wd:Q1345, wd:Q2141)');
             $withDirectClasses = str_contains($query, 'MINUS { ?adminClass');
 

@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class IgdbGameProviderTest extends TestCase
 {
-    use LoadsFixtures;
+    use FakesCatalogSources;
 
     private const TOKEN = 'id.twitch.tv/oauth2/token*';
 
@@ -41,35 +41,14 @@ class IgdbGameProviderTest extends TestCase
         return app(IgdbGameProvider::class);
     }
 
-    private function token(): mixed
-    {
-        return Http::response(['access_token' => 'token-igdb-de-prueba', 'expires_in' => 5000000, 'token_type' => 'bearer']);
-    }
-
-    /** Wikidata: la búsqueda haswbstatement responde según srsearch; wbgetentities, con $entity (o "missing"). */
-    private function fakeWikidata(array $searchBySrsearch, ?array $entity = null): \Closure
-    {
-        return function (Request $request) use ($searchBySrsearch, $entity) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            if (($query['list'] ?? null) === 'search') {
-                return Http::response($searchBySrsearch[$query['srsearch']] ?? $this->fixture('catalog/wikidata/search-sin-resultados.json'));
-            }
-
-            return Http::response($entity ?? ['entities' => ['Q60745929' => ['id' => 'Q60745929', 'missing' => '']]]);
-        };
-    }
-
     /** Falsea IGDB (Hades por defecto), Steam (español por defecto) y Wikidata sin resultados. */
     private function fakeHades(?string $steamFixture = 'es', ?array $games = null, ?\Closure $wikidata = null): void
     {
         Http::fake([
-            self::TOKEN => $this->token(),
+            self::TOKEN => $this->twitchToken(),
             self::IGDB => Http::response($games ?? $this->fixture('catalog/igdb/game-113112-hades.json')),
-            self::STEAM => Http::response($this->fixture($steamFixture === 'es'
-                ? 'catalog/steam/appdetails-1145360-es.json'
-                : ($steamFixture === 'en' ? 'catalog/steam/appdetails-1145360-en.json' : 'catalog/steam/appdetails-1145360-success-false.json'))),
-            self::WIKIDATA => $wikidata ?? $this->fakeWikidata([]),
+            self::STEAM => Http::response($this->fixture("catalog/steam/appdetails-1145360-{$steamFixture}.json")),
+            self::WIKIDATA => $wikidata ?? $this->wikidataSearches(),
         ]);
     }
 
@@ -81,40 +60,14 @@ class IgdbGameProviderTest extends TestCase
             ->all();
     }
 
-    private function countRequests(string $prefix): int
-    {
-        return Http::recorded(fn (Request $request) => str_starts_with($request->url(), $prefix))->count();
-    }
-
-    private function steamRequests(): int
-    {
-        return $this->countRequests('https://store.steampowered.com/api/appdetails');
-    }
-
-    private function wikidataRequests(): int
-    {
-        return $this->countRequests('https://www.wikidata.org/');
-    }
-
     /** @return list<string> las consultas haswbstatement lanzadas a Wikidata */
-    private function wikidataSearches(): array
+    private function sentSearches(): array
     {
         return Http::recorded(fn (Request $request) => str_contains($request->url(), 'wikidata.org'))
-            ->map(function (array $pair) {
-                parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $query);
-
-                return ($query['list'] ?? null) === 'search' ? $query['srsearch'] : null;
-            })
+            ->map(fn (array $pair) => ($pair[0]['list'] ?? null) === 'search' ? $pair[0]['srsearch'] : null)
             ->filter()
             ->values()
             ->all();
-    }
-
-    private function assertWarningLogged(string $fragment): void
-    {
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, $fragment))
-            ->atLeast()->once();
     }
 
     public function test_la_clave_del_proveedor_es_igdb(): void
@@ -263,7 +216,7 @@ class IgdbGameProviderTest extends TestCase
 
         $data = $this->provider()->fetch('119388');
 
-        $this->assertSame(0, $this->steamRequests());
+        $this->assertSame(0, $this->countRequests('store.steampowered.com'));
         $this->assertSame(['steam' => null], $data->secondarySources);
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
@@ -280,17 +233,17 @@ class IgdbGameProviderTest extends TestCase
 
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
-        $this->assertSame(1, $this->steamRequests());
+        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_con_un_fallo_de_red_en_steam_lo_registra_y_sigue(): void
     {
         Log::spy();
         Http::fake([
-            self::TOKEN => $this->token(),
+            self::TOKEN => $this->twitchToken(),
             self::IGDB => Http::response($this->fixture('catalog/igdb/game-113112-hades.json')),
             self::STEAM => Http::sequence()->pushFailedConnection()->pushFailedConnection()->pushFailedConnection(),
-            self::WIKIDATA => $this->fakeWikidata([]),
+            self::WIKIDATA => $this->wikidataSearches(),
         ]);
 
         $data = $this->provider()->fetch('113112');
@@ -298,7 +251,7 @@ class IgdbGameProviderTest extends TestCase
         $this->assertNull($data->description);
         $this->assertNull($data->fallbackDescription);
         $this->assertSame('Hades', $data->name);
-        $this->assertWarningLogged('no se pudo consultar Steam');
+        $this->assertLogged('no se pudo consultar Steam');
     }
 
     public function test_fetch_hace_una_sola_peticion_a_steam(): void
@@ -307,36 +260,36 @@ class IgdbGameProviderTest extends TestCase
 
         $this->provider()->fetch('113112');
 
-        $this->assertSame(1, $this->steamRequests());
+        $this->assertSame(1, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_obtiene_el_qid_por_el_slug_de_igdb(): void
     {
-        $this->fakeHades(wikidata: $this->fakeWikidata([
+        $this->fakeHades(wikidata: $this->wikidataSearches([
             'haswbstatement:P5794=hades--1' => $this->fixture('catalog/wikidata/search-Q60745929.json'),
         ]));
 
         $data = $this->provider()->fetch('113112');
 
         $this->assertSame('Q60745929', $data->wikidataId);
-        $this->assertSame(['haswbstatement:P5794=hades--1'], $this->wikidataSearches());
+        $this->assertSame(['haswbstatement:P5794=hades--1'], $this->sentSearches());
     }
 
     public function test_fetch_sin_qid_por_slug_lo_busca_por_el_appid_de_steam(): void
     {
-        $this->fakeHades(wikidata: $this->fakeWikidata([
+        $this->fakeHades(wikidata: $this->wikidataSearches([
             'haswbstatement:P1733=1145360' => $this->fixture('catalog/wikidata/search-Q60745929.json'),
         ]));
 
         $data = $this->provider()->fetch('113112');
 
         $this->assertSame('Q60745929', $data->wikidataId);
-        $this->assertSame(['haswbstatement:P5794=hades--1', 'haswbstatement:P1733=1145360'], $this->wikidataSearches());
+        $this->assertSame(['haswbstatement:P5794=hades--1', 'haswbstatement:P1733=1145360'], $this->sentSearches());
     }
 
     public function test_fetch_cachea_la_busqueda_del_qid(): void
     {
-        $this->fakeHades(wikidata: $this->fakeWikidata([
+        $this->fakeHades(wikidata: $this->wikidataSearches([
             'haswbstatement:P5794=hades--1' => $this->fixture('catalog/wikidata/search-Q60745929.json'),
         ]));
 
@@ -344,7 +297,7 @@ class IgdbGameProviderTest extends TestCase
         $second = $this->provider()->fetch('113112');
 
         $this->assertSame('Q60745929', $second->wikidataId);
-        $this->assertCount(1, $this->wikidataSearches());
+        $this->assertCount(1, $this->sentSearches());
     }
 
     public function test_fetch_si_wikidata_falla_sigue_sin_qid(): void
@@ -356,7 +309,7 @@ class IgdbGameProviderTest extends TestCase
 
         $this->assertNull($data->wikidataId);
         $this->assertSame('Hades', $data->name);
-        $this->assertWarningLogged('no se pudo buscar el QID en Wikidata');
+        $this->assertLogged('no se pudo buscar el QID en Wikidata', times: 2); // por el slug y por el AppID
     }
 
     public function test_fetch_de_un_juego_inexistente_devuelve_null(): void
@@ -364,19 +317,19 @@ class IgdbGameProviderTest extends TestCase
         $this->fakeHades(games: $this->fixture('catalog/igdb/empty.json'));
 
         $this->assertNull($this->provider()->fetch('999999999'));
-        $this->assertSame(0, $this->steamRequests());
+        $this->assertSame(0, $this->countRequests('store.steampowered.com'));
     }
 
     public function test_fetch_de_un_404_devuelve_null(): void
     {
-        Http::fake([self::TOKEN => $this->token(), self::IGDB => Http::response([], 404)]);
+        Http::fake([self::TOKEN => $this->twitchToken(), self::IGDB => Http::response([], 404)]);
 
         $this->assertNull($this->provider()->fetch('113112'));
     }
 
     public function test_fetch_lanza_si_igdb_falla_con_un_error_que_no_es_404(): void
     {
-        Http::fake([self::TOKEN => $this->token(), self::IGDB => Http::response(['message' => 'error'], 500)]);
+        Http::fake([self::TOKEN => $this->twitchToken(), self::IGDB => Http::response(['message' => 'error'], 500)]);
 
         $this->assertThrows(fn () => $this->provider()->fetch('113112'), RequestException::class);
     }
@@ -403,8 +356,8 @@ class IgdbGameProviderTest extends TestCase
         $this->assertStringContainsString('search "hades";', $body);
         $this->assertStringContainsString('limit 10;', $body);
         $this->assertStringNotContainsString('summary', $body);
-        $this->assertSame(0, $this->steamRequests());
-        $this->assertSame(0, $this->wikidataRequests());
+        $this->assertSame(0, $this->countRequests('store.steampowered.com'));
+        $this->assertSame(0, $this->countRequests('www.wikidata.org'));
     }
 
     public function test_search_con_texto_vacio_no_hace_peticiones(): void
@@ -428,7 +381,7 @@ class IgdbGameProviderTest extends TestCase
     public function test_fetch_new_pide_novedades_de_90_dias_y_populares(): void
     {
         $this->freezeTime();
-        Http::fake([self::TOKEN => $this->token(), self::IGDB => Http::response([])]);
+        Http::fake([self::TOKEN => $this->twitchToken(), self::IGDB => Http::response([])]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
@@ -456,7 +409,7 @@ class IgdbGameProviderTest extends TestCase
     public function test_fetch_new_combina_los_listados_sin_duplicados_hasta_el_limite(): void
     {
         Http::fake([
-            self::TOKEN => $this->token(),
+            self::TOKEN => $this->twitchToken(),
             self::IGDB => fn (Request $request) => Http::response(
                 str_contains($request->body(), 'sort hypes desc') ? $this->games([1, 2, 3]) : $this->games([3, 4, 5]),
             ),
@@ -476,8 +429,8 @@ class IgdbGameProviderTest extends TestCase
         $ids = iterator_to_array($this->provider()->fetchNew(), false);
 
         $this->assertCount(1, $ids);
-        $this->assertSame(0, $this->steamRequests());
-        $this->assertSame(0, $this->wikidataRequests());
+        $this->assertSame(0, $this->countRequests('store.steampowered.com'));
+        $this->assertSame(0, $this->countRequests('www.wikidata.org'));
     }
 
     public function test_los_atributos_cumplen_el_attribute_schema(): void

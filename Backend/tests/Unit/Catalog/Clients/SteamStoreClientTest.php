@@ -30,16 +30,12 @@ class SteamStoreClientTest extends TestCase
 
         app(SteamStoreClient::class)->appDetails('1145360');
 
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->method() === 'GET'
-                && str_starts_with($request->url(), 'https://store.steampowered.com/api/appdetails?')
-                && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $query['appids'] === '1145360'
-                && $query['l'] === 'spanish'
-                && $query['cc'] === 'es';
-        });
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+            && str_starts_with($request->url(), 'https://store.steampowered.com/api/appdetails?')
+            && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request['appids'] === '1145360'
+            && $request['l'] === 'spanish'
+            && $request['cc'] === 'es');
     }
 
     public function test_devuelve_la_descripcion_en_texto_plano_y_los_idiomas(): void

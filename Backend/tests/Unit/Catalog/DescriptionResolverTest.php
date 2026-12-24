@@ -8,12 +8,12 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class DescriptionResolverTest extends TestCase
 {
-    use LoadsFixtures;
+    use FakesCatalogSources;
 
     private const WIKIDATA = 'www.wikidata.org/w/api.php*';
 
@@ -62,13 +62,6 @@ class DescriptionResolverTest extends TestCase
             self::WIKIDATA => Http::response($this->fixture('catalog/wikidata/Q190050-eswiki.json')),
             self::WIKIPEDIA_REST => Http::response($this->fixture('catalog/wikipedia/summary-el-club-de-la-lucha.json')),
         ]);
-    }
-
-    private function assertWarningLogged(string $fragment): void
-    {
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, $fragment))
-            ->once();
     }
 
     public function test_conserva_la_descripcion_del_proveedor_sin_hacer_peticiones(): void
@@ -167,7 +160,7 @@ class DescriptionResolverTest extends TestCase
         $resolved = $this->resolver()->resolve($this->data());
 
         $this->assertSame('wikidata', $resolved->descriptionSource);
-        $this->assertWarningLogged('no se pudo consultar Wikipedia');
+        $this->assertLogged('no se pudo consultar Wikipedia');
     }
 
     public function test_un_error_de_wikipedia_con_http_200_no_se_guarda_como_sin_descripcion(): void
@@ -182,7 +175,7 @@ class DescriptionResolverTest extends TestCase
         ]);
 
         $this->assertSame('wikidata', $this->resolver()->resolve($this->data())->descriptionSource);
-        $this->assertWarningLogged('no se pudo consultar Wikipedia');
+        $this->assertLogged('no se pudo consultar Wikipedia');
         $this->assertSame('wikipedia_es', $this->resolver()->resolve($this->data())->descriptionSource);
     }
 
@@ -195,7 +188,7 @@ class DescriptionResolverTest extends TestCase
 
         $this->assertNull($resolved->description);
         $this->assertNull($resolved->descriptionSource);
-        $this->assertWarningLogged('no se pudo consultar Wikidata');
+        $this->assertLogged('no se pudo consultar Wikidata');
     }
 
     public function test_cachea_las_respuestas_de_wikidata_y_wikipedia(): void

@@ -4,13 +4,12 @@ namespace Tests\Feature\Catalog;
 
 use App\Models\Category;
 use App\Models\Item;
-use App\Models\ItemSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 /**
@@ -18,7 +17,7 @@ use Tests\TestCase;
  */
 class CatalogSearchApiTest extends TestCase
 {
-    use CreatesItems, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private Category $peliculas;
 
@@ -49,20 +48,9 @@ class CatalogSearchApiTest extends TestCase
     {
         $item = $this->createItem($this->peliculas, $attrs);
 
-        ItemSource::query()->create([
-            'item_id' => $item->id,
-            'provider' => 'tmdb',
-            'external_id' => $externalId,
-            'url' => 'https://www.themoviedb.org/movie/'.substr($externalId, 6),
-            'is_primary' => true,
-        ]);
+        $item->sources()->create(['provider' => 'tmdb', 'external_id' => $externalId, 'url' => 'https://www.themoviedb.org/movie/'.substr($externalId, 6), 'is_primary' => true]);
 
         return $item;
-    }
-
-    private function searchRequests(): int
-    {
-        return Http::recorded(fn ($request) => str_contains($request->url(), '/search/movie'))->count();
     }
 
     public function test_sin_sesion_responde_401(): void
@@ -148,12 +136,12 @@ class CatalogSearchApiTest extends TestCase
         $this->search('matrix')->assertOk();
         $this->search('  MATRIX ')->assertOk();
 
-        $this->assertSame(1, $this->searchRequests());
+        $this->assertSame(1, $this->countRequests('/search/movie'));
 
         $this->travel(11)->minutes();
         $this->search('matrix')->assertOk();
 
-        $this->assertSame(2, $this->searchRequests());
+        $this->assertSame(2, $this->countRequests('/search/movie'));
     }
 
     public function test_exists_no_sale_de_la_cache(): void
@@ -170,7 +158,7 @@ class CatalogSearchApiTest extends TestCase
             ->assertJsonPath('data.0.exists', true)
             ->assertJsonPath('data.0.item_id', $item->id);
 
-        $this->assertSame(1, $this->searchRequests());
+        $this->assertSame(1, $this->countRequests('/search/movie'));
     }
 
     public function test_valida_la_categoria_y_el_texto(): void
@@ -215,7 +203,7 @@ class CatalogSearchApiTest extends TestCase
 
         $this->search()->assertStatus(503);
 
-        $this->assertSame(1, $this->searchRequests());
+        $this->assertSame(1, $this->countRequests('/search/movie'));
         // Se restaura lo que había, sin fijar aquí los valores por defecto de config/catalog.php.
         $this->assertSame($before, config('catalog.http'));
     }

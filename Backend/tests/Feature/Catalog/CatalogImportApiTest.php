@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 /**
@@ -22,7 +22,7 @@ use Tests\TestCase;
  */
 class CatalogImportApiTest extends TestCase
 {
-    use CreatesItems, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private Category $peliculas;
 
@@ -51,20 +51,9 @@ class CatalogImportApiTest extends TestCase
     {
         $item = $this->createItem($this->peliculas, $attrs);
 
-        ItemSource::query()->create([
-            'item_id' => $item->id,
-            'provider' => 'tmdb',
-            'external_id' => 'movie:603',
-            'url' => 'https://www.themoviedb.org/movie/603',
-            'is_primary' => true,
-        ]);
+        $item->sources()->create(['provider' => 'tmdb', 'external_id' => 'movie:603', 'url' => 'https://www.themoviedb.org/movie/603', 'is_primary' => true]);
 
         return $item;
-    }
-
-    private function movieRequests(): int
-    {
-        return Http::recorded(fn ($request) => str_contains($request->url(), '/movie/603'))->count();
     }
 
     public function test_sin_sesion_responde_401(): void
@@ -137,7 +126,7 @@ class CatalogImportApiTest extends TestCase
         $this->assertSame($primero->json('data.id'), $segundo->json('data.item_id'));
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(1, ItemSource::query()->where('provider', 'tmdb')->count());
-        $this->assertSame(1, $this->movieRequests());
+        $this->assertSame(1, $this->countRequests('/movie/603'));
     }
 
     public function test_si_coincide_por_qid_con_un_item_existente_responde_200(): void
@@ -190,7 +179,7 @@ class CatalogImportApiTest extends TestCase
         $this->importar()->assertStatus(503)->assertJsonPath('error.code', 'catalog_unavailable');
 
         $this->assertSame(0, Item::query()->count());
-        $this->assertSame(1, $this->movieRequests());
+        $this->assertSame(1, $this->countRequests('/movie/603'));
     }
 
     public function test_con_el_limite_de_peticiones_agotado_responde_503_sin_esperar_mas_del_maximo(): void
@@ -266,11 +255,7 @@ class CatalogImportApiTest extends TestCase
 
         $this->importar()->assertStatus(201);
 
-        Log::shouldHaveReceived('info')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'bajo demanda')
-                && $context['user_id'] === $user->id
-                && $context['outcome'] === 'created')
-            ->once();
+        $this->assertLogged('bajo demanda', ['user_id' => $user->id, 'outcome' => 'created'], 'info');
     }
 
     public function test_destinos_no_admite_la_importacion_bajo_demanda(): void

@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class WikidataPlaceProviderTest extends TestCase
 {
-    use LoadsFixtures;
+    use FakesCatalogSources;
 
     private const WIKIDATA = 'www.wikidata.org/w/api.php*';
 
@@ -39,68 +39,14 @@ class WikidataPlaceProviderTest extends TestCase
         return app(WikidataPlaceProvider::class);
     }
 
-    /**
-     * Wikidata: con props=labels devuelve las etiquetas de $labels; si no, la entidad según ids ($entities).
-     *
-     * @param  array<string, string>  $entities  QID => fixture
-     */
-    private function fakeWikidata(array $entities, string $labels = 'labels-Q29'): \Closure
-    {
-        return function (Request $request) use ($entities, $labels) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            if (($query['props'] ?? null) === 'labels') {
-                return Http::response($this->fixture("catalog/wikidata/{$labels}.json"));
-            }
-
-            $fixture = $entities[$query['ids'] ?? ''] ?? null;
-
-            return Http::response($fixture !== null
-                ? $this->fixture("catalog/wikidata/{$fixture}.json")
-                : ['entities' => [($query['ids'] ?? 'Q1') => ['id' => $query['ids'] ?? 'Q1', 'missing' => '']]]);
-        };
-    }
-
-    private function sparqlFake(?string $failCountry = null): \Closure
-    {
-        return function (Request $request) use ($failCountry) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-            $query = (string) ($params['query'] ?? '');
-
-            if (str_contains($query, 'wd:Q162620')) {
-                return Http::response($this->fixture('catalog/wikidata/sparql-capitales-provincia.json'));
-            }
-
-            if (preg_match('/wdt:P17 wd:(Q\d+)/', $query, $m) === 1) {
-                if ($m[1] === $failCountry) {
-                    return Http::response([], 500);
-                }
-
-                return Http::response($this->fixture("catalog/wikidata/sparql-ciudades-{$m[1]}.json"));
-            }
-
-            return Http::response($this->fixture('catalog/wikidata/sparql-paises.json'));
-        };
-    }
-
     private function fakeMadrid(string $commons = 'imageinfo-con-licencia', string $entity = 'Q2807-madrid', string $spain = 'Q29-espana'): void
     {
         Http::fake([
-            self::WIKIDATA => $this->fakeWikidata(['Q2807' => $entity, 'Q29' => $spain]),
+            self::WIKIDATA => $this->wikidataEntities(['Q2807' => $entity, 'Q29' => $spain]),
             // La región de una ciudad (consulta con wdt:P131).
             self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response($this->fixture("catalog/commons/{$commons}.json")),
         ]);
-    }
-
-    private function sparqlRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))->count();
-    }
-
-    private function commonsRequests(): int
-    {
-        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'commons.wikimedia.org'))->count();
     }
 
     public function test_key_y_recognizes(): void
@@ -159,11 +105,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame('España', $data->name);
         $this->assertSame('país', $data->attributes['kind']);
         $this->assertArrayNotHasKey('country', $data->attributes);
-        $this->assertCount(0, Http::recorded(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return ($query['props'] ?? null) === 'labels';
-        }));
+        $this->assertCount(0, Http::recorded(fn (Request $request) => ($request['props'] ?? null) === 'labels'));
     }
 
     public function test_cachea_la_etiqueta_del_pais(): void
@@ -173,18 +115,14 @@ class WikidataPlaceProviderTest extends TestCase
         $this->provider()->fetch('Q2807');
         $this->provider()->fetch('Q2807');
 
-        $labelRequests = Http::recorded(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return ($query['props'] ?? null) === 'labels';
-        });
+        $labelRequests = Http::recorded(fn (Request $request) => ($request['props'] ?? null) === 'labels');
         $this->assertCount(1, $labelRequests);
     }
 
     public function test_la_etiqueta_del_pais_usa_mul_y_en_si_no_hay_es(): void
     {
         Http::fake([
-            self::WIKIDATA => $this->fakeWikidata(['Q2807' => 'Q2807-madrid'], 'labels-Q29-sin-es'),
+            self::WIKIDATA => $this->wikidataEntities(['Q2807' => 'Q2807-madrid'], 'labels-Q29-sin-es'),
             self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response($this->fixture('catalog/commons/imageinfo-con-licencia.json')),
         ]);
@@ -218,9 +156,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertSame([], $data->images);
         $this->assertSame('Madrid', $data->name);
         $this->assertSame('ciudad', $data->attributes['kind']);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no tiene licencia o autor'))
-            ->once();
+        $this->assertLogged('no tiene licencia o autor');
     }
 
     public function test_una_foto_sin_licencia_no_se_guarda(): void
@@ -232,9 +168,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         $this->assertSame([], $data->images);
         $this->assertSame('Madrid', $data->name);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no tiene licencia o autor'))
-            ->once();
+        $this->assertLogged('no tiene licencia o autor');
     }
 
     public function test_una_foto_que_no_existe_en_commons_no_se_guarda(): void
@@ -246,9 +180,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         $this->assertSame([], $data->images);
         $this->assertSame('Madrid', $data->name);
-        Log::shouldHaveReceived('info')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'la foto de Commons no existe'))
-            ->once();
+        $this->assertLogged('la foto de Commons no existe', level: 'info');
     }
 
     public function test_sin_p18_no_pide_nada_a_commons(): void
@@ -258,13 +190,13 @@ class WikidataPlaceProviderTest extends TestCase
         $data = $this->provider()->fetch('Q2807');
 
         $this->assertSame([], $data->images);
-        $this->assertSame(0, $this->commonsRequests());
+        $this->assertSame(0, $this->countRequests('commons.wikimedia.org'));
     }
 
     public function test_si_commons_falla_lanza_la_excepcion(): void
     {
         Http::fake([
-            self::WIKIDATA => $this->fakeWikidata(['Q2807' => 'Q2807-madrid']),
+            self::WIKIDATA => $this->wikidataEntities(['Q2807' => 'Q2807-madrid']),
             self::SPARQL => Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json')),
             self::COMMONS => Http::response([], 500),
         ]);
@@ -283,7 +215,7 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_fetch_new_empieza_por_espana_y_sigue_pais_a_pais(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         $items = iterator_to_array($this->provider()->fetchNew(), false);
 
@@ -292,36 +224,32 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_fetch_new_respeta_el_limite_y_no_hace_consultas_de_mas(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         $items = LazyCollection::make(fn () => $this->provider()->fetchNew())->take(2)->all();
 
         $this->assertSame(['Q29', 'Q2807'], $items);
-        $this->assertSame(2, $this->sparqlRequests()); // países y capitales; no las ciudades de España
+        $this->assertSame(2, $this->countRequests('query.wikidata.org')); // países y capitales; no las ciudades de España
     }
 
     public function test_fetch_new_sigue_si_falla_la_consulta_de_un_pais(): void
     {
         Log::spy();
-        Http::fake([self::SPARQL => $this->sparqlFake(failCountry: 'Q142')]);
+        Http::fake([self::SPARQL => $this->sparql(failCountry: 'Q142')]);
 
         $items = iterator_to_array($this->provider()->fetchNew(), false);
 
         $this->assertSame(['Q29', 'Q2807', 'Q5836', 'Q1492', 'Q142'], $items);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'falló una consulta SPARQL') && ($context['country'] ?? null) === 'Q142')
-            ->once();
+        $this->assertLogged('falló una consulta SPARQL', ['country' => 'Q142']);
     }
 
     public function test_fetch_new_repite_al_final_la_consulta_de_un_pais_que_fallo(): void
     {
         config(['catalog.http.retry_times' => 1]); // un solo intento por petición: el fallo llega al proveedor
         $calls = 0;
-        $sparql = $this->sparqlFake();
+        $sparql = $this->sparql();
         Http::fake([self::SPARQL => function (Request $request) use (&$calls, $sparql) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-
-            if (str_contains((string) ($params['query'] ?? ''), 'wdt:P17 wd:Q142') && $calls++ === 0) {
+            if (str_contains($request['query'] ?? '', 'wdt:P17 wd:Q142') && $calls++ === 0) {
                 return Http::response([], 504);
             }
 
@@ -338,18 +266,16 @@ class WikidataPlaceProviderTest extends TestCase
     public function test_si_la_consulta_vuelve_a_fallar_queda_un_error_con_los_paises(): void
     {
         Log::spy();
-        Http::fake([self::SPARQL => $this->sparqlFake(failCountry: 'Q142')]);
+        Http::fake([self::SPARQL => $this->sparql(failCountry: 'Q142')]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
-        Log::shouldHaveReceived('error')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'no se pudieron listar') && ($context['countries'] ?? null) === ['Q142'])
-            ->once();
+        $this->assertLogged('no se pudieron listar', ['countries' => ['Q142']], level: 'error');
     }
 
     public function test_fetch_new_pausa_tras_cada_consulta_de_ciudades(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
@@ -359,11 +285,9 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_recorre_los_paises_sin_foto_y_el_p17_de_paises_bajos(): void
     {
-        $sparql = $this->sparqlFake();
+        $sparql = $this->sparql();
         Http::fake([self::SPARQL => function (Request $request) use ($sparql) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-
-            if (str_contains((string) ($params['query'] ?? ''), 'wd:Q3624078')) {
+            if (str_contains($request['query'] ?? '', 'wd:Q3624078')) {
                 return Http::response($this->fixture('catalog/wikidata/sparql-paises-casos-especiales.json'));
             }
 
@@ -381,15 +305,13 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_las_consultas_sparql_aplican_el_alcance(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
         $queries = Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
             ->map(function ($pair) {
-                parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $params);
-
-                return (string) $params['query'];
+                return $pair[0]['query'];
             });
 
         $countries = $queries->first(fn (string $q) => str_contains($q, 'wd:Q3624078'));
@@ -426,9 +348,7 @@ class WikidataPlaceProviderTest extends TestCase
     {
         return Http::recorded(fn (Request $request) => str_contains($request->url(), 'query.wikidata.org'))
             ->map(function ($pair) {
-                parse_str((string) parse_url($pair[0]->url(), PHP_URL_QUERY), $params);
-
-                return (string) $params['query'];
+                return $pair[0]['query'];
             })
             ->values()
             ->all();
@@ -436,7 +356,7 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_la_consulta_de_ciudades_excluye_condados_provincias_y_areas_metropolitanas(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
@@ -458,7 +378,7 @@ class WikidataPlaceProviderTest extends TestCase
 
     public function test_el_alcance_salva_ciudades_que_tambien_son_division_y_la_lista_fija(): void
     {
-        Http::fake([self::SPARQL => $this->sparqlFake()]);
+        Http::fake([self::SPARQL => $this->sparql()]);
 
         iterator_to_array($this->provider()->fetchNew(), false);
 
@@ -481,11 +401,9 @@ class WikidataPlaceProviderTest extends TestCase
     public function test_deduplica_la_ciudad_y_su_municipio_y_conserva_homonimos_lejanos(): void
     {
         Log::spy();
-        $sparql = $this->sparqlFake();
+        $sparql = $this->sparql();
         Http::fake([self::SPARQL => function (Request $request) use ($sparql) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-
-            if (str_contains((string) ($params['query'] ?? ''), 'wd:Q3624078')) {
+            if (str_contains($request['query'] ?? '', 'wd:Q3624078')) {
                 return Http::response($this->sparqlCountries([['Q35', 'Dinamarca'], ['Q148', 'China']]));
             }
 
@@ -500,9 +418,7 @@ class WikidataPlaceProviderTest extends TestCase
         $this->assertContains('Q25319', $ids);
         $this->assertContains('Q68481', $ids); // los dos Fuzhou están a cientos de km
         $this->assertContains('Q1018390', $ids);
-        Log::shouldHaveReceived('info')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'destinos duplicados') && ($context['qids'] ?? null) === ['Q504125'])
-            ->once();
+        $this->assertLogged('destinos duplicados', ['qids' => ['Q504125']], level: 'info');
     }
 
     /**
@@ -561,7 +477,7 @@ class WikidataPlaceProviderTest extends TestCase
         $data = $this->provider()->fetch('Q29');
 
         $this->assertArrayNotHasKey('region', $data->attributes);
-        $this->assertSame(0, $this->sparqlRequests());
+        $this->assertSame(0, $this->countRequests('query.wikidata.org'));
     }
 
     public function test_foto_sin_autor_en_dominio_publico_se_guarda_sin_autor(): void
@@ -595,9 +511,7 @@ class WikidataPlaceProviderTest extends TestCase
 
         $this->assertCount(1, $data->images);
         $this->assertStringContainsString('Madrid_-_Palacio_Real.jpg', $data->images[0]['url']);
-        Log::shouldHaveReceived('info')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'es un mapa'))
-            ->once();
+        $this->assertLogged('es un mapa', level: 'info');
     }
 
     public function test_un_pais_con_mapa_y_capital_sin_foto_entra_sin_foto(): void
@@ -607,7 +521,7 @@ class WikidataPlaceProviderTest extends TestCase
         $data = $this->provider()->fetch('Q29');
 
         $this->assertSame([], $data->images);
-        $this->assertSame(0, $this->commonsRequests());
+        $this->assertSame(0, $this->countRequests('commons.wikimedia.org'));
     }
 
     public function test_classify_marca_el_alcance_y_si_es_ciudad(): void
@@ -625,7 +539,7 @@ class WikidataPlaceProviderTest extends TestCase
             'Q504125' => ['in_scope' => true, 'is_city' => false],
             'Q1234' => ['in_scope' => false, 'is_city' => false],
         ], $result);
-        $this->assertSame(1, $this->sparqlRequests());
+        $this->assertSame(1, $this->countRequests('query.wikidata.org'));
         $query = $this->sparqlQueries()[0];
         $this->assertStringContainsString('VALUES ?item', $query);
         $this->assertStringContainsString('wd:Q1234', $query);

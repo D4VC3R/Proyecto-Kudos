@@ -25,16 +25,12 @@ class TmdbClientTest extends TestCase
         $response = app(TmdbClient::class)->get('movie/603', ['append_to_response' => 'external_ids,credits']);
 
         $this->assertTrue($response->ok());
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->method() === 'GET'
-                && str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
-                && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $request->hasHeader('Authorization', 'Bearer token-de-prueba')
-                && $query['language'] === 'es-ES'
-                && $query['append_to_response'] === 'external_ids,credits';
-        });
+        Http::assertSent(fn (Request $request) => $request->method() === 'GET'
+            && str_starts_with($request->url(), 'https://api.themoviedb.org/3/movie/603?')
+            && $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request->hasHeader('Authorization', 'Bearer token-de-prueba')
+            && $request['language'] === 'es-ES'
+            && $request['append_to_response'] === 'external_ids,credits');
     }
 
     public function test_pide_en_espanol_si_no_se_indica_otro_idioma(): void

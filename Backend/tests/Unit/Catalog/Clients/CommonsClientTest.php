@@ -33,15 +33,11 @@ class CommonsClientTest extends TestCase
         $this->assertTrue($info['attribution_required']); // sin AttributionRequired se supone obligatoria
         $this->assertNull($info['uploader']);
         $this->assertSame('https://commons.wikimedia.org/wiki/File:Madrid_-_Palacio_Real.jpg', $info['source_url']);
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
-                && $query['action'] === 'query'
-                && $query['prop'] === 'imageinfo'
-                && $query['iiprop'] === 'extmetadata|url|user'
-                && $query['titles'] === 'File:Madrid - Palacio Real.jpg';
-        });
+        Http::assertSent(fn (Request $request) => $request->hasHeader('User-Agent', 'KudosTest/1.0 (+https://kudos.test)')
+            && $request['action'] === 'query'
+            && $request['prop'] === 'imageinfo'
+            && $request['iiprop'] === 'extmetadata|url|user'
+            && $request['titles'] === 'File:Madrid - Palacio Real.jpg');
     }
 
     public function test_image_info_pide_attribution_required_y_el_usuario(): void
@@ -54,12 +50,8 @@ class CommonsClientTest extends TestCase
         $this->assertSame('Public domain', $info['license']);
         $this->assertFalse($info['attribution_required']);
         $this->assertSame('Paul Richter', $info['uploader']);
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $query['iiprop'] === 'extmetadata|url|user'
-                && str_contains($query['iiextmetadatafilter'], 'AttributionRequired');
-        });
+        Http::assertSent(fn (Request $request) => $request['iiprop'] === 'extmetadata|url|user'
+            && str_contains($request['iiextmetadatafilter'], 'AttributionRequired'));
     }
 
     public function test_image_info_quita_el_prefijo_file(): void
@@ -68,11 +60,7 @@ class CommonsClientTest extends TestCase
 
         app(CommonsClient::class)->imageInfo('File:Madrid - Palacio Real.jpg');
 
-        Http::assertSent(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return $query['titles'] === 'File:Madrid - Palacio Real.jpg';
-        });
+        Http::assertSent(fn (Request $request) => $request['titles'] === 'File:Madrid - Palacio Real.jpg');
     }
 
     public function test_image_info_sin_artist_devuelve_author_null(): void

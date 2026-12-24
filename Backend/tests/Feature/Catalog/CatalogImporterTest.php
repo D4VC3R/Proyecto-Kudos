@@ -12,11 +12,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 class CatalogImporterTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, RefreshDatabase;
 
     private const DESCRIPTION = 'Thomas Anderson lleva una doble vida: de día es programador y de noche, un hacker llamado Neo.';
 
@@ -143,9 +144,7 @@ class CatalogImporterTest extends TestCase
         $this->assertSame(0, $item->sources()->where('provider', 'wikidata')->count());
         $this->assertSame('Otra cosa', $other->fresh()->name);
         $this->assertSame('Q83495', $other->fresh()->wikidata_id);
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'QID ya pertenece'))
-            ->once();
+        $this->assertLogged('QID ya pertenece');
     }
 
     public function test_nunca_fusiona_por_nombre(): void
@@ -320,9 +319,7 @@ class CatalogImporterTest extends TestCase
         $this->assertNotSame($first->id, $second->id);
         $this->assertSame($first->id, ItemSource::query()->where('provider', 'steam')->where('external_id', '1145360')->value('item_id'));
         $this->assertSame(0, $second->sources()->where('provider', 'steam')->count());
-        Log::shouldHaveReceived('warning')
-            ->withArgs(fn (string $message, array $context = []) => str_contains($message, 'fuente secundaria'))
-            ->once();
+        $this->assertLogged('fuente secundaria');
     }
 
     public function test_sustituye_la_fuente_secundaria_si_cambia_su_id(): void

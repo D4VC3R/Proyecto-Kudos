@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\LoadsFixtures;
+use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
 
 /**
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class WikidataPlaceImportTest extends TestCase
 {
-    use CreatesItems, LoadsFixtures, RefreshDatabase;
+    use CreatesItems, FakesCatalogSources, FakesCatalogSources, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -35,54 +35,12 @@ class WikidataPlaceImportTest extends TestCase
         $this->createCategory('destinos', 'Destinos');
     }
 
-    /**
-     * @param  array<string, string>  $entities  QID => fixture de wbgetentities
-     */
-    private function fakeWikidata(array $entities): \Closure
-    {
-        return function (Request $request) use ($entities) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            if (($query['props'] ?? null) === 'labels') {
-                return Http::response($this->fixture('catalog/wikidata/labels-Q29.json'));
-            }
-
-            $fixture = $entities[$query['ids'] ?? ''] ?? null;
-
-            return Http::response($fixture !== null
-                ? $this->fixture("catalog/wikidata/{$fixture}.json")
-                : ['entities' => [($query['ids'] ?? 'Q1') => ['id' => $query['ids'] ?? 'Q1', 'missing' => '']]]);
-        };
-    }
-
-    private function sparqlFake(): \Closure
-    {
-        return function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $params);
-            $query = (string) ($params['query'] ?? '');
-
-            if (str_contains($query, 'wd:Q162620')) {
-                return Http::response($this->fixture('catalog/wikidata/sparql-capitales-provincia.json'));
-            }
-
-            if (str_contains($query, 'wdt:P131')) {
-                return Http::response($this->fixture('catalog/wikidata/sparql-region-Q2807.json'));
-            }
-
-            if (preg_match('/wdt:P17 wd:(Q\d+)/', $query, $m) === 1) {
-                return Http::response($this->fixture("catalog/wikidata/sparql-ciudades-{$m[1]}.json"));
-            }
-
-            return Http::response($this->fixture('catalog/wikidata/sparql-paises.json'));
-        };
-    }
-
     /** @param  array<string, string>  $entities */
     private function fakeAll(array $entities = ['Q2807' => 'Q2807-madrid', 'Q29' => 'Q29-espana', 'Q5836' => 'Q2807-madrid'], string $commons = 'imageinfo-con-licencia'): void
     {
         Http::fake([
-            'www.wikidata.org/w/api.php*' => $this->fakeWikidata($entities),
-            'query.wikidata.org/sparql*' => $this->sparqlFake(),
+            'www.wikidata.org/w/api.php*' => $this->wikidataEntities($entities),
+            'query.wikidata.org/sparql*' => $this->sparql(),
             'commons.wikimedia.org/w/api.php*' => Http::response($this->fixture("catalog/commons/{$commons}.json")),
             'es.wikipedia.org/api/rest_v1/page/summary/*' => Http::response($this->fixture('catalog/wikipedia/summary-madrid.json')),
         ]);
@@ -160,10 +118,7 @@ class WikidataPlaceImportTest extends TestCase
     public function test_si_la_entidad_ya_no_existe_se_desactiva(): void
     {
         $item = $this->createItem(Category::query()->where('slug', 'destinos')->firstOrFail());
-        ItemSource::create([
-            'item_id' => $item->id, 'provider' => 'wikidata', 'external_id' => 'Q2807',
-            'url' => 'https://www.wikidata.org/wiki/Q2807', 'is_primary' => true,
-        ]);
+        $item->sources()->create(['provider' => 'wikidata', 'external_id' => 'Q2807', 'url' => 'https://www.wikidata.org/wiki/Q2807', 'is_primary' => true]);
         Http::fake([
             'www.wikidata.org/w/api.php*' => Http::response(['entities' => ['Q2807' => ['id' => 'Q2807', 'missing' => '']]]),
         ]);
@@ -204,13 +159,9 @@ class WikidataPlaceImportTest extends TestCase
 
         $this->import();
 
-        $entityRequests = Http::recorded(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-
-            return ($query['action'] ?? null) === 'wbgetentities'
-                && ($query['ids'] ?? null) === 'Q2807'
-                && str_contains($query['props'] ?? '', 'claims');
-        });
+        $entityRequests = Http::recorded(fn (Request $request) => ($request['action'] ?? null) === 'wbgetentities'
+            && ($request['ids'] ?? null) === 'Q2807'
+            && str_contains($request['props'] ?? '', 'claims'));
 
         $this->assertCount(1, $entityRequests);
         // Entidad, etiqueta del país, región (SPARQL), foto de Commons y resumen de Wikipedia.

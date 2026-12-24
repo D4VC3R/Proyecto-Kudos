@@ -40,8 +40,7 @@ trait FakesVoteImportSources
         Http::preventStrayRequests();
         Http::fake(function (Request $request) use ($movies, $shows, $games, $find, $englishMovies, $failingPaths) {
             $path = (string) parse_url($request->url(), PHP_URL_PATH);
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $isEnglish = ($query['language'] ?? '') === 'en-US';
+            $isEnglish = ($request['language'] ?? '') === 'en-US';
 
             return match (true) {
                 Str::endsWith($path, $failingPaths) => Http::response(null, 503),
