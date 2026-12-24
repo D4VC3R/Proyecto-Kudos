@@ -5,7 +5,6 @@ namespace Tests\Feature\Account;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -13,7 +12,7 @@ use Tests\TestCase;
  */
 class ProfileUsernameTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_un_perfil_nuevo_es_privado_y_con_el_nombre_de_usuario_del_registro(): void
     {

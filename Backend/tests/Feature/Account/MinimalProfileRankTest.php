@@ -4,7 +4,6 @@ namespace Tests\Feature\Account;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -12,7 +11,7 @@ use Tests\TestCase;
  */
 class MinimalProfileRankTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_la_posicion_de_la_cabecera_coincide_con_la_del_ranking_con_empates(): void
     {

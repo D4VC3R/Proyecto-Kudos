@@ -7,7 +7,6 @@ use App\Models\Item;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,7 +14,7 @@ use Tests\TestCase;
  */
 class ItemVisibilityTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private Item $visible;
 

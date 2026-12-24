@@ -9,7 +9,6 @@ use App\Services\Site\UsageMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -17,7 +16,7 @@ use Tests\TestCase;
  */
 class ListLikeTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function publicList(?User $owner = null, array $attrs = []): UserList
     {

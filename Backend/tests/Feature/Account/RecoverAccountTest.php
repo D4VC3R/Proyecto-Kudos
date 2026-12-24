@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -19,7 +18,7 @@ use Tests\TestCase;
  */
 class RecoverAccountTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     private const WRONG_CODE = 'AAAA-BBBB-CCCC-DDDD-EEEE';
 

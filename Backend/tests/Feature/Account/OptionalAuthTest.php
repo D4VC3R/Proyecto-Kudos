@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -16,13 +15,11 @@ use Tests\TestCase;
  */
 class OptionalAuthTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     public function test_un_admin_con_token_lista_los_comentarios_de_un_item_inactivo(): void
     {
-        $this->seedRoles();
-        $admin = User::factory()->create(['is_banned' => false]);
-        $admin->assignRole('admin');
+        $admin = $this->createAdmin();
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
 
         $token = $admin->createToken('test')->plainTextToken;
@@ -39,7 +36,7 @@ class OptionalAuthTest extends TestCase
 
     public function test_con_token_el_listado_de_items_trae_el_voto_del_usuario(): void
     {
-        $user = User::factory()->create(['is_banned' => false]);
+        $user = User::factory()->create();
         $item = $this->createItem($this->createCategory());
         Vote::factory()->byUser($user)->forItem($item)->rated(8)->create();
 
@@ -53,7 +50,7 @@ class OptionalAuthTest extends TestCase
 
     public function test_con_token_el_ranking_de_usuarios_trae_mi_posicion(): void
     {
-        $user = User::factory()->create(['is_banned' => false]);
+        $user = User::factory()->create();
 
         $token = $user->createToken('test')->plainTextToken;
 

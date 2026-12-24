@@ -7,7 +7,6 @@ use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -15,11 +14,11 @@ use Tests\TestCase;
  */
 class UserListModerationTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     public function test_una_lista_ocultada_por_moderacion_no_puede_volver_a_publicarse(): void
     {
-        $owner = User::factory()->create(['is_banned' => false]);
+        $owner = User::factory()->create();
         $list = UserList::factory()->create(['user_id' => $owner->id, 'visibility' => UserList::VISIBILITY_PUBLIC]);
 
         // Otro usuario la reporta

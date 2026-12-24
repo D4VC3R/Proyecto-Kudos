@@ -5,7 +5,6 @@ namespace Tests\Feature\Items;
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -14,7 +13,7 @@ use Tests\TestCase;
  */
 class CategoryVisibilityTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function createInactiveCategory(): Category
     {

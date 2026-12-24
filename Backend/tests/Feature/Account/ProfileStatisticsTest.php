@@ -10,7 +10,6 @@ use App\Services\Account\UserStatisticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -18,7 +17,7 @@ use Tests\TestCase;
  */
 class ProfileStatisticsTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     public function test_las_estadisticas_cuentan_cada_tipo_y_excluyen_lo_borrado(): void
     {

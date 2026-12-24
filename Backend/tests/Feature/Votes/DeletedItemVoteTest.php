@@ -6,7 +6,6 @@ use App\Models\Item;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -14,7 +13,7 @@ use Tests\TestCase;
  */
 class DeletedItemVoteTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     public function test_borrar_el_voto_de_un_item_borrado_funciona_y_el_voto_desaparece(): void
     {

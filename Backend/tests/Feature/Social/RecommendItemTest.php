@@ -15,7 +15,6 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesConversations;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -23,7 +22,7 @@ use Tests\TestCase;
  */
 class RecommendItemTest extends TestCase
 {
-    use CreatesConversations, InteractsWithUsers, RefreshDatabase;
+    use CreatesConversations, RefreshDatabase;
 
     private User $ana;
 

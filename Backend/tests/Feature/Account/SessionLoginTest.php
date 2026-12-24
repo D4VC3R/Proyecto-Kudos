@@ -9,7 +9,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BrowsesAsFrontend;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -17,7 +16,7 @@ use Tests\TestCase;
  */
 class SessionLoginTest extends TestCase
 {
-    use BrowsesAsFrontend, CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use BrowsesAsFrontend, CreatesItems, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -218,9 +217,7 @@ class SessionLoginTest extends TestCase
 
     public function test_un_admin_con_sesion_ve_el_detalle_de_un_item_inactivo(): void
     {
-        $this->seedRoles();
-        $admin = User::factory()->create(['email' => 'admin@kudos.test']);
-        $admin->assignRole('admin');
+        $admin = $this->createAdmin(['email' => 'admin@kudos.test']);
         $item = $this->createItem($this->createCategory(), ['status' => Item::STATUS_INACTIVE]);
         $jar = $this->loginFromFrontend('admin@kudos.test');
 

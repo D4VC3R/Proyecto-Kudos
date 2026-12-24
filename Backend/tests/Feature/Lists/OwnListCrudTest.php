@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -16,7 +15,7 @@ use Tests\TestCase;
  */
 class OwnListCrudTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
     {

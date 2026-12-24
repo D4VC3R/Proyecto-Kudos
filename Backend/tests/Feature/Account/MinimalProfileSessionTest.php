@@ -3,7 +3,6 @@
 namespace Tests\Feature\Account;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -11,7 +10,7 @@ use Tests\TestCase;
  */
 class MinimalProfileSessionTest extends TestCase
 {
-    use InteractsWithUsers, RefreshDatabase;
+    use RefreshDatabase;
 
     public function test_el_perfil_minimo_incluye_el_rol(): void
     {

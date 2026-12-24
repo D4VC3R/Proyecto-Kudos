@@ -24,12 +24,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 class TmdbImportTest extends TestCase
 {
-    use CreatesItems, FakesVoteImportSources, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, FakesVoteImportSources, RefreshDatabase;
 
     private const ACCESS_TOKEN = 'permiso-secreto-de-la-cuenta';
 

@@ -5,7 +5,6 @@ namespace Tests\Feature\Lists;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
-use Tests\Concerns\InteractsWithUsers;
 use Tests\TestCase;
 
 /**
@@ -13,7 +12,7 @@ use Tests\TestCase;
  */
 class UserListLimitsTest extends TestCase
 {
-    use CreatesItems, InteractsWithUsers, RefreshDatabase;
+    use CreatesItems, RefreshDatabase;
 
     /**
      * Fija una decisión de producto: los límites de kudos.lists en config/kudos.php.

@@ -37,29 +37,30 @@ trait InteractsWithUsers
     }
 
     /**
-     * Crea un usuario sin ban y lo autentica con Sanctum.
-     * No le asigna rol: el registro de la app tampoco lo hace.
+     * Crea un usuario y lo autentica con Sanctum. No le asigna rol: el registro de la app tampoco lo hace.
      */
     protected function actingAsUser(array $attrs = []): User
     {
-        $user = User::factory()->create(array_merge([
-            'is_banned' => false,
-        ], $attrs));
-
+        $user = User::factory()->create($attrs);
         Sanctum::actingAs($user);
 
         return $user;
     }
 
     /**
-     * Crea un usuario con el rol 'admin' y lo autentica con Sanctum.
+     * Crea un usuario con el rol 'admin', sin autenticarlo: para las policies y las sesiones o tokens reales.
      */
-    protected function actingAsAdmin(array $attrs = []): User
+    protected function createAdmin(array $attrs = []): User
     {
         $this->seedRoles();
 
-        $admin = $this->actingAsUser($attrs);
-        $admin->assignRole('admin');
+        return User::factory()->create($attrs)->assignRole('admin');
+    }
+
+    protected function actingAsAdmin(array $attrs = []): User
+    {
+        $admin = $this->createAdmin($attrs);
+        Sanctum::actingAs($admin);
 
         return $admin;
     }
