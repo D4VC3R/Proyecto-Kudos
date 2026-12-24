@@ -12,6 +12,7 @@ import WatchProviders from './WatchProviders.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import UserLink from '../../components/ui/UserLink.jsx';
 import CommentBox from '../comments/CommentBox.jsx';
+import CastSection from '../people/CastSection.jsx';
 import { hasText } from '../../lib/text.js';
 import { getAttributeEntries } from './attributes.js';
 import { getPlaceCoordinates, getPlaceMapZoom } from './places.js';
@@ -30,6 +31,7 @@ const ItemDetailColumn = ({ item }) => {
   // Lo que ya sale como chips (los atributos de la tarjeta) no se repite en la cuadrícula de datos.
   const chipKeys = new Set(getAttributeEntries(schema, item.attributes, { cardOnly: true }).map((entry) => entry.key));
   const facts = getAttributeEntries(schema, item.attributes).filter((entry) => !chipKeys.has(entry.key));
+  const cast = item.people?.filter((person) => person.role === 'cast') ?? [];
   const hasOriginalTitle = hasText(item.original_title) && item.original_title.trim() !== item.name?.trim();
 
   return (
@@ -42,7 +44,7 @@ const ItemDetailColumn = ({ item }) => {
       )}
 
       <AttributeChips schema={schema} attributes={item.attributes} category={item.category} />
-      <ItemFacts entries={facts} />
+      <ItemFacts entries={facts} people={item.people} />
 
       <div className="my-6 flex items-center gap-6">
         <div className="relative shrink-0">
@@ -78,6 +80,12 @@ const ItemDetailColumn = ({ item }) => {
           <SectionHead id="item-about" title="Acerca de" />
           <p className="max-w-prose whitespace-pre-line text-body leading-relaxed text-ink">{description}</p>
         </section>
+      )}
+
+      {cast.length > 0 && (
+        <div className="mt-10">
+          <CastSection cast={cast} />
+        </div>
       )}
 
       {coordinates && (

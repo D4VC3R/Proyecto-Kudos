@@ -14,9 +14,11 @@ export const SourceLink = ({ href, children }) => (
   )
 );
 
-// Línea de atribución de la ficha: "Datos: TMDB · Descripción: Wikipedia, licencia CC BY-SA 4.0" (legal/cumplimiento §1).
+// Línea de atribución de la ficha y de la página de una persona, que en lugar de descripción tiene biografía:
+// "Datos: TMDB · Descripción: Wikipedia, licencia CC BY-SA 4.0" (legal/cumplimiento §1).
 const ItemAttribution = ({ attribution }) => {
-  const { data_source: dataSource, description_source: descriptionSource } = attribution;
+  const { data_source: dataSource, biography_source: biographySource } = attribution;
+  const textSource = attribution.description_source ?? biographySource;
 
   return (
     <p className="text-xs font-medium leading-relaxed text-ink-muted">
@@ -25,13 +27,13 @@ const ItemAttribution = ({ attribution }) => {
           Datos: <SourceLink href={dataSource.url}>{dataSource.name}</SourceLink>
         </span>
       )}
-      {dataSource && descriptionSource && <span aria-hidden="true"> · </span>}
-      {descriptionSource && (
+      {dataSource && textSource && <span aria-hidden="true"> · </span>}
+      {textSource && (
         <span>
-          Descripción: <SourceLink href={descriptionSource.url}>{descriptionSource.name}</SourceLink>
-          {hasText(descriptionSource.license) && (
+          {biographySource ? 'Biografía' : 'Descripción'}: <SourceLink href={textSource.url}>{textSource.name}</SourceLink>
+          {hasText(textSource.license) && (
             <>
-              , licencia <SourceLink href={descriptionSource.license_url}>{descriptionSource.license}</SourceLink>
+              , licencia <SourceLink href={textSource.license_url}>{textSource.license}</SourceLink>
             </>
           )}
         </span>

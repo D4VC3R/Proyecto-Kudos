@@ -1,6 +1,6 @@
 /**
- * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las listas, los perfiles públicos y los enlaces
- * de comparación para los rastreadores.
+ * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las personas, las listas, los perfiles
+ * públicos y los enlaces de comparación para los rastreadores.
  * La usan `api/meta.js` y `api/share-image.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
 import { createHash } from 'node:crypto';
@@ -84,8 +84,8 @@ const matches = (pattern) => (value) => typeof value === 'string' && pattern.tes
 /** Los IDs de los ítems son UUID. */
 export const isUuid = matches(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
-/** Slug de una lista (`UserList::generateUniqueSlug`). */
-export const isListSlug = matches(/^[a-z0-9-]{1,255}$/);
+/** Slug de una lista (`UserList::generateUniqueSlug`) o de una persona. */
+export const isSlug = matches(/^[a-z0-9-]{1,255}$/);
 
 /** Slug de una categoría. */
 export const isCategorySlug = matches(/^[a-z0-9-]{1,100}$/);
@@ -230,6 +230,41 @@ export function buildItemMeta(item, { origin, env = {} }) {
     ogType: OG_TYPES[schemaType] ?? 'website',
     jsonLd,
     robots: Number(item.vote_count) >= INDEX_MIN_VOTES ? null : ROBOTS_NOINDEX,
+  };
+}
+
+/**
+ * Metadatos de la página de una persona. Sin biografía lleva `noindex`: solo repetiría su nombre y unas fichas que ya
+ * se indexan. El sitemap (`SitemapService`) deja fuera las mismas.
+ */
+export function buildPersonMeta(person, { origin }) {
+  const { name } = person;
+  const biography = truncateText(person.biography);
+  const url = `${origin}/persona/${encodeURIComponent(person.slug)}`;
+  const image = person.photo?.large;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name,
+    url,
+    ...(biography ? { description: biography } : {}),
+    ...(image ? { image } : {}),
+    ...(person.birthday ? { birthDate: person.birthday } : {}),
+    ...(person.deathday ? { deathDate: person.deathday } : {}),
+    ...(person.place_of_birth ? { birthPlace: { '@type': 'Place', name: person.place_of_birth } } : {}),
+  };
+
+  return {
+    title: `${name} · ${SITE_NAME}`,
+    ogTitle: name,
+    description: biography || `Películas y series de ${name} en ${SITE_NAME}, con la nota de la comunidad.`,
+    url,
+    // La foto es vertical: va con la tarjeta pequeña.
+    ...(image ? { image, imageAlt: `Foto de ${name}`, twitterCard: 'summary' } : siteImageMeta(origin)),
+    ogType: 'profile',
+    jsonLd,
+    robots: biography ? null : ROBOTS_NOINDEX,
   };
 }
 
@@ -548,6 +583,7 @@ const ROUTES = {
   category: { param: 'categorySlug' },
   list: { param: 'slug', path: /^\/listas\/([^/]+)\/?$/ },
   profile: { param: 'username', path: /^\/u\/([^/]+)\/?$/ },
+  person: { param: 'slug', path: /^\/persona\/([^/]+)\/?$/ },
   comparison: { param: 'code', path: /^\/comparar\/([^/]+)\/?$/ },
   item: { param: 'itemId', path: /^\/[^/]+\/item\/([^/]+)\/?$/ },
 };
@@ -702,7 +738,7 @@ export function createMetaHandler({ fetchImpl = (...args) => globalThis.fetch(..
       (item) => ({ meta: buildItemMeta(item, { origin, env }) }),
     ),
     list: ({ slug }, origin) => resolvePage(
-      isListSlug(slug),
+      isSlug(slug),
       () => fetchApi(`/lists/${slug}`, (list) => list.slug),
       async (list) => {
         // Defensa en profundidad: sin sesión la API no devuelve listas privadas ni ocultadas, pero no se usa nada de ellas.
@@ -716,6 +752,11 @@ export function createMetaHandler({ fetchImpl = (...args) => globalThis.fetch(..
       () => fetchApi(`/users/${username}`, (profile) => profile.username),
       // Defensa en profundidad: la API devuelve 404 para los perfiles privados.
       (profile) => (profile.is_public === true ? { meta: buildProfileMeta(profile, { origin, env }) } : null),
+    ),
+    person: ({ slug }, origin) => resolvePage(
+      isSlug(slug),
+      () => fetchApi(`/people/${slug}`, (person) => person.slug),
+      (person) => ({ meta: buildPersonMeta(person, { origin }) }),
     ),
     // Sin caché: al anular el enlace, el nombre de quien invita no puede seguir saliendo desde el CDN.
     comparison: ({ code }, origin) => resolvePage(

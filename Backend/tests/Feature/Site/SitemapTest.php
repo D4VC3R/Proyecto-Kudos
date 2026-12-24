@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesPeople;
 use Tests\TestCase;
 
 /**
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class SitemapTest extends TestCase
 {
-    use CountsQueries, CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, CreatesPeople, RefreshDatabase;
 
     private const BASE = 'https://kudos.example.test';
 
@@ -142,6 +143,21 @@ class SitemapTest extends TestCase
         $this->assertContains(self::BASE.'/u/visible_1', $locs);
         $this->assertNotContains(self::BASE.'/u/privado_1', $locs);
         $this->assertCount(2, $locs, 'Solo la portada y el perfil público');
+    }
+
+    public function test_solo_incluye_personas_con_ficha_y_biografia(): void
+    {
+        $category = $this->createCategory();
+        $items = [$this->createItem($category, ['name' => 'Uno']), $this->createItem($category, ['name' => 'Dos'])];
+        $this->createPerson(1, $items, ['slug' => 'con-biografia', 'biography' => 'Actriz.']);
+        $this->createPerson(2, $items, ['slug' => 'sin-biografia']);
+        $this->createPerson(3, [$items[0]], ['slug' => 'un-solo-titulo', 'biography' => 'Actor.']);
+
+        // Los títulos no tienen votos: solo salen la portada, la categoría y la persona
+        $this->assertEqualsCanonicalizing(
+            [self::BASE.'/', self::BASE.'/peliculas', self::BASE.'/persona/con-biografia'],
+            $this->locs()
+        );
     }
 
     public function test_no_hace_consultas_por_cada_url(): void
