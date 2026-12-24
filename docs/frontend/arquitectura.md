@@ -73,7 +73,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **Sin secciones vacías.** Sin datos, no hay bloque.
 - ***Placeholder* generativo.** Un ítem sin imagen pinta un degradado a partir de su nombre, el icono de la categoría y sus iniciales.
 - **Atributos.** Genéricos a partir de `attribute_schema`: ninguna categoría tiene código propio. Los `show_in_card` van en la tarjeta y como chips en la ficha; el resto, en `ItemFacts`.
-- **Atribución.** Obligatoria ([../legal/cumplimiento.md](../legal/cumplimiento.md)): la fuente de los datos y de la descripción al pie de la ficha, el autor y la licencia bajo el póster si es de Commons, y TMDB e IGDB en el pie de todas las páginas. En tarjetas y listados no se pinta.
+- **Atribución.** Obligatoria ([../legal/cumplimiento.md](../legal/cumplimiento.md)): la fuente de los datos y de la descripción o la biografía al pie de la ficha y de la página de cada persona, el autor y la licencia bajo el póster si es de Commons, y TMDB e IGDB en el pie de todas las páginas. En tarjetas y listados no se pinta.
 - **Notas.** Enteros sobre 100 ([ADR 0008](../adr/0008-escala-0-100.md)), también las medias, que la API da con un decimal. Se vota siempre con el dial y con confirmación. Los textos accesibles dicen «de 100».
 - **Enlace al perfil de un usuario.** Siempre con `UserLink`: enlaza si la API manda `username` y, si no (perfil privado), deja el nombre como texto.
 - **Bloquear a una persona.** Desde el «⋯» de su perfil, de sus comentarios y de su tarjeta en «Almas gemelas» y en «Conexiones» (ahí su perfil puede ser privado). El perfil de alguien bloqueado da un 404; que el bloqueo es propio se sabe por la lista de quien mira (`useBlockedUsers`), y entonces se ofrece deshacerlo. Uno recibido se ve como un perfil que no existe.
@@ -107,6 +107,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **«Mi ADN».** Los datos van siempre en texto y las barras son decorativas (`aria-hidden`). `CulturalDnaCard` es la misma en el perfil propio y en el público. Si faltan títulos, solo lo sabe su dueño.
 - **La galería guarda su sitio.** En el móvil va encima del texto y llega con la ficha completa: `has_gallery`, que ya viene con la tarjeta, dice si hay que reservar la fila. Sin ese dato, o el texto saltaría o quedaría un hueco en las fichas sin imágenes. Una imagen que no carga, en la fila o en el visor, se quita de las dos y cambia la cuenta. El visor da la vuelta en los extremos, para no desactivar el botón que tiene el foco. Las fotos de Commons llevan su pie si la imagen trae `title` y los campos de crédito de `images[]`.
 - **El tráiler se carga al pulsar.** Hasta entonces no se pide nada a YouTube ni a Google, tampoco la miniatura ni un `preconnect`: lo dice el §7 de `/privacidad`. El idioma sale junto al botón si no es el español y se conoce (IGDB no lo da).
+- **Personas (`/persona/:slug`).** La API manda `slug` solo a quien tiene página; sin él, el nombre va como texto. En «Dirección» y «Creación» los nombres salen de los atributos y se enlazan si coinciden con uno de `people` con ese papel.
 - **La ficha arranca con el ítem de la tarjeta.** `placeholderData`: el póster sale en el primer render y la transición no espera a la API.
 
 ### Imágenes

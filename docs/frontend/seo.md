@@ -7,6 +7,7 @@ La SPA llega vacía al navegador, así que los rastreadores (por *user-agent*, e
 - **Una página pública nueva** que se comparta o se indexe necesita su reescritura en `vercel.json` y su caso en `api/meta.js`. Una categoría nueva, añadir su slug a la regla de las categorías, que los tiene fijados.
 - **El *build* publica la SPA como `dist/app.html`**, no como `index.html`: Vercel sirve los archivos antes que las reescrituras, y con un `index.html` estático la regla de `/` nunca se aplicaría.
 - **`noindex`:** lo llevan las listas no listadas y las fichas con menos de `INDEX_MIN_VOTES` votos, porque sin votos solo repiten la descripción de la fuente. El sitemap de la API deja fuera las mismas fichas con `seo.index.min_votes` (`Backend/config/seo.php`): los dos valores deben coincidir, y un test de `tests/seo/items.test.js` lo comprueba (se salta en el contenedor, que solo monta `Frontend/`; en el CI no).
+- **Una persona sin biografía** también lleva `noindex` y queda fuera del sitemap: su página solo tendría el nombre y unos títulos que ya se indexan.
 - **`/sitemap.xml`** es una reescritura a la API, con su dominio fijado en `vercel.json`: si cambia, edítalo allí. Lo genera `SitemapService` y se cachea 6 horas, lo que puede tardar en aparecer una ficha nueva. Sus URL usan el **primer** valor de `FRONTEND_URL`, que en producción debe ser `https://kudos.dcerdan.es`.
 - **`/robots.txt`** (`public/`) bloquea la API, salvo `/api/share-image`, y las rutas privadas de la SPA. No bloquea `/404`: Google debe poder ver su `noindex`.
 
@@ -41,6 +42,7 @@ docker run --rm -d --name kudos-seo-local --network host -v "$PWD":/app -v front
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/<slug>/item/<id> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # rastreador: meta tags (noindex con menos de INDEX_MIN_VOTES votos)
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/listas/<slug> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # lista (las no listadas llevan noindex)
 curl -s -A "facebookexternalhit/1.1" http://localhost:4175/u/<username> | grep -E '<title>|og:|twitter:|ld\+json'   # perfil público
+curl -s -A "facebookexternalhit/1.1" http://localhost:4175/persona/<slug> | grep -E '<title>|og:|twitter:|robots|ld\+json'   # persona (noindex sin biografía)
 curl -s -o /tmp/kudos-imagen.png "http://localhost:4175/api/share-image?type=profile&username=<username>"   # su imagen, si enseña el ADN (404 si no)
 curl -s -A "Googlebot" http://localhost:4175/ | grep -E '<title>|description|ld\+json|<h1>|/item/'   # portada: meta, JSON-LD WebSite y enlaces a fichas en #root
 curl -s -A "Googlebot" http://localhost:4175/peliculas | grep -E '<title>|description|ld\+json|<h1>|/item/'   # categoría: meta, ItemList y enlaces
