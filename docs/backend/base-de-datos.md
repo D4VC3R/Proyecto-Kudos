@@ -28,7 +28,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo las que rela
 | `reports` | Los reportes y su resolución |
 | `notifications` | Los avisos |
 | `comparison_uses` | Cuántas comparaciones se han visto cada día con un enlace. Sin ids de nadie, así que no entra en la exportación ni en el borrado de la cuenta |
-| Otras | spatie (roles y permisos), `personal_access_tokens` (vacía y sin uso: la API no acepta tokens, [ADR 0007](../adr/0007-cookie-sanctum.md)), `sessions`, `cache`, `jobs`, `failed_jobs` |
+| Otras | spatie (roles y permisos), `sessions`, `cache`, `jobs`, `failed_jobs` |
 
 Las columnas, los índices y las claves ajenas de una tabla los da `./vendor/bin/sail artisan db:table <tabla>`. Al borrar un usuario, un ítem, una lista o una conversación, lo suyo cae por la FK; las referencias a quien creó, revisó, moderó o denunció algo quedan a `null`.
 

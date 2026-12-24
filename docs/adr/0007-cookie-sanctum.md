@@ -30,7 +30,7 @@ El cambio se dividió en cuatro pasos, alternando la API y el frontend, para que
 - **Cerrar todas las sesiones** es `User::revokeAllSessions()`: borra las filas de `sessions` y rota `remember_token`. `/logout-all` y el borrado de la cuenta cierran además la sesión de la propia petición, para que el navegador se quede sin sus cookies.
 - **Panel:** `meta.revoked_tokens` cuenta las filas de `sessions` borradas (el nombre se mantiene por el contrato), y `sessions_count`, las que han tenido actividad dentro de `SESSION_LIFETIME`.
 - **`guest` es `RejectIfAuthenticated`:** con una sesión abierta, `POST /login`, `/register` y `/recover` responden 409 `already_authenticated` en lugar del 302 del framework, que la SPA no entiende. La SPA, que solo muestra esos formularios cuando cree que no hay sesión, cierra la que no conocía (`POST /logout`) y repite la petición una vez.
-- **La API no acepta tokens Bearer:** una petición que solo trae `Authorization` es anónima. `AppServiceProvider` hace que Sanctum ni lo busque (`getAccessTokenFromRequestUsing`), así que nada lee `personal_access_tokens`. En los tests se entra con `actingAs($user, 'sanctum')`.
+- **La API no acepta tokens Bearer:** una petición que solo trae `Authorization` es anónima. `AppServiceProvider` hace que Sanctum ni lo busque (`getAccessTokenFromRequestUsing`): la tabla `personal_access_tokens` ya no existe. En los tests se entra con `actingAs($user, 'sanctum')`.
 
 ## Consecuencias
 
