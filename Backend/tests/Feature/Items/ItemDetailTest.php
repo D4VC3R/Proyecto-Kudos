@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Items;
 
-use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
