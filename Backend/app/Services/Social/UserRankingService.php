@@ -34,11 +34,24 @@ class UserRankingService
     }
 
     /**
-     * Los kudos de quien va justo delante, o `null` si va primero.
+     * Los kudos que faltan para adelantar a quien va justo delante, o `null` si va primero. Igualarlo basta si la
+     * cuenta de quien pregunta es la más antigua; si no, hace falta uno más.
      */
-    public function previousKudos(User $user): ?int
+    public function kudosToNext(User $user): ?int
     {
-        return $this->ahead($user)->min('total_kudos');
+        $next = $this->ahead($user)
+            ->orderBy('total_kudos')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first(['id', 'total_kudos', 'created_at']);
+
+        if ($next === null) {
+            return null;
+        }
+
+        $winsTie = [$user->created_at, $user->id] < [$next->created_at, $next->id];
+
+        return $next->total_kudos - $user->total_kudos + ($winsTie ? 0 : 1);
     }
 
     private function ahead(User $user): Builder

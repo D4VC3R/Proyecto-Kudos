@@ -24,7 +24,7 @@ const mockRanking = (page, people, myRank = null) => {
             user_id: users[myRank - 1].id,
             rank: myRank,
             total_kudos: users[myRank - 1].total_kudos,
-            previous_kudos: users[myRank - 2]?.total_kudos ?? null,
+            kudos_to_next: users[myRank - 2].total_kudos - users[myRank - 1].total_kudos + 1,
           },
         },
       },
