@@ -30,7 +30,7 @@ En `Feature/`:
 - **La carpeta** es la del dominio de `app/` al que pertenece la ruta, el comando o la clase que se prueba. Lo que no es de ninguno (seeders, sitemap, salud, métricas, protección de rutas) va en `Site/`.
 - **Una clase por ruta o comando.** Los tests de la misma ruta con la misma preparación van juntos; se separan si la preparación es otra.
 - **Un helper que solo usa una carpeta** va dentro de ella, y el que solo usa una clase, en la clase.
-- **Los permisos** se comprueban en `Site/RouteProtectionTest`: recorre todas las rutas y exige que pidan sesión, cuenta no suspendida y, en el panel, el rol `admin`; las excepciones están en sus listas. Las demás clases no repiten el 401 y el 403 de cada ruta: solo prueban lo que decide la *policy* (de quién es el recurso).
+- **Los permisos** se comprueban en `Site/RouteProtectionTest`: recorre todas las rutas y exige que pidan sesión, cuenta no suspendida y, en el panel, el rol `admin`; las excepciones están en sus listas. Las demás clases no necesitan repetir el 401 y el 403 de cada ruta (quedan unas pocas peticiones reales): prueban lo que decide la *policy* (de quién es el recurso).
 - **La hora de las tareas programadas**, en la tabla de `Site/ScheduleTest`, que falla si se añade una tarea y no se apunta. Las de `items:recalculate-*` van con los tests de esos comandos.
 
 ## 3. `tests/TestCase.php` (obligatorio, R3)

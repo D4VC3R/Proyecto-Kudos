@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /**
  * Sesión, suspensión y administración en las rutas de la API: solo las de estas listas se salen de la norma.
- * Por eso las demás clases no repiten el 401 y el 403 de cada ruta.
+ * Por eso las demás clases no necesitan repetir el 401 y el 403 de cada ruta.
  */
 class RouteProtectionTest extends TestCase
 {
