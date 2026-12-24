@@ -20,16 +20,11 @@ export const useHomePage = () => {
 
   const forYouRows = getForYouRows(data?.for_you?.groups);
 
-  // Banda del ranking: el podio y, si el usuario queda fuera, su fila como cuarta. El ranking es global y público;
-  // `my_position` solo viene con sesión. El ranking no es imprescindible: si falla, la banda no sale.
-  const topPage = rankingResponse?.data?.top_page ?? [];
-  const myPageData = rankingResponse?.data?.my_page_data ?? [];
+  // Banda del ranking: es global y público, y `my_position` solo viene con sesión. No es imprescindible: si falla, la
+  // banda no sale.
   const myPosition = rankingResponse?.meta?.my_position ?? null;
-  const podium = topPage.slice(0, 3).map((user) => ({ ...user, isMe: user.id === myPosition?.user_id }));
-  const myRow = myPosition?.rank > 3 ? myPageData.find((user) => user.id === myPosition.user_id) : null;
-  const above = myPosition?.rank > 1 ? [...topPage, ...myPageData].find((user) => user.rank === myPosition.rank - 1) : null;
-  // Para superar al de arriba hacen falta sus kudos más uno: en un empate gana la cuenta más antigua.
-  const kudosToNext = above ? Math.max(1, above.total_kudos - myPosition.total_kudos + 1) : null;
+  const podium = (rankingResponse?.data?.top_page ?? []).slice(0, 3)
+    .map((user) => ({ ...user, isMe: user.id === myPosition?.user_id }));
 
   // Fecha larga del día, el "kicker" del titular; con sesión se presenta como su diario.
   const today = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
@@ -44,13 +39,7 @@ export const useHomePage = () => {
       topRated,
       forYouTitle: isAuthenticated ? 'Para ti' : 'Populares',
       forYouRows,
-      ranking: {
-        podium,
-        me: myRow ? { ...myRow, isMe: true } : null,
-        myRank: myPosition?.rank ?? null,
-        myKudos: myPosition?.total_kudos ?? null,
-        kudosToNext,
-      },
+      ranking: { podium, position: myPosition },
       isAuthenticated,
       heroKicker: isAuthenticated ? `Tu diario · ${today}` : today,
       isLoading,
