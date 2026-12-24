@@ -41,6 +41,20 @@ class CategoryRankingTest extends TestCase
         $this->assertSame([$a->id, $b->id, $c->id, $d->id], $ids);
     }
 
+    public function test_el_ranking_da_solo_la_primera_imagen_de_cada_item(): void
+    {
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $image = fn (string $name) => ['disk' => 'public', 'variants' => ['thumb' => "$name-thumb.webp", 'banner' => "$name-banner.webp"]];
+        $this->createItem($peliculas, ['vote_avg' => 90, 'vote_count' => 10, 'images' => [$image('portada'), $image('otra')]]);
+        $this->createItem($peliculas, ['images' => []]);
+
+        $this->getJson('/api/categories/peliculas/ranking')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.ranking.0.images')
+            ->assertJsonPath('data.ranking.0.images.0.variants.thumb', 'portada-thumb.webp')
+            ->assertJsonPath('data.ranking.1.images', []);
+    }
+
     public function test_el_ranking_excluye_los_items_inactivos(): void
     {
         $peliculas = $this->createCategory('peliculas', 'Películas');
