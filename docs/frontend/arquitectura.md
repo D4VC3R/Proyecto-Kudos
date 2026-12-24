@@ -35,7 +35,7 @@ Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una 
 La lista está en `routes/routes.jsx`. Reglas:
 
 - **Acceso:** público, invitado, con sesión o admin, según el guarda. `/verify-email` y `/password-reset/:token`, ya retiradas, llevan al inicio de sesión: hay enlaces antiguos.
-- **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, los filtros por atributo de Explorar y la categoría de la *wishlist*. Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
+- **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, los filtros de Explorar («En mis plataformas» va sin decir cuáles: son privadas) y la categoría de la *wishlist*. Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
 - **Una página no depende de `location.state` para cargar sus datos:** tiene que sobrevivir a una recarga.
 - **404:** una lista o un perfil privados dan la misma pantalla que uno inexistente, y un enlace de comparación anulado, la de uno que nunca existió. Una categoría inexistente se decide con `useCategories()`, que ya está en caché, y mientras se resuelve no se piden sus datos ni se pintan textos que dependan de ella.
 

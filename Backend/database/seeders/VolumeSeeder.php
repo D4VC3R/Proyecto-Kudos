@@ -146,14 +146,14 @@ class VolumeSeeder extends Seeder
             DB::insert(<<<'SQL'
                 INSERT INTO items (id, name, description, images, status, vote_avg, vote_count, creator_id, category_id,
                     created_at, updated_at, bayes_score, quality_score, slug, released_at, attributes, popularity,
-                    description_source, description_url, last_synced_at)
+                    description_source, description_url, last_synced_at, watch_providers)
                 SELECT gen_random_uuid(), left(c.name || ' ' || c.n, 255), c.description, c.images,
                     CASE WHEN c.r_status < 0.03 THEN 'inactive' ELSE 'active' END, 0, 0, c.creator_id, c.category_id,
                     c.ts, c.ts, 0, c.quality_score, coalesce(c.slug, c.id::text) || '-p' || c.n,
                     CASE WHEN c.released_at IS NOT NULL
                         THEN date '1980-01-01' + floor(c.r_release * (current_date - date '1980-01-01'))::int END,
                     c.attributes, round((500 * power(c.r_popularity, 3))::numeric, 3), c.description_source,
-                    c.description_url, c.last_synced_at
+                    c.description_url, c.last_synced_at, c.watch_providers
                 FROM (
                     SELECT s.*, g.n, random() AS r_status, random() AS r_release, random() AS r_popularity,
                         (localtimestamp - random() * interval '365 days')::timestamp(0) AS ts

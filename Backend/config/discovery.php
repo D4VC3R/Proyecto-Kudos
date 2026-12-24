@@ -66,6 +66,8 @@ return [
         'cache_minutes' => 60,
         // Valores por atributo, los que tienen más fichas.
         'max_values' => 50,
+        // Plataformas de vídeo que se pueden elegir en el perfil y pedir en GET /api/items.
+        'max_watch_providers' => 100,
     ],
 
     // "Porque te gustó X", "Porque quieres ver X" y "A tus almas gemelas les encanta…" (GET /api/recommendations,

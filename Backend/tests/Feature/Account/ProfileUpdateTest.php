@@ -243,6 +243,34 @@ class ProfileUpdateTest extends TestCase
         $this->assertSame(['peliculas'], $user->profile->fresh()->interests);
     }
 
+    public function test_las_plataformas_se_guardan_y_se_vacian(): void
+    {
+        $user = $this->actingAsUser();
+
+        foreach ([[8, 541], []] as $ids) {
+            $this->putJson('/api/profile', ['watch_provider_ids' => $ids])
+                ->assertOk()
+                ->assertJsonPath('data.watch_provider_ids', $ids);
+
+            $this->assertSame($ids, $user->profile->fresh()->watch_provider_ids);
+        }
+    }
+
+    #[TestWith([['Netflix']])]
+    #[TestWith([['8']])]
+    #[TestWith([[0]])]
+    #[TestWith([[8, 8]])]
+    public function test_unas_plataformas_no_validas_dan_422(array $ids): void
+    {
+        $user = $this->actingAsUser();
+        $user->profile->update(['watch_provider_ids' => [541]]);
+
+        $response = $this->putJson('/api/profile', ['watch_provider_ids' => $ids])->assertUnprocessable();
+
+        $this->assertSame(['La selección de plataformas no es válida.'], $response->json('error.details')['watch_provider_ids.0'] ?? null);
+        $this->assertSame([541], $user->profile->fresh()->watch_provider_ids);
+    }
+
     public function test_sin_interests_no_los_toca(): void
     {
         $user = $this->actingAsUser();

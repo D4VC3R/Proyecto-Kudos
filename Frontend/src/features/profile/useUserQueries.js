@@ -13,9 +13,10 @@ export const USER_KEYS = {
   publicProfile: (username, viewerId) => ['users', 'public', username, viewerId ?? 'guest'],
 };
 
-export const useProfile = () => {
+export const useProfile = ({ enabled = true } = {}) => {
   return useQuery({
     queryKey: USER_KEYS.profile,
+    enabled,
     queryFn: () => axiosClient.get('/profile'),
     select: (response) => response.data,
     staleTime: 1000 * 60 * 15,

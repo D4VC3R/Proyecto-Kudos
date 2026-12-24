@@ -27,7 +27,7 @@ class AccountExportTest extends TestCase
         $category = $this->createCategory();
         $a = $this->actingAsUser();
         $b = User::factory()->create();
-        $a->profile->update(['biography' => 'Cinéfila', 'city' => 'Madrid', 'interests' => ['peliculas']]);
+        $a->profile->update(['biography' => 'Cinéfila', 'city' => 'Madrid', 'interests' => ['peliculas'], 'watch_provider_ids' => [8]]);
         $itemOne = $this->createItem($category);
         $itemTwo = $this->createItem($category);
 
@@ -57,6 +57,7 @@ class AccountExportTest extends TestCase
             ->assertJsonPath('data.account.comparison_code', $comparisonCode)
             ->assertJsonPath('data.profile.biography', 'Cinéfila')
             ->assertJsonPath('data.profile.interests', ['peliculas'])
+            ->assertJsonPath('data.profile.watch_provider_ids', [8])
             ->assertJsonPath('data.profile.soulmates_enabled', false)
             ->assertJsonPath('data.dismissed_soulmates.0.username', $b->username)
             ->assertJsonPath('data.lists.0.items.0.item_id', $itemOne->id)

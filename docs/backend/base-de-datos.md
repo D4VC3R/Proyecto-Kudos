@@ -56,7 +56,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `gallery` | jsonb: hasta 10 imágenes sin el banner, `{thumb, large}`. Son URL del CDN de la fuente, nunca archivos nuestros |
 | `trailer` | jsonb: `{youtube_id, name, language}` o `null`. Siempre de YouTube; `language` es `null` en los videojuegos (IGDB no lo dice) |
 | `landmarks` | jsonb: hasta 12 lugares de interés de un destino, los más conocidos primero, `{name, is_world_heritage, wikipedia_url, image_url, license, author, source_url}`. `image_url` es de la CDN de Wikimedia. `null` si no es un destino o aún no se han pedido. Sin tabla propia: no tienen ficha ni votos |
-| `watch_providers` | jsonb: dónde ver una película o serie en España, `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}`. Vacío (`[]`) si no está en ninguna plataforma y `null` si no se ha consultado; la API devuelve `null` en los dos casos. Sin tabla propia: no se filtra por plataforma |
+| `watch_providers` | jsonb: dónde ver una película o serie en España, `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}`. Vacío (`[]`) si no está en ninguna plataforma y `null` si no se ha consultado; la API devuelve `null` en los dos casos. Sin tabla propia ni índice: el filtro de `GET /api/items` recorre el índice del orden elegido hasta llenar la página, y un GIN hacía más lento el caso habitual, el de las plataformas con muchos títulos |
 | `watch_providers_synced_at` | Última consulta de las plataformas, también si no había ninguna |
 | `last_synced_at` | Última sincronización con el proveedor principal |
 
@@ -151,6 +151,7 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 - `users.privacy_accepted_at`: se rellena en el registro.
 - `users.comparison_code`: código del enlace para comparar gustos; `null` si no hay ninguno. Es una columna y no una tabla porque cada cuenta tiene como mucho un enlace, y así se borra con ella.
 - `profiles.interests`: los slugs de categoría elegidos en el onboarding.
+- `profiles.watch_provider_ids`: los ids de TMDB de las plataformas de vídeo que usa la persona, para el filtro «En mis plataformas» de Explorar. Son privados: no salen en el perfil público.
 - `profiles.is_public`: **false** por defecto (privacidad por defecto, [../legal/cumplimiento.md](../legal/cumplimiento.md) §4).
 - `profiles.show_dna`: **false** por defecto, por el mismo motivo. Enseña el ADN cultural en el perfil público; con el perfil privado no tiene efecto.
 - `profiles.soulmates_enabled`: **false** por defecto, por el mismo motivo. Solo puede ser `true` con fecha de nacimiento.

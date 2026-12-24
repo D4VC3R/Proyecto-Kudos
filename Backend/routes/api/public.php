@@ -5,6 +5,7 @@ use App\Http\Controllers\Items\HomeController;
 use App\Http\Controllers\Items\ItemCommentController;
 use App\Http\Controllers\Items\ItemController;
 use App\Http\Controllers\Items\PersonController;
+use App\Http\Controllers\Items\WatchProviderController;
 use App\Http\Controllers\Lists\ListController;
 use App\Http\Controllers\Site\HealthController;
 use App\Http\Controllers\Site\LegalInfoController;
@@ -28,6 +29,9 @@ Route::middleware('auth.optional')->group(function () {
         Route::get('/{category}/ranking', [CategoryController::class, 'ranking']);
         Route::get('/{category}/filters', [CategoryController::class, 'filters']);
     });
+
+    // Plataformas de vídeo del catálogo, para elegir las propias en los ajustes del perfil.
+    Route::get('/watch-providers', WatchProviderController::class);
 
     Route::get('/items', [ItemController::class, 'index']);
     Route::get('/items/{item}', [ItemController::class, 'show'])->can('view', 'item');
