@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -54,16 +55,9 @@ class VoteTransitionsTest extends TestCase
      */
     private function emit(Item $item, string $type, ?float $score = null): string
     {
-        $payload = ['item_id' => $item->id, 'type' => $type];
-
-        if ($score !== null) {
-            $payload['score'] = $score;
-        }
-
-        $response = $this->postJson('/api/votes', $payload);
-        $response->assertCreated();
-
-        return $response->json('data.id');
+        return $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => $type, ...($score === null ? [] : ['score' => $score])])
+            ->assertCreated()
+            ->json('data.id');
     }
 
     private function assertNoKudosTransactions(): void
@@ -71,14 +65,17 @@ class VoteTransitionsTest extends TestCase
         $this->assertSame(0, KudosTransaction::count());
     }
 
-    public function test_un_want_pasa_a_valoracion_recalcula_y_da_kudos(): void
+    #[TestWith([Vote::TYPE_WANT])]
+    #[TestWith([Vote::TYPE_NOT_INTERESTED])]
+    #[TestWith([Vote::TYPE_SKIP], 'skip heredado')]
+    public function test_un_voto_sin_nota_pasa_a_valoracion_recalcula_y_da_kudos(string $type): void
     {
         $reward = config('kudos.voting.reward');
         $item = $this->itemWithOtherVote();
         $user = $this->actingAsUser();
-        $voteId = $this->emit($item, 'want');
+        $vote = Vote::factory()->byUser($user)->forItem($item)->unrated($type)->create();
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'score' => 8])
+        $this->putJson("/api/votes/{$vote->id}", ['type' => 'vote', 'score' => 8])
             ->assertOk()
             ->assertJsonPath('message', 'Voto actualizado correctamente.')
             ->assertJsonPath('data.type', 'vote')
@@ -87,7 +84,7 @@ class VoteTransitionsTest extends TestCase
             ->assertJsonPath('meta.total_kudos', $reward)
             ->assertJsonPath('meta.vote_type', 'vote');
 
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'vote', 'score' => 8]);
+        $this->assertDatabaseHas('votes', ['id' => $vote->id, 'type' => 'vote', 'score' => 8]);
 
         $item = $item->fresh();
         $this->assertSame(2, (int) $item->vote_count);
@@ -98,52 +95,6 @@ class VoteTransitionsTest extends TestCase
             'reason' => 'vote_first_time_item',
             'action_key' => "vote_first_time_item:{$user->id}:{$item->id}",
         ]);
-    }
-
-    public function test_un_not_interested_pasa_a_valoracion_recalcula_y_da_kudos(): void
-    {
-        $reward = config('kudos.voting.reward');
-        $item = $this->itemWithOtherVote();
-        $user = $this->actingAsUser();
-        $voteId = $this->emit($item, 'not_interested');
-
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'score' => 8])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'vote')
-            ->assertJsonPath('data.score', 8)
-            ->assertJsonPath('meta.kudos_awarded', $reward)
-            ->assertJsonPath('meta.total_kudos', $reward)
-            ->assertJsonPath('meta.vote_type', 'vote');
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-
-        $this->assertDatabaseHas('kudos_transactions', [
-            'user_id' => $user->id,
-            'reason' => 'vote_first_time_item',
-            'action_key' => "vote_first_time_item:{$user->id}:{$item->id}",
-        ]);
-    }
-
-    public function test_un_skip_heredado_pasa_a_valoracion(): void
-    {
-        $reward = config('kudos.voting.reward');
-        $item = $this->itemWithOtherVote();
-        $user = $this->actingAsUser();
-        $vote = Vote::factory()->byUser($user)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
-
-        $this->putJson("/api/votes/{$vote->id}", ['type' => 'vote', 'score' => 7.5])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'vote')
-            ->assertJsonPath('data.score', 7.5)
-            ->assertJsonPath('meta.kudos_awarded', $reward);
-
-        $this->assertDatabaseHas('votes', ['id' => $vote->id, 'type' => 'vote', 'score' => 7.5]);
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(6.75, (float) $item->vote_avg);
     }
 
     public function test_los_kudos_de_valorar_se_dan_una_sola_vez(): void
@@ -171,21 +122,24 @@ class VoteTransitionsTest extends TestCase
         $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
     }
 
-    public function test_un_want_pasa_a_not_interested_sin_efectos(): void
+    #[TestWith(['want', 'not_interested', 'Ítem marcado como "no me interesa".'])]
+    #[TestWith(['not_interested', 'want', 'Ítem añadido a tu wishlist.'])]
+    #[TestWith(['want', 'want', 'Ítem añadido a tu wishlist.'])]
+    public function test_un_voto_sin_nota_pasa_a_otro_tipo_sin_nota_sin_efectos(string $from, string $to, string $message): void
     {
         $user = $this->actingAsUser();
         $item = $this->itemWithFakeStats();
-        $voteId = $this->emit($item, 'want');
+        $voteId = $this->emit($item, $from);
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'not_interested'])
+        $this->putJson("/api/votes/{$voteId}", ['type' => $to])
             ->assertOk()
-            ->assertJsonPath('message', 'Ítem marcado como "no me interesa".')
-            ->assertJsonPath('data.type', 'not_interested')
+            ->assertJsonPath('message', $message)
+            ->assertJsonPath('data.type', $to)
             ->assertJsonPath('data.score', null)
             ->assertJsonPath('meta.kudos_awarded', 0)
-            ->assertJsonPath('meta.vote_type', 'not_interested');
+            ->assertJsonPath('meta.vote_type', $to);
 
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'not_interested', 'score' => null]);
+        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => $to, 'score' => null]);
 
         $item = $item->fresh();
         $this->assertEquals(7.0, (float) $item->vote_avg);
@@ -194,104 +148,40 @@ class VoteTransitionsTest extends TestCase
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
     }
 
-    public function test_un_not_interested_pasa_a_want_sin_efectos(): void
+    #[TestWith([['type' => 'skip'], 'not_interested'])]
+    #[TestWith([[], 'not_interested'])]
+    #[TestWith([['type' => 'want'], 'want'])]
+    public function test_un_skip_heredado_se_normaliza_al_cambiar_de_tipo(array $payload, string $type): void
     {
         $user = $this->actingAsUser();
-        $item = $this->itemWithFakeStats();
-        $voteId = $this->emit($item, 'not_interested');
+        $vote = Vote::factory()->byUser($user)->forItem($this->createItem($this->createCategory()))->unrated(Vote::TYPE_SKIP)->create();
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'want'])
+        $this->putJson("/api/votes/{$vote->id}", $payload)
             ->assertOk()
-            ->assertJsonPath('message', 'Ítem añadido a tu wishlist.')
-            ->assertJsonPath('data.type', 'want')
-            ->assertJsonPath('data.score', null)
-            ->assertJsonPath('meta.kudos_awarded', 0)
-            ->assertJsonPath('meta.vote_type', 'want');
+            ->assertJsonPath('data.type', $type);
 
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'want', 'score' => null]);
-
-        $item = $item->fresh();
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertNoKudosTransactions();
-        $this->assertSame(0, (int) $user->fresh()->total_kudos);
+        $this->assertDatabaseHas('votes', ['id' => $vote->id, 'type' => $type]);
     }
 
-    public function test_un_want_a_want_es_un_no_op(): void
-    {
-        $this->actingAsUser();
-        $item = $this->itemWithFakeStats();
-        $voteId = $this->emit($item, 'want');
-
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'want'])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'want')
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'want', 'score' => null]);
-        $this->assertNoKudosTransactions();
-    }
-
-    public function test_un_skip_heredado_se_normaliza_al_cambiar_de_tipo(): void
-    {
-        $user = $this->actingAsUser();
-        $category = $this->createCategory();
-
-        $skipA = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
-        $skipB = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
-        $skipC = Vote::factory()->byUser($user)->forItem($this->createItem($category))->unrated(Vote::TYPE_SKIP)->create();
-
-        $this->putJson("/api/votes/{$skipA->id}", ['type' => 'skip'])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'not_interested');
-        $this->assertDatabaseHas('votes', ['id' => $skipA->id, 'type' => 'not_interested']);
-
-        $this->putJson("/api/votes/{$skipB->id}", [])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'not_interested');
-        $this->assertDatabaseHas('votes', ['id' => $skipB->id, 'type' => 'not_interested']);
-
-        $this->putJson("/api/votes/{$skipC->id}", ['type' => 'want'])
-            ->assertOk()
-            ->assertJsonPath('data.type', 'want');
-        $this->assertDatabaseHas('votes', ['id' => $skipC->id, 'type' => 'want']);
-    }
-
-    public function test_una_valoracion_no_puede_pasar_a_want(): void
+    #[TestWith([['type' => 'want']])]
+    #[TestWith([['type' => 'not_interested']])]
+    #[TestWith([['type' => 'skip', 'score' => 5]])]
+    public function test_una_valoracion_no_puede_perder_la_nota(array $payload): void
     {
         $this->actingAsUser();
         $item = $this->itemWithOtherVote();
         $voteId = $this->emit($item, 'vote', 8);
-        $avg = (float) $item->fresh()->vote_avg;
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'want'])
+        $this->putJson("/api/votes/{$voteId}", $payload)
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonPath('error.message', self::INVALID_CONVERSION);
+            ->assertJsonPath('error.details.vote.0', self::INVALID_CONVERSION);
 
         $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'vote', 'score' => 8]);
 
         $item = $item->fresh();
         $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals($avg, (float) $item->vote_avg);
-    }
-
-    public function test_una_valoracion_no_puede_pasar_a_not_interested_ni_a_skip(): void
-    {
-        $this->actingAsUser();
-        $item = $this->itemWithOtherVote();
-        $voteId = $this->emit($item, 'vote', 8);
-
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'not_interested'])
-            ->assertStatus(422)
-            ->assertJsonPath('error.message', self::INVALID_CONVERSION);
-
-        // Antes devolvía 200 y solo cambiaba la nota: ahora se rechaza y la nota no cambia.
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'skip', 'score' => 5])
-            ->assertStatus(422);
-
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'vote', 'score' => 8]);
-        $this->assertEquals(7.0, (float) $item->fresh()->vote_avg);
+        $this->assertEquals(7.0, (float) $item->vote_avg);
     }
 
     public function test_una_valoracion_cambia_de_nota_sin_dar_kudos(): void
@@ -304,13 +194,16 @@ class VoteTransitionsTest extends TestCase
 
         $this->putJson("/api/votes/{$voteId}", ['type' => 'vote', 'score' => 4])
             ->assertOk()
+            ->assertJsonPath('message', 'Voto actualizado correctamente.')
+            ->assertJsonPath('data.score', 4)
             ->assertJsonPath('meta.kudos_awarded', 0)
             ->assertJsonPath('meta.total_kudos', $reward)
             ->assertJsonPath('meta.vote_type', 'vote');
 
         $this->assertEquals(5.0, (float) $item->fresh()->vote_avg);
+        $this->assertSame(2, (int) $item->fresh()->vote_count);
 
-        // Sin type (compatibilidad con el frontend actual) se mantiene el tipo vote.
+        // Sin type se mantiene el tipo vote.
         $this->putJson("/api/votes/{$voteId}", ['score' => 5])
             ->assertOk()
             ->assertJsonPath('meta.kudos_awarded', 0);
@@ -321,33 +214,21 @@ class VoteTransitionsTest extends TestCase
         $this->assertSame(1, KudosTransaction::where('user_id', $user->id)->count());
     }
 
-    public function test_pasar_a_valoracion_sin_puntuacion_devuelve_422(): void
+    #[TestWith([['type' => 'vote']], 'sin nota')]
+    #[TestWith([['score' => 8]], 'sin tipo')]
+    public function test_valorar_un_want_exige_el_tipo_y_la_nota(array $payload): void
     {
         $user = $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
         $voteId = $this->emit($item, 'want');
 
-        $this->putJson("/api/votes/{$voteId}", ['type' => 'vote'])
+        $this->putJson("/api/votes/{$voteId}", $payload)
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error');
 
         $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'want', 'score' => null]);
         $this->assertNoKudosTransactions();
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
-    }
-
-    public function test_un_want_con_puntuacion_y_sin_tipo_devuelve_422(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-        $voteId = $this->emit($item, 'want');
-
-        $this->putJson("/api/votes/{$voteId}", ['score' => 8])
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error');
-
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'want', 'score' => null]);
-        $this->assertNoKudosTransactions();
     }
 
     public function test_no_se_puede_cambiar_el_tipo_del_voto_de_otro_usuario(): void

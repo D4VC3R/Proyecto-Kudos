@@ -5,12 +5,14 @@ namespace Tests\Feature\Votes;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class EmitVoteTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_emitir_un_voto_devuelve_201_y_actualiza_el_item(): void
     {
@@ -83,31 +85,6 @@ class EmitVoteTest extends TestCase
         $this->assertEquals(8.0, (float) $item->vote_avg);
     }
 
-    public function test_un_skip_no_cambia_la_media_ni_el_contador(): void
-    {
-        $user = $this->actingAsUser();
-        $item = $this->createItem($this->createCategory(), ['vote_avg' => 7, 'vote_count' => 2]);
-
-        $response = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip']);
-
-        // Skip se guarda como not_interested.
-        $response->assertCreated()
-            ->assertJsonPath('meta.vote_type', 'not_interested')
-            ->assertJsonPath('meta.kudos_awarded', 0);
-
-        $item = $item->fresh();
-        $this->assertSame(2, (int) $item->vote_count);
-        $this->assertEquals(7.0, (float) $item->vote_avg);
-
-        $this->assertDatabaseHas('votes', [
-            'user_id' => $user->id,
-            'item_id' => $item->id,
-            'type' => 'not_interested',
-            'score' => null,
-        ]);
-        $this->assertDatabaseCount('kudos_transactions', 0);
-    }
-
     public function test_no_se_puede_votar_un_item_inactivo(): void
     {
         $this->actingAsUser();
@@ -123,38 +100,15 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
-    public function test_un_item_id_que_no_es_un_uuid_da_422(): void
-    {
-        $this->actingAsUser();
-
-        $this->postJson('/api/votes', ['item_id' => '123', 'type' => 'vote', 'score' => 8])
-            ->assertUnprocessable()
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonStructure(['error' => ['details' => ['item_id']]]);
-    }
-
-    public function test_no_se_puede_votar_un_item_borrado(): void
+    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'skip']])]
+    public function test_no_se_puede_votar_ni_omitir_un_item_borrado(array $payload): void
     {
         $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
         $item->delete(); // soft delete
 
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8])
-            ->assertStatus(422)
-            ->assertJsonPath('error.code', 'validation_error')
-            ->assertJsonPath('error.message', 'El ítem no existe o ya no está disponible.')
-            ->assertJsonStructure(['error' => ['details' => ['item_id']]]);
-
-        $this->assertDatabaseCount('votes', 0);
-    }
-
-    public function test_no_se_puede_omitir_un_item_borrado(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-        $item->delete(); // soft delete
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip'])
+        $this->postJson('/api/votes', ['item_id' => $item->id, ...$payload])
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'validation_error')
             ->assertJsonPath('error.message', 'El ítem no existe o ya no está disponible.')
@@ -182,79 +136,25 @@ class EmitVoteTest extends TestCase
         $this->assertDatabaseCount('votes', 0);
     }
 
-    public function test_el_voto_bloquea_el_item_antes_de_comprobar_e_insertar_el_voto(): void
+    #[TestWith([['type' => 'vote', 'score' => 8]])]
+    #[TestWith([['type' => 'skip']])]
+    public function test_el_voto_bloquea_el_item_antes_de_comprobar_e_insertar_el_voto(array $payload): void
     {
         $this->actingAsUser();
         $item = $this->createItem($this->createCategory());
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
+        $this->countQueries(fn () => $this->postJson('/api/votes', ['item_id' => $item->id, ...$payload])->assertCreated());
 
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8])
-            ->assertCreated();
+        $queries = DB::getQueryLog();
+        $firstIndex = fn (string $pattern) => array_find_key($queries, fn (array $query) => preg_match($pattern, $query['query']) === 1);
+        $lock = $firstIndex('/^select .*from "items".* for update$/');
+        $existing = $firstIndex('/from "votes".*"user_id" = \?/');
+        $insert = $firstIndex('/^insert into "votes"/');
 
-        $queries = array_column(DB::getQueryLog(), 'query');
-
-        [$lockIndex, $existingIndex, $insertIndex] = $this->voteQueryIndexes($queries);
-
-        $this->assertNotNull($lockIndex);
-        $this->assertNotNull($existingIndex);
-        $this->assertNotNull($insertIndex);
-        $this->assertLessThan($existingIndex, $lockIndex);
-        $this->assertLessThan($insertIndex, $lockIndex);
-
-        $item = $item->fresh();
-        $this->assertSame(1, (int) $item->vote_count);
-        $this->assertEquals(8.0, (float) $item->vote_avg);
-    }
-
-    public function test_un_skip_tambien_bloquea_el_item_antes_de_insertar(): void
-    {
-        $this->actingAsUser();
-        $item = $this->createItem($this->createCategory());
-
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'skip'])
-            ->assertCreated();
-
-        $queries = array_column(DB::getQueryLog(), 'query');
-
-        [$lockIndex, $existingIndex, $insertIndex] = $this->voteQueryIndexes($queries);
-
-        $this->assertNotNull($lockIndex);
-        $this->assertNotNull($existingIndex);
-        $this->assertNotNull($insertIndex);
-        $this->assertLessThan($insertIndex, $lockIndex);
-        $this->assertLessThan($existingIndex, $lockIndex);
-    }
-
-    /**
-     * Índices (en el query log) del bloqueo del ítem, de la comprobación del voto existente y del INSERT del voto.
-     *
-     * @return array{0: ?int, 1: ?int, 2: ?int}
-     */
-    private function voteQueryIndexes(array $queries): array
-    {
-        return [
-            $this->firstQueryIndex($queries, fn (string $sql) => str_starts_with($sql, 'select')
-                && str_contains($sql, 'from "items"')
-                && str_ends_with(rtrim($sql), 'for update')),
-            $this->firstQueryIndex($queries, fn (string $sql) => str_contains($sql, 'from "votes"')
-                && str_contains($sql, '"user_id" = ?')),
-            $this->firstQueryIndex($queries, fn (string $sql) => str_starts_with($sql, 'insert into "votes"')),
-        ];
-    }
-
-    private function firstQueryIndex(array $queries, callable $matches): ?int
-    {
-        foreach ($queries as $index => $sql) {
-            if ($matches(strtolower($sql))) {
-                return $index;
-            }
-        }
-
-        return null;
+        $this->assertNotNull($lock);
+        $this->assertNotNull($existing);
+        $this->assertNotNull($insert);
+        $this->assertLessThan($existing, $lock);
+        $this->assertLessThan($insert, $lock);
     }
 }

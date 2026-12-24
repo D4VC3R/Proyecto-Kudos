@@ -12,37 +12,6 @@ class ChangeVoteTest extends TestCase
 {
     use CreatesItems, RefreshDatabase;
 
-    public function test_cambiar_la_nota_actualiza_el_voto_y_la_media(): void
-    {
-        $item = $this->createItem($this->createCategory());
-
-        // Voto ajeno de 6 (la media y el contador se fijan a mano).
-        $other = User::factory()->create();
-        Vote::factory()->byUser($other)->forItem($item)->rated(6)->create();
-        $item->update(['vote_count' => 1, 'vote_avg' => 6]);
-
-        // Voto propio de 8 por HTTP: media 7, contador 2.
-        $this->actingAsUser();
-        $created = $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => 'vote', 'score' => 8]);
-        $created->assertCreated();
-        $voteId = $created->json('data.id');
-
-        $this->assertEquals(7.0, (float) $item->fresh()->vote_avg);
-        $this->assertSame(2, (int) $item->fresh()->vote_count);
-
-        $response = $this->putJson("/api/votes/{$voteId}", ['score' => 4]);
-
-        $response->assertOk()
-            ->assertJsonPath('message', 'Voto actualizado correctamente.');
-        $this->assertEquals(4, $response->json('data.score'));
-
-        $this->assertDatabaseHas('votes', ['id' => $voteId, 'score' => 4]);
-
-        $item = $item->fresh();
-        $this->assertEquals(5.0, (float) $item->vote_avg);
-        $this->assertSame(2, (int) $item->vote_count);
-    }
-
     public function test_no_se_puede_cambiar_el_voto_de_otro_usuario(): void
     {
         $item = $this->createItem($this->createCategory());
