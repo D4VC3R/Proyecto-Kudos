@@ -7,7 +7,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -16,7 +16,7 @@ use Tests\TestCase;
  */
 class CulturalDnaTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private function rate(User $user, Category $category, int $rating, array $attrs = []): Item
     {
@@ -207,25 +207,16 @@ class CulturalDnaTest extends TestCase
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
         $attrs = ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 5, 'vote_count' => 9];
+        $request = fn () => $this->getJson('/api/profile/dna')->assertOk();
         // La primera petición con un título carga además los roles y los permisos.
         $this->rateMany($user, $movies, 10, 90, $attrs);
-        $this->countQueries();
+        $request();
 
         foreach ([1, 20] as $more) {
             $this->rateMany($user, $movies, $more, 90, $attrs);
 
-            $this->assertSame([5, 4], [$this->countQueries(), $this->countQueries()]);
+            $this->assertSame([5, 4], [$this->countQueries($request), $this->countQueries($request)]);
         }
-    }
-
-    private function countQueries(): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->getJson('/api/profile/dna')->assertOk();
-        DB::disableQueryLog();
-
-        return count(DB::getQueryLog());
     }
 
     public function test_el_perfil_publico_solo_ensena_el_adn_si_su_dueno_lo_activa(): void

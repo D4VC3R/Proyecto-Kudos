@@ -4,8 +4,7 @@ namespace Tests\Feature\Site;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\TestCase;
 
 /**
@@ -13,20 +12,13 @@ use Tests\TestCase;
  */
 class UserRankingQueryCountTest extends TestCase
 {
-    use RefreshDatabase;
+    use CountsQueries, RefreshDatabase;
 
     private function countRankingQueries(int $expectedRows): int
     {
-        Cache::flush();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $this->getJson('/api/users/ranking')->assertOk()->assertJsonCount($expectedRows, 'data.top_page');
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
+        return $this->countColdQueries(
+            fn () => $this->getJson('/api/users/ranking')->assertOk()->assertJsonCount($expectedRows, 'data.top_page')
+        );
     }
 
     public function test_el_ranking_hace_las_mismas_consultas_con_pocos_y_con_muchos_usuarios(): void

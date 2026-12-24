@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class SitemapTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private const BASE = 'https://kudos.example.test';
 
@@ -165,28 +165,19 @@ class SitemapTest extends TestCase
     public function test_no_hace_consultas_por_cada_url(): void
     {
         $category = $this->createCategory();
-        $countQueries = function () {
-            Cache::flush();
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get('/api/sitemap.xml')->assertOk();
-            $count = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $count;
-        };
+        $request = fn () => $this->get('/api/sitemap.xml')->assertOk();
 
         foreach (range(1, 2) as $i) {
             $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
-        $few = $countQueries();
+        $few = $this->countColdQueries($request);
 
         foreach (range(3, 8) as $i) {
             $this->indexableItem($category, ['name' => "Ficha $i"]);
             UserList::factory()->editorial()->create(['title' => "Lista $i"]);
         }
-        $many = $countQueries();
+        $many = $this->countColdQueries($request);
 
         $this->assertSame($few, $many);
     }

@@ -10,10 +10,10 @@ use App\Models\Vote;
 use App\Services\Social\ConnectionService;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesConversations;
 use Tests\TestCase;
 
@@ -22,7 +22,7 @@ use Tests\TestCase;
  */
 class RecommendItemTest extends TestCase
 {
-    use CreatesConversations, RefreshDatabase;
+    use CountsQueries, CreatesConversations, RefreshDatabase;
 
     private User $ana;
 
@@ -127,14 +127,15 @@ class RecommendItemTest extends TestCase
 
     public function test_leer_muchas_recomendaciones_cuesta_lo_mismo_que_una(): void
     {
+        $read = fn () => $this->as($this->berto)->getJson($this->url($this->ana))->assertOk();
         $this->recommend(null);
-        $one = $this->countReadQueries();
+        $one = $this->countQueries($read);
         foreach (range(1, 4) as $ignored) {
             $this->item = Item::factory()->create(['category_id' => Category::factory()->create()->id]);
             $this->recommend(null);
         }
 
-        $this->assertSame($one, $this->countReadQueries());
+        $this->assertSame($one, $this->countQueries($read));
     }
 
     public function test_el_reporte_guarda_el_titulo_aunque_la_ficha_se_retire(): void
@@ -180,16 +181,5 @@ class RecommendItemTest extends TestCase
     private function url(User $partner): string
     {
         return "/api/conversations/{$partner->id}/messages";
-    }
-
-    private function countReadQueries(): int
-    {
-        $this->as($this->berto);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->getJson($this->url($this->ana))->assertOk();
-        DB::disableQueryLog();
-
-        return count(DB::getQueryLog());
     }
 }

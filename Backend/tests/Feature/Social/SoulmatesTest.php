@@ -9,10 +9,10 @@ use App\Models\Vote;
 use App\Services\Social\AffinityService;
 use App\Services\Social\UserAffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class SoulmatesTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private Category $peliculas;
 
@@ -226,12 +226,13 @@ class SoulmatesTest extends TestCase
         $this->soulmate('berto');
         $this->recalculate();
         $this->assertSees(['berto']);
-        $few = $this->countQueries();
+        $request = fn () => $this->getJson('/api/soulmates')->assertOk();
+        $few = $this->countQueries($request);
 
         array_map($this->soulmate(...), ['carla', 'dani', 'eva', 'fede', 'gala']);
         $this->recalculate();
 
-        $this->assertSame($few, $this->countQueries());
+        $this->assertSame($few, $this->countQueries($request));
         $this->getJson('/api/soulmates')->assertJsonCount(6, 'data');
     }
 
@@ -286,16 +287,5 @@ class SoulmatesTest extends TestCase
         );
 
         return ['total' => $soulmate['percentage'], ...array_column($soulmate['categories'], 'percentage')];
-    }
-
-    private function countQueries(): int
-    {
-        DB::enableQueryLog();
-        DB::flushQueryLog();
-        $this->getJson('/api/soulmates')->assertOk();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesConversations;
 use Tests\TestCase;
 
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class ChatTest extends TestCase
 {
-    use CreatesConversations, RefreshDatabase;
+    use CountsQueries, CreatesConversations, RefreshDatabase;
 
     private User $ana;
 
@@ -318,16 +319,18 @@ class ChatTest extends TestCase
         $this->send($this->berto, $this->ana, 'Hola');
 
         foreach (["{$this->url($this->berto)}?after=0", "{$this->url($this->berto)}?after=1"] as $url) {
-            $this->assertLessThanOrEqual(3, $this->countQueries($url));
+            $this->as($this->ana);
+            $this->assertLessThanOrEqual(3, $this->countQueries(fn () => $this->getJson($url)->assertOk()));
         }
 
-        $one = $this->countQueries('/api/conversations');
+        $request = fn () => $this->as($this->ana)->getJson('/api/conversations')->assertOk();
+        $one = $this->countQueries($request);
         foreach (['carla', 'diego', 'elena'] as $name) {
             $other = $this->person($name);
             $this->connected($this->ana, $other);
             $this->send($other, $this->ana, 'Hola');
         }
-        $this->assertSame($one, $this->countQueries('/api/conversations'));
+        $this->assertSame($one, $this->countQueries($request));
     }
 
     public function test_el_texto_no_acaba_en_los_logs_ni_en_la_respuesta_si_falla_el_guardado(): void
@@ -367,17 +370,6 @@ class ChatTest extends TestCase
     private function url(User $partner): string
     {
         return "/api/conversations/{$partner->id}/messages";
-    }
-
-    private function countQueries(string $url): int
-    {
-        $this->as($this->ana);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->getJson($url)->assertOk();
-        DB::disableQueryLog();
-
-        return count(DB::getQueryLog());
     }
 
     private function assertClosedFor(User $user, User $partner, string $messageId): void

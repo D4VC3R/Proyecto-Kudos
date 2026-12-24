@@ -8,6 +8,7 @@ use App\Models\Vote;
 use Database\Factories\VoteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class RecommendationQueryCountTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
      * Número de consultas de una petición con la caché de similares llena: la primera petición la rellena.
@@ -26,15 +27,7 @@ class RecommendationQueryCountTest extends TestCase
     {
         $request();
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
+        return $this->countQueries($request);
     }
 
     /**

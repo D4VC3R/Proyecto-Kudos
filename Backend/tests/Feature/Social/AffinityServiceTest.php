@@ -10,12 +10,13 @@ use App\Services\Social\AffinityService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class AffinityServiceTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private User $ana;
 
@@ -207,10 +208,7 @@ class AffinityServiceTest extends TestCase
         $this->rateAll(array_fill(0, 8, [90, 20]), $this->createCategory('series', 'Series'));
         $this->wantBoth(3);
 
-        DB::enableQueryLog();
-        $this->compare();
-
-        $this->assertCount(1, DB::getQueryLog());
+        $this->assertSame(1, $this->countQueries($this->compare(...)));
     }
 
     private function compare(): array

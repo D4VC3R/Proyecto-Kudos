@@ -6,9 +6,9 @@ use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,24 +17,7 @@ use Tests\TestCase;
  */
 class CommentQueryCountTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    /**
-     * Número de consultas de una petición, con la caché vacía para que todas las mediciones sigan el mismo camino.
-     */
-    private function countQueries(callable $request): int
-    {
-        Cache::flush();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
-    }
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
      * Crea hilos con un comentario y una respuesta, cada uno de un usuario distinto.
@@ -60,14 +43,14 @@ class CommentQueryCountTest extends TestCase
         $item = $this->createItem($this->createCategory());
 
         $this->createThreads($item, 2);
-        $few = $this->countQueries(function () use ($item) {
+        $few = $this->countColdQueries(function () use ($item) {
             $this->getJson("/api/items/{$item->id}/comments?per_page=50")
                 ->assertOk()
                 ->assertJsonCount(2, 'data');
         });
 
         $this->createThreads($item, 6);
-        $many = $this->countQueries(function () use ($item) {
+        $many = $this->countColdQueries(function () use ($item) {
             $this->getJson("/api/items/{$item->id}/comments?per_page=50")
                 ->assertOk()
                 ->assertJsonCount(8, 'data');
@@ -89,11 +72,11 @@ class CommentQueryCountTest extends TestCase
 
         // La primera petición carga los permisos, que ya quedan en memoria para las siguientes.
         $request();
-        $withoutBlocks = $this->countQueries($request);
+        $withoutBlocks = $this->countColdQueries($request);
 
         // Tres autores de comentarios principales, que quedan como hueco porque otros les han respondido.
         $viewer->blockedUsers()->attach($item->comments()->whereNull('parent_id')->limit(3)->pluck('user_id'));
-        $withBlocks = $this->countQueries($request);
+        $withBlocks = $this->countColdQueries($request);
 
         $this->assertSame($withoutBlocks, $withBlocks);
         $this->assertCount(1, array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'user_blocks')));

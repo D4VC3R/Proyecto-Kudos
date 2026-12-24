@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Vote;
 use App\Services\Account\UserStatisticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -17,7 +17,7 @@ use Tests\TestCase;
  */
 class ProfileStatisticsTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     public function test_las_estadisticas_cuentan_cada_tipo_y_excluyen_lo_borrado(): void
     {
@@ -93,9 +93,6 @@ class ProfileStatisticsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        DB::enableQueryLog();
-        app(UserStatisticsService::class)->forUser($user);
-
-        $this->assertCount(2, DB::getQueryLog());
+        $this->assertSame(2, $this->countQueries(fn () => app(UserStatisticsService::class)->forUser($user)));
     }
 }

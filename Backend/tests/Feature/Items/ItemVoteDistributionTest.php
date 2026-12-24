@@ -7,12 +7,13 @@ use App\Models\Vote;
 use App\Services\Items\ItemStatsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 class ItemVoteDistributionTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     /**
      * Lista esperada de la ficha a partir de los recuentos por nivel (los niveles que faltan, a 0).
@@ -137,17 +138,10 @@ class ItemVoteDistributionTest extends TestCase
      */
     private function queriesOfDetail(Item $item): array
     {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
+        $total = $this->countQueries(fn () => $this->getJson("/api/items/{$item->id}")->assertOk());
+        $votes = array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'from "votes"'));
 
-        $this->getJson("/api/items/{$item->id}")->assertOk();
-
-        $log = DB::getQueryLog();
-        DB::disableQueryLog();
-
-        $votes = array_filter($log, fn (array $query) => str_contains($query['query'], 'from "votes"'));
-
-        return [count($votes), count($log)];
+        return [count($votes), $total];
     }
 
     public function test_el_reparto_se_actualiza_al_votar(): void

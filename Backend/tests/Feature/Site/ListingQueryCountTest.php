@@ -4,8 +4,7 @@ namespace Tests\Feature\Site;
 
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -14,24 +13,7 @@ use Tests\TestCase;
  */
 class ListingQueryCountTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
-
-    /**
-     * Número de consultas de una petición, con la caché vacía para que todas las mediciones sigan el mismo camino.
-     */
-    private function countQueries(callable $request): int
-    {
-        Cache::flush();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
-    }
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private function createReleases(Category $category, int $count): void
     {
@@ -45,12 +27,12 @@ class ListingQueryCountTest extends TestCase
         $category = $this->createCategory('peliculas', 'Películas');
 
         $this->createReleases($category, 2);
-        $few = $this->countQueries(function () {
+        $few = $this->countColdQueries(function () {
             $this->getJson('/api/home')->assertOk()->assertJsonCount(2, 'data.new_releases');
         });
 
         $this->createReleases($category, 8);
-        $many = $this->countQueries(function () {
+        $many = $this->countColdQueries(function () {
             $this->getJson('/api/home')->assertOk()->assertJsonCount(10, 'data.new_releases');
         });
 
@@ -62,12 +44,12 @@ class ListingQueryCountTest extends TestCase
         $category = $this->createCategory('peliculas', 'Películas');
 
         $this->createReleases($category, 3);
-        $few = $this->countQueries(function () {
+        $few = $this->countColdQueries(function () {
             $this->getJson('/api/items?per_page=50')->assertOk()->assertJsonCount(3, 'data');
         });
 
         $this->createReleases($category, 9);
-        $many = $this->countQueries(function () {
+        $many = $this->countColdQueries(function () {
             $this->getJson('/api/items?per_page=50')->assertOk()->assertJsonCount(12, 'data');
         });
 

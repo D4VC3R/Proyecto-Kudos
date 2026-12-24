@@ -7,8 +7,7 @@ use App\Models\ListItem;
 use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -18,7 +17,7 @@ use Tests\TestCase;
  */
 class ListPreviewItemsTest extends TestCase
 {
-    use CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, RefreshDatabase;
 
     private function addEntry(UserList $list, Item $item, int $position, ?string $note = null): ListItem
     {
@@ -31,23 +30,6 @@ class ListPreviewItemsTest extends TestCase
         $list->update(['items_count' => $list->listItems()->count()]);
 
         return $entry;
-    }
-
-    /**
-     * Número de consultas de una petición, con la caché vacía para que todas las mediciones sigan el mismo camino.
-     */
-    private function countQueries(callable $request): int
-    {
-        Cache::flush();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-
-        $request();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     public function test_el_indice_trae_como_mucho_cuatro_entradas_por_lista_en_orden_de_posicion(): void
@@ -121,13 +103,13 @@ class ListPreviewItemsTest extends TestCase
         // Calentamiento: la primera petición carga los roles del usuario autenticado una sola vez.
         $this->getJson('/api/profile/lists')->assertOk();
 
-        $few = $this->countQueries(fn () => $this->getJson('/api/profile/lists')->assertOk());
+        $few = $this->countColdQueries(fn () => $this->getJson('/api/profile/lists')->assertOk());
 
         $fill();
         $fill();
         $fill();
 
-        $many = $this->countQueries(function () {
+        $many = $this->countColdQueries(function () {
             $this->getJson('/api/profile/lists')->assertOk()->assertJsonCount(4, 'data');
         });
 
