@@ -4,7 +4,6 @@ namespace App\Services\Media;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 /**
  * Único punto donde el flujo HTTP escribe en `temp_uploads`: los jobs de imagen leen de aquí y borran el archivo al terminar.
@@ -25,8 +24,7 @@ class TemporaryUploadStore
      * @param  mixed  $input  Archivo subido, URL o vacío.
      * @return string|null La ruta lista para el job, o null si no hay nada que procesar.
      *
-     * @throws ImageTooLargeException Si la imagen de la URL supera el tope de píxeles.
-     * @throws RuntimeException Si la URL no se puede descargar o no es una imagen permitida.
+     * @throws RemoteImageException Si la URL no se puede descargar o no es una imagen permitida.
      */
     public function resolve(mixed $input): ?string
     {

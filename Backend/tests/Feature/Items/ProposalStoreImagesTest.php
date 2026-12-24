@@ -5,6 +5,7 @@ namespace Tests\Feature\Items;
 use App\Models\Category;
 use App\Models\Proposal;
 use App\Services\Media\MediaManager;
+use App\Services\Media\RemoteImageException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -71,7 +72,7 @@ class ProposalStoreImagesTest extends TestCase
             ->assertJsonPath('meta.images_failed', true);
 
         $this->assertSame([], Proposal::where('name', 'Película propuesta')->firstOrFail()->images);
-        Exceptions::assertReported(\RuntimeException::class);
+        Exceptions::assertReported(RemoteImageException::class);
     }
 
     public function test_store_sin_imagenes_no_anade_images_failed(): void

@@ -88,7 +88,7 @@ class DownloadItemImagesJob implements ShouldQueue
                     }
 
                     Log::warning('Catálogo: no se pudo descargar una imagen; se sigue con las demás.', [
-                        'item_id' => $item->id, 'url' => $url, 'error' => $e->getMessage(),
+                        'item_id' => $item->id, 'url' => $url, 'error' => ($e->getPrevious() ?? $e)->getMessage(),
                     ]);
 
                     continue;
