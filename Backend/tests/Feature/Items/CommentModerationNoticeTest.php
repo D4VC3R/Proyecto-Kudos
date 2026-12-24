@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -118,46 +119,21 @@ class CommentModerationNoticeTest extends TestCase
         $this->assertSame(0, DB::table('notifications')->count());
     }
 
-    public function test_ocultar_queda_en_el_registro_de_moderacion(): void
+    #[TestWith(['hide', 'PATCH', '/api/admin/comments/%s/hide', 'Spam'])]
+    #[TestWith(['unhide', 'PATCH', '/api/admin/comments/%s/unhide', null])]
+    #[TestWith(['delete', 'DELETE', '/api/comments/%s', null])]
+    public function test_cada_accion_del_admin_queda_en_el_registro_de_moderacion(string $action, string $method, string $uri, ?string $reason): void
     {
-        $comment = $this->commentBy(User::factory()->create());
+        $comment = $this->commentBy(User::factory()->create(), ['is_hidden' => $action === 'unhide']);
         $this->actingAsAdmin();
 
-        $this->mock(ModerationAuditLogger::class, function (MockInterface $mock) use ($comment) {
+        $this->mock(ModerationAuditLogger::class, function (MockInterface $mock) use ($comment, $action, $reason) {
             $mock->shouldReceive('logCommentModeration')
                 ->once()
-                ->withArgs(fn ($c, $admin, $action, $reason) => $c->id === $comment->id && $action === 'hide' && $reason === 'Spam');
+                ->withArgs(fn ($c, $admin, $a, $r) => $c->id === $comment->id && $a === $action && $r === $reason);
         });
 
-        $this->patchJson("/api/admin/comments/{$comment->id}/hide", ['reason' => 'Spam'])->assertOk();
-    }
-
-    public function test_restaurar_queda_en_el_registro_de_moderacion(): void
-    {
-        $comment = $this->commentBy(User::factory()->create(), ['is_hidden' => true]);
-        $this->actingAsAdmin();
-
-        $this->mock(ModerationAuditLogger::class, function (MockInterface $mock) use ($comment) {
-            $mock->shouldReceive('logCommentModeration')
-                ->once()
-                ->withArgs(fn ($c, $admin, $action, $reason) => $c->id === $comment->id && $action === 'unhide' && $reason === null);
-        });
-
-        $this->patchJson("/api/admin/comments/{$comment->id}/unhide")->assertOk();
-    }
-
-    public function test_borrar_como_admin_queda_en_el_registro_de_moderacion(): void
-    {
-        $comment = $this->commentBy(User::factory()->create());
-        $this->actingAsAdmin();
-
-        $this->mock(ModerationAuditLogger::class, function (MockInterface $mock) use ($comment) {
-            $mock->shouldReceive('logCommentModeration')
-                ->once()
-                ->withArgs(fn ($c, $admin, $action, $reason) => $c->id === $comment->id && $action === 'delete' && $reason === null);
-        });
-
-        $this->deleteJson("/api/comments/{$comment->id}")->assertOk();
+        $this->json($method, sprintf($uri, $comment->id), array_filter(['reason' => $reason]))->assertOk();
     }
 
     public function test_el_logger_de_comentarios_escribe_en_el_canal_moderation(): void

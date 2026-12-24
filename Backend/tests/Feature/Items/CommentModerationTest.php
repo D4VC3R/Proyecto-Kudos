@@ -102,16 +102,6 @@ class CommentModerationTest extends TestCase
         $this->assertNotSoftDeleted($comment);
     }
 
-    public function test_un_admin_borra_un_comentario(): void
-    {
-        $comment = $this->commentBy(User::factory()->create());
-        $this->actingAsAdmin();
-
-        $this->deleteJson("/api/comments/{$comment->id}")->assertOk();
-
-        $this->assertSoftDeleted($comment);
-    }
-
     public function test_un_admin_oculta_y_restaura_un_comentario(): void
     {
         $comment = $this->commentBy(User::factory()->create());

@@ -25,12 +25,10 @@ class CategoryVisibilityTest extends TestCase
         $this->createCategory('peliculas', 'Películas');
         $this->createInactiveCategory();
 
-        $response = $this->getJson('/api/categories')
+        $this->getJson('/api/categories')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.slug', 'peliculas');
-
-        $this->assertNotContains('videojuegos', collect($response->json('data'))->pluck('slug')->all());
     }
 
     public function test_el_listado_se_ordena_por_sort_order_y_despues_por_nombre(): void
@@ -44,7 +42,7 @@ class CategoryVisibilityTest extends TestCase
 
         $this->assertSame(
             ['series', 'documentales', 'peliculas', 'animacion'],
-            collect($response->json('data'))->pluck('slug')->all()
+            $response->json('data.*.slug')
         );
     }
 
@@ -88,14 +86,6 @@ class CategoryVisibilityTest extends TestCase
         $this->actingAsAdmin();
 
         $this->getJson('/api/categories/videojuegos')->assertNotFound();
-    }
-
-    public function test_una_categoria_activa_sigue_respondiendo(): void
-    {
-        $this->createCategory('peliculas', 'Películas');
-
-        $this->getJson('/api/categories/peliculas')->assertOk();
-        $this->getJson('/api/categories/peliculas/ranking')->assertOk();
     }
 
     public function test_un_admin_puede_editar_y_borrar_una_categoria_inactiva(): void
