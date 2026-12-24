@@ -68,7 +68,7 @@ class KudosService
     }
 
     /**
-     * Recompensa cuando un usuario vota por primera vez un ítem, con rendimientos decrecientes y un tope diario.
+     * Recompensa cuando un usuario vota por primera vez un ítem, con un tope diario.
      *
      * @return int Los kudos otorgados.
      */
@@ -188,10 +188,6 @@ class KudosService
 
         if ($votesToday > $config['daily_cap']) {
             return 0; // Limite
-        }
-
-        if ($votesToday > $config['diminishing_returns']['threshold']) {
-            return $config['diminishing_returns']['new_reward'];
         }
 
         return $config['reward'];

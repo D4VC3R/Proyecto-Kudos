@@ -18,15 +18,10 @@ return [
     ],
 
     // Recompensa por votar un ítem por primera vez. Valores bajos a propósito: los kudos no deben
-    // premiar el voto masivo, sino valorar lo que de verdad se conoce. Hasta 'threshold' votos al día se
-    // da 'reward'; por encima, 'new_reward'; a partir del voto daily_cap + 1 el voto ya no da kudos.
-    // Con threshold = daily_cap (20 y 20) el tramo de 'new_reward' no se alcanza: el voto 21 supera el tope.
+    // premiar el voto masivo, sino valorar lo que de verdad se conoce. A partir del voto daily_cap + 1
+    // del día, el voto ya no da kudos.
     'voting' => [
         'reward' => 2,
-        'diminishing_returns' => [
-            'threshold' => 20,
-            'new_reward' => 1,
-        ],
         'daily_cap' => 20,
     ],
 
