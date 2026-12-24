@@ -46,6 +46,9 @@ return [
         'per_minute' => 60,
     ],
 
+    // Movimientos de cada página de «Tus kudos» (GET /api/profile/kudos).
+    'movements_per_page' => 20,
+
     // Niveles, de menor a mayor: nombre => total de kudos desde el que se tiene. El primero empieza en 0.
     'levels' => [
         'Espectador' => 0,
