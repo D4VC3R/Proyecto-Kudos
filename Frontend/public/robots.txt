@@ -13,6 +13,7 @@ Disallow: /almas-gemelas
 Disallow: /conexiones
 Disallow: /mensajes
 Disallow: /siguiendo
+Disallow: /tus-kudos
 Disallow: /my-proposals
 Disallow: /admin
 Disallow: /forbidden

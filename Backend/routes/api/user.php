@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Account\DailyRewardController;
+use App\Http\Controllers\Account\KudosController;
 use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\ProfileController;
 use App\Http\Controllers\Admin\AdminCommentController;
@@ -48,6 +49,8 @@ Route::prefix('profile')->whereUuid('user')->group(function () {
     Route::delete('/', [ProfileController::class, 'destroy'])->middleware('throttle:account');
     Route::post('/recovery-code', [ProfileController::class, 'recoveryCode'])->middleware('throttle:account');
     Route::post('/daily-claim', [DailyRewardController::class, 'claim']);
+    Route::get('/kudos', [KudosController::class, 'index']);
+    Route::get('/kudos/rewards', [KudosController::class, 'rewards']);
     Route::get('/comparison-link', [ComparisonController::class, 'link']);
     Route::post('/comparison-link', [ComparisonController::class, 'createLink']);
     Route::delete('/comparison-link', [ComparisonController::class, 'revokeLink']);

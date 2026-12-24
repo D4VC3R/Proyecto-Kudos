@@ -112,9 +112,9 @@ class KudosRewardsTest extends TestCase
             ->assertJsonPath('meta.kudos_awarded', 57)
             ->assertJsonPath('meta.total_kudos', 57)
             ->assertJsonPath('meta.kudos_rewards', [
-                ['reason' => 'vote_first_time_item', 'kudos_amount' => 2],
-                ['reason' => 'wishlist_item_rated', 'kudos_amount' => 5],
-                ['reason' => 'first_rating_in_category', 'kudos_amount' => 50],
+                ['reason' => 'vote_first_time_item', 'label' => 'Título valorado', 'kudos_amount' => 2],
+                ['reason' => 'wishlist_item_rated', 'label' => 'Título de tu wishlist', 'kudos_amount' => 5],
+                ['reason' => 'first_rating_in_category', 'label' => 'Primera valoración en Películas', 'kudos_amount' => 50],
             ]);
 
         foreach ([[$category, 2], [$this->createCategory('series', 'Series'), 52]] as [$ratedCategory, $expected]) {
@@ -132,9 +132,9 @@ class KudosRewardsTest extends TestCase
         $this->postJson('/api/votes', ['item_id' => $this->createItem(Item::first()->category)->id, 'type' => 'vote', 'rating' => 80])
             ->assertCreated()
             ->assertJsonPath('meta.kudos_rewards', [
-                ['reason' => 'vote_first_time_item', 'kudos_amount' => 2],
-                ['reason' => 'rating_milestone', 'kudos_amount' => 50],
-                ['reason' => 'rating_milestone', 'kudos_amount' => 100],
+                ['reason' => 'vote_first_time_item', 'label' => 'Título valorado', 'kudos_amount' => 2],
+                ['reason' => 'rating_milestone', 'label' => 'Hito de 10 valoraciones', 'kudos_amount' => 50],
+                ['reason' => 'rating_milestone', 'label' => 'Hito de 50 valoraciones', 'kudos_amount' => 100],
             ]);
     }
 
@@ -149,7 +149,7 @@ class KudosRewardsTest extends TestCase
             ->assertJsonPath('meta.kudos_rewards', []);
         $this->postJson("/api/items/{$item->id}/comments", ['content' => 'Una reseña de verdad.', 'is_review' => true])
             ->assertCreated()
-            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'review_written', 'kudos_amount' => 20]])
+            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'review_written', 'label' => 'Reseña publicada', 'kudos_amount' => 20]])
             ->assertJsonPath('meta.total_kudos', 20);
     }
 
@@ -164,7 +164,7 @@ class KudosRewardsTest extends TestCase
             ->assertJsonPath('meta.kudos_rewards', []);
         $this->putJson('/api/profile', ['avatar' => UploadedFile::fake()->image('a.png', 300, 200)])
             ->assertOk()
-            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'profile_completed', 'kudos_amount' => 100]])
+            ->assertJsonPath('meta.kudos_rewards', [['reason' => 'profile_completed', 'label' => 'Perfil completo', 'kudos_amount' => 100]])
             ->assertJsonPath('data.total_kudos', 100);
     }
 

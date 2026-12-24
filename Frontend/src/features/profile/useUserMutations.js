@@ -5,6 +5,7 @@ import { downloadJson } from '../../lib/download.js';
 import { COMPARISON_KEYS } from '../comparison/useComparisonQueries.js';
 import { CONNECTION_KEYS } from '../connections/useConnectionQueries.js';
 import { NOTIFICATION_KEYS } from '../notifications/useNotificationQueries.js';
+import { useKudosMutation } from '../rewards/useKudosMutation.js';
 import { USER_KEYS } from './useUserQueries';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
@@ -13,7 +14,7 @@ import { useBaseMutation } from '../../hooks/useBaseMutation';
 export const useUpdateProfile = ({ setError } = {}) => {
   const patchUser = useSessionStore((state) => state.patchUser);
 
-  return useBaseMutation({
+  return useKudosMutation({
     mutationFn: (data) => axiosClient.put('/profile', data),
     setError,
     // Cambiar la fecha de nacimiento puede romper las conexiones y borrar sus avisos. «Qué vemos juntos» depende del ajuste.

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import ProgressBar from '../../components/ui/ProgressBar.jsx';
 import ImportHeading from './ImportHeading.jsx';
 import { formatCount } from '../../lib/formatters.js';
 import { getImportProgress } from './imports.js';
@@ -17,13 +18,7 @@ const ImportProgress = ({ headingRef, voteImport, onCancel }) => {
       <ImportHeading headingRef={headingRef}>
         <span id={labelId}>{isMatching ? 'Buscando tus títulos' : 'Guardando tus títulos'}</span>
       </ImportHeading>
-      {/* Con el borde a cero de Tailwind, Chromium deja de aplicar `accent-color`: la barra se pinta a mano. */}
-      <progress
-        aria-labelledby={labelId}
-        value={done}
-        max={total || 1}
-        className="h-3 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent"
-      />
+      <ProgressBar aria-labelledby={labelId} value={done} max={total || 1} />
       <p className="text-body text-ink">{isReading ? 'Leyendo tus listas de TMDB' : `${formatCount(done)} de ${formatCount(total)}`}</p>
       <p className="text-body text-ink-muted">
         Puede tardar unos minutos. Si sales de esta página, sigue sola: vuelve cuando quieras.

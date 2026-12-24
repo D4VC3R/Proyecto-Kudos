@@ -9,7 +9,7 @@ Un archivo por flujo en `Frontend/e2e/`, en carpetas por función. El detalle es
 | Carpeta | Flujos |
 |---|---|
 | `auth/` | Registro, inicio y cierre de sesión, «Recordarme», recuperar la cuenta, cookie CSRF, formularios de cuenta y onboarding |
-| `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist* e importar notas |
+| `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist*, importar notas y el aviso de kudos con «Tus kudos» |
 | `catalog/` | Portada, «Explorar» y sus filtros, elegir las plataformas del perfil, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
 | `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, listas, perfil público, seguir y bloquear, y el ranking de personas |
 | `ui/` | Lo común a todas las páginas: navegación, scroll y foco, `Modal`, desplegables, movimiento reducido y modo oscuro |

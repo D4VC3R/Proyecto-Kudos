@@ -32,6 +32,9 @@ const ProfileOverview = ({profile}) => {
           kudos={profile?.total_kudos ?? user?.total_kudos ?? 0}
           isAdmin={user?.role === 'admin'}
         >
+          <Button as={Link} to="/tus-kudos" variant="link">
+            Ver tus kudos
+          </Button>
           {profile?.username && (
             <Button as={Link} to={`/u/${profile.username}`} variant="link">
               Ver mi perfil público
