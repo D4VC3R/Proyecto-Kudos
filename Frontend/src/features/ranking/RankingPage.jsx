@@ -25,7 +25,7 @@ const RankingPage = () => {
         aria-busy={isFetching || undefined}
       >
         {isLoading ? (
-          <RankingSkeleton />
+          <RankingSkeleton withAvatar />
         ) : (
           <UserRankingTable items={topPage} myPosition={myPosition} meta={meta} onPageChange={setPage} />
         )}
