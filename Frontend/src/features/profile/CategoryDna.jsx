@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
-import { formatTitles } from '../../lib/text.js';
+import { formatMissingTitles, formatTitles } from '../../lib/text.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
@@ -17,7 +17,7 @@ const CategoryDna = ({ category, rated, missing, decade, favorites }) => {
       <FeedbackState
         icon={resolveCategoryIcon(category)}
         titleAs="h2"
-        title={`${missing === 1 ? 'Te falta' : 'Te faltan'} ${formatTitles(missing)} para tu ADN de ${category.name}`}
+        title={`${formatMissingTitles(missing)} para tu ADN de ${category.name}`}
         description="Valora los que ya conoces y verás aquí tus favoritos."
       >
         <Button as={Link} to={`/${category.slug}/descubrir`} icon={Compass}>Descubrir en {category.name}</Button>
