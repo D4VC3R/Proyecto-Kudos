@@ -56,6 +56,7 @@ class KudosHistoryTest extends TestCase
 
     public function test_da_los_movimientos_propios_del_mas_nuevo_al_mas_antiguo_y_por_paginas(): void
     {
+        $this->freezeSecond();
         config(['kudos.movements_per_page' => 2]);
         $item = $this->createItem($this->createCategory('series', 'Series'));
         $this->kudos->processReview($this->ana, $item->id);
