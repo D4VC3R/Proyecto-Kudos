@@ -29,7 +29,12 @@ class ItemController extends Controller
             'attributes' => $request->attributeFilters(),
             'watch_providers' => $validated['watch_providers'] ?? [],
             'discoverable' => (bool) ($validated['discoverable'] ?? false),
-            'exclude_voted_by' => (($validated['sort_by'] ?? '') === 'random' && $user) ? $user->id : null,
+            'min_score' => $validated['min_score'] ?? null,
+            'year_from' => $validated['year_from'] ?? null,
+            'year_to' => $validated['year_to'] ?? null,
+            'runtime_min' => $validated['runtime_min'] ?? null,
+            'runtime_max' => $validated['runtime_max'] ?? null,
+            'exclude_voted_by' => (($validated['sort_by'] ?? '') === 'random' || ($validated['unrated'] ?? false)) ? $user?->id : null,
         ];
 
         $items = Item::query()

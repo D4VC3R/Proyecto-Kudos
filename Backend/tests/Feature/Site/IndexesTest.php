@@ -29,7 +29,7 @@ class IndexesTest extends TestCase
         $this->assertStringContainsString('(item_id)', (string) $this->indexDefinition('list_items', 'list_items_item_id_index'));
     }
 
-    public function test_los_ordenes_por_popularidad_y_fecha_de_alta_tienen_indice_compuesto(): void
+    public function test_los_ordenes_del_listado_tienen_indice_compuesto(): void
     {
         $this->assertStringContainsString(
             '(category_id, status, popularity)',
@@ -38,6 +38,14 @@ class IndexesTest extends TestCase
         $this->assertStringContainsString(
             '(category_id, status, created_at)',
             (string) $this->indexDefinition('items', 'items_category_id_status_created_at_index'),
+        );
+        $this->assertStringContainsString(
+            '(category_id, status, vote_count)',
+            (string) $this->indexDefinition('items', 'items_category_id_status_vote_count_index'),
+        );
+        $this->assertStringContainsString(
+            '(category_id, status, released_at DESC NULLS LAST)',
+            (string) $this->indexDefinition('items', 'items_category_id_status_released_at_desc_index'),
         );
     }
 

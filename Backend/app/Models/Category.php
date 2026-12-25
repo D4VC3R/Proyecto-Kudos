@@ -44,7 +44,7 @@ class Category extends Model
 
     /**
      * Atributos del esquema por los que se puede filtrar el catálogo, por clave.
-     * Los numéricos (year) también llevan filterable, pero un valor exacto no sirve para ellos: piden un rango.
+     * Los numéricos (year y runtime) también llevan filterable, pero se filtran por rango (ListItemsRequest), no por un valor exacto.
      *
      * @return array<string, array{key: string, label: string, type: string}>
      */

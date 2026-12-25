@@ -672,9 +672,8 @@ class WikidataPlaceProviderTest extends TestCase
             'kind', 'region', 'country', 'population', 'coordinates',
             'area', 'elevation', 'languages', 'currencies', 'time_zones', 'demonym', 'founded',
         ], $schema->keys()->all());
-        $this->assertSame(['kind', 'country'], $schema->where('filterable', true)->keys()->all());
+        $this->assertSame(['kind', 'region', 'country'], $schema->where('filterable', true)->keys()->all());
         $this->assertTrue($schema['region']['show_in_card']);
-        $this->assertFalse($schema['region']['filterable']);
         $this->assertFalse($schema['coordinates']['show_in_card']);
         $this->assertSame('coordinates', $schema['coordinates']['type']);
     }

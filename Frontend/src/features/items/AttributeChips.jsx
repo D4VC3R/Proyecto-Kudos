@@ -39,7 +39,7 @@ const AttributeChips = ({ schema, attributes, variant = 'detail', category }) =>
 
   const chips = entries.filter((entry) => entry.key !== 'year').flatMap((entry) => entry.values.map((value) => ({ ...entry, value })));
   if (chips.length === 0) return null;
-  // La región y el país van en chips separados: solo se puede filtrar por el país.
+  // La región y el país van en chips separados: cada uno tiene su filtro.
   const filterableKeys = new Set(category?.slug ? getFilterableAttributes(schema).map((field) => field.key) : []);
 
   return (

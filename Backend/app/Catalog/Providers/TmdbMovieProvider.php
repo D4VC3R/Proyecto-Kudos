@@ -29,10 +29,10 @@ final class TmdbMovieProvider extends AbstractTmdbProvider
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],
-        ['key' => 'runtime', 'label' => 'Duración', 'type' => 'minutes', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'runtime', 'label' => 'Duración', 'type' => 'minutes', 'filterable' => true, 'show_in_card' => false],
         ['key' => 'directors', 'label' => 'Dirección', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
-        ['key' => 'countries', 'label' => 'Países', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
-        ['key' => 'original_language', 'label' => 'Idioma original', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'countries', 'label' => 'Países', 'type' => 'tags', 'filterable' => true, 'show_in_card' => false],
+        ['key' => 'original_language', 'label' => 'Idioma original', 'type' => 'string', 'filterable' => true, 'show_in_card' => false],
     ];
 
     protected function detailAttributes(array $payload): array

@@ -8,12 +8,12 @@ import Skeleton from '../../components/ui/Skeleton.jsx';
 import JustWatchCredit from '../items/JustWatchCredit.jsx';
 import { getProfileTabPath } from '../profile/profileTabs.js';
 
-// En móvil, los dos filtros de cada categoría caben en una fila; el ancho fijo evita que cambien al llegar sus valores.
+// En móvil caben dos filtros por fila; el ancho fijo evita que cambien al llegar sus valores.
 const FIELD = 'min-w-0 flex-1 basis-32 sm:w-52 sm:flex-none';
 const PLATFORMS = 'flex min-h-11 w-full flex-wrap items-center gap-x-3 sm:w-auto';
 
 // Filtros por atributos de Explorar: un selector por atributo filtrable y el botón que los quita todos. Mientras carga
-// la categoría, reserva el mismo alto para que la rejilla no baje. Sin atributos filtrables no pinta nada.
+// la categoría, reserva el alto de dos filtros: con más, la rejilla puede bajar. Sin atributos filtrables no pinta nada.
 // `platforms` es el filtro «En mis plataformas», o `null` donde no lo hay.
 const ExploreFilters = ({ ref, filters, platforms, isLoading, hasActiveFilters, onChange, onPlatformsChange, onClear }) => {
   if (isLoading) {
