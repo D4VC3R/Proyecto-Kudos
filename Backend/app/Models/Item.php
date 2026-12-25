@@ -159,10 +159,6 @@ class Item extends Model
         );
     }
 
-    /*
-     * 'attributes' es el fragmento JSON que tiene que contener la columna attributes ({"genres": ["Drama"]}): con varias
-     * claves se exigen todas, y la contención (@>) es lo que puede usar el índice GIN items_attributes_gin_idx.
-     */
     public function scopeApplyFilters($query, array $filters)
     {
         return $query
@@ -171,10 +167,36 @@ class Item extends Model
             // recorrer el índice (category_id, status, bayes_score) ya ordenado; un slug inexistente no devuelve nada.
             ->when(! empty($filters['category_slug']), fn ($q) => $q->whereIn('category_id', Category::where('slug', $filters['category_slug'])->pluck('id')))
             ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search']))
-            ->when(! empty($filters['attributes']), fn ($q) => $q->whereJsonContains('attributes', $filters['attributes']))
+            ->when(! empty($filters['attributes']), fn ($q) => $q->matchingAttributes($filters['attributes']))
+            // La tarjeta redondea la nota: un 79,5 se lee como 80.
+            ->when(isset($filters['min_score']), fn ($q) => $q->where('vote_count', '>', 0)->where('vote_avg', '>=', $filters['min_score'] - 0.5))
+            ->when(isset($filters['year_from']), fn ($q) => $q->where('released_at', '>=', sprintf('%d-01-01', $filters['year_from'])))
+            ->when(isset($filters['year_to']), fn ($q) => $q->where('released_at', '<=', sprintf('%d-12-31', $filters['year_to'])))
+            // Sin el operador @@: con él, el planificador puede recorrer entero el índice GIN, que no sirve para un rango.
+            ->when(isset($filters['runtime_min']), fn ($q) => $q->whereRaw('jsonb_path_match(attributes, CAST(? AS jsonpath))', [sprintf('$.runtime >= %d', $filters['runtime_min'])]))
+            ->when(isset($filters['runtime_max']), fn ($q) => $q->whereRaw('jsonb_path_match(attributes, CAST(? AS jsonpath))', [sprintf('$.runtime <= %d', $filters['runtime_max'])]))
             ->when(! empty($filters['watch_providers']), fn ($q) => $q->onWatchProviders($filters['watch_providers']))
             ->when(! empty($filters['exclude_voted_by']), fn ($q) => $q->whereDoesntHave('votes', fn ($v) => $v->where('user_id', $filters['exclude_voted_by'])))
             ->when(! empty($filters['discoverable']), fn ($q) => $q->discoverable());
+    }
+
+    /**
+     * Ítems que cumplen, para cada atributo, alguna de sus alternativas: fragmentos JSON de la columna attributes, como
+     * {"genres": ["Drama"]}. La contención (@>) es lo que puede usar el índice GIN items_attributes_gin_idx.
+     *
+     * @param  array<string, array<int, array<string, string|array<int, string>>>>  $attributes
+     */
+    public function scopeMatchingAttributes($query, array $attributes)
+    {
+        foreach ($attributes as $alternatives) {
+            $query->where(function ($q) use ($alternatives) {
+                foreach ($alternatives as $fragment) {
+                    $q->orWhereJsonContains('attributes', $fragment);
+                }
+            });
+        }
+
+        return $query;
     }
 
     /**
@@ -198,6 +220,9 @@ class Item extends Model
             'recent' => $query->orderBy('created_at', $sortOrder)->orderBy('id', 'desc'),
             'name' => $query->orderBy('name', $sortOrder)->orderBy('id', 'asc'),
             'random' => $query->inRandomOrder(),
+            'popularity' => $query->orderBy('popularity', $sortOrder)->orderBy('id', 'desc'),
+            'votes' => $query->orderBy('vote_count', $sortOrder)->orderBy('id', 'desc'),
+            'released' => $query->orderByRaw($sortOrder === 'asc' ? 'released_at ASC NULLS LAST' : 'released_at DESC NULLS LAST')->orderBy('id', 'desc'),
             // 'vote_avg' (destacados y "Mejor valorados") ordena por la puntuación bayesiana; el parámetro no cambia.
             default => $query->orderBy('bayes_score', $sortOrder)->orderBy('vote_count', $sortOrder)->orderBy('id', 'desc'),
         };
