@@ -48,8 +48,10 @@ export const useExplorePage = () => {
   const sort = readSort(sorts, searchParams);
 
   // `replace`: cambiar de filtro no llena el historial, y «atrás» vuelve a la ficha de la que se venía.
+  // `flushSync`: el cambio parte de la URL ya pintada, y sin él otro inmediato (tocar un género saca el foco del año, que
+  // se aplica entonces) pisaría al primero.
   const changeParams = useCallback((changes) => {
-    setSearchParams((previous) => applyChanges(previous, changes), { replace: true, preventScrollReset: true });
+    setSearchParams((previous) => applyChanges(previous, changes), { replace: true, preventScrollReset: true, flushSync: true });
   }, [setSearchParams]);
 
   const search = toSearchTerm(searchParams.get('search'));

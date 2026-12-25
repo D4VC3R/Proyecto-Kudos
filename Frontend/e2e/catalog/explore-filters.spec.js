@@ -158,7 +158,7 @@ test('en Destinos no hay años ni órdenes de estreno', async ({ page }) => {
 });
 
 test.describe('en móvil', () => {
-  test.use({ viewport: MOBILE });
+  test.use({ viewport: MOBILE, isMobile: true, hasTouch: true });
 
   test('los filtros se abren en un panel y su botón dice cuántos hay, sin fallos de axe', async ({ page }) => {
     await login(page, await registerUser());
@@ -185,5 +185,21 @@ test.describe('en móvil', () => {
     await panel.getByRole('button', { name: 'Limpiar todo' }).click();
     await expect(page).toHaveURL(EXPLORE_PATH);
     await expect(panel.getByRole('button', { name: 'Limpiar todo' })).toBeFocused();
+  });
+
+  test('un año recién escrito y los toques seguidos en otros filtros se aplican todos', async ({ page }) => {
+    await page.goto(EXPLORE_PATH);
+    await page.getByRole('main').getByRole('button', { name: 'Filtros' }).tap();
+    const panel = page.getByRole('dialog', { name: 'Filtros' });
+    await panel.locator('summary', { hasText: 'Géneros' }).tap();
+    await panel.locator('summary', { hasText: 'Año' }).tap();
+
+    // El toque saca el foco del año, que es cuando se aplica, y marca el género acto seguido.
+    await panel.getByLabel('Desde').fill('2001');
+    await panel.getByRole('checkbox', { name: `${FILTER_ITEM.genre} (1)` }).tap();
+    await expect(page).toHaveURL(`${EXPLORE_PATH}?year_from=2001&genres=${FILTER_ITEM.genre}`);
+
+    await panel.getByRole('group', { name: 'Géneros' }).getByRole('checkbox').evaluateAll((boxes) => boxes.forEach((box) => box.click()));
+    await expect(page).toHaveURL(`${EXPLORE_PATH}?year_from=2001&genres=${OTHER_FILTER_ITEM.genre}`);
   });
 });
