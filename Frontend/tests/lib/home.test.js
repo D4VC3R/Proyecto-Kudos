@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getForYouRows } from '../../src/features/home/home.js';
+import { getDnaText, getForYouRows, getSoulmatesText, getUnreadText } from '../../src/features/home/home.js';
 
 const items = [{ id: 'i1' }];
 
@@ -23,4 +23,31 @@ test('getForYouRows titula cada fila según su motivo', () => {
 test('getForYouRows omite las filas sin ítems y acepta una portada sin grupos', () => {
   assert.deepEqual(getForYouRows([{ reason: 'wishlist', because: { id: 'b', name: 'Kioto' }, items: [] }]), []);
   assert.deepEqual(getForYouRows(undefined), []);
+});
+
+test('getDnaText cuenta lo que falta o dice el arquetipo', () => {
+  assert.equal(getDnaText({ dna: undefined, isError: false }), null);
+  assert.equal(getDnaText({ dna: { missing: 3, archetype: null }, isError: false }), 'Te faltan 3 títulos para tener tu ADN');
+  assert.equal(getDnaText({ dna: { missing: 0, archetype: { name: 'Gusto equilibrado' } }, isError: false }), 'Tu arquetipo: Gusto equilibrado');
+  assert.equal(getDnaText({ dna: undefined, isError: true }), 'Lo que dicen tus notas de ti');
+});
+
+test('getSoulmatesText invita a activarlas, dice lo que falta o cuántas personas hay', () => {
+  const activated = (meta) => getSoulmatesText({ isActivated: true, meta, isError: false });
+
+  assert.equal(getSoulmatesText({ isActivated: undefined, meta: undefined, isError: false }), null);
+  assert.equal(getSoulmatesText({ isActivated: false, meta: undefined, isError: false }), 'Actívalo y verás gente con tus gustos');
+  assert.equal(activated(undefined), null);
+  assert.equal(activated({ missing_votes: 1, total: 0 }), 'Te falta 1 título para encontrarlas');
+  assert.equal(activated({ missing_votes: 0, total: 0 }), 'Nadie nuevo con tus gustos por ahora');
+  assert.equal(activated({ missing_votes: 0, total: 1 }), '1 persona con tus gustos');
+  assert.equal(activated({ missing_votes: 0, total: 12 }), '12 personas con tus gustos');
+  assert.equal(getSoulmatesText({ isActivated: undefined, meta: undefined, isError: true }), 'Gente con tus gustos');
+});
+
+test('getUnreadText solo tiene texto si hay mensajes sin leer', () => {
+  assert.equal(getUnreadText(undefined), null);
+  assert.equal(getUnreadText(0), null);
+  assert.equal(getUnreadText(1), '1 mensaje sin leer');
+  assert.equal(getUnreadText(4), '4 mensajes sin leer');
 });

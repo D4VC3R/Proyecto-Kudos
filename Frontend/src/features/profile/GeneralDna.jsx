@@ -11,7 +11,7 @@ import CulturalDnaCard from './CulturalDnaCard.jsx';
 import DnaSection, { RatedGroups, RatedItem } from './DnaSection.jsx';
 import OwnerOnlyNote from './OwnerOnlyNote.jsx';
 // Hooks
-import { formatTitles } from '../../lib/text.js';
+import { formatMissingTitles, formatTitles } from '../../lib/text.js';
 import { buildDnaContent } from '../../lib/share/shareImageContent.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { POPULARITY_TITLES } from './ownDna.js';
@@ -60,7 +60,7 @@ const GeneralDna = ({ dna }) => {
       <FeedbackState
         icon={Dna}
         titleAs="h2"
-        title={`${dna.missing === 1 ? 'Te falta' : 'Te faltan'} ${formatTitles(dna.missing)} para tener tu ADN`}
+        title={`${formatMissingTitles(dna.missing)} para tener tu ADN`}
         description="Valora lo que ya conoces o trae las notas que has puesto en otros servicios."
       >
         <div className="flex flex-wrap justify-center gap-3">

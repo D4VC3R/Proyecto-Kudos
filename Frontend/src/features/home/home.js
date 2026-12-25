@@ -1,3 +1,6 @@
+import { formatCount } from '../../lib/formatters.js';
+import { formatMissingTitles } from '../../lib/text.js';
+
 // Filas de "Para ti" de la portada.
 
 // Inicio del título según el motivo de la fila; detrás va el nombre del ítem de origen, si lo tiene.
@@ -17,3 +20,26 @@ export const getForYouRows = (groups = []) => groups
     because: group.because?.name ?? null,
     items: group.items,
   }));
+
+// Textos de «Lo tuyo»: null mientras cargan. Si su petición falla, dicen qué hay en la página a la que llevan.
+// Caben en una línea a 320 px (unos 38 caracteres), que es la altura reservada.
+
+export const getDnaText = ({ dna, isError }) => {
+  if (!dna) return isError ? 'Lo que dicen tus notas de ti' : null;
+  if (dna.missing > 0) return `${formatMissingTitles(dna.missing)} para tener tu ADN`;
+  return `Tu arquetipo: ${dna.archetype.name}`;
+};
+
+// `meta` es la de la lista de personas afines, que solo se pide si están activadas y no incluye a las ya conectadas.
+export const getSoulmatesText = ({ isActivated, meta, isError }) => {
+  if (isActivated === false) return 'Actívalo y verás gente con tus gustos';
+  if (!meta) return isError ? 'Gente con tus gustos' : null;
+  if (meta.missing_votes > 0) return `${formatMissingTitles(meta.missing_votes)} para encontrarlas`;
+  if (meta.total === 0) return 'Nadie nuevo con tus gustos por ahora';
+  return `${meta.total === 1 ? '1 persona' : `${formatCount(meta.total)} personas`} con tus gustos`;
+};
+
+export const getUnreadText = (count) => {
+  if (!count) return null;
+  return count === 1 ? '1 mensaje sin leer' : `${formatCount(count)} mensajes sin leer`;
+};
