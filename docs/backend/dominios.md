@@ -145,9 +145,14 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 ## ADN cultural
 
 - `CulturalDnaService` resume las notas de una persona. Solo cuentan los títulos que se pueden ver, y un apartado sin datos suficientes va vacío o a `null`. Los umbrales, en `config/dna.php`.
-- Un género es favorito por su media acercada al centro de la afinidad, tanto más cuantos menos títulos tiene, y solo si supera ese centro. La década preferida sigue la misma regla. La API enseña la media real, así que el orden puede no coincidir con ella.
+- Un género, una persona, una plataforma, un estudio, un país o una región es favorito por su media acercada al centro de la afinidad, tanto más cuantos menos títulos tiene, y solo si supera ese centro. La década preferida sigue la misma regla, y los géneros que menos gustan, la contraria. La API enseña la media real, así que el orden puede no coincidir con ella.
 - La nota media se compara con la de la comunidad en los mismos títulos, no con la de todo el catálogo: si no, quien solo ve lo mejor valorado parecería generoso.
 - La caché guarda números e IDs; el título y las categorías se cargan en cada petición. La vacía el modelo `Vote` al guardar o borrar, así que una escritura masiva de votos sin eventos tendría que vaciarla aparte.
+- **Solo para su dueño:** el ADN por categoría, el arquetipo, los géneros que menos gustan, si sus títulos son populares y la joya oculta. Van en `OwnCulturalDnaResource`; el perfil público usa `CulturalDnaResource`, y la comparación no usa el ADN. Lo que se añada va al primero, salvo que se decida enseñarlo a otras personas.
+- El ADN de una categoría tiene su propio mínimo de títulos, aparte del general. Una categoría nueva no lo tiene hasta que `CulturalDnaService` diga cuáles son sus favoritos.
+- Un título es minoritario si su popularidad está por debajo de la mediana de su categoría, porque cada fuente la mide en una escala distinta. Un 0 es que no hay dato y no cuenta. **Los destinos tampoco cuentan:** su popularidad es la población, y Venecia saldría como una rareza.
+- El arquetipo es el primero de `dna.archetypes` que cumple todos sus mínimos; el último no pide nada, así que siempre toca uno. Los nombres y las frases son positivos y no dicen nada de rasgos personales sensibles.
+- Si cambia la forma de lo que guarda la caché, hay que subir la versión de su clave: un despliegue no la vacía.
 - En el perfil público, `dna` es `null` tanto si su dueño no lo enseña como si le faltan títulos: no se dice cuál es el caso.
 
 ## Listas
