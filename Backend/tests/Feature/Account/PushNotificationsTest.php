@@ -365,6 +365,23 @@ class PushNotificationsTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_un_aviso_en_cola_no_se_envia_si_mientras_hay_un_bloqueo(): void
+    {
+        $this->subscribe($this->ana);
+        Queue::fake([SendPushJob::class]);
+        $this->connected($this->ana, $this->luis);
+        $this->send($this->luis, $this->ana, 'Hola');
+        Http::fake();
+
+        $this->as($this->ana)->postJson("/api/profile/blocks/{$this->luis->id}")->assertSuccessful();
+        // El de la conexión y el del mensaje.
+        $jobs = Queue::pushed(SendPushJob::class);
+        $this->assertCount(2, $jobs);
+        $jobs->each(fn (SendPushJob $job) => $this->app->call([$job, 'handle']));
+
+        Http::assertNothingSent();
+    }
+
     public function test_que_falle_el_envio_no_afecta_al_mensaje_ni_al_aviso_de_la_web(): void
     {
         $this->subscribe($this->ana);

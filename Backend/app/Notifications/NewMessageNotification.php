@@ -31,6 +31,7 @@ class NewMessageNotification extends InAppNotification
             'title' => 'Mensaje nuevo',
             'message' => "{$this->sender->username} te ha escrito.",
             'url' => "/mensajes/{$this->sender->id}",
+            'connected_user_id' => $this->sender->id,
         ];
     }
 }

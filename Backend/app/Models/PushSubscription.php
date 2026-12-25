@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Navegador en el que una persona ha activado las push. `endpoint` es la dirección que le da su servicio push, y
@@ -23,4 +24,9 @@ class PushSubscription extends Model
         'p256dh',
         'auth',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }

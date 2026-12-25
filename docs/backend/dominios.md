@@ -225,7 +225,7 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
   - Cada tipo tiene su preferencia en `profiles`, apagada hasta el primer dispositivo. Al darlo de alta se encienden las que la persona no haya elegido; las que apagó siguen apagadas.
   - **Un dispositivo avisa a una sola cuenta.** Al activarlo otra en el mismo navegador, la suscripción anterior se borra en vez de cambiar de dueño: así lo que aún espera en la cola para la primera no le llega a la segunda.
   - El servidor hace peticiones a la dirección que manda el navegador, así que solo admite las de los servicios *push* conocidos (`PushEndpoint`) y no sigue redirecciones.
-  - Un job por dispositivo (`SendPushJob`): reintentar uno no repite el aviso en los demás. Va cifrado en la cola, porque nombra a otra persona, y si el servicio responde 404 o 410 borra la suscripción.
+  - Un job por dispositivo (`SendPushJob`): reintentar uno no repite el aviso en los demás. Va cifrado en la cola, porque nombra a otra persona, y si el servicio responde 404 o 410 borra la suscripción. Si el aviso es de una conexión, antes de cada intento comprueba que lo siga siendo: entre reintentos pasan minutos.
   - **De un mensaje se dice de quién es, nunca su texto**, y no se guarda en `notifications`: en la web ya están los no leídos. Se comprueba unos segundos después de enviarlo (`PushNewMessageJob`): si ya está leído, la persona tiene la conversación abierta; si han roto, se han bloqueado o se ha borrado, tampoco avisa.
   - Varios mensajes seguidos avisan una vez: uno no avisa si hay otro sin leer de la misma persona en los minutos anteriores.
 

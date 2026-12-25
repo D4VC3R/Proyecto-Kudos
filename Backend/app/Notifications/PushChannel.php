@@ -21,17 +21,18 @@ class PushChannel
             return;
         }
 
+        $data = $notification->toArray($notifiable);
         // Los datos propios de cada tipo no salen: el dispositivo no los necesita.
-        $payload = Arr::only($notification->toArray($notifiable), ['kind', 'title', 'message', 'url']);
+        $payload = Arr::only($data, ['kind', 'title', 'message', 'url']);
 
         // Tras guardar lo que se avisa, y sin que un fallo aquí llegue a quien lo provocó.
-        DB::afterCommit(fn () => rescue(function () use ($notifiable, $notification, $payload) {
+        DB::afterCommit(fn () => rescue(function () use ($notifiable, $notification, $data, $payload) {
             PushSubscription::query()
                 ->where('user_id', $notifiable->id)
                 ->whereIn('user_id', DB::table('profiles')->where($notification::PUSH_PREFERENCE, true)->select('user_id'))
                 ->pluck('id')
-                ->each(function (string $id) use ($payload) {
-                    SendPushJob::dispatch($id, $payload);
+                ->each(function (string $id) use ($data, $payload) {
+                    SendPushJob::dispatch($id, $payload, $data['connected_user_id'] ?? null);
                 });
         }));
     }
