@@ -75,6 +75,40 @@ trait FakesCatalogSources
         };
     }
 
+    /**
+     * Las fuentes de los álbumes con la ficha de «La ley innata»; $overrides cambia o añade alguna.
+     *
+     * @param  array<string, mixed>  $overrides
+     * @param  array<string, string>  $genres  QID => etiqueta de los géneros de la entidad de Wikidata
+     * @return array<string, mixed>
+     */
+    protected function albumSources(array $overrides = [], array $genres = ['Q83270' => 'hard rock']): array
+    {
+        return [
+            'musicbrainz.org/ws/2/release-group/*' => Http::response($this->fixture('catalog/musicbrainz/release-group-la-ley-innata.json')),
+            'api.listenbrainz.org/*' => Http::response([
+                ['release_group_mbid' => '760dd50e-70a3-38b9-8491-14497d2a59a1', 'total_listen_count' => 18106, 'total_user_count' => 502],
+            ]),
+            'coverartarchive.org/*' => Http::response('', 307, ['Location' => 'https://archive.org/download/portada.jpg']),
+            'www.wikidata.org/w/api.php*' => function (Request $request) use ($genres) {
+                $entity = $this->fixture('catalog/wikidata/Q3312384-la-ley-innata.json');
+                $genre = $entity['entities']['Q3312384']['claims']['P136'][0];
+                $entity['entities']['Q3312384']['claims']['P136'] = array_map(
+                    fn (string $qid) => array_replace_recursive($genre, ['mainsnak' => ['datavalue' => ['value' => ['id' => $qid]]]]),
+                    array_keys($genres),
+                );
+
+                return Http::response(match (true) {
+                    ($request['list'] ?? null) === 'search' => ['query' => ['search' => [['ns' => 0, 'title' => 'Q3312384']]]],
+                    $request['props'] === 'labels' => ['entities' => array_map(fn (string $label) => ['labels' => ['es' => ['value' => $label]]], $genres)],
+                    default => $entity,
+                });
+            },
+            'es.wikipedia.org/api/rest_v1/page/summary/*' => Http::response($this->fixture('catalog/wikipedia/summary-la-ley-innata.json')),
+            ...$overrides,
+        ];
+    }
+
     protected function countRequests(string $urlPart): int
     {
         return Http::recorded(fn (Request $request) => str_contains($request->url(), $urlPart))->count();

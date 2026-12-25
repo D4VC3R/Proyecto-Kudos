@@ -17,7 +17,7 @@ class FetchNewCommand extends Command
 {
     protected $signature = 'catalog:fetch-new
         {--category= : Slug de la categoría (peliculas, series…)}
-        {--all : Todas las categorías activas con proveedor, salvo las de carga manual (destinos)}
+        {--all : Todas las categorías activas con proveedor, salvo las de carga manual (destinos y música)}
         {--limit= : Máximo de ítems nuevos por categoría (por defecto, CATALOG_IMPORT_LIMIT)}';
 
     protected $description = 'Encola la importación de novedades y populares del catálogo en la cola catalog';
@@ -101,7 +101,7 @@ class FetchNewCommand extends Command
         $this->info("Encoladas las importaciones de '{$categorySlug}' (hasta {$limit} ítems) en la cola catalog.");
     }
 
-    /** Categoría que se carga a mano (destinos): fuera de --all y con el listado en este proceso. */
+    /** Categoría que se carga a mano (destinos y música): fuera de --all y con el listado en este proceso. */
     private function isManual(string $slug): bool
     {
         return config("catalog.categories.{$slug}.manual_fetch_new") === true;

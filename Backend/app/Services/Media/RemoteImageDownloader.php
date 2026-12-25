@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Catalog\Clients\CoverArtArchiveClient;
 use App\Catalog\Clients\RetryPolicy;
 use App\Catalog\Clients\UsesWikimediaQuota;
 use GuzzleHttp\Exception\GuzzleException;
@@ -44,9 +45,13 @@ class RemoteImageDownloader
      */
     public function downloadToTemp(string $url): string
     {
-        // Las fotos de Commons cuentan en la cuota compartida de Wikimedia, igual que sus peticiones a la API.
-        if ($this->isWikimedia($url)) {
+        // La descarga cuenta en el límite de su fuente, igual que las peticiones a su API.
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if (in_array($host, self::WIKIMEDIA_HOSTS, true)) {
             $this->throttleWikimedia();
+        } elseif ($host === CoverArtArchiveClient::HOST) {
+            $this->throttle(CoverArtArchiveClient::RATE_LIMIT_KEY, config('catalog.providers.cover_art_archive.rate_per_second'), 1);
         }
 
         $disk = Storage::disk(TemporaryUploadStore::DISK);
@@ -128,11 +133,6 @@ class RemoteImageDownloader
                     },
                 ],
             ]);
-    }
-
-    private function isWikimedia(string $url): bool
-    {
-        return in_array(strtolower((string) parse_url($url, PHP_URL_HOST)), self::WIKIMEDIA_HOSTS, true);
     }
 
     /**

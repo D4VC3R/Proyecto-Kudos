@@ -1,0 +1,83 @@
+{
+    "created": "2026-12-25T14:32:40.772Z",
+    "count": 34793,
+    "offset": 0,
+    "release-groups": [
+        {
+            "id": "760dd50e-70a3-38b9-8491-14497d2a59a1",
+            "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+            "score": 100,
+            "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+            "artist-credit-id": "7efb5ae3-0de2-3849-b7a7-1341508f8a5f",
+            "count": 3,
+            "title": "La ley innata",
+            "first-release-date": "2008-09-09",
+            "primary-type": "Album",
+            "artist-credit": [
+                {
+                    "name": "Extremoduro",
+                    "artist": {
+                        "id": "f59163ba-1a7a-4349-b0fd-fb9582ebe333",
+                        "name": "Extremoduro",
+                        "sort-name": "Extremoduro"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "4c3d3fc7-8c34-404e-9a79-3d6678f62219",
+            "type-id": "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+            "score": 77,
+            "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+            "artist-credit-id": "7efb5ae3-0de2-3849-b7a7-1341508f8a5f",
+            "count": 1,
+            "title": "Extremoduro",
+            "first-release-date": "1999",
+            "primary-type": "Album",
+            "secondary-types": [
+                "Compilation"
+            ],
+            "secondary-type-ids": [
+                "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+            ],
+            "artist-credit": [
+                {
+                    "name": "Extremoduro",
+                    "artist": {
+                        "id": "f59163ba-1a7a-4349-b0fd-fb9582ebe333",
+                        "name": "Extremoduro",
+                        "sort-name": "Extremoduro"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "090a25a5-ff7c-3db2-b096-eeda0add591e",
+            "type-id": "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+            "score": 77,
+            "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+            "artist-credit-id": "82bfe421-4432-393b-acb5-81e495cffb38",
+            "count": 1,
+            "title": "La ley de la ley",
+            "first-release-date": "1994",
+            "primary-type": "Album",
+            "secondary-types": [
+                "Compilation"
+            ],
+            "secondary-type-ids": [
+                "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+            ],
+            "artist-credit": [
+                {
+                    "name": "La Ley",
+                    "artist": {
+                        "id": "63c5d2a6-bc32-4991-bf3a-9efe3a1d741b",
+                        "name": "La Ley",
+                        "sort-name": "Ley, La",
+                        "disambiguation": "Chilean rock band"
+                    }
+                }
+            ]
+        }
+    ]
+}

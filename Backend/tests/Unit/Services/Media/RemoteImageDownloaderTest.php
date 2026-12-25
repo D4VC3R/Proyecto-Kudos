@@ -293,16 +293,17 @@ class RemoteImageDownloaderTest extends TestCase
         }
     }
 
-    public function test_las_descargas_de_wikimedia_cuentan_en_su_cuota(): void
+    #[TestWith(['https://upload.wikimedia.org/wikipedia/commons/a/a9/Foto.jpg', 'catalog:wikimedia'])]
+    #[TestWith(['https://coverartarchive.org/release-group/760dd50e-70a3-38b9-8491-14497d2a59a1/front-500', 'catalog:cover-art-archive'])]
+    public function test_la_descarga_cuenta_en_el_limite_de_su_fuente(string $url, string $rateLimitKey): void
     {
         $this->fakeHostResolver('8.8.8.8');
         Http::fake(['*' => fn () => Http::response($this->fakePng(), 200, ['Content-Type' => 'image/png'])]);
-        $downloader = app(RemoteImageDownloader::class);
 
-        $downloader->downloadToTemp('https://image.tmdb.org/t/p/w780/a.jpg');
-        $this->assertSame(0, RateLimiter::attempts('catalog:wikimedia'));
+        $this->download('https://image.tmdb.org/t/p/w780/a.jpg');
+        $this->assertSame(0, RateLimiter::attempts($rateLimitKey));
 
-        $downloader->downloadToTemp('https://upload.wikimedia.org/wikipedia/commons/a/a9/Foto.jpg');
-        $this->assertSame(1, RateLimiter::attempts('catalog:wikimedia'));
+        $this->download($url);
+        $this->assertSame(1, RateLimiter::attempts($rateLimitKey));
     }
 }

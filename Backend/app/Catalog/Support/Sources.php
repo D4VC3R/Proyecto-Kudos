@@ -14,6 +14,9 @@ final class Sources
     /** Clave de Steam como fuente de ficha y descripción. */
     public const STEAM = 'steam';
 
+    /** Clave de MusicBrainz como proveedor. */
+    public const MUSICBRAINZ = 'musicbrainz';
+
     /** Clave de Wikidata como proveedor y fuente de descripción. */
     public const WIKIDATA = 'wikidata';
 

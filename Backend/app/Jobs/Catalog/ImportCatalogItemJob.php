@@ -4,10 +4,12 @@ namespace App\Jobs\Catalog;
 
 use App\Catalog\CatalogImporter;
 use App\Catalog\CatalogProviderRegistry;
+use App\Catalog\Clients\SourceBusyException;
 use App\Catalog\DescriptionResolver;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use UnexpectedValueException;
 
@@ -20,10 +22,13 @@ class ImportCatalogItemJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    /** Intentos en total; solo los fallos transitorios (red, 5xx) llegan a reintentarse. */
-    public int $tries = 3;
+    /** Intentos en total, contando los que devuelven el job a la cola porque la fuente está saturada (casi media hora de esperas). */
+    public int $tries = 8;
 
-    /** Segundos antes del 2.º y del 3.er intento. */
+    /** Fallos en total; solo los transitorios (red, 5xx) llegan a reintentarse. */
+    public int $maxExceptions = 3;
+
+    /** Segundos antes de reintentar tras el primer fallo y tras el segundo. */
     public array $backoff = [30, 120];
 
     /** Una ficha de IGDB son hasta 7 peticiones en serie más las esperas del RateLimiter: 60 s no bastan. */
@@ -48,6 +53,11 @@ class ImportCatalogItemJob implements ShouldBeUnique, ShouldQueue
     {
         try {
             $this->import($registry, $resolver, $importer);
+        } catch (SourceBusyException $e) {
+            Log::warning('Catálogo: la fuente está saturada; se reintenta más tarde.', [
+                'category' => $this->categorySlug, 'external_id' => $this->externalId, 'error' => $e->getMessage(),
+            ]);
+            $this->release(60 * $this->attempts());
         } catch (UnexpectedValueException|InvalidArgumentException $e) {
             // Una respuesta que no se entiende o una categoría/external_id no válidos no se arreglan
             // reintentando: el job pasa directamente a failed_jobs.
