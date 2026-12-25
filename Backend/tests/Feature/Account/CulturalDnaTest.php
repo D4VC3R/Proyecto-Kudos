@@ -181,7 +181,8 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
 
         // Sin eventos no se borra la caché: sigue el resultado guardado.
-        $silent = Vote::withoutEvents(fn () => Vote::factory()->byUser($user)->forItem($this->createItem($movies))->rated(80)->create());
+        $other = $this->createItem($movies);
+        $silent = Vote::withoutEvents(fn () => Vote::factory()->byUser($user)->forItem($other)->rated(80)->create());
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
         Vote::withoutEvents(fn () => $silent->delete());
 

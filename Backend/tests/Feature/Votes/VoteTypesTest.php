@@ -2,14 +2,13 @@
 
 namespace Tests\Feature\Votes;
 
-use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Tipos de voto: vote, want y not_interested (skip se normaliza a not_interested).
+ * Tipos de voto: vote, want y not_interested.
  */
 class VoteTypesTest extends TestCase
 {
@@ -24,40 +23,35 @@ class VoteTypesTest extends TestCase
     }
 
     /**
-     * El usuario autenticado emite un vote, un want, un not_interested y un skip heredado en cuatro ítems.
+     * El usuario autenticado emite un vote, un want y un not_interested en tres ítems.
      */
-    private function userWithOneOfEachType()
+    private function userWithOneOfEachType(): void
     {
         $category = $this->createCategory();
         $item1 = $this->createItem($category);
         $item2 = $this->createItem($category);
         $item3 = $this->createItem($category);
-        $item4 = $this->createItem($category);
-        $user = $this->actingAsUser();
+        $this->actingAsUser();
 
         $this->postJson('/api/votes', ['item_id' => $item1->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item2->id, 'type' => 'want'])->assertCreated();
         $this->postJson('/api/votes', ['item_id' => $item3->id, 'type' => 'not_interested'])->assertCreated();
-        Vote::factory()->byUser($user)->forItem($item4)->unrated(Vote::TYPE_SKIP)->create();
-
-        return $user;
     }
 
-    #[TestWith(['want', 'want'])]
-    #[TestWith(['not_interested', 'not_interested'])]
-    #[TestWith(['skip', 'not_interested'])]
-    public function test_un_voto_sin_nota_se_guarda_sin_cambiar_la_media_ni_dar_kudos(string $type, string $saved): void
+    #[TestWith(['want'])]
+    #[TestWith(['not_interested'])]
+    public function test_un_voto_sin_nota_se_guarda_sin_cambiar_la_media_ni_dar_kudos(string $type): void
     {
         $user = $this->actingAsUser();
         $item = $this->itemWithFakeStats();
 
         $this->postJson('/api/votes', ['item_id' => $item->id, 'type' => $type])
             ->assertCreated()
-            ->assertJsonPath('data.type', $saved)
-            ->assertJsonPath('meta.vote_type', $saved)
+            ->assertJsonPath('data.type', $type)
+            ->assertJsonPath('meta.vote_type', $type)
             ->assertJsonPath('meta.kudos_awarded', 0);
 
-        $this->assertDatabaseHas('votes', ['user_id' => $user->id, 'item_id' => $item->id, 'type' => $saved, 'rating' => null]);
+        $this->assertDatabaseHas('votes', ['user_id' => $user->id, 'item_id' => $item->id, 'type' => $type, 'rating' => null]);
         $this->assertDatabaseCount('votes', 1);
         $this->assertDatabaseCount('kudos_transactions', 0);
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
@@ -69,9 +63,8 @@ class VoteTypesTest extends TestCase
 
     #[TestWith([['type' => 'want', 'rating' => 80], 'rating'])]
     #[TestWith([['type' => 'not_interested', 'rating' => 80], 'rating'])]
-    #[TestWith([['type' => 'skip', 'rating' => 80], 'rating'])]
     #[TestWith([['type' => 'vote'], 'rating'])]
-    #[TestWith([['type' => 'favorite'], 'type'])]
+    #[TestWith([['type' => 'skip'], 'type'])]
     #[TestWith([['type' => 'vote', 'rating' => 80, 'item_id' => '123'], 'item_id'])]
     public function test_un_voto_no_valido_devuelve_422(array $payload, string $field): void
     {
@@ -153,18 +146,14 @@ class VoteTypesTest extends TestCase
 
         $this->getJson('/api/votes/my-votes?type=not_interested')
             ->assertOk()
-            ->assertJsonPath('meta.total', 2);
-
-        $this->getJson('/api/votes/my-votes?type=skip')
-            ->assertOk()
-            ->assertJsonPath('meta.total', 2);
+            ->assertJsonPath('meta.total', 1);
     }
 
     public function test_mis_votos_rechaza_un_tipo_desconocido(): void
     {
         $this->actingAsUser();
 
-        $this->getJson('/api/votes/my-votes?type=favorite')->assertStatus(422);
+        $this->getJson('/api/votes/my-votes?type=skip')->assertStatus(422);
     }
 
     public function test_las_estadisticas_del_perfil_cuentan_cada_tipo(): void
@@ -175,8 +164,8 @@ class VoteTypesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.total_votes', 1)
             ->assertJsonPath('data.total_want', 1)
-            ->assertJsonPath('data.total_not_interested', 2)
-            ->assertJsonPath('data.total_skips', 2);
+            ->assertJsonPath('data.total_not_interested', 1)
+            ->assertJsonPath('data.total_skips', 1);
 
         $this->assertEquals(80, $response->json('data.average_rating'));
     }

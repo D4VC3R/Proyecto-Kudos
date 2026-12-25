@@ -73,7 +73,7 @@ class NextCategoryItemTest extends TestCase
     }
 
     #[TestWith([['type' => 'vote', 'rating' => 70]])]
-    #[TestWith([['type' => 'skip']])]
+    #[TestWith([['type' => 'not_interested']])]
     #[TestWith([['type' => 'want']])]
     public function test_la_cola_no_ofrece_un_item_del_lote_votado_desde_la_ficha(array $payload): void
     {
@@ -249,7 +249,7 @@ class NextCategoryItemTest extends TestCase
     }
 
     #[TestWith([['type' => 'vote', 'rating' => 80]])]
-    #[TestWith([['type' => 'skip']])]
+    #[TestWith([['type' => 'not_interested']])]
     public function test_el_total_por_votar_baja_en_uno_tras_un_voto(array $payload): void
     {
         $this->actingAsUser();

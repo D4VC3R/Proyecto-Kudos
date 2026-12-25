@@ -101,7 +101,7 @@ class EmitVoteTest extends TestCase
     }
 
     #[TestWith([['type' => 'vote', 'rating' => 80]])]
-    #[TestWith([['type' => 'skip']])]
+    #[TestWith([['type' => 'not_interested']])]
     public function test_no_se_puede_votar_ni_omitir_un_item_borrado(array $payload): void
     {
         $this->actingAsUser();
@@ -137,7 +137,7 @@ class EmitVoteTest extends TestCase
     }
 
     #[TestWith([['type' => 'vote', 'rating' => 80]])]
-    #[TestWith([['type' => 'skip']])]
+    #[TestWith([['type' => 'not_interested']])]
     public function test_el_voto_bloquea_el_item_antes_de_comprobar_e_insertar_el_voto(array $payload): void
     {
         $this->actingAsUser();

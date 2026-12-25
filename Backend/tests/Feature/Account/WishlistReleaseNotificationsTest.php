@@ -79,19 +79,16 @@ class WishlistReleaseNotificationsTest extends TestCase
         $want = User::factory()->create();
         $voted = User::factory()->create();
         $notInterested = User::factory()->create();
-        $skipped = User::factory()->create();
 
         $this->wantFor($want, $item);
         Vote::factory()->byUser($voted)->forItem($item)->rated(80)->create();
         Vote::factory()->byUser($notInterested)->forItem($item)->notInterested()->create();
-        Vote::factory()->byUser($skipped)->forItem($item)->unrated(Vote::TYPE_SKIP)->create();
 
         $this->runCommandOn('2026-12-18');
 
         $this->assertCount(1, $this->wishlistNotificationsFor($want));
         $this->assertCount(0, $this->wishlistNotificationsFor($voted));
         $this->assertCount(0, $this->wishlistNotificationsFor($notInterested));
-        $this->assertCount(0, $this->wishlistNotificationsFor($skipped));
     }
 
     public function test_no_avisa_de_items_inactivos_borrados_sin_fecha_o_de_categoria_inactiva(): void

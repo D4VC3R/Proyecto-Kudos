@@ -13,11 +13,11 @@ use Illuminate\Support\Facades\DB;
  * Cambia la nota de una valoración o el tipo de un voto.
  *
  * Transiciones permitidas:
- * - want / not_interested / skip (heredado) -> vote: guarda la nota, recalcula la media del ítem y otorga los kudos
+ * - want / not_interested -> vote: guarda la nota, recalcula la media del ítem y otorga los kudos
  *   de primera valoración (idempotentes por usuario e ítem), con un extra si venía de want.
- * - want <-> not_interested (y skip -> cualquiera de los dos): sin nota, sin recalcular y sin kudos.
+ * - want <-> not_interested: sin nota, sin recalcular y sin kudos.
  * - vote -> vote: cambia la nota y recalcula, sin kudos.
- * vote -> want / not_interested / skip lo rechaza UpdateVoteRequest (hay que borrar el voto y crearlo de nuevo).
+ * vote -> want / not_interested lo rechaza UpdateVoteRequest (hay que borrar el voto y crearlo de nuevo).
  */
 class ChangeVoteAction
 {
@@ -34,7 +34,7 @@ class ChangeVoteAction
             $rewards = [];
 
             if (! in_array($newType, Vote::RATED_TYPES, true)) {
-                // want <-> not_interested (y skip heredado): sin nota, sin medias y sin kudos
+                // want <-> not_interested: sin nota, sin medias y sin kudos
                 $vote->update(['type' => $newType, 'rating' => null]);
             } else {
                 // Sin nota en la petición se conserva la que había

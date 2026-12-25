@@ -27,13 +27,13 @@ class AdminCategoryController extends Controller
 
     public function destroy(Category $category): JsonResponse
     {
-        // Cuenta todos los ítems, también los inactivos: cualquiera de ellos impide borrar la categoría.
-        $itemsCount = $category->items()->count();
+        // Cuenta todos los ítems, también los inactivos y los borrados: cualquiera de ellos impide borrar la categoría.
+        $itemsCount = $category->items()->withTrashed()->count();
 
         if ($itemsCount > 0) {
             return $this->respondError(
                 code: 'conflict',
-                message: "No se puede eliminar la categoría porque tiene {$itemsCount} ítems asociados.",
+                message: "No se puede eliminar la categoría porque tiene {$itemsCount} ítems asociados, contando los borrados.",
                 status: 409
             );
         }

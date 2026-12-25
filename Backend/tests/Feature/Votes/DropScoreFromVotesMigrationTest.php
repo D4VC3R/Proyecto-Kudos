@@ -27,6 +27,8 @@ class DropScoreFromVotesMigrationTest extends TestCase
     public function test_antes_de_borrar_score_rellena_rating_con_su_valor(): void
     {
         $item = $this->createItem($this->createCategory());
+        // Con las reglas posteriores no puede haber una valoración sin nota
+        (require database_path('migrations/2026_12_25_000001_enforce_vote_and_item_rules.php'))->down();
         $this->migration()->down();
 
         $expected = [];

@@ -7,7 +7,6 @@ import { ITEM_KEYS } from '../items/useItemQueries.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { withItemVote } from '../chat/chat.js';
-import { getVoteType } from './votes.js';
 
 /**
  * Lógica del voto del usuario desde la ficha de un ítem o desde un mensaje que lo recomienda: poner, cambiar y quitar la
@@ -35,7 +34,7 @@ export const useItemVote = (item) => {
   const undoRef = useRef(null);
 
   const userVote = item.user_vote ?? null;
-  const voteType = getVoteType(userVote);
+  const voteType = userVote?.type ?? null;
 
   // El voto de la respuesta se guarda ya en la ficha y en los mensajes, sin esperar a que se vuelvan a pedir: si no, otro
   // clic seguido saldría del voto anterior (cambiaría uno ya borrado o crearía uno que ya existe).

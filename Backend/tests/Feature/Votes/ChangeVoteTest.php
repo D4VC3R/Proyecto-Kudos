@@ -59,7 +59,6 @@ class ChangeVoteTest extends TestCase
     // 2 por valorar, 50 por estrenar categoría y 5 más si estaba en la wishlist.
     #[TestWith([Vote::TYPE_WANT, 57])]
     #[TestWith([Vote::TYPE_NOT_INTERESTED, 52])]
-    #[TestWith([Vote::TYPE_SKIP, 52], 'skip heredado')]
     public function test_un_voto_sin_nota_pasa_a_valoracion_recalcula_y_da_kudos(string $type, int $reward): void
     {
         $item = $this->itemWithOtherVote();
@@ -136,24 +135,20 @@ class ChangeVoteTest extends TestCase
         $this->assertSame(0, (int) $user->fresh()->total_kudos);
     }
 
-    #[TestWith([['type' => 'skip'], 'not_interested'])]
-    #[TestWith([[], 'not_interested'])]
-    #[TestWith([['type' => 'want'], 'want'])]
-    public function test_un_skip_heredado_se_normaliza_al_cambiar_de_tipo(array $payload, string $type): void
+    public function test_el_antiguo_tipo_skip_se_rechaza_al_cambiar_un_voto(): void
     {
-        $user = $this->actingAsUser();
-        $vote = Vote::factory()->byUser($user)->forItem($this->createItem($this->createCategory()))->unrated(Vote::TYPE_SKIP)->create();
+        $this->actingAsUser();
+        $voteId = $this->emit($this->createItem($this->createCategory()), 'want');
 
-        $this->putJson("/api/votes/{$vote->id}", $payload)
-            ->assertOk()
-            ->assertJsonPath('data.type', $type);
+        $this->putJson("/api/votes/{$voteId}", ['type' => 'skip'])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error' => ['details' => ['type']]]);
 
-        $this->assertDatabaseHas('votes', ['id' => $vote->id, 'type' => $type]);
+        $this->assertDatabaseHas('votes', ['id' => $voteId, 'type' => 'want']);
     }
 
     #[TestWith([['type' => 'want']])]
     #[TestWith([['type' => 'not_interested']])]
-    #[TestWith([['type' => 'skip', 'rating' => 50]])]
     public function test_una_valoracion_no_puede_perder_la_nota(array $payload): void
     {
         $this->actingAsUser();

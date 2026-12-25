@@ -52,7 +52,7 @@ class ItemVoteDistributionTest extends TestCase
         $item = $this->createItem($this->createCategory());
 
         $this->rateAs($item, [80]);
-        foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED, Vote::TYPE_SKIP] as $type) {
+        foreach ([Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED] as $type) {
             Vote::factory()->forItem($item)->unrated($type)->create();
         }
 

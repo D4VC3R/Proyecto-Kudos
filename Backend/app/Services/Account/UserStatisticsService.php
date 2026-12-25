@@ -23,7 +23,7 @@ class UserStatisticsService
         $counts = DB::selectOne(
             'SELECT COUNT(*) FILTER (WHERE type = ?) AS total_votes,
                     COUNT(*) FILTER (WHERE type = ?) AS total_want,
-                    COUNT(*) FILTER (WHERE type IN (?, ?)) AS total_not_interested,
+                    COUNT(*) FILTER (WHERE type = ?) AS total_not_interested,
                     AVG(rating) FILTER (WHERE type = ?) AS average_rating,
                     (SELECT COUNT(*) FROM proposals WHERE creator_id = ? AND status = ? AND deleted_at IS NULL) AS accepted_proposals,
                     (SELECT COUNT(*) FROM item_comments WHERE user_id = ? AND deleted_at IS NULL) AS total_comments
@@ -31,7 +31,7 @@ class UserStatisticsService
             [
                 Vote::TYPE_VOTE,
                 Vote::TYPE_WANT,
-                ...Vote::NOT_INTERESTED_TYPES,
+                Vote::TYPE_NOT_INTERESTED,
                 Vote::TYPE_VOTE,
                 $user->id,
                 Proposal::STATUS_ACCEPTED,

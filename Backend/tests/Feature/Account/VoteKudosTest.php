@@ -127,12 +127,12 @@ class VoteKudosTest extends TestCase
 
         $this->actingAsUser();
 
-        // Tres votos, uno repetido, un skip, y borrar y volver a votar otro.
+        // Tres votos, uno repetido, un «no me interesa», y borrar y volver a votar otro.
         foreach ([1, 2, 3] as $i) {
             $this->vote($items[$i])->assertCreated();
         }
         $this->vote($items[1], 30)->assertOk();
-        $this->postJson('/api/votes', ['item_id' => $items[4]->id, 'type' => 'skip'])->assertCreated();
+        $this->postJson('/api/votes', ['item_id' => $items[4]->id, 'type' => 'not_interested'])->assertCreated();
 
         $voteId = $this->vote($items[5])->assertCreated()->json('data.id');
         $this->deleteJson("/api/votes/{$voteId}")->assertOk();

@@ -90,7 +90,7 @@ Códigos usados:
 
 ### `POST /api/votes`
 
-- Crea una interacción. `type` es `vote`, `want` o `not_interested`; el valor heredado `skip` se acepta y se guarda como `not_interested`.
+- Crea una interacción. `type` es `vote`, `want` o `not_interested`; cualquier otro valor responde `422`.
 - La nota es obligatoria con `vote` y está prohibida con `want` y `not_interested`. Va en `rating`, un entero de 0 a 100.
 - Un `rating` de 0 es una nota válida. Sin nota, `rating` es `null`.
 - Es idempotente por (`user_id`, `item_id`):
@@ -100,7 +100,7 @@ Códigos usados:
 
 `data` lleva el ítem en `item`, igual que en `GET /api/votes/my-votes` pero sin su `category`. También en `PUT /api/votes/{vote}`.
 
-`meta` trae los kudos (abajo), `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested` y `skip`; `null` si se crea).
+`meta` trae los kudos (abajo), `vote_type`, `was_existing`, `idempotent_hit` y `reason` (`already_voted`, `already_wanted` o `already_skipped`, este último para `not_interested`; `null` si se crea).
 
 #### Kudos en `meta`
 
@@ -143,7 +143,7 @@ Solo los propios: ninguna ruta da los de otra persona.
 - `current` nunca pasa de `goal`. En `all_rounder`, `goal` es la suma de todas las categorías (40 con cuatro) y lo que sobra en una no cuenta para otra.
 - Los avisos son de tipo `badge_earned` (con `badge`, la clave) y `level_reached` (con `level`, el número).
 
-Ejemplo `200` idempotente (con `skip` heredado):
+Ejemplo `200` idempotente (un `not_interested` repetido):
 
 ```json
 {
@@ -170,9 +170,9 @@ Ejemplo `200` idempotente (con `skip` heredado):
 
 ### `PUT /api/votes/{vote}`
 
-- `type` es opcional: si falta, se mantiene el tipo actual (`vote`, `want` o `not_interested`; `skip` se acepta y se guarda como `not_interested`, también en los votos heredados).
+- `type` es opcional: si falta, se mantiene el tipo actual (`vote`, `want` o `not_interested`).
 - De `vote` a `vote`: cambia la nota (`rating`, opcional; si no llega, se conserva) y recalcula la media, sin kudos.
-- De `want`, `not_interested` o `skip` a `vote`: hace falta `type: "vote"` y la nota (`rating`, obligatoria); la guarda y puede dar kudos. Enviar solo la nota sobre un `want` responde `422`.
+- De `want` o `not_interested` a `vote`: hace falta `type: "vote"` y la nota (`rating`, obligatoria); la guarda y puede dar kudos. Enviar solo la nota sobre un `want` responde `422`.
 - Entre `want` y `not_interested` no hay nota ni efectos (la nota está prohibida).
 - De `vote` a otro tipo se rechaza con `422`: hay que borrar el voto y crearlo de nuevo.
 - Si el ítem está borrado o inactivo, responde `422` con `details.vote`.
@@ -184,7 +184,7 @@ Ejemplo `200` idempotente (con `skip` heredado):
 
 - Requiere autenticación.
 - Lista las interacciones del usuario autenticado con paginación.
-- Filtros soportados: `type` (`vote`, `want`, `not_interested` o `skip`), `category_slug`, `search`, `available_on`, `exclude_item_id` y `per_page` (de 1 a 100, 15 por defecto).
+- Filtros soportados: `type` (`vote`, `want` o `not_interested`), `category_slug`, `search`, `available_on`, `exclude_item_id` y `per_page` (de 1 a 100, 15 por defecto).
 - `available_on` (`AAAA-MM-DD`) deja solo los ítems que se pueden abrir y ya han salido en esa fecha; los que no tienen fecha de lanzamiento cuentan como disponibles.
 - Orden: `created_at` descendente y, en empate, `id` descendente. Con `random=1` se baraja en cada petición: sirve para sacar una muestra de la primera página, no para paginar.
 
@@ -229,11 +229,11 @@ Respuesta `200`:
 ### `GET /api/categories/{category}/next-item`
 
 - Requiere autenticación.
-- Excluye los ítems con los que el usuario ya ha interactuado (cualquier tipo: `vote`, `want`, `not_interested` o `skip`).
+- Excluye los ítems con los que el usuario ya ha interactuado (cualquier tipo: `vote`, `want` o `not_interested`).
 - Los ítems salen de un lote cacheado por usuario y categoría, ordenado por popularidad, novedad, calidad de la ficha y algo de azar.
 - Si no quedan candidatos, responde `204`.
 - `meta.remaining` es lo que queda del lote cacheado tras servir este ítem (máximo 49), no lo que le queda al usuario.
-- `meta.remaining_total` es el total real que le queda por votar en la categoría, **incluido el ítem servido** (activos, descubribles, sin borrar y sin voto ni `skip` suyo). No se cachea: se cuenta en cada petición.
+- `meta.remaining_total` es el total real que le queda por votar en la categoría, **incluido el ítem servido** (activos, descubribles, sin borrar y sin voto suyo, de cualquier tipo). No se cachea: se cuenta en cada petición.
 
 Respuesta `200`:
 
@@ -305,7 +305,7 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 }
 ```
 
-- Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want`, `not_interested` y `skip` no entran.
+- Solo cuentan los votos `type = vote` con nota (los mismos que `vote_count`): la suma de `count` coincide con `vote_count`. Los `want` y `not_interested` no entran.
 - Se calcula en cada petición con una sola consulta agrupada (`ItemStatsService::ratingDistribution()`); no hay caché que invalidar.
 
 ### `GET /api/items/{item}/relations`

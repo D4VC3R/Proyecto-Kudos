@@ -16,16 +16,6 @@ use Illuminate\Validation\Rule;
 class StoreVoteRequest extends FormRequest
 {
     /**
-     * Normaliza el valor heredado skip a not_interested antes de validar.
-     */
-    protected function prepareForValidation(): void
-    {
-        if ($this->input('type') === Vote::TYPE_SKIP) {
-            $this->merge(['type' => Vote::TYPE_NOT_INTERESTED]);
-        }
-    }
-
-    /**
      * El permiso depende del ítem, que llega en el cuerpo: por eso no está en la ruta.
      * Devuelve la respuesta de la policy para conservar su estado: 403 en un ítem inactivo y 404 en uno de una categoría inactiva.
      */
@@ -53,7 +43,6 @@ class StoreVoteRequest extends FormRequest
         return [
             // withoutTrashed(): un ítem borrado (soft delete) se rechaza igual para cualquier tipo
             'item_id' => ['required', 'uuid', Rule::exists('items', 'id')->withoutTrashed()],
-            // skip también se acepta: prepareForValidation() lo convierte en not_interested
             'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
             'rating' => [
                 'nullable',
