@@ -41,7 +41,7 @@ test.describe('en escritorio', () => {
     await expect(menu).toBeVisible();
     expect(await isPopoverOpen(menu.locator('xpath=..'))).toBe(true);
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(menu.getByRole('menuitem', { name: 'Perfil' })).toBeFocused();
+    await expect(menu.getByRole('menuitem', { name: 'Mi ADN' })).toBeFocused();
     await page.keyboard.press('ArrowUp');
     await expect(menu.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeFocused();
     await page.keyboard.press('Home');
@@ -147,7 +147,7 @@ test.describe('en el móvil', () => {
   test('Mi Kudos: hoja sobre la barra inferior, se recorre con Tab sin atrapar el foco y Escape la cierra', async ({ page }) => {
     const trigger = page.getByRole('button', { name: 'Mi Kudos', exact: true });
     const panel = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
-    const list = panel.getByRole('list', { name: 'Mi Kudos' });
+    const list = panel.getByRole('list', { name: 'Mis gustos' });
 
     await trigger.focus();
     await page.keyboard.press('Enter');
@@ -165,7 +165,7 @@ test.describe('en el móvil', () => {
 
     // El Tab entra en la hoja y recorre los enlaces.
     await page.keyboard.press('Tab');
-    await expect(list.getByRole('link', { name: 'Perfil' })).toBeFocused();
+    await expect(list.getByRole('link', { name: 'Mi ADN' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -189,7 +189,7 @@ test.describe('en el móvil', () => {
     const wasOpen = await trigger.evaluate((button) => {
       button.focus();
       button.click();
-      document.querySelector('[data-bottom-nav] a[href="/ranking"]').focus();
+      document.querySelector('[data-bottom-nav] a[href="/descubrir"]').focus();
       return document.getElementById(button.getAttribute('aria-controls')).matches(':popover-open');
     });
     expect(wasOpen).toBe(true);
@@ -223,7 +223,7 @@ for (const { title, missing, popovers } of [
       const menu = page.getByRole('menu', { name: 'Mi Kudos' });
       await trigger.focus();
       await page.keyboard.press('Enter');
-      await expect(menu.getByRole('menuitem', { name: 'Perfil' })).toBeFocused();
+      await expect(menu.getByRole('menuitem', { name: 'Mi ADN' })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
@@ -241,7 +241,7 @@ for (const { title, missing, popovers } of [
         await removeApis(page);
 
         const trigger = page.getByRole('button', { name: 'Mi Kudos', exact: true });
-        const list = page.getByRole('list', { name: 'Mi Kudos' });
+        const list = page.getByRole('list', { name: 'Mis gustos' });
         await trigger.focus();
         await page.keyboard.press('Enter');
         await expect(list).toBeVisible();

@@ -6,7 +6,6 @@ import MyProposalsPage from '../proposals/MyProposalsPage.jsx';
 import MyVotesPage from '../votes/MyVotesPage.jsx';
 import MyStatsPage from './MyStatsPage.jsx';
 import MyDnaPage from './MyDnaPage.jsx';
-import ComparisonLinkPage from '../comparison/ComparisonLinkPage.jsx';
 import MyPlatformsPage from './MyPlatformsPage.jsx';
 import ProfilePrivacyPage from './ProfilePrivacyPage.jsx';
 import ProfileInfoFormSkeleton from './ProfileInfoFormSkeleton.jsx';
@@ -23,7 +22,6 @@ const PANELS = {
   votes: MyVotesPage,
   stats: MyStatsPage,
   dna: MyDnaPage,
-  compare: ComparisonLinkPage,
   platforms: MyPlatformsPage,
   privacy: ProfilePrivacyPage,
 };

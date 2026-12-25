@@ -19,6 +19,7 @@ import ExplorePage from "../features/categories/ExplorePage.jsx";
 import ItemDetailPage from "../features/items/ItemDetailPage.jsx";
 import ErrorPage from "../components/ui/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
+import {socialTabs} from '../components/layout/navigation.js';
 
 const RouteFallback = () => <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
 
@@ -95,13 +96,20 @@ export const routes = [
           {path: '/onboarding', ...lazyPage(() => import('../features/onboarding/OnboardingPage.jsx'))},
           {path: '/importar', ...lazyPage(() => import('../features/imports/ImportPage.jsx'))},
           {path: '/importar/tmdb', ...lazyPage(() => import('../features/imports/TmdbReturnPage.jsx'))},
-          {path: '/almas-gemelas', ...lazyPage(() => import('../features/soulmates/SoulmatesPage.jsx'))},
-          {path: '/siguiendo', ...lazyPage(() => import('../features/follows/ActivityPage.jsx'))},
           {path: '/tus-kudos', ...lazyPage(() => import('../features/rewards/KudosPage.jsx'))},
-          {path: '/conexiones', ...lazyPage(() => import('../features/connections/ConnectionsPage.jsx'))},
-          {path: '/conexiones/:partnerId/que-vemos-juntos', ...lazyPage(() => import('../features/connections/WatchTogetherPage.jsx'))},
-          // Una sola ruta: al abrir una conversación, la lista sigue montada.
-          {path: '/mensajes/:partnerId?', ...lazyPage(() => import('../features/chat/MessagesPage.jsx'))},
+          {path: '/gente', element: <Navigate to={socialTabs[0].to} replace/>},
+          {
+            ...lazyPage(() => import('../components/layout/SocialLayout.jsx')),
+            children: [
+              {path: '/almas-gemelas', ...lazyPage(() => import('../features/soulmates/SoulmatesPage.jsx'))},
+              {path: '/conexiones', ...lazyPage(() => import('../features/connections/ConnectionsPage.jsx'))},
+              {path: '/conexiones/:partnerId/que-vemos-juntos', ...lazyPage(() => import('../features/connections/WatchTogetherPage.jsx'))},
+              // Una sola ruta: al abrir una conversación, la lista sigue montada.
+              {path: '/mensajes/:partnerId?', ...lazyPage(() => import('../features/chat/MessagesPage.jsx'))},
+              {path: '/siguiendo', ...lazyPage(() => import('../features/follows/ActivityPage.jsx'))},
+              {path: '/profile/compare', ...lazyPage(() => import('../features/comparison/ComparisonLinkPage.jsx'))},
+            ],
+          },
           {path: '/my-proposals', element: <Navigate to="/profile/proposals" replace/>},
           {path: '/:categorySlug/proposals/new', ...lazyPage(() => import('../features/proposals/NewProposalPage.jsx'))},
           {

@@ -59,7 +59,7 @@ const ComparisonLinkCard = ({ code }) => {
 
   return (
     <Card className="flex flex-col gap-4 p-6 md:p-8">
-      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Compara tus gustos</h2>
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Tu enlace</h2>
       <p className="text-small text-ink-muted">
         Cualquiera que abra este enlace verá tu nombre de usuario, tu avatar y cuántos títulos has valorado. Con su
         cuenta, verá también vuestra afinidad, las notas de los títulos en los que coincidís o discrepáis y, si os faltan

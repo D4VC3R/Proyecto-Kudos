@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import NavBar from './NavBar.jsx';
 import HeaderLogin from './HeaderLogin.jsx';
 import GlobalSearch from './search/GlobalSearch.jsx';
-import MessagesLink from './MessagesLink.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ThemeToggle from './theme/ThemeToggle.jsx';
 import UserMenu from './UserMenu.jsx';
@@ -27,7 +26,8 @@ const MainHeader = () => {
           className={`inline-flex shrink-0 items-center gap-2 rounded-sm px-0.5 py-1 font-display text-xl font-semibold tracking-tight text-ink md:text-2xl ${FOCUS_RING}`}
         >
           <LogoMark />
-          <span>Kudos</span>
+          {/* En una tableta, el nombre dejaría sin sitio al buscador. */}
+          <span className="md:max-lg:hidden">Kudos</span>
         </Link>
         <NavBar />
         <div className="flex-1" />
@@ -38,7 +38,6 @@ const MainHeader = () => {
         <ThemeToggle className="hidden shrink-0 md:inline-grid" />
         {isAuthenticated ? (
           <>
-            <MessagesLink />
             <NotificationBell />
             <UserMenu />
           </>

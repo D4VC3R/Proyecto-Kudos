@@ -7,6 +7,9 @@ const bar = (page) => page.locator('[data-bottom-nav]');
 const searchField = (page) => page.getByRole('combobox', { name: 'Buscar en Kudos' });
 const root = (page) => page.locator('html');
 
+const TASTE_LINKS = ['Mi ADN', 'Estadísticas', 'Historial de votos', 'Wishlist', 'Mis listas'];
+const SOCIAL_LINKS = ['Almas gemelas', 'Conexiones', 'Mensajes', 'Siguiendo', 'Comparar'];
+
 test.describe('en el móvil', () => {
   test.use({ viewport: MOBILE });
 
@@ -26,9 +29,9 @@ test.describe('en el móvil', () => {
     await page.goto('/series/descubrir');
     await expect(nav.getByRole('link', { name: 'Descubrir' })).toHaveAttribute('aria-current', 'true');
 
-    await nav.getByRole('link', { name: 'Ranking' }).click();
-    await expect(page).toHaveURL(/\/ranking$/);
-    await expect(nav.getByRole('link', { name: 'Ranking' })).toHaveAttribute('aria-current', 'page');
+    await nav.getByRole('link', { name: 'Gente' }).click();
+    await expect(page).toHaveURL(/\/almas-gemelas$/);
+    await expect(nav.getByRole('link', { name: 'Gente' })).toHaveAttribute('aria-current', 'page');
 
     await nav.getByRole('link', { name: 'Inicio' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -69,18 +72,20 @@ test.describe('en el móvil', () => {
   test('con sesión, Mi Kudos agrupa las páginas personales y el cierre de sesión', async ({ page }) => {
     await login(page, await registerUser());
     const trigger = bar(page).getByRole('button', { name: 'Mi Kudos' });
-    const list = page.getByRole('list', { name: 'Mi Kudos' });
+    const group = (name) => bar(page).getByRole('list', { name, exact: true });
 
     await trigger.click();
-    await expect(list.getByRole('link')).toHaveText(['Perfil', 'Tus kudos', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Siguiendo', 'Almas gemelas', 'Conexiones', 'Mensajes', 'Compara tus gustos', 'Importar notas']);
-    await list.getByRole('link', { name: 'Historial de votos' }).click();
+    await expect(group('Mis gustos').getByRole('link')).toHaveText(TASTE_LINKS);
+    await expect(group('Gente').getByRole('link')).toHaveText(SOCIAL_LINKS);
+    await expect(group('Cuenta').getByRole('link')).toHaveText(['Perfil', 'Tus kudos', 'Ranking', 'Mis propuestas', 'Importar notas', 'Ajustes']);
+    await group('Mis gustos').getByRole('link', { name: 'Historial de votos' }).click();
     await expect(page).toHaveURL(/\/profile\/votes$/);
-    await expect(list).toBeHidden();
+    await expect(group('Mis gustos')).toBeHidden();
     await expect(trigger).toHaveAttribute('aria-current', 'true');
 
     await trigger.click();
-    await expect(list.locator('[aria-current="page"]')).toHaveText(['Historial de votos']);
-    await list.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await expect(bar(page).locator('[aria-current="page"]')).toHaveText(['Historial de votos']);
+    await bar(page).getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(userPill(page)).toHaveCount(0);
     await expect(bar(page).getByRole('link', { name: 'Mi Kudos' })).toBeVisible();
   });
@@ -107,16 +112,18 @@ test.describe('en el móvil', () => {
 });
 
 test.describe('en escritorio', () => {
-  test('Mi Kudos es el menú de usuario, y la barra de enlaces solo repite «Almas gemelas»', async ({ page }) => {
+  test('la cabecera lleva a cada sección y Mi Kudos es el menú de usuario', async ({ page }) => {
     await login(page, await registerUser());
     await expect(bar(page)).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Ranking', 'Almas gemelas']);
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Descubrir', 'Ranking', 'Gente']);
 
     await userMenuButton(page).click();
     const menu = page.getByRole('menu', { name: 'Mi Kudos' });
-    await expect(menu.getByRole('menuitem')).toHaveText([
-      'Perfil', 'Tus kudos', 'Wishlist', 'Mis listas', 'Historial de votos', 'Mis propuestas', 'Siguiendo', 'Almas gemelas', 'Conexiones', 'Mensajes', 'Compara tus gustos', 'Importar notas', 'Cerrar sesión',
-    ]);
+    const group = (name) => menu.getByRole('group', { name, exact: true }).getByRole('menuitem');
+    await expect(group('Mis gustos')).toHaveText(TASTE_LINKS);
+    await expect(group('Gente')).toHaveText(SOCIAL_LINKS);
+    await expect(group('Cuenta')).toHaveText(['Perfil', 'Tus kudos', 'Mis propuestas', 'Importar notas', 'Ajustes']);
+    await expect(menu.getByRole('menuitem').last()).toHaveText('Cerrar sesión');
     await menu.getByRole('menuitem', { name: 'Wishlist' }).click();
     await expect(page).toHaveURL(/\/wishlist$/);
     await expect(menu).toBeHidden();
@@ -149,6 +156,46 @@ test.describe('en escritorio', () => {
     await page.getByLabel('Nombre de usuario').focus();
     await page.keyboard.press('Control+k');
     await expect(page.getByLabel('Nombre de usuario')).toBeFocused();
+  });
+});
+
+test.describe('Gente', () => {
+  const tabs = (page) => page.getByRole('navigation', { name: 'Gente' });
+
+  test('sin sesión lleva a entrar y después a su primera pestaña', async ({ page }) => {
+    const user = await registerUser();
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Gente' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    await submitLogin(page, user);
+    await expect(page).toHaveURL(/\/almas-gemelas$/);
+    await expect(tabs(page).getByRole('link')).toHaveText(SOCIAL_LINKS);
+
+    await page.goto('/gente');
+    await expect(page).toHaveURL(/\/almas-gemelas$/);
+  });
+
+  test('las pestañas cambian de página con el teclado, y la activa se ve a 320 px sin ensanchar la página', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await login(page, await registerUser());
+    await page.goto('/almas-gemelas');
+
+    for (const [name, path] of [['Conexiones', '/conexiones'], ['Mensajes', '/mensajes'], ['Siguiendo', '/siguiendo'], ['Comparar', '/profile/compare']]) {
+      const tab = tabs(page).getByRole('link', { name });
+      await tab.focus();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(tabs(page).locator('[aria-current="page"]')).toHaveText([name]);
+      await expect(bar(page).getByRole('link', { name: 'Gente' })).toHaveAttribute('aria-current', 'true');
+      await expect(tab).toBeFocused();
+    }
+
+    // Al entrar directamente, la pestaña activa, que es la última, también queda a la vista.
+    await page.reload();
+    await expect(tabs(page).getByRole('link', { name: 'Comparar' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
 
