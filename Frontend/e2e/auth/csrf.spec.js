@@ -63,6 +63,8 @@ test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin beare
   expect(sequence.slice(0, sequence.indexOf('login'))).toEqual(['csrf', 'csrf', 'csrf', 'csrf']);
   expect(sequence.slice(sequence.indexOf('login'))).toEqual(['login', 'csrf', 'login']);
 
+  // Cada respuesta renueva la cookie: se sale sin ninguna petición de la portada a medias.
+  await page.reload({ waitUntil: 'networkidle' });
   const logoutRequest = page.waitForRequest((req) => req.url() === `${API_URL}/api/logout` && req.method() === 'POST');
   await userMenuButton(page).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
@@ -70,10 +72,9 @@ test('pide la cookie XSRF-TOKEN al arrancar y tras un 419, y la envía sin beare
 
   // La credencial es la cookie de sesión: ya no viaja ningún token.
   expect(headers.authorization).toBeUndefined();
-  const currentXsrf = (await page.context().cookies(API_URL)).find((cookie) => cookie.name === 'XSRF-TOKEN');
-  expect(headers['x-xsrf-token']).toBe(decodeURIComponent(currentXsrf.value));
+  // Se compara con la cookie de la propia petición: la respuesta también la renueva.
   // withCredentials: la petición entre orígenes lleva las cookies de la API.
-  expect(headers.cookie).toContain('XSRF-TOKEN=');
+  expect(headers.cookie).toContain(`XSRF-TOKEN=${encodeURIComponent(headers['x-xsrf-token'])}`);
 
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 });
