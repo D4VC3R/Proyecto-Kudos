@@ -9,6 +9,7 @@ use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
+use Tests\Concerns\CreatesPeople;
 use Tests\TestCase;
 
 /**
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 class CulturalDnaTest extends TestCase
 {
-    use CountsQueries, CreatesItems, RefreshDatabase;
+    use CountsQueries, CreatesItems, CreatesPeople, RefreshDatabase;
 
     private function rate(User $user, Category $category, int $rating, array $attrs = []): Item
     {
@@ -49,6 +50,18 @@ class CulturalDnaTest extends TestCase
             'decade' => null,
             'community' => null,
             'contrarian' => null,
+            'archetype' => null,
+            'least_liked_genres' => [],
+            'popularity' => null,
+            'hidden_gem' => null,
+            // El ADN de una categoría tiene su propio mínimo.
+            'by_category' => [[
+                'category' => ['id' => $movies->id, 'name' => 'Películas', 'slug' => 'peliculas', 'icon' => $movies->icon],
+                'rated' => 8,
+                'missing' => 0,
+                'decade' => null,
+                'favorites' => ['genres' => [['name' => 'Drama', 'titles' => 8, 'average' => 90]], 'directors' => [], 'cast' => []],
+            ]],
         ]]);
     }
 
@@ -171,6 +184,190 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.contrarian', null);
     }
 
+    public function test_los_generos_que_menos_gustan_van_del_peor_al_mejor_sin_los_que_gustan(): void
+    {
+        $user = $this->actingAsUser();
+        $movies = $this->createCategory();
+        // Reducidas: Bélica 60 − 30·8/13 = 41,5; Terror 60 − 60·2/7 = 42,9.
+        $this->rateMany($user, $movies, 2, 0, ['attributes' => ['genres' => ['Terror']]]);
+        $this->rateMany($user, $movies, 8, 30, ['attributes' => ['genres' => ['Bélica']]]);
+        $this->rateMany($user, $movies, 2, 90, ['attributes' => ['genres' => ['Drama']]]);
+        $this->rate($user, $movies, 0, ['attributes' => ['genres' => ['Western']]]);
+
+        $response = $this->getJson('/api/profile/dna')->assertOk();
+
+        $this->assertEquals([
+            ['name' => 'Bélica', 'titles' => 8, 'average' => 30],
+            ['name' => 'Terror', 'titles' => 2, 'average' => 0],
+        ], $response->json('data.least_liked_genres'));
+    }
+
+    public function test_el_adn_de_una_categoria_solo_mira_sus_titulos_y_dice_cuantos_faltan(): void
+    {
+        $user = $this->actingAsUser();
+        $movies = $this->createCategory(attrs: ['sort_order' => 1]);
+        $games = $this->createCategory('videojuegos', 'Videojuegos', ['sort_order' => 2]);
+        $this->createCategory('destinos', 'Destinos', ['sort_order' => 3]);
+        $this->createCategory('libros', 'Libros', ['sort_order' => 4]);
+        $this->rateMany($user, $movies, 5, 80, ['released_at' => '1994-05-01', 'attributes' => ['genres' => ['Drama']]]);
+        $this->rateMany($user, $games, 4, 100, ['released_at' => '2015-05-01', 'attributes' => ['genres' => ['Rol']]]);
+        $this->rate($user, $games, 100, ['status' => Item::STATUS_INACTIVE]);
+
+        $response = $this->getJson('/api/profile/dna')
+            ->assertOk()
+            ->assertJsonPath('data.by_category.*.category.slug', ['peliculas', 'videojuegos', 'destinos'])
+            ->assertJsonPath('data.by_category.*.rated', [5, 4, 0])
+            ->assertJsonPath('data.by_category.*.missing', [0, 1, 5])
+            ->assertJsonPath('data.by_category.0.favorites.genres.*.name', ['Drama'])
+            ->assertJsonPath('data.by_category.1.decade', null)
+            ->assertJsonPath('data.by_category.1.favorites', ['genres' => [], 'platforms' => [], 'studios' => []]);
+
+        $this->assertEquals(['year' => 1990, 'titles' => 5, 'average' => 80], $response->json('data.by_category.0.decade'));
+    }
+
+    public function test_videojuegos_tiene_plataformas_y_estudios_y_destinos_paises_y_regiones(): void
+    {
+        $user = $this->actingAsUser();
+        $games = $this->createCategory('videojuegos', 'Videojuegos', ['sort_order' => 1]);
+        $places = $this->createCategory('destinos', 'Destinos', ['sort_order' => 2]);
+        $this->rateMany($user, $games, 5, 90, ['attributes' => ['genres' => ['Rol'], 'platforms' => ['PC', 'Switch'], 'developers' => ['FromSoftware']]]);
+        $this->rate($user, $games, 100, ['attributes' => ['platforms' => ['Dreamcast'], 'developers' => ['Sega']]]);
+        $this->rateMany($user, $places, 3, 90, ['attributes' => ['country' => 'Italia', 'region' => 'Véneto']]);
+        $this->rateMany($user, $places, 2, 80, ['attributes' => ['country' => 'Japón', 'region' => null]]);
+
+        $this->getJson('/api/profile/dna')
+            ->assertOk()
+            ->assertJsonPath('data.by_category.0.favorites.genres.*.name', ['Rol'])
+            ->assertJsonPath('data.by_category.0.favorites.platforms.*.name', ['PC', 'Switch'])
+            ->assertJsonPath('data.by_category.0.favorites.studios.*.name', ['FromSoftware'])
+            ->assertJsonPath('data.by_category.1.favorites.countries.*.name', ['Italia', 'Japón'])
+            ->assertJsonPath('data.by_category.1.favorites.regions.*.name', ['Véneto']);
+    }
+
+    public function test_las_personas_favoritas_salen_de_su_papel_con_dos_titulos_visibles_o_mas(): void
+    {
+        $user = $this->actingAsUser();
+        $movies = $this->createCategory(attrs: ['sort_order' => 1]);
+        $series = $this->createCategory('series', 'Series', ['sort_order' => 2]);
+        $films = collect([90, 80, 90, 40, 20])->map(fn (int $rating) => $this->rate($user, $movies, $rating));
+        $shows = collect([100, 90, 50, 50, 50])->map(fn (int $rating) => $this->rate($user, $series, $rating));
+        $hidden = $this->rate($user, $movies, 100, ['status' => Item::STATUS_INACTIVE]);
+
+        $director = $this->createPerson(1);
+        $this->addCredit($films[0], $director, 'director');
+        $this->addCredit($films[1], $director, 'director');
+        $this->createPerson(2, [$films[0], $films[2]]);
+        $creator = $this->createPerson(3);
+        $this->addCredit($shows[0], $creator, 'creator');
+        $this->addCredit($shows[1], $creator, 'creator');
+        // Ni un solo título, ni otro oculto, ni otro de otra categoría, ni un papel que no sale en la ficha, ni quien no gusta.
+        $this->createPerson(4, [$films[0], $hidden, $shows[0]]);
+        $uncredited = $this->createPerson(5, [$films[0]]);
+        $this->addCredit($films[1], $uncredited, 'cast', null);
+        $this->createPerson(6, [$films[3], $films[4]]);
+
+        $response = $this->getJson('/api/profile/dna')->assertOk();
+
+        $this->assertEquals([
+            'genres' => [],
+            'directors' => [['name' => 'Persona 1', 'titles' => 2, 'average' => 85]],
+            'cast' => [['name' => 'Persona 2', 'titles' => 2, 'average' => 90]],
+        ], $response->json('data.by_category.0.favorites'));
+        $this->assertEquals([
+            'genres' => [],
+            'creators' => [['name' => 'Persona 3', 'titles' => 2, 'average' => 95]],
+            'cast' => [],
+        ], $response->json('data.by_category.1.favorites'));
+    }
+
+    public function test_dice_si_los_titulos_son_populares_o_minoritarios_para_su_categoria(): void
+    {
+        $movies = $this->createCategory();
+        $games = $this->createCategory('videojuegos', 'Videojuegos');
+        $places = $this->createCategory('destinos', 'Destinos');
+
+        // Minoritarias de 10 con popularidad: 4 es el 40 %; 3, el 30 %; 1, el 10 %.
+        foreach (['niche' => [4, 40], 'balanced' => [3, 30], 'mainstream' => [1, 10]] as $verdict => [$niche, $percentage]) {
+            // La mediana de Películas queda en 100 y la de Videojuegos, en 1: cada escala se mira aparte.
+            Item::query()->delete();
+            collect([10, 100, 100, 200])->each(fn (int $popularity) => $this->createItem($movies, ['popularity' => $popularity]));
+            $user = $this->actingAsUser();
+            $this->rateMany($user, $movies, $niche, 70, ['popularity' => 99]);
+            $this->rateMany($user, $movies, 8 - $niche, 70, ['popularity' => 100]);
+            $this->rateMany($user, $games, 2, 70, ['popularity' => 1]);
+            // Sin dato y con la población en su lugar: no cuentan.
+            $this->rate($user, $movies, 70, ['popularity' => 0]);
+            $this->rate($user, $places, 70, ['popularity' => 5]);
+
+            $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.popularity', [
+                'niche_percentage' => $percentage, 'titles' => 10, 'verdict' => $verdict,
+            ]);
+        }
+    }
+
+    public function test_con_menos_de_5_titulos_con_popularidad_no_dice_si_son_populares(): void
+    {
+        $user = $this->actingAsUser();
+        $movies = $this->createCategory();
+        $this->rateMany($user, $movies, 4, 70, ['popularity' => 10]);
+        $this->rateMany($user, $movies, 6, 70);
+
+        $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.popularity', null);
+    }
+
+    public function test_la_joya_oculta_es_el_titulo_minoritario_mejor_valorado(): void
+    {
+        $user = $this->actingAsUser();
+        $movies = $this->createCategory();
+        $this->rateMany($user, $movies, 10, 100, ['popularity' => 100]);
+        // Sin dato de popularidad, retirada, o con una nota que no llega: no son joyas.
+        $this->rate($user, $movies, 100);
+        $this->rate($user, $movies, 100, ['popularity' => 1, 'status' => Item::STATUS_INACTIVE]);
+        $this->rate($user, $movies, 79, ['popularity' => 1]);
+        $url = '/api/profile/dna';
+        $this->getJson($url)->assertOk()->assertJsonPath('data.hidden_gem', null);
+
+        $this->rate($user, $movies, 80, ['popularity' => 2]);
+        $this->rate($user, $movies, 90, ['popularity' => 50]);
+        $gem = $this->rate($user, $movies, 90, ['popularity' => 20]);
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('data.hidden_gem.item.id', $gem->id)
+            ->assertJsonPath('data.hidden_gem.rating', 90);
+    }
+
+    public function test_el_arquetipo_es_el_primero_que_cumple_sus_minimos(): void
+    {
+        $movies = $this->createCategory();
+        $series = $this->createCategory('series', 'Series');
+        $games = $this->createCategory('videojuegos', 'Videojuegos');
+        $community = ['vote_avg' => 70, 'vote_count' => 5];
+        // Cada caso: tandas de [categoría, títulos, nota, atributos].
+        $cases = [
+            'demanding' => [[$movies, 10, 60, $community]],
+            // Cumple también el de los clásicos, que va después.
+            'enthusiast' => [[$movies, 10, 80, ['released_at' => '1960-01-01', ...$community]]],
+            'independent' => [[$movies, 5, 50, $community], [$movies, 5, 90, $community]],
+            'classic' => [[$movies, 5, 70, ['released_at' => '1960-01-01']], [$movies, 5, 70]],
+            'up_to_date' => [[$movies, 5, 70, ['released_at' => now()->toDateString()]], [$movies, 5, 70]],
+            'versatile' => [[$movies, 6, 70], [$series, 2, 70], [$games, 2, 70]],
+            'film' => [[$movies, 6, 70], [$series, 4, 70]],
+            'series' => [[$movies, 4, 70], [$series, 6, 70]],
+            'popular' => [[$movies, 5, 70, ['popularity' => 10]], [$series, 5, 70]],
+            'balanced' => [[$movies, 5, 70], [$series, 5, 70]],
+        ];
+
+        foreach ($cases as $key => $batches) {
+            $user = $this->actingAsUser();
+            foreach ($batches as $batch) {
+                [$category, $count, $rating] = $batch;
+                $this->rateMany($user, $category, $count, $rating, $batch[3] ?? []);
+            }
+
+            $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.archetype.key', $key);
+        }
+    }
+
     public function test_el_adn_se_guarda_en_cache_y_se_renueva_al_votar_cambiar_y_borrar_un_voto(): void
     {
         $user = $this->actingAsUser();
@@ -198,7 +395,7 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
     }
 
-    public function test_calcularlo_son_5_consultas_y_con_cache_4_sin_depender_de_los_titulos(): void
+    public function test_calcularlo_son_7_consultas_y_con_cache_4_sin_depender_de_los_titulos(): void
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
@@ -211,7 +408,7 @@ class CulturalDnaTest extends TestCase
         foreach ([1, 20] as $more) {
             $this->rateMany($user, $movies, $more, 90, $attrs);
 
-            $this->assertSame([5, 4], [$this->countQueries($request), $this->countQueries($request)]);
+            $this->assertSame([7, 4], [$this->countQueries($request), $this->countQueries($request)]);
         }
     }
 
@@ -226,7 +423,9 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/users/ana_99')
             ->assertOk()
             ->assertJsonPath('data.dna.rated', 10)
-            ->assertJsonPath('data.dna.genres.0.name', 'Drama');
+            ->assertJsonPath('data.dna.genres.0.name', 'Drama')
+            // El resto del ADN solo lo ve su dueño, y en su página.
+            ->assertJsonPath('data.dna', fn (array $dna) => array_keys($dna) === ['rated', 'missing', 'categories', 'genres', 'decade', 'community', 'contrarian']);
 
         // Con el perfil privado no lo ve nadie más; su dueño, sí, como el resto de la vista previa.
         $user->profile->update(['is_public' => false]);

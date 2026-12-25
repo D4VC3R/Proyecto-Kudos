@@ -96,6 +96,12 @@ class ComparisonTest extends TestCase
             ->assertJsonPath('data.comparison.disagreements.0.viewer_rating', 70)
             ->assertJsonPath('data.comparison.suggestions', []);
 
+        // Nada del ADN de quien invita llega por aquí.
+        $this->assertSame(['inviter', 'is_owner', 'comparison'], array_keys($response->json('data')));
+        $this->assertSame(
+            ['connection_status', 'percentage', 'common', 'missing', 'categories', 'matches', 'disagreements', 'suggestions'],
+            array_keys($response->json('data.comparison')),
+        );
         $this->assertIsInt($response->json('data.comparison.percentage'));
         $this->assertIsInt($response->json('data.comparison.categories.0.percentage'));
         foreach ([$this->ana->id, 'ana@example.com', 'Cinéfila', 'Madrid'] as $private) {
