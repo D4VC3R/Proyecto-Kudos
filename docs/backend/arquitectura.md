@@ -13,7 +13,7 @@ Las capas, los dominios y el camino de una petición están en [../arquitectura.
 - Un Request, Resource, Action o Service nuevo va al dominio del controlador que lo usa; si lo usan varios, al del dato que maneja.
 - Lo que va tras el middleware `admin` es de `Admin`, también los controladores, los Requests y las Actions de categorías, ítems, comentarios y propuestas. Las peticiones de las listas editoriales se quedan en `Lists`, junto a las de las listas propias, con las que comparten reglas.
 - Un dominio solo tiene carpeta en una capa si tiene archivos en ella, y no se añaden más niveles. Un trait que usen varios dominios va en `Concerns/`, dentro de su capa.
-- `Models`, `Notifications` y `Jobs` no se dividen por dominio: la base de datos y la cola guardan el nombre de la clase, así que moverlas dejaría sin efecto lo ya guardado. `Data`, `Policies`, `Console` y `Support` tampoco.
+- `Models`, `Notifications` y `Jobs` no se dividen por dominio: la cola guarda el nombre de la clase de los jobs y de los modelos que llevan, así que moverlas haría fallar lo que esté encolado. La base de datos guarda nombres cortos ([base-de-datos.md](base-de-datos.md) §1). `Data`, `Policies`, `Console` y `Support` tampoco.
 - Un Resource que envuelve un modelo lo declara con `@mixin Modelo`: Scramble solo lo deduce del nombre si el Resource no está en una subcarpeta, y sin él la especificación OpenAPI pierde los tipos.
 - En `tests/Feature`, el dominio es el de la ruta o la clase que se prueba. `Site` reúne además lo transversal (errores, documentación, rendimiento, *seeders* y protecciones), y `Catalog/` y `Media/` siguen a `app/Catalog/` y `app/Services/Media/`. `tests/Unit` repite la ruta de `app/`.
 
