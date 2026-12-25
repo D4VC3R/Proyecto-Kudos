@@ -13,6 +13,9 @@ export const ITEM_KEYS = {
   list: (filters) => [...ITEM_KEYS.lists(), { filters }],
   infiniteLists: () => [...ITEM_KEYS.all, 'infinite-list'],
   infiniteList: (filters) => [...ITEM_KEYS.infiniteLists(), { filters }],
+  // Explorar con «Sin valorar», una por visita a la página: fuera de `all` para que votar no la vuelva a pedir y la lista
+  // siga como estaba al volver de la ficha. La siguiente visita ya la pide sin lo que se ha votado.
+  unratedList: (visit, filters) => ['unrated-items', visit, { filters }],
   details: () => [...ITEM_KEYS.all, 'detail'],
   detail: (id) => [...ITEM_KEYS.details(), id],
   similar: (id) => [...ITEM_KEYS.detail(id), 'similar'],

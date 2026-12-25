@@ -1,81 +1,90 @@
-import { useMemo, useRef } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { useFilters } from '../../hooks/useFilters.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useCategory, useCategoryFilters } from './useCategoryQueries.js';
 import { useProfile } from '../profile/useUserQueries.js';
-import { useInfiniteItems } from '../items/useItemQueries.js';
+import { ITEM_KEYS, useInfiniteItems } from '../items/useItemQueries.js';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll.js';
-import { MIN_SEARCH_LENGTH } from '../../lib/search.js';
-import { getActiveFilters, getFilterableAttributes, getFilterOptions } from '../items/attributes.js';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
+import { normalizeSearchTerm } from '../../lib/search.js';
+import { formatTitles } from '../../lib/text.js';
+import {
+  applyChanges, clearFilters, getChips, getFilters, getSorts, MY_PLATFORMS, readActive, readSort, toApiParams, UNRATED,
+} from './exploreFilters.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 
-// Categorías con el filtro «En mis plataformas», y su parámetro en la URL. No lleva las plataformas: son privadas, y el
-// enlace se puede compartir.
+// Categorías con el filtro «En mis plataformas».
 const VIDEO_CATEGORIES = ['peliculas', 'series'];
-const MY_PLATFORMS_PARAM = 'my_platforms';
+
+const SEARCH_DELAY = 400;
+const MAX_SEARCH_LENGTH = 255;
+
+const toSearchTerm = (value) => normalizeSearchTerm(value?.slice(0, MAX_SEARCH_LENGTH)) ?? '';
 
 export const useExplorePage = () => {
   const { categorySlug } = useParams();
+  const { key: visit } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const filtersRef = useRef(null);
+  const isDesktop = useMediaQuery('(min-width: 64rem)');
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
 
   const { category, isLoading: isLoadingCategory } = useCategory(categorySlug);
-
-  const {
-    searchInput,
-    debouncedSearch,
-    handleSearchChange,
-    sortValue,
-    handleSortChange,
-    sortBy,
-    sortOrder,
-  } = useFilters({ initialSort: 'vote_avg|desc', minSearchLength: MIN_SEARCH_LENGTH });
-
   const schema = category?.attribute_schema;
-  const activeFilters = useMemo(() => getActiveFilters(schema, searchParams), [schema, searchParams]);
 
-  const hasPlatformsFilter = useSessionStore(selectIsAuthenticated) && VIDEO_CATEGORIES.includes(categorySlug);
+  const hasPlatformsFilter = isAuthenticated && VIDEO_CATEGORIES.includes(categorySlug);
   const { data: profile, isLoading: isLoadingProfile } = useProfile({ enabled: hasPlatformsFilter });
   const platformIds = profile?.watch_provider_ids ?? [];
-  const isOnMyPlatforms = hasPlatformsFilter && searchParams.has(MY_PLATFORMS_PARAM) && (isLoadingProfile || platformIds.length > 0);
-  const isLoadingPlatforms = isOnMyPlatforms && isLoadingProfile;
+  const canUsePlatforms = hasPlatformsFilter && (isLoadingProfile || platformIds.length > 0);
 
-  const activeKeys = [...Object.keys(activeFilters), ...(isOnMyPlatforms ? [MY_PLATFORMS_PARAM] : [])];
-  // Hasta que llegan las categorías no se sabe qué parámetros son filtros: se supone que lo son para reservar su sitio.
-  const hasActiveFilters = category ? activeKeys.length > 0 : searchParams.toString() !== '';
-
-  const { data: categoryFilters } = useCategoryFilters(categorySlug, { enabled: !!category });
-
-  // Los selectores salen ya del esquema, que llega con las categorías, para que la rejilla no baje cuando llegan sus valores.
-  const filters = useMemo(
-    () => (categoryFilters ?? getFilterableAttributes(schema)).map(({ key, label, values }) => ({
-      key,
-      label,
-      value: activeFilters[key] ?? '',
-      options: getFilterOptions(values, activeFilters[key]),
-      isDisabled: !values,
-    })),
-    [categoryFilters, schema, activeFilters]
-  );
+  const { fields, filters } = useMemo(() => {
+    const categoryFields = getFilters(schema);
+    return {
+      fields: categoryFields,
+      filters: [...(isAuthenticated ? [UNRATED] : []), ...(canUsePlatforms ? [MY_PLATFORMS] : []), ...categoryFields],
+    };
+  }, [schema, isAuthenticated, canUsePlatforms]);
+  const active = useMemo(() => readActive(filters, searchParams), [filters, searchParams]);
+  const sorts = getSorts(schema);
+  const sort = readSort(sorts, searchParams);
 
   // `replace`: cambiar de filtro no llena el historial, y «atrás» vuelve a la ficha de la que se venía.
-  const updateSearchParams = (update) => setSearchParams((previous) => {
-    const next = new URLSearchParams(previous);
-    update(next);
-    return next;
-  }, { replace: true, preventScrollReset: true });
+  const changeParams = useCallback((changes) => {
+    setSearchParams((previous) => applyChanges(previous, changes), { replace: true, preventScrollReset: true });
+  }, [setSearchParams]);
 
-  const handleFilterChange = (key, value) => updateSearchParams((params) => {
-    if (value) params.set(key, value);
-    else params.delete(key);
-  });
+  const search = toSearchTerm(searchParams.get('search'));
+  const [searchInput, setSearchInput] = useState(search);
+  // Lo último que se pasó de una a otro: distingue lo que cambia al escribir de lo que cambia con un enlace o «atrás».
+  const syncedSearchRef = useRef(search);
 
-  const handlePlatformsChange = (isChecked) => handleFilterChange(MY_PLATFORMS_PARAM, isChecked ? '1' : '');
+  useEffect(() => {
+    if (search === syncedSearchRef.current) return;
+    syncedSearchRef.current = search;
+    setSearchInput(search);
+  }, [search]);
 
-  const handleClearFilters = () => {
-    updateSearchParams((params) => activeKeys.forEach((key) => params.delete(key)));
-    // El botón pulsado desaparece con los filtros: sin esto, el foco se perdería.
-    filtersRef.current?.querySelector('select')?.focus();
+  useEffect(() => {
+    const term = toSearchTerm(searchInput);
+    if (term === syncedSearchRef.current) return undefined;
+
+    const timer = setTimeout(() => {
+      syncedSearchRef.current = term;
+      changeParams({ search: term || undefined });
+    }, SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  }, [searchInput, changeParams]);
+
+  const { data: categoryFilters, isError: isValuesError } = useCategoryFilters(categorySlug, { enabled: !!category });
+
+  const isLoadingPlatforms = MY_PLATFORMS.key in active && isLoadingProfile;
+  const apiParams = {
+    category_slug: categorySlug,
+    search: search || undefined,
+    ...toApiParams(filters, active),
+    watch_providers: MY_PLATFORMS.key in active ? platformIds : undefined,
+    sort_by: sort.sort_by,
+    sort_order: sort.sort_order,
+    per_page: 20,
   };
 
   const {
@@ -85,20 +94,12 @@ export const useExplorePage = () => {
     isPlaceholderData,
     fetchNextPage,
     hasNextPage,
-    isFetchingNextPage
-  } = useInfiniteItems(
-    {
-      category_slug: categorySlug,
-      search: debouncedSearch,
-      filters: Object.keys(activeFilters).length > 0 ? activeFilters : undefined,
-      watch_providers: isOnMyPlatforms ? platformIds : undefined,
-      sort_by: sortBy,
-      sort_order: sortOrder,
-      per_page: 20
-    },
+    isFetchingNextPage,
+  } = useInfiniteItems(apiParams, {
     // Sin las plataformas todavía, pediría el listado sin filtrar.
-    { enabled: !!category && !isLoadingPlatforms }
-  );
+    enabled: !!category && !isLoadingPlatforms,
+    ...(UNRATED.key in active && { queryKey: ITEM_KEYS.unratedList(visit, apiParams) }),
+  });
 
   const observerRef = useInfiniteScroll({ isFetchingNextPage, hasNextPage, fetchNextPage });
 
@@ -106,15 +107,29 @@ export const useExplorePage = () => {
     return data?.pages.flatMap((page) => page.data) || [];
   }, [data]);
 
+  // Lo que se anuncia a un lector de pantalla cuando cambia la lista, que no recibe el foco. La API no da el total.
+  const count = flattenedItems.length;
+  const resultsSummary = !data || isPlaceholderData ? '' : `${hasNextPage ? 'Más de ' : ''}${formatTitles(count)}`;
+
   const displayCategoryName = useMemo(() => {
     if (category) return category.name;
     return categorySlug ? categorySlug.charAt(0).toUpperCase() + categorySlug.slice(1).replace(/-/g, ' ') : '';
   }, [category, categorySlug]);
 
+  // El control pulsado desaparece con los filtros: sin esto, el foco se perdería.
+  const focusFilters = () => filtersRef.current?.querySelector('button')?.focus();
+
+  const handleClearFilters = () => {
+    changeParams(clearFilters(filters));
+    focusFilters();
+  };
+
   return {
     state: {
+      isDesktop,
       searchInput,
-      sortValue,
+      sorts,
+      sortValue: sort.value,
       // Al quitar los filtros de un resultado vacío, lo anterior no son tarjetas que mantener: se ve la carga.
       isLoading: isLoadingCategory || isLoadingPlatforms || (isLoading && !data) || (isPlaceholderData && flattenedItems.length === 0),
       isError,
@@ -122,21 +137,29 @@ export const useExplorePage = () => {
       displayCategoryName,
       isFetchingNextPage,
       showNotFound: !isLoadingCategory && !category,
-      filters,
-      platforms: hasPlatformsFilter ? { isLoading: isLoadingProfile, hasChosen: platformIds.length > 0, isActive: isOnMyPlatforms } : null,
-      isLoadingFilters: isLoadingCategory,
-      hasActiveFilters,
+      // Hasta que llegan las categorías no se sabe qué parámetros son filtros: se supone que lo son para reservar su sitio.
+      mayHaveChips: isLoadingCategory && [...searchParams.keys()].some((param) => !['sort', 'search'].includes(param)),
+      filters: {
+        fields,
+        chips: getChips(filters, active),
+        active,
+        values: Object.fromEntries((categoryFilters ?? []).map(({ key, values }) => [key, values])),
+        isValuesError,
+        isLoading: isLoadingCategory,
+        toggles: isAuthenticated ? { platforms: hasPlatformsFilter ? { isLoading: isLoadingProfile, canUse: canUsePlatforms } : null } : null,
+      },
+      resultsSummary,
     },
     actions: {
-      handleSearchChange,
-      handleSortChange,
-      handleFilterChange,
-      handlePlatformsChange,
+      handleSearchChange: (event) => setSearchInput(event.target.value),
+      handleSortChange: (event) => changeParams({ sort: event.target.value || undefined }),
+      changeParams,
       handleClearFilters,
+      focusFilters,
     },
     refs: {
       observerRef,
       filtersRef,
-    }
+    },
   };
 };

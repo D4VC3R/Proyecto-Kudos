@@ -5,10 +5,8 @@ import {
   formatAttributeDate,
   formatMinutes,
   formatPopulation,
-  getActiveFilters,
   getAttributeEntries,
   getFilterableAttributes,
-  getFilterOptions,
   joinRegionWithCountry,
 } from '../../src/features/items/attributes.js';
 
@@ -140,31 +138,4 @@ test('getFilterableAttributes solo deja los filtrables de tipo tags o string', (
   assert.deepEqual(getFilterableAttributes(FILTER_SCHEMA).map((field) => field.key), ['genres', 'country']);
   assert.deepEqual(getFilterableAttributes([null, { label: 'Sin clave', type: 'tags', filterable: true }]), []);
   assert.deepEqual(getFilterableAttributes(undefined), []);
-});
-
-test('getActiveFilters lee de la URL solo los atributos filtrables con valor', () => {
-  const params = new URLSearchParams('genres=Ciencia+ficci%C3%B3n&country=%20&year=1999&region=Fujian&utm_source=x');
-  assert.deepEqual(getActiveFilters(FILTER_SCHEMA, params), { genres: 'Ciencia ficción' });
-  assert.deepEqual(getActiveFilters(undefined, params), {});
-});
-
-test('getFilterOptions pone el número de fichas de cada valor', () => {
-  const values = [{ value: 'Drama', items_count: 12345 }, { value: 'Terror', items_count: 3 }];
-  assert.deepEqual(getFilterOptions(values, 'Terror'), [
-    { value: 'Drama', label: 'Drama (12.345)' },
-    { value: 'Terror', label: 'Terror (3)' },
-  ]);
-});
-
-test('getFilterOptions añade el valor activo si la API no lo devuelve', () => {
-  const active = { value: 'Wéstern', label: 'Wéstern' };
-  assert.deepEqual(getFilterOptions([{ value: 'Drama', items_count: 2 }], 'Wéstern'), [active, { value: 'Drama', label: 'Drama (2)' }]);
-  assert.deepEqual(getFilterOptions(undefined, 'Wéstern'), [active]);
-  assert.deepEqual(getFilterOptions(undefined, undefined), []);
-});
-
-test('buildExplorePath codifica el valor y getActiveFilters lo recupera', () => {
-  const path = buildExplorePath('videojuegos', 'genres', 'Rol & acción');
-  assert.equal(path, '/videojuegos/explore?genres=Rol+%26+acci%C3%B3n');
-  assert.deepEqual(getActiveFilters(FILTER_SCHEMA, new URLSearchParams(path.split('?')[1])), { genres: 'Rol & acción' });
 });
