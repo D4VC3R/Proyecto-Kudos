@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Radio from '../../components/ui/Radio.jsx';
@@ -41,6 +41,8 @@ const OptionsField = ({ filter: { key }, active, values, isValuesError, onChange
 const RangeField = ({ filter: { params, min, max, unit }, active, onChange }) => {
   const [draft, setDraft] = useState({});
   const [hasErrors, setHasErrors] = useState(false);
+  const groupRef = useRef(null);
+  const isPressingRef = useRef(false);
 
   const values = params.map((param) => draft[param] ?? String(active[param] ?? ''));
   const isInvalid = (value) => value !== '' && !(Number.isInteger(Number(value)) && value >= min && value <= max);
@@ -54,10 +56,41 @@ const RangeField = ({ filter: { params, min, max, unit }, active, onChange }) =>
     setDraft({});
   };
 
+  // Al pulsar fuera, el foco sale antes de soltar. Aplicarlo entonces añadiría la ficha del rango y movería lo que se
+  // está pulsando, que se quedaría sin su clic: se espera a soltar. No al clic, que ya habría cambiado la casilla pulsada.
+  useEffect(() => {
+    const handlePointerDown = () => {
+      isPressingRef.current = true;
+    };
+    // Un toque para desplazarse acaba sin `mouseup`. Se espera un instante porque el desplegable se cierra, y saca el
+    // foco, justo después de este evento.
+    const handlePointerEnd = () => {
+      setTimeout(() => {
+        isPressingRef.current = false;
+      });
+    };
+    // Por dónde se suelta y no por el foco: en iOS, tocar un botón puede dejarlo en el campo.
+    const handleMouseUp = (event) => {
+      if (!groupRef.current.contains(event.target)) apply();
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('pointerup', handlePointerEnd);
+    document.addEventListener('pointercancel', handlePointerEnd);
+    document.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('pointerup', handlePointerEnd);
+      document.removeEventListener('pointercancel', handlePointerEnd);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  });
+
   return (
     <div
+      ref={groupRef}
       className="flex gap-3"
-      onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && apply()}
+      onBlur={(event) => !isPressingRef.current && !event.currentTarget.contains(event.relatedTarget) && apply()}
       onKeyDown={(event) => event.key === 'Enter' && apply()}
     >
       {['Desde', 'Hasta'].map((label, index) => (

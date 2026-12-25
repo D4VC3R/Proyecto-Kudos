@@ -116,6 +116,30 @@ test('las fichas quitan los filtros de uno en uno y «Limpiar todo» los demás,
   await expect(menu(page, 'Año')).toBeFocused();
 });
 
+test('con un año a medio aplicar, la primera pulsación del ratón llega a donde se pulsa, dure lo que dure', async ({ page }) => {
+  const options = [FILTER_ITEM, OTHER_FILTER_ITEM].map(({ genre }) => `genres=${genre}`)
+    .concat([FILTER_ITEM, OTHER_FILTER_ITEM].map(({ platform }) => `platforms=${platform}`))
+    .join('&');
+
+  const typeYearAndPress = async (name) => {
+    await page.goto(`${EXPLORE_PATH}?${options}&min_score=0`);
+    await menu(page, 'Año').click();
+    await filterBar(page).getByLabel('Desde').fill('2001');
+    // A mano y no con `click()`, que si el elemento se mueve lo vuelve a intentar.
+    const box = await activeFilters(page).getByRole('button', { name }).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+  };
+
+  await typeYearAndPress('Quitar Nota mínima: 0');
+  await expect.poll(() => new URL(page.url()).search).toBe(`?${options}&year_from=2001`);
+
+  await typeYearAndPress('Limpiar todo');
+  await expect(page).toHaveURL(EXPLORE_PATH);
+});
+
 test('sin resultados con los filtros, el estado vacío lo dice y ofrece limpiarlos', async ({ page }) => {
   await page.goto(`${EXPLORE_PATH}?genres=${FILTER_ITEM.genre}&platforms=${OTHER_FILTER_ITEM.platform}`);
   await expect(page.getByRole('heading', { name: 'No hay resultados con estos filtros' })).toBeVisible();

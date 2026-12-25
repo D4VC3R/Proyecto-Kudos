@@ -12,12 +12,6 @@ import FilterCount from './FilterCount.jsx';
 const ExploreFilterPanel = ({ fields, chips, values, isValuesError, isLoading, toggles, active, onChange, onClear }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleShowResults = () => {
-    // En Safari pulsar un botón no lo enfoca: sin esto, un rango a medio escribir se cerraría sin aplicarse.
-    document.activeElement?.blur();
-    setIsOpen(false);
-  };
-
   return (
     <>
       <Button variant="secondary" icon={SlidersHorizontal} onClick={() => setIsOpen(true)} aria-haspopup="dialog" className="min-h-10 px-3">
@@ -32,7 +26,7 @@ const ExploreFilterPanel = ({ fields, chips, values, isValuesError, isLoading, t
           <>
             {/* `aria-disabled` y no `disabled`: al limpiar perdería el foco. */}
             <Button variant="link" className="mr-auto min-h-11 text-small" aria-disabled={chips.length === 0} onClick={onClear}>Limpiar todo</Button>
-            <Button onClick={handleShowResults}>Ver resultados</Button>
+            <Button onClick={() => setIsOpen(false)}>Ver resultados</Button>
           </>
         )}
       >
