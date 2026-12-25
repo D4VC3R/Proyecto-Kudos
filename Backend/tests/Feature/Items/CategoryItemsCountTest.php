@@ -80,7 +80,7 @@ class CategoryItemsCountTest extends TestCase
         $this->deleteJson('/api/categories/peliculas')
             ->assertStatus(409)
             ->assertJsonPath('error.code', 'conflict')
-            ->assertJsonPath('error.message', 'No se puede eliminar la categoría porque tiene 2 ítems asociados.');
+            ->assertJsonPath('error.message', 'No se puede eliminar la categoría porque tiene 2 ítems asociados, contando los borrados.');
 
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }

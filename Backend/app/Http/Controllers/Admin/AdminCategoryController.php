@@ -33,7 +33,7 @@ class AdminCategoryController extends Controller
         if ($itemsCount > 0) {
             return $this->respondError(
                 code: 'conflict',
-                message: "No se puede eliminar la categoría porque tiene {$itemsCount} ítems asociados.",
+                message: "No se puede eliminar la categoría porque tiene {$itemsCount} ítems asociados, contando los borrados.",
                 status: 409
             );
         }

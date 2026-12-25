@@ -67,7 +67,7 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await expect(category).toContainText('Otra descripción.');
 
   const categories = await api.get('/categories');
-  await api.post('/items', {
+  const { id: itemId } = await api.post('/items', {
     name: itemName,
     description: 'Un ítem inventado para probar la moderación.',
     category_id: categories.find(({ name }) => name === categoryName).id,
@@ -86,8 +86,12 @@ test('catálogo: crear una categoría, moderar y borrar su ítem, y borrarla', a
   await page.getByPlaceholder('Buscar categoría...').fill(categoryName);
   await category.getByRole('button', { name: 'Eliminar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click();
-  await expect(page.getByRole('dialog')).toContainText('No se puede eliminar la categoría');
+  await expect(page.getByRole('dialog')).toContainText('tiene 1 ítems asociados, contando los borrados');
   await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+
+  // Un ítem borrado también impide borrar su categoría: se cambia antes a otra. Si la categoría se quedara, otros tests
+  // contarían una de más.
+  await api.put(`/admin/items/${itemId}`, { category_id: categories.find(({ slug }) => slug === LIST_ITEM.category).id });
 
   await openSection(page, 'Ítems');
   await search(page, 'Buscar ítem...', itemName);
