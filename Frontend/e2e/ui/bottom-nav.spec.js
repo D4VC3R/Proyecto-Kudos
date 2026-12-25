@@ -157,6 +157,28 @@ test.describe('en escritorio', () => {
     await page.keyboard.press('Control+k');
     await expect(page.getByLabel('Nombre de usuario')).toBeFocused();
   });
+
+  test('a 768 px, los resultados del buscador se leen dentro de su panel', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await login(page, await registerUser());
+    await page.route(`${API_URL}/api/conversations/unread-count`, (route) => route.fulfill({ json: { data: { unread_count: 12 } } }));
+    await patchJson(page, `${API_URL}/api/items?*search=*`, (items) => { items[1].name = 'Un título tan largo que no cabe entero en ningún panel de resultados'; });
+    await page.goto('/ranking');
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Gente (12 sin leer)' })).toBeVisible();
+
+    await searchField(page).fill('Drama');
+    const listbox = page.getByRole('listbox', { name: 'Resultados de la búsqueda' });
+    const title = (index) => listbox.getByRole('option').nth(index).locator('p').first();
+    await expect(title(1)).toHaveText(/^Un título tan largo/);
+    const panel = await listbox.boundingBox();
+    for (const index of [0, 1]) {
+      const box = await title(index).boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width);
+    }
+    // El corto, además, sin recortar.
+    expect(await title(0).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(768);
+  });
 });
 
 test.describe('Gente', () => {

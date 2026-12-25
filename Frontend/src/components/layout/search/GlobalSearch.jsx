@@ -41,7 +41,7 @@ const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) 
       {state.isOpen && (
         // El preventDefault evita que el input pierda el foco al hacer clic en el desplegable (el foco se queda en el combobox).
         <div
-          className={inline ? 'mt-2' : 'absolute left-0 right-0 top-full z-50 mt-2 rounded-md border border-line bg-surface p-1.5 shadow-raised'}
+          className={inline ? 'mt-2' : 'absolute right-0 top-full z-50 mt-2 w-full min-w-72 rounded-md border border-line bg-surface p-1.5 shadow-raised'}
           onMouseDown={(e) => e.preventDefault()}
         >
           {state.isLoading ? (
@@ -51,7 +51,7 @@ const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) 
           ) : state.results.length === 0 ? (
             <p className="px-2.5 py-2 text-small text-ink-muted">No hay resultados para «{state.term}».</p>
           ) : (
-            <ul id={state.listboxId} role="listbox" aria-label="Resultados de la búsqueda" className="grid gap-0.5">
+            <ul id={state.listboxId} role="listbox" aria-label="Resultados de la búsqueda" className="grid grid-cols-1 gap-0.5">
               {state.results.map((item, index) => {
                 const isActive = index === state.activeIndex;
                 return (
