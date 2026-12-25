@@ -24,13 +24,12 @@ test('la ficha enseña la nota de tus afines y la de una conexión mientras lo p
   await expect(connectionsButton(page)).toHaveCount(0);
   expect(await actionBar(page).boundingBox()).toEqual(before);
 
-  // Berto lo activa en su perfil.
+  // Berto lo activa en «Ajustes».
   await bertoPage.goto('/profile/settings');
-  const setting = bertoPage.getByRole('checkbox', { name: 'Mis conexiones pueden ver mis notas' });
+  const setting = bertoPage.getByRole('switch', { name: 'Mis conexiones pueden ver mis notas' });
   await expect(setting).not.toBeChecked();
   await setting.check();
-  await bertoPage.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(bertoPage.getByText('Perfil actualizado correctamente')).toBeVisible();
+  await expect(bertoPage.getByText('Has activado «Mis conexiones pueden ver mis notas».')).toBeVisible();
 
   await page.reload();
   const rating = page.getByRole('listitem').filter({ hasText: berto.username });

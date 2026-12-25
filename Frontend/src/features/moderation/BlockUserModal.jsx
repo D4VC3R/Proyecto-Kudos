@@ -26,7 +26,7 @@ const BlockUserModal = ({ user, isOpen, onClose, onBlocked, returnFocusRef }) =>
         podréis responderos ni comparar vuestros gustos. Si habéis conectado, se rompe la conexión.
       </p>
       <p className="text-small text-ink-muted">
-        No se lo diremos. Puedes desbloquear cuando quieras desde tu perfil, en «Privacidad».
+        No se lo diremos. Puedes desbloquear cuando quieras en «Ajustes».
       </p>
     </div>
   </ConfirmModal>

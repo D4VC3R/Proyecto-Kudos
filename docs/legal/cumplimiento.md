@@ -13,7 +13,7 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 | Fuente | Qué se muestra | Dónde |
 |---|---|---|
 | TMDB | Logo de TMDB, menos prominente que el de Kudos (`Frontend/public/tmdb-logo.svg`, descargado sin modificar de https://www.themoviedb.org/about/logos-attribution) + "This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." (literal de los [términos](https://www.themoviedb.org/api-terms-of-use) §3; traducción: "Esta web usa TMDB y sus API, pero TMDB no la respalda, certifica ni aprueba.") | Pie o "Acerca de", y enlace a TMDB en cada ficha con sus datos |
-| JustWatch | "Datos de JustWatch", con enlace a `https://www.justwatch.com/es`. TMDB exige citarlo, sin un texto exacto ([documentación](https://developer.themoviedb.org/reference/movie-watch-providers)) | Al pie de «Dónde verla», en cada ficha con plataformas; en la pestaña «Plataformas» del perfil y junto al filtro «En mis plataformas» de Explorar |
+| JustWatch | "Datos de JustWatch", con enlace a `https://www.justwatch.com/es`. TMDB exige citarlo, sin un texto exacto ([documentación](https://developer.themoviedb.org/reference/movie-watch-providers)) | Al pie de «Dónde verla», en cada ficha con plataformas; en «Mis plataformas», en «Ajustes», y junto al filtro «En mis plataformas» de Explorar |
 | Wikipedia ES | "Descripción: Wikipedia, licencia CC BY-SA 4.0", con enlace a `description_url` y a la licencia | Cada ficha con `description_source = wikipedia_es` |
 | Wikimedia Commons | Pie "Foto: autor, licencia, vía Wikimedia Commons": la licencia enlaza a Creative Commons cuando se reconoce (CC BY, CC BY-SA, CC0…) y "Wikimedia Commons", a la página del archivo. Si la foto no tiene autor (dominio público, sin atribución obligatoria), el pie es "Foto: licencia, vía Wikimedia Commons" | Bajo la foto de la ficha y, en los lugares de interés de un destino, bajo cada foto en el visor que se abre al pulsarla |
 | NASA POWER | Solo texto, sin el logotipo de la NASA ni nada que sugiera su respaldo: el proyecto POWER del Langley Research Center de la NASA, financiado por su Earth Science Division, con enlace a `https://power.larc.nasa.gov`, la versión del servicio y la fecha de acceso ([cómo citar](https://power.larc.nasa.gov/docs/referencing/)). La API da las dos últimas en `climate.version` y `climate.accessed_on` | Junto al clima, en cada ficha que lo muestre |
@@ -77,9 +77,9 @@ Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enable
 | Consentimiento | Cómo se da | Qué permite, y qué no |
 |---|---|---|
 | Aceptar la privacidad | Casilla **sin marcar** del registro, con la declaración de tener **14 años o más** (edad de consentimiento digital en España) | Se guarda `users.privacy_accepted_at`; las cuentas anteriores quedan con `null`, sin volver a pedírsela |
-| Hacer público el perfil | Casilla del perfil, que lo avisa | Que cualquiera lo siga y vea todas sus valoraciones, reseñas y listas públicas nuevas; nunca los votos importados, la *wishlist* ni «No me interesa». El número de seguidores es público; quiénes son solo lo ve el dueño, que puede quitarlos |
+| Hacer público el perfil | Interruptor de «Ajustes», que lo avisa | Que cualquiera lo siga y vea todas sus valoraciones, reseñas y listas públicas nuevas; nunca los votos importados, la *wishlist* ni «No me interesa». El número de seguidores es público; quiénes son solo lo ve el dueño, que puede quitarlos |
 | Comparar gustos | Crear el enlace; anularlo lo retira | Sin enlace no hay comparación |
-| «Almas gemelas» | Activarla en `/almas-gemelas` | Verse solo con quien también la ha activado, y conectar; nunca enseña la edad, la fecha de nacimiento, la ciudad ni el correo. Al desactivarla se rompen las conexiones y se retiran los intereses propios |
+| «Almas gemelas» | Activarla en `/almas-gemelas`, en «Ajustes» o desde una comparación | Verse solo con quien también la ha activado, y conectar; nunca enseña la edad, la fecha de nacimiento, la ciudad ni el correo. Al desactivarla se rompen las conexiones y se retiran los intereses propios |
 | «Qué vemos juntos» | Activar «Mostrar coincidencias de mi wishlist a mis conexiones» | Entre dos conexiones que lo tengan activado las dos, solo los títulos que están en ambas *wishlist*. Si falta el de alguna, no se dice de cuál |
 | Enseñar las notas | Activar «Mis conexiones pueden ver mis notas» | El nombre y la nota en la ficha de cada título, solo a las conexiones |
 | Avisos *push* | Activarlos en un dispositivo, además del permiso del navegador | Avisar en él de conexiones, mensajes y estrenos; cada tipo se apaga por separado. De un mensaje se dice de quién es, nunca su texto. El aviso pasa cifrado por el servicio *push* del navegador (Google, Mozilla, Apple o Microsoft), que ve a qué dispositivo va y cuándo, pero no lo que dice |
@@ -90,12 +90,12 @@ La nota media de las personas afines no necesita consentimiento porque es anóni
 
 ### Derechos
 
-- **Supresión** (perfil → «Privacidad», `DELETE /api/profile` con contraseña): borra la cuenta y todo lo que creó o la nombra, con estas excepciones:
+- **Supresión** («Ajustes», `DELETE /api/profile` con contraseña): borra la cuenta y todo lo que creó o la nombra, con estas excepciones:
   - los comentarios con respuestas se **anonimizan**, y los reportes que envió se conservan sin denunciante;
   - la otra persona conserva la conversación privada, con los mensajes de las dos y sin el nombre, el avatar ni el id de quien se fue, hasta que la borre o borre su cuenta (decisión del humano, 2026-12-22); la que ya no se veía se borra a los 30 días. El texto no se revisa, así que puede contener datos que alguien escribiera en él: lo avisan la confirmación del borrado y el §5 de `/privacidad`;
   - la copia de un mensaje suyo ya reportado se conserva hasta su plazo, sin su nombre;
   - los administradores no pueden borrarse desde el perfil.
-- **Acceso y portabilidad** (perfil → «Privacidad» → «Descargar mis datos», `GET /api/profile/export`): un JSON con todo lo suyo; los campos están en `AccountExportResource`. No incluye la contraseña, el código de recuperación, las claves de los dispositivos con avisos *push* ni datos de otras personas: los mensajes recibidos, sus personas afines (que se calculan también con los votos de ellas) y quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él.
+- **Acceso y portabilidad** («Ajustes» → «Descargar mis datos», `GET /api/profile/export`): un JSON con todo lo suyo; los campos están en `AccountExportResource`. No incluye la contraseña, el código de recuperación, las claves de los dispositivos con avisos *push* ni datos de otras personas: los mensajes recibidos, sus personas afines (que se calculan también con los votos de ellas) y quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él.
 
 ### Cookies
 

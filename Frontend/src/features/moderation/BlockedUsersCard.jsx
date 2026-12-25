@@ -7,7 +7,7 @@ import Avatar from '../../components/ui/Avatar.jsx';
 import { useUnblockUser } from './useBlockMutations.js';
 import { useBlockedUsers } from '../profile/useUserQueries.js';
 
-// Personas bloqueadas, en la pestaña "Privacidad".
+// Personas bloqueadas, en «Ajustes».
 const BlockedUsersCard = () => {
   const headingRef = useRef(null);
   const { data: blockedUsers, isError } = useBlockedUsers();
@@ -18,7 +18,7 @@ const BlockedUsersCard = () => {
 
   return (
     <Card className="flex flex-col gap-4 p-6 md:p-8">
-      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Personas bloqueadas</h2>
+      <h3 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Personas bloqueadas</h3>
       <p className="text-small text-ink-muted">
         Con la sesión iniciada, no ves su perfil, sus comentarios, sus reseñas ni sus listas, y tampoco ven los
         tuyos. Puedes bloquear a alguien desde su perfil, sus comentarios, «Almas gemelas» o tus conexiones. No se lo

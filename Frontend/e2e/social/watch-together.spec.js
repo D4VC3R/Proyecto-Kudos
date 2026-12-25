@@ -33,19 +33,18 @@ test('se activa entre los dos, enseña solo lo que está en las dos wishlist y s
   await expect(content(page).getByText(NOTICE)).toBeVisible();
 
   // Al activar solo el suyo ve el mismo texto, sin el botón, y el foco pasa al contenido.
-  const activate = page.getByRole('button', { name: 'Activar en mi perfil' });
+  const activate = page.getByRole('button', { name: 'Activar' });
   await activate.press('Enter');
   await expect(activate).toHaveCount(0);
   await expect(heading(page, 'Tenéis que activarlo las dos personas')).toBeVisible();
   await expect(content(page).locator('[tabindex="-1"]').first()).toBeFocused();
 
-  // Berto lo activa en su perfil.
+  // Berto lo activa en «Ajustes».
   await bertoPage.goto('/profile/settings');
-  const setting = bertoPage.getByRole('checkbox', { name: SETTING });
+  const setting = bertoPage.getByRole('switch', { name: SETTING });
   await expect(setting).not.toBeChecked();
   await setting.check();
-  await bertoPage.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(bertoPage.getByText('Perfil actualizado correctamente')).toBeVisible();
+  await expect(bertoPage.getByText(`Has activado «${SETTING}».`)).toBeVisible();
 
   for (const [current, partner] of [[page, berto], [bertoPage, ana]]) {
     await current.goto(`/conexiones/${partner.id}/que-vemos-juntos`);

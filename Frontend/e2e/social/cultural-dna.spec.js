@@ -45,13 +45,11 @@ test('el perfil público enseña el ADN solo cuando su dueño lo activa', async 
   await expect(dnaHeading).toHaveCount(0);
 
   await login(page, user);
-  await page.goto('/profile');
-  const showDna = page.getByRole('checkbox', { name: /Mostrar mi ADN/ });
+  await page.goto('/profile/settings');
+  const showDna = page.getByRole('switch', { name: 'Mostrar mi ADN' });
   await expect(showDna).not.toBeChecked();
   await showDna.check();
-  const saved = page.waitForResponse((response) => response.url().endsWith('/api/profile') && response.request().method() === 'PUT');
-  await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  expect((await saved).status()).toBe(200);
+  await expect(page.getByText('Has activado «Mostrar mi ADN».')).toBeVisible();
 
   await visitor.reload();
   await expect(dnaHeading).toBeVisible();

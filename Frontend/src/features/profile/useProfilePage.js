@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useProfile } from './useUserQueries';
-import { getProfileTabPath, resolveProfileTab } from './profileTabs.js';
+import { getProfileRedirect, getProfileTabPath, resolveProfileTab } from './profileTabs.js';
 
 /**
  * Hook de la página de perfil: la pestaña activa sale de la URL (`/profile/:tab?`), así que recargar
@@ -20,7 +20,7 @@ export const useProfilePage = () => {
   return {
     state: {
       activeTab,
-      redirectTo: activeTab ? null : '/profile',
+      redirectTo: activeTab ? null : getProfileRedirect(tab),
       profile,
       isLoading,
       isError,

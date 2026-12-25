@@ -6,8 +6,7 @@ import MyProposalsPage from '../proposals/MyProposalsPage.jsx';
 import MyVotesPage from '../votes/MyVotesPage.jsx';
 import MyStatsPage from './MyStatsPage.jsx';
 import MyDnaPage from './MyDnaPage.jsx';
-import MyPlatformsPage from './MyPlatformsPage.jsx';
-import ProfilePrivacyPage from './ProfilePrivacyPage.jsx';
+import SettingsPage from './SettingsPage.jsx';
 import ProfileInfoFormSkeleton from './ProfileInfoFormSkeleton.jsx';
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import Tabs from '../../components/ui/Tabs.jsx';
@@ -22,8 +21,7 @@ const PANELS = {
   votes: MyVotesPage,
   stats: MyStatsPage,
   dna: MyDnaPage,
-  platforms: MyPlatformsPage,
-  privacy: ProfilePrivacyPage,
+  settings: SettingsPage,
 };
 
 const ProfilePage = () => {

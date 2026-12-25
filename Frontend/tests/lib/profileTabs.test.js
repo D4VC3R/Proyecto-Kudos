@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getProfileTabPath, resolveProfileTab } from '../../src/features/profile/profileTabs.js';
+import { getProfileRedirect, getProfileTabPath, resolveProfileTab } from '../../src/features/profile/profileTabs.js';
 
 test('sin segmento abre la pestaña por defecto', () => {
   assert.equal(resolveProfileTab(undefined), 'info');
@@ -20,4 +20,13 @@ test('la pestaña por defecto vive en /profile', () => {
 
 test('el resto de pestañas llevan su segmento', () => {
   assert.equal(getProfileTabPath('proposals'), '/profile/proposals');
+});
+
+test('las pestañas que ahora son secciones llevan a la suya en «Ajustes»', () => {
+  assert.equal(getProfileRedirect('platforms'), '/profile/settings#platforms');
+  assert.equal(getProfileRedirect('privacy'), '/profile/settings#privacy');
+});
+
+test('una pestaña que no existe lleva al perfil', () => {
+  assert.equal(getProfileRedirect('nope'), '/profile');
 });

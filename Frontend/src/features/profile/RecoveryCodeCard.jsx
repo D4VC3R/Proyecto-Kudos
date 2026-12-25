@@ -11,8 +11,8 @@ import ModalButtons from '../../components/ui/ModalButtons.jsx';
 import {useGenerateRecoveryCode} from './useUserMutations.js';
 import {useSessionStore} from '../../store/useSessionStore.js';
 
-// Código de recuperación, en la pestaña "Privacidad": se genera con la contraseña. El código nuevo se enseña en la
-// tarjeta y no en el diálogo, que se cerraría con Escape o con un clic fuera antes de guardarlo.
+// Código de recuperación, en «Ajustes»: se genera con la contraseña. El código nuevo se enseña en la tarjeta y no en el
+// diálogo, que se cerraría con Escape o con un clic fuera antes de guardarlo.
 const RecoveryCodeCard = () => {
   const user = useSessionStore((state) => state.user);
   const [isOpen, setIsOpen] = useState(false);
@@ -50,7 +50,7 @@ const RecoveryCodeCard = () => {
 
   return (
     <Card className="flex flex-col gap-4 p-6 md:p-8">
-      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Código de recuperación</h2>
+      <h3 ref={headingRef} tabIndex={-1} className="font-display text-h3 text-ink focus:outline-hidden">Código de recuperación</h3>
       {code ? (
         <div className="max-w-md">
           <RecoveryCode code={code} username={user?.username} continueText="Hecho" onContinue={hideCode} />

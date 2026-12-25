@@ -115,9 +115,8 @@ test('al elegir a quién enviarlo se dice quién lo ha valorado, solo si compart
   await expect(person).not.toContainText('Ya lo ha valorado');
 
   await bertoPage.goto('/profile/settings');
-  await bertoPage.getByRole('checkbox', { name: 'Mis conexiones pueden ver mis notas' }).check();
-  await bertoPage.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(bertoPage.getByText('Perfil actualizado correctamente')).toBeVisible();
+  await bertoPage.getByRole('switch', { name: 'Mis conexiones pueden ver mis notas' }).check();
+  await expect(bertoPage.getByText('Has activado «Mis conexiones pueden ver mis notas».')).toBeVisible();
 
   await page.reload();
   await recommendButton(page).click();

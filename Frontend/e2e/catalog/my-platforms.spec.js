@@ -19,7 +19,7 @@ for (const mode of ['light', 'dark']) {
     await expectAccessible(page, '#contenido');
 
     await chooseLink(page).click();
-    await expect(page).toHaveURL('/profile/platforms');
+    await expect(page).toHaveURL('/profile/settings#platforms');
     await page.getByRole('group', { name: 'Plataformas que usas' }).getByLabel('Netflix').check();
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     await expect(page.getByText('Perfil actualizado correctamente')).toBeVisible();
