@@ -349,6 +349,22 @@ class PushNotificationsTest extends TestCase
         $this->assertDatabaseCount('push_subscriptions', 1);
     }
 
+    public function test_el_envio_no_sigue_redirecciones(): void
+    {
+        Http::fake([
+            self::ENDPOINT => Http::response(status: 307, headers: ['Location' => 'http://169.254.169.254/latest']),
+            '*' => Http::response(),
+        ]);
+
+        try {
+            SendPushJob::dispatchSync($this->subscribe($this->ana)->id, ['message' => 'Hola']);
+        } catch (RuntimeException) {
+            // Una redirección cuenta como un envío fallido.
+        }
+
+        Http::assertSentCount(1);
+    }
+
     public function test_que_falle_el_envio_no_afecta_al_mensaje_ni_al_aviso_de_la_web(): void
     {
         $this->subscribe($this->ana);
