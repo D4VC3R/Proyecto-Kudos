@@ -84,7 +84,8 @@ class ReviewProposalAction
             }
         });
 
-        Item::create([...$proposal->only(['name', 'description', 'creator_id', 'category_id']), 'images' => $images]);
+        $item = Item::create([...$proposal->only(['name', 'description', 'creator_id', 'category_id']), 'images' => $images]);
+        $proposal->item()->associate($item)->save();
 
         $creator = User::lockForUpdate()->findOrFail($proposal->creator_id);
         $creator->increment('creations_accepted');

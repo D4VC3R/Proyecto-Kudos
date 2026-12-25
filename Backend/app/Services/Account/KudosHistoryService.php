@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Models\UserList;
 use App\Services\Social\ConnectionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 
 /**
  * Movimientos de kudos de una persona, solo para ella.
@@ -40,7 +39,7 @@ class KudosHistoryService
             // La propia persona es la referencia de lo que no tiene otra, y no está entre sus conexiones.
             User::class => $this->connectionService->connectedTo($user)->with(User::PUBLIC_CARD)->whereKey($ids(User::class))->get()->keyBy('id'),
             Category::class => Category::whereKey($ids(Category::class))->get()->keyBy('id'),
-            Proposal::class => $this->itemsFromProposals($user, $ids(Proposal::class)),
+            Proposal::class => Proposal::with(['item' => fn ($item) => $item->visible()->with('category')])->whereKey($ids(Proposal::class))->get()->pluck('item', 'id'),
         ]);
 
         $page->getCollection()->each(fn (KudosTransaction $transaction) => $transaction->setRelation(
@@ -49,27 +48,5 @@ class KudosHistoryService
         ));
 
         return $page;
-    }
-
-    /**
-     * El título que salió de cada propuesta aceptada. Nada los une en la base de datos: se reconoce por su autor, su
-     * nombre y su categoría, así que si la administración le cambia el nombre deja de encontrarse.
-     *
-     * @param  Collection<int, string>  $proposalIds
-     * @return Collection<string, Item|null> Por id de propuesta.
-     */
-    private function itemsFromProposals(User $user, Collection $proposalIds): Collection
-    {
-        $proposals = Proposal::whereKey($proposalIds)->get();
-        $items = Item::visible()->with('category')
-            ->where('creator_id', $user->id)
-            ->whereIn('name', $proposals->pluck('name'))
-            ->get();
-
-        return $proposals->keyBy('id')->map(
-            fn (Proposal $proposal) => $items->first(
-                fn (Item $item) => $item->name === $proposal->name && $item->category_id === $proposal->category_id,
-            ),
-        );
     }
 }
