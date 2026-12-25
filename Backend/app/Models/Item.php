@@ -130,7 +130,7 @@ class Item extends Model
     /** Carpeta de las imágenes del ítem en el disco público. */
     public function imagesDirectory(): string
     {
-        return 'items/'.($this->category()->value('slug') ?? 'general').'/'.$this->id;
+        return 'items/'.$this->category()->value('slug').'/'.$this->id;
     }
 
     /**
@@ -290,7 +290,7 @@ class Item extends Model
 
     /*
      * Ítems que se pueden mostrar en la parte pública: activos y de una categoría activa.
-     * Los borrados ya quedan fuera por SoftDeletes, y uno sin categoría tampoco se muestra.
+     * Los borrados ya quedan fuera por SoftDeletes.
      */
     public function scopeVisible($query)
     {

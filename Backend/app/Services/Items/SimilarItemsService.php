@@ -39,7 +39,7 @@ class SimilarItemsService
 
         $item->loadMissing('category');
 
-        if (! $item->category?->is_active) {
+        if (! $item->category->is_active) {
             return collect();
         }
 

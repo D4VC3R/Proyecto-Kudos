@@ -18,14 +18,14 @@ class ItemPolicy
     }
 
     /**
-     * Un ítem de una categoría inactiva (o sin categoría) no existe para el público, igual que su categoría:
+     * Un ítem de una categoría inactiva no existe para el público, igual que su categoría:
      * da 404 y no 403, para no revelar que existe. El admin lo sigue viendo. Un ítem inactivo sigue dando 403.
      */
     public function view(?User $user, Item $item): Response|bool
     {
         $isAdmin = $user?->hasRole('admin') ?? false;
 
-        if (! $isAdmin && ! ($item->category?->is_active ?? false)) {
+        if (! $isAdmin && ! $item->category->is_active) {
             return Response::denyAsNotFound('El ítem no existe.');
         }
 

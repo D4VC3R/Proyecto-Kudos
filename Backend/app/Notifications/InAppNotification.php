@@ -33,12 +33,10 @@ abstract class InAppNotification extends Notification
     abstract public function toArray(object $notifiable): array;
 
     /**
-     * Ruta de la ficha en el frontend (/:categorySlug/item/:itemId), o null sin categoría.
+     * Ruta de la ficha en el frontend (/:categorySlug/item/:itemId).
      */
-    protected function itemUrl(Item $item): ?string
+    protected function itemUrl(Item $item): string
     {
-        $slug = $item->category?->slug;
-
-        return $slug ? "/{$slug}/item/{$item->id}" : null;
+        return "/{$item->category->slug}/item/{$item->id}";
     }
 }

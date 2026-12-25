@@ -37,7 +37,6 @@ class PublicProfileService
             ->join('categories', 'categories.id', '=', 'items.category_id')
             ->where('votes.user_id', $user->id)
             ->where('votes.type', Vote::TYPE_VOTE)
-            ->whereNotNull('votes.rating')
             ->where('items.status', Item::STATUS_ACTIVE)
             ->whereNull('items.deleted_at')
             ->where('categories.is_active', true);

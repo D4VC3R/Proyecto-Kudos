@@ -109,7 +109,7 @@ class UsageMetricsService
         );
         foreach ($period as $day) {
             $key = $day->format('Y-m-d');
-            $days[$key] = ['date' => $key, 'vote' => 0, 'want' => 0, 'not_interested' => 0, 'total' => 0];
+            $days[$key] = ['date' => $key, ...array_fill_keys(Vote::TYPES, 0), 'total' => 0];
         }
 
         foreach ($counts as $row) {

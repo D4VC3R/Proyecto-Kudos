@@ -23,7 +23,7 @@ class UpdateVoteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
+            'type' => ['required', Rule::in(Vote::TYPES)],
             'rating' => [
                 'nullable',
                 'integer',
