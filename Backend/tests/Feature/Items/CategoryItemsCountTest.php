@@ -84,4 +84,17 @@ class CategoryItemsCountTest extends TestCase
 
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
+
+    public function test_borrar_una_categoria_con_todos_sus_items_borrados_tambien_da_409(): void
+    {
+        $category = $this->createCategory('peliculas', 'Películas');
+        $this->createItem($category)->delete();
+        $this->actingAsAdmin();
+
+        $this->deleteJson('/api/categories/peliculas')
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'conflict');
+
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+    }
 }
