@@ -1,0 +1,114 @@
+{
+    "entities": {
+        "Q3312384": {
+            "type": "item",
+            "id": "Q3312384",
+            "labels": {
+                "es": {
+                    "language": "es",
+                    "value": "La ley innata"
+                },
+                "en": {
+                    "language": "en",
+                    "value": "La ley innata"
+                }
+            },
+            "descriptions": {
+                "en": {
+                    "language": "en",
+                    "value": "2008 studio album by Extremoduro"
+                },
+                "es": {
+                    "language": "es",
+                    "value": "álbum de Extremoduro"
+                }
+            },
+            "claims": {
+                "P31": [
+                    {
+                        "mainsnak": {
+                            "snaktype": "value",
+                            "property": "P31",
+                            "hash": "dc16d32b615bf1c6edf1919941065eedccacb8e4",
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 482994,
+                                    "id": "Q482994"
+                                },
+                                "type": "wikibase-entityid"
+                            },
+                            "datatype": "wikibase-item"
+                        },
+                        "type": "statement",
+                        "id": "q3312384$39A81BFD-4544-45F0-97F3-20A7C213ECCB",
+                        "rank": "normal"
+                    }
+                ],
+                "P436": [
+                    {
+                        "mainsnak": {
+                            "snaktype": "value",
+                            "property": "P436",
+                            "hash": "9161488969b08bff065a2bd615b15b70fe4b3056",
+                            "datavalue": {
+                                "value": "760dd50e-70a3-38b9-8491-14497d2a59a1",
+                                "type": "string"
+                            },
+                            "datatype": "external-id"
+                        },
+                        "type": "statement",
+                        "qualifiers": {
+                            "P1810": [
+                                {
+                                    "snaktype": "value",
+                                    "property": "P1810",
+                                    "hash": "9725cf3ddf911fa968db68b8886c342c396fed70",
+                                    "datavalue": {
+                                        "value": "La ley innata",
+                                        "type": "string"
+                                    },
+                                    "datatype": "string"
+                                }
+                            ]
+                        },
+                        "qualifiers-order": [
+                            "P1810"
+                        ],
+                        "id": "q3312384$A0B34328-4D96-46A1-8467-743EC125FD33",
+                        "rank": "normal"
+                    }
+                ],
+                "P136": [
+                    {
+                        "mainsnak": {
+                            "snaktype": "value",
+                            "property": "P136",
+                            "hash": "c645bad369d117a2c1e7c4d33ef333729e66718b",
+                            "datavalue": {
+                                "value": {
+                                    "entity-type": "item",
+                                    "numeric-id": 83270,
+                                    "id": "Q83270"
+                                },
+                                "type": "wikibase-entityid"
+                            },
+                            "datatype": "wikibase-item"
+                        },
+                        "type": "statement",
+                        "id": "Q3312384$E17985D5-9022-4DB4-BF7B-8593A6E7B18C",
+                        "rank": "normal"
+                    }
+                ]
+            },
+            "sitelinks": {
+                "eswiki": {
+                    "site": "eswiki",
+                    "title": "La ley innata",
+                    "badges": []
+                }
+            }
+        }
+    },
+    "success": 1
+}

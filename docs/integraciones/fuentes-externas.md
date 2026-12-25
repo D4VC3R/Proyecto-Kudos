@@ -1,6 +1,6 @@
 # Fuentes externas
 
-Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, RAWG y Steam, el 02-11-2026). **Antes de integrar una fuente, vuelve a comprobar sus términos.** Si han cambiado, para y avisa al humano.
+Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, RAWG y Steam, el 02-11-2026; MusicBrainz, ListenBrainz y Cover Art Archive, el 25-12-2026). **Antes de integrar una fuente, vuelve a comprobar sus términos.** Si han cambiado, para y avisa al humano.
 
 ## 1. Reglas (OBLIGATORIAS)
 
@@ -8,12 +8,12 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 2. Nunca se llama a una API desde el frontend ni al servir una página; solo desde jobs y comandos (importar, refrescar, buscar bajo demanda). Única excepción: los dos pasos con los que se conecta una cuenta de TMDB (§4).
 3. User-Agent identificativo en todas las peticiones (`config('catalog.user_agent')`). Sin él, Wikimedia baja a 10 peticiones por minuto. Puede llevar un correo de contacto, así que NASA POWER, que no lo pide, recibe siempre el genérico (`catalog.generic_user_agent`).
 4. Limitación de peticiones por proveedor (`RateLimiter` de Redis o el middleware de job `RateLimited`), siempre por debajo del límite publicado.
-5. Reintentos con *backoff* ante 429 y 5xx. **Un 404 no se reintenta.**
+5. Reintentos con *backoff* ante 429 y 5xx. **Un 404 no se reintenta.** MusicBrainz es la excepción: sus 503 duran minutos, así que el cliente no insiste y el job vuelve a la cola ([pipeline-catalogo.md](pipeline-catalogo.md) §6).
 6. **TMDB:**
    - nada se guarda más de 6 meses sin refrescar (incluidas las imágenes);
    - nunca se guarda el payload en bruto;
    - si se revoca la clave, se borran sus datos.
-7. **Prohibido** usar portadas de iTunes/Apple.
+7. **Prohibido** usar portadas de iTunes/Apple. Las de los álbumes salen solo de Cover Art Archive, que no da ninguna licencia: se usan con las condiciones de [cumplimiento.md](../legal/cumplimiento.md) §2.
 8. **Nunca** se guarda una sinopsis en inglés de TMDB o IGDB. Única excepción: la descripción de Steam en inglés, como **último recurso** de la cadena de videojuegos, después de Wikipedia ES y Wikidata. En Steam, `l=spanish` devuelve el inglés sin avisar cuando no hay traducción: se detecta con `supported_languages` (§4).
 9. Atribución visible según [../legal/cumplimiento.md](../legal/cumplimiento.md) §1.
 
@@ -29,6 +29,9 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | **NASA POWER** | Clima mensual de los destinos | Libre, sin clave | No los publica; avisa con un 429 ([docs](https://power.larc.nasa.gov/docs/services/api/)). Usamos 1 petición cada 2 s | CC BY 4.0, sin restricciones de uso ([registro de AWS](https://registry.opendata.aws/nasa-power/); la web de POWER no publica una licencia propia). Hay que citar el proyecto, el servicio, su versión y la fecha de acceso ([cómo citar](https://power.larc.nasa.gov/docs/referencing/)); el logotipo de la NASA no se puede usar ni dar a entender su respaldo ([normas](https://www.nasa.gov/nasa-brand-center/images-and-media/)). Revisado el 24-12-2026 | — |
 | **IGDB** | Videojuegos: ficha, portada, capturas, plataformas, desarrolladoras, popularidad, novedades | Gratis no comercial con Twitch (`IGDB_CLIENT_ID`/`SECRET`) | 4 peticiones/s, 8 abiertas; usamos 3/s (la ventana del `RateLimiter` es fija y puede haber ráfagas) | Permite y prefiere cachear y almacenar; los datos se conservan si se acaba la relación; atribución visible y fija (FAQ de [api-docs.igdb.com](https://api-docs.igdb.com)) | Inglés: géneros con mapa propio; el texto sale de Steam o Wikipedia ES |
 | **Steam Store** (`appdetails`) | Videojuegos: **solo** la descripción corta (en español; en inglés, como último recurso) | Libre, sin clave; endpoint **no documentado** | ~200 peticiones / 5 min por IP (dato de la comunidad); usamos 1 cada 2 s (150 cada 5 min, por debajo del límite; la ventana del `RateLimiter` es de segundos enteros) | Sin licencia explícita del texto (es del editor): solo `short_description`, atribuida y con enlace a la tienda; enlaces sin `nofollow` y sin sugerir respaldo de Valve ([términos de la Web API](https://steamcommunity.com/dev/apiterms)) | Bueno en los juegos traducidos; si no, devuelve inglés sin avisar |
+| **MusicBrainz** | Álbumes: título, artista, fecha y tipo | Libre, sin clave; pide un User-Agent con contacto | 1 petición/s por IP; por encima rechaza **todas** con un 503, que también da por carga global ([límites](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting)). Usamos 1 cada 2 s: la ventana del `RateLimiter` es de segundos enteros | API gratis para uso no comercial. El núcleo es CC0; **las etiquetas, también los géneros, son CC BY-NC-SA y nunca se piden** ([licencia](https://musicbrainz.org/doc/About/Data_License)) | No tiene textos: la descripción sale de Wikipedia ES |
+| **ListenBrainz** | Popularidad de los álbumes: oyentes | Libre, sin clave | 30 peticiones cada 10 s, según sus cabeceras; usamos 2/s | CC0 | — |
+| **Cover Art Archive** | Portadas de los álbumes | Libre, sin clave | No los publica; usamos 1 petición/s | **Sin licencia:** los derechos son de sus titulares y se usan «at your own risk» ([documentación](https://musicbrainz.org/doc/Cover_Art_Archive)). Aceptado por el humano el 25-12-2026 con las condiciones de [cumplimiento.md](../legal/cumplimiento.md) §2 | — |
 | **Tiles de OSM** | Mapa de destinos (Leaflet) | Libre | Sin uso masivo ni descarga offline | "© OpenStreetMap contributors" ([política](https://operations.osmfoundation.org/policies/tiles/)) | — |
 
 ## 3. Descartadas
@@ -128,6 +131,10 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P840 | Ambientado en |
 | P179 | Saga (parte de la serie) |
 | P1435 | Protección patrimonial (Q9259: Patrimonio de la Humanidad) |
+| P436 | ID de álbum (*release group*) de MusicBrainz |
+| P136 | Género |
+| P175 | Intérprete |
+| P27 / P495 | Nacionalidad / país de origen (de un artista o de un grupo) |
 
 **Relaciones entre ítems (P840, P144, P941 y P179):** por SPARQL, 50 ítems por consulta. `wbgetentities` no sabe devolver solo unas propiedades: el mismo lote ocupa 7 MB en lugar de 40 KB. Si WDQS agota su tiempo a mitad de la respuesta, ya ha enviado un 200: un JSON cortado es un error, no una lista vacía.
 
@@ -157,6 +164,17 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - De un país se piden las coordenadas de su capital (el primer P36), no las de su centro. Si no se conoce, no tiene clima.
 - La malla es de unos 50 km: en costa y montaña, la media de la celda puede alejarse de la del lugar.
 
+**Álbumes (Wikidata, ListenBrainz, MusicBrainz y Cover Art Archive):**
+- **Listado:** los álbumes de Wikidata (P31 = Q482994 directo; los sencillos y los EP son otra clase) con P436 y artículo en Wikipedia ES, unos 26.000, ordenados por oyentes de ListenBrainz.
+- **Corte de oyentes:** `catalog.albums.min_listeners`, y uno más bajo, `min_listeners_spain_latam`, si el artista es de España o Latinoamérica (P27 o P495), porque ListenBrainz infravalora lo hispano. Con 1.000 y 100 entran unos 10.250 álbumes (25-12-2026). Los países se consultan uno a uno: juntos agotan los 60 s de WDQS.
+- **Ficha:** `GET https://musicbrainz.org/ws/2/release-group/{mbid}?inc=artist-credits&fmt=json`. Lo que no tiene `primary-type` `Album` no se importa. El de un identificador fusionado responde con el nuevo, y es el nuevo el que se consulta en las demás fuentes.
+- **Búsqueda:** `GET https://musicbrainz.org/ws/2/release-group?query=…&fmt=json`, con sintaxis de Lucene: el texto de la persona va sin sus símbolos.
+- **Oyentes:** `POST https://api.listenbrainz.org/1/popularity/release-group` con `release_group_mbids`, hasta 1.000 por petición.
+- **Portada:** `https://coverartarchive.org/release-group/{mbid}/front-500` redirige a archive.org; un 404 es un álbum sin portada. Se guarda esa dirección y no la de destino, que cambia de servidor. Como es siempre la misma, una portada corregida en el origen no se vuelve a descargar.
+- **Géneros:** P136, con su etiqueta en español, resumidos en los grupos de `catalog.albums.genre_groups`. Un género que no casa con ninguno no se guarda.
+- **Tipo:** `secondary-types`, con este orden si hay varios: banda sonora, directo y recopilatorio; sin ninguno, estudio. Los demás (remezclas, maquetas…) quedan sin tipo.
+- **El artista es un texto,** como sale en la portada: muchos son grupos y no encajan en `people`.
+
 **Wikipedia ES:**
 - Principal: `https://es.wikipedia.org/api/rest_v1/page/summary/{título}` → `extract` y `content_urls.desktop.page`.
 - Respaldo (RESTBase se está deprecando): `https://es.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&format=json&titles={título}`.
@@ -185,7 +203,8 @@ Qué permite cada uno para traer sus valoraciones (comprobado el 22-12-2026):
 | Películas y series (TMDB es-ES) | ~90 % | ~60 % |
 | Videojuegos (Steam es + Wikipedia ES) | 92,5 %, medido con 40 novedades | 40–60 % (solo Wikipedia: < 15 %) |
 | Destinos | 100 %: el alcance exige artículo en Wikipedia ES | — |
-| Libros y álbumes (aplazados) | Medido en el [estudio](estudio-categoria-nueva.md) §3 | — |
+| Álbumes | 100 %: el listado exige artículo en Wikipedia ES | — |
+| Libros (aplazados) | Medido en el [estudio](estudio-categoria-nueva.md) §3 | — |
 
 Son estimaciones con unas 12 muestras, salvo lo medido (noviembre de 2026). Steam da la mayor parte de las descripciones de videojuegos y alguna llega en inglés aunque anuncie español: es una limitación conocida. El listado completo de destinos son unas 200 consultas, unos 25 minutos y unos 2.100 lugares.
 

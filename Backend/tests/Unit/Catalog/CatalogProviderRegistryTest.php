@@ -82,7 +82,7 @@ class CatalogProviderRegistryTest extends TestCase
 
     public function test_lista_las_categorias_configuradas(): void
     {
-        $this->assertSame(['peliculas', 'series', 'videojuegos', 'destinos'], app(CatalogProviderRegistry::class)->categorySlugs());
+        $this->assertSame(['peliculas', 'series', 'videojuegos', 'destinos', 'musica'], app(CatalogProviderRegistry::class)->categorySlugs());
     }
 
     public function test_resuelve_los_proveedores_de_tmdb_de_peliculas_y_series(): void

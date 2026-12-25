@@ -1,0 +1,25 @@
+{
+    "title": "La ley innata",
+    "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+    "primary-type": "Album",
+    "id": "760dd50e-70a3-38b9-8491-14497d2a59a1",
+    "secondary-type-ids": [],
+    "first-release-date": "2008-09-09",
+    "artist-credit": [
+        {
+            "name": "Extremoduro",
+            "artist": {
+                "sort-name": "Extremoduro",
+                "country": "ES",
+                "id": "f59163ba-1a7a-4349-b0fd-fb9582ebe333",
+                "type": "Group",
+                "disambiguation": "",
+                "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+                "name": "Extremoduro"
+            },
+            "joinphrase": ""
+        }
+    ],
+    "secondary-types": [],
+    "disambiguation": ""
+}

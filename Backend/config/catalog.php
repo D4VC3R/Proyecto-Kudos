@@ -1,6 +1,7 @@
 <?php
 
 use App\Catalog\Providers\IgdbGameProvider;
+use App\Catalog\Providers\MusicBrainzAlbumProvider;
 use App\Catalog\Providers\TmdbMovieProvider;
 use App\Catalog\Providers\TmdbTvProvider;
 use App\Catalog\Providers\WikidataPlaceProvider;
@@ -108,6 +109,9 @@ return [
             'on_demand' => false,
             'refresh_older_than_days' => 90,
         ],
+        // manual_fetch_new: el listado (varias consultas SPARQL y los oyentes de unos 26.000 álbumes) tarda más de los
+        // 170 s del job.
+        'musica' => ['provider' => MusicBrainzAlbumProvider::class, 'manual_fetch_new' => true],
     ],
 
     'providers' => [
@@ -140,6 +144,16 @@ return [
             // Se cuenta desde el primero de esos fallos.
             'pause_seconds' => 3600,
         ],
+        // MusicBrainz corta a quien pasa de 1 petición/s de media. La ventana del RateLimiter va por segundos enteros: con
+        // una de 1 s, dos peticiones pueden salir casi juntas.
+        'musicbrainz' => [
+            'max_requests' => 1,
+            'per_seconds' => 2,
+        ],
+        // ListenBrainz admite 30 peticiones cada 10 s.
+        'listenbrainz' => ['rate_per_second' => 2],
+        // Cover Art Archive no publica su límite: se va despacio, con la comprobación de la portada y su descarga juntas.
+        'cover_art_archive' => ['rate_per_second' => 1],
         // Una sola cuota para Wikidata, Wikipedia, Commons y las descargas de sus fotos (200/min con User-Agent en Wikipedia).
         'wikimedia' => [
             'rate_per_minute' => 150,
@@ -171,6 +185,37 @@ return [
             // Por debajo de sparql_timeout_seconds: con sus reintentos tiene que caber en los 120 s de
             // ImportCatalogItemJob, para que un WDQS lento no impida guardar el destino.
             'timeout_seconds' => 20,
+        ],
+    ],
+
+    // Álbumes (MusicBrainzAlbumProvider).
+    'albums' => [
+        // Oyentes de ListenBrainz que hacen falta para entrar en el listado. Su público es sobre todo anglosajón: con el mismo
+        // corte para todos se quedan fuera álbumes muy conocidos de España y Latinoamérica (La ley innata tiene unos 500).
+        'min_listeners' => 1000,
+        'min_listeners_spain_latam' => 100,
+        // Grupos en los que se resumen los géneros de Wikidata, que son cientos: un álbum entra en todos los que casan
+        // con la etiqueta en español de alguno de sus géneros (expresión regular, palabras completas y sin distinguir
+        // mayúsculas). Un género que no casa con ninguno no se guarda.
+        'genre_groups' => [
+            'Rock' => 'rock|rockabilly|krautrock|(post-)?grunge|(post-)?britpop|shoegaz\w*|new wave|neopsicodelia|psychobilly|música psicodélica|escena de canterbury',
+            'Pop' => 'pop|\w+pop|new wave|adult contemporary|música ligera',
+            'Metal' => 'metal|metalcore|deathcore|grindcore|mathcore|djent|crossover thrash|neue deutsche härte',
+            'Punk' => 'punk|post-hardcore|hardcore melódico|emo|screamo',
+            'Hip hop' => 'hip[- ]hop|rap|rapcore|rapear|trap|drill(?! and)|crunk|horrorcore|g-funk|dirty south',
+            'Electrónica' => 'electr[óo]nic[ao]?|electro|electropop|synth pop|house|techno|trance|ambient|trip hop|downtempo|dubstep|big beat|breakbeat|drum and bass|\w*dance|música de baile|dark ?wave|música industrial|folktrónica|electroclash|hi-nrg|chill out',
+            'R&B y soul' => 'r&b|rhythm and blues|soul|new jack swing|góspel|doo wop|sonido filadelfia',
+            'Funk y disco' => '(?<!g-)funk|(euro)?disco',
+            'Jazz' => 'jazz|(?<!jack )(?<!electro )swing|bebop|hard bop|post-bop|big band',
+            'Blues' => '(?<!rhythm and )blues',
+            'Country' => 'country|americana|bluegrass',
+            'Folk' => 'folk|neofolk|música (folclórica|tradicional|celta)',
+            'Reggae y ska' => 'reggae|ska|dub|dancehall|raggamuffin',
+            'Latina' => 'latin[ao]|américa latina|salsa|bachata|merengue|cumbia|vallenato|ranchera|mariachi|música (norteña|texana|tropical|regional mexicana|popular brasileña)|banda sinaloense|bolero|tango|bossa nova|samba|rumba (cubana|de salón)|guaracha|grupero|candombe|alterlatino|tropicalismo',
+            'Reguetón' => 'reguetón|música urbana',
+            'Flamenco' => 'flamenco|copla|rumba (flamenca|catalana)',
+            'Canción de autor' => 'canción de (autor|protesta)|chanson|trova|nueva canción',
+            'Clásica' => 'música (clásica|académica|minimalista|barroca|del romanticismo)|ópera(?! rock)|canto gregoriano',
         ],
     ],
 

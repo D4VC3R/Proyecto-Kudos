@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\TestCase;
@@ -167,6 +168,19 @@ class CatalogImporterTest extends TestCase
         $this->assertSame(1, Item::query()->count());
         $this->assertSame('Matrix', $item->fresh()->name);
         $this->assertSame(2, $item->sources()->count());
+    }
+
+    /** Con uniqueByWikidataId, la segunda ficha es el mismo título con otro identificador; sin él, es otro título. */
+    #[TestWith([true, 1])]
+    #[TestWith([false, 2])]
+    public function test_otra_ficha_del_mismo_proveedor_con_el_mismo_qid(bool $uniqueByWikidataId, int $expectedItems): void
+    {
+        $this->importer()->import($this->data(['uniqueByWikidataId' => $uniqueByWikidataId]));
+
+        $item = $this->importer()->import($this->data(['uniqueByWikidataId' => $uniqueByWikidataId, 'externalId' => 'movie:604']));
+
+        $this->assertSame($expectedItems, Item::query()->count());
+        $this->assertSame('movie:604', $item->sources()->where('provider', 'tmdb')->where('is_primary', true)->value('external_id'));
     }
 
     public function test_un_qid_de_otra_categoria_no_fusiona_los_items(): void

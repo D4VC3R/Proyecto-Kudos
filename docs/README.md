@@ -27,7 +27,7 @@ Kudos es una comunidad para valorar películas, series, videojuegos y destinos, 
 
 - [integraciones/fuentes-externas.md](integraciones/fuentes-externas.md): APIs permitidas, sus reglas, endpoints y cobertura en español.
 - [integraciones/pipeline-catalogo.md](integraciones/pipeline-catalogo.md): módulo `app/Catalog`: contratos, importación, refresco y tareas programadas.
-- [integraciones/estudio-categoria-nueva.md](integraciones/estudio-categoria-nueva.md): comparación de Música, Libros y Juegos de mesa para la próxima categoría, con términos, cobertura en español y recomendación.
+- [integraciones/estudio-categoria-nueva.md](integraciones/estudio-categoria-nueva.md): comparación de Música, Libros y Juegos de mesa para la categoría nueva (se eligió Música), con términos, cobertura en español y recomendación.
 
 ## Producción
 

@@ -2,7 +2,7 @@
 
 Es una guía técnica para no incumplir lo evidente, **no asesoramiento jurídico**. Los textos legales definitivos los aprueba el humano.
 
-**Sin ánimo de lucro:** TMDB e IGDB solo son gratuitas para uso no comercial. Por eso no hay publicidad, afiliados, funciones de pago ni muros de donación que bloqueen funciones. Si eso cambiara, habría que renegociar las licencias o retirar los datos.
+**Sin ánimo de lucro:** TMDB, IGDB y la API de MusicBrainz solo son gratuitas para uso no comercial. Por eso no hay publicidad, afiliados, funciones de pago ni muros de donación que bloqueen funciones. Si eso cambiara, habría que renegociar las licencias o retirar los datos.
 
 **Proveedor de videojuegos:** IGDB es el proveedor principal (gratis para uso no comercial con el acuerdo de Twitch; permite almacenar y cachear los datos; la atribución solo es obligatoria en la asociación comercial, pero se muestra siempre, visible y en un lugar fijo). La descripción sale en cascada: Steam en español → Wikipedia ES → Wikidata → Steam en inglés → nada. RAWG se descartó (enlace obligatorio en cada página y prohíbe la redistribución). Contexto de la decisión: [../adr/0003-pipeline-catalogo.md](../adr/0003-pipeline-catalogo.md).
 
@@ -19,6 +19,7 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 | NASA POWER | Solo texto, sin el logotipo de la NASA ni nada que sugiera su respaldo: el proyecto POWER del Langley Research Center de la NASA, financiado por su Earth Science Division, con enlace a `https://power.larc.nasa.gov`, la versión del servicio y la fecha de acceso ([cómo citar](https://power.larc.nasa.gov/docs/referencing/)). La API da las dos últimas en `climate.version` y `climate.accessed_on` | Junto al clima, en cada ficha que lo muestre |
 | OpenStreetMap | "© OpenStreetMap contributors" con enlace (la atribución por defecto de Leaflet) | En el mapa de la ficha |
 | IGDB | Atribución visible y en un lugar fijo, no en un registro de cambios (FAQ de [api-docs.igdb.com](https://api-docs.igdb.com); solo es obligatoria en la asociación comercial, pero se pone siempre): "Datos: IGDB" con enlace en la ficha y "Datos de videojuegos de IGDB.com" con enlace a `https://www.igdb.com` en el pie | Cada ficha con sus datos y el pie de todas las páginas |
+| MusicBrainz | No es obligatoria (los datos que usamos son CC0), pero se cita igual, con enlace a la página del álbum | Cada ficha de un álbum, cuando se dé de alta la categoría |
 | Steam | "Descripción: Steam", con enlace sin `nofollow` a la página de la tienda (`/app/{appid}/`, o `?l=english` en el respaldo en inglés); sin logo de Steam ni nada que sugiera respaldo de Valve | Cada ficha con `description_source = steam` |
 
 ## 2. Contenido de terceros
@@ -26,6 +27,10 @@ Las reglas técnicas de uso de datos de terceros (TMDB 6 meses, sin payload en b
 - **Wikipedia (CC BY-SA):** un texto modificado sigue bajo CC BY-SA y se atribuye igual. Nunca se presenta como contenido propio.
 - **Descripciones de Steam:** son texto promocional del editor sin licencia explícita (riesgo aceptado). Solo se guarda la `short_description` (en español, o en inglés si no hay otra fuente), atribuida y enlazada, y se deja de usar si Valve o el editor lo piden.
 - **Imágenes:** la portada se guarda reducida (`thumb`/`banner`), con `license`, `author` y `source_url`; las de la galería y las de los lugares de interés no se guardan, se enlazan desde el CDN de la fuente. Las portadas comerciales (TMDB, IGDB) llevan `license: "© titular de derechos"` y solo ilustran la ficha. Las fotos de Commons llevan su pie en la ficha (§1); en tarjetas, listados y la cola de descubrimiento no se repite (la tarjeta enlaza a la ficha; pendiente de validar por el humano), ni bajo las miniaturas de los lugares de interés, que abren el visor donde está.
+- **Portadas de álbumes (Cover Art Archive):** no tienen licencia ni un permiso de la fuente, a diferencia de las de TMDB e IGDB. El humano aceptó el riesgo el 25-12-2026 con estas condiciones:
+  - se piden y se guardan reducidas (500 px);
+  - llevan `license: "© titular de derechos"` y su `source_url`, y solo ilustran la ficha;
+  - se retiran si alguien lo pide.
 
 ## 3. DSA (Ley de Servicios Digitales)
 

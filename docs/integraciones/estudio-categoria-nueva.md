@@ -1,6 +1,11 @@
 # Estudio: categoría nueva (Música, Libros o Juegos de mesa)
 
-Consultado y medido el **25-12-2026**; todos los enlaces y las cifras son de ese día. El documento recomienda y **la categoría la decide el humano**. Lo que no se pudo comprobar está en §7, y lo que se sabe solo de memoria se marca así.
+Consultado y medido el **25-12-2026**; todos los enlaces y las cifras son de ese día. Lo que no se pudo comprobar está en §7, y lo que se sabe solo de memoria se marca así.
+
+**Decisiones del humano (25-12-2026):**
+
+1. La categoría nueva es **Música**, con el álbum como título.
+2. Se aceptan las **portadas sin licencia** de Cover Art Archive, con estas condiciones: tamaño reducido, «© titular de derechos» y retirada si alguien lo pide ([cumplimiento](../legal/cumplimiento.md) §2).
 
 ## 1. Resumen
 
@@ -148,7 +153,7 @@ El importador de votos lee cualquier CSV con título y nota, pero solo reconoce 
 
 | Riesgo | Qué hacer |
 |---|---|
-| **Las portadas no tienen licencia.** TMDB e IGDB dan sus imágenes con unas condiciones de uso; Cover Art Archive no da ningún permiso | Lo decide el humano antes de empezar. Si se acepta: portada reducida, `© titular de derechos`, solo para ilustrar la ficha y retirada si lo piden, como en [cumplimiento](../legal/cumplimiento.md) §2. Si no, categoría sin portadas, que perdería 40 puntos de `quality_score` y mucho atractivo |
+| **Las portadas no tienen licencia.** TMDB e IGDB dan sus imágenes con unas condiciones de uso; Cover Art Archive no da ningún permiso | Aceptado con las condiciones del principio. La alternativa era una categoría sin portadas, que perdería 40 puntos de `quality_score` y mucho atractivo |
 | Importar notas es difícil | Aceptarlo: los votos saldrán de Descubrir y del onboarding |
 | La API de MusicBrainz responde 503 a menudo: 15 de 20 búsquedas al primer intento, con un User-Agent sin contacto. Con esperas de hasta 45 segundos respondieron 17 de 20 | User-Agent con contacto, reintentos espaciados y, si no basta, los volcados JSON |
 | Popularidad sesgada hacia lo internacional | El corte más bajo para lo hispano de §4 |
@@ -156,7 +161,7 @@ El importador de votos lee cualquier CSV con título y nota, pero solo reconoce 
 
 ### Issues de la implementación
 
-1. **Decisión sobre las portadas** y comprobaciones pendientes de §7 que afecten a Música.
+1. **Decisión sobre las portadas** (tomada) y comprobaciones pendientes de §7 que afecten a Música.
 2. **Fuente:** clientes de MusicBrainz, Cover Art Archive y ListenBrainz con sus límites, y proveedor de álbumes con tests sin red.
 3. **Categoría:** alta con sus atributos y filtros, icono, portada cuadrada en tarjetas y ficha, y atribuciones.
 4. **Carga inicial:** corte de popularidad, revisión de una muestra en español y novedades periódicas.

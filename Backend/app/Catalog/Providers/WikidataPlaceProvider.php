@@ -9,7 +9,6 @@ use App\Catalog\Support\Qid;
 use App\Catalog\Support\SoftFail;
 use App\Catalog\Support\Sources;
 use App\Catalog\WikidataEntityCache;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
@@ -28,7 +27,7 @@ use UnexpectedValueException;
  */
 final class WikidataPlaceProvider implements CatalogProvider
 {
-    use NormalizesProviderPayload;
+    use NormalizesProviderPayload, ReadsWikidata;
 
     public const CATEGORY_SLUG = 'destinos';
 
@@ -159,7 +158,7 @@ final class WikidataPlaceProvider implements CatalogProvider
             true,
         )));
 
-        $labels = $this->labels([...$countryIds, ...$languageIds, ...$currencyIds, ...$timeZoneIds]);
+        $labels = $this->entities->labels([...$countryIds, ...$languageIds, ...$currencyIds, ...$timeZoneIds]);
         $labelsOf = fn (array $qids) => array_values(array_intersect_key($labels, array_flip($qids)));
 
         $area = $this->quantity($this->currentStatements($entity, 'P2046', $wholePlace), self::AREA_UNITS);
@@ -318,25 +317,6 @@ final class WikidataPlaceProvider implements CatalogProvider
             Log::error('Catálogo: no se pudieron listar las ciudades de algunos países de destinos; vuelve a lanzar catalog:fetch-new --category=destinos.', [
                 'countries' => array_values(array_unique($stillFailing)),
             ]);
-        }
-    }
-
-    /**
-     * Hace una consulta y, después, una pausa igual a lo que ha tardado: WDQS da a cada cliente 60 s de proceso
-     * por minuto y el listado encadena unas 200 consultas; sin la pausa llegan los 429. También se espera si la
-     * consulta falla (los errores cuentan en la cuota).
-     *
-     * @param  callable(): list<array<string, mixed>>  $query
-     * @return list<array<string, mixed>>
-     */
-    private function paced(callable $query): array
-    {
-        $start = hrtime(true);
-
-        try {
-            return $query();
-        } finally {
-            Sleep::for((int) ceil((hrtime(true) - $start) / 1_000_000))->milliseconds();
         }
     }
 
@@ -564,32 +544,6 @@ final class WikidataPlaceProvider implements CatalogProvider
     }
 
     /**
-     * Declaraciones de una propiedad sin las deprecated y con valor. Con $truthyOnly, si hay alguna preferred,
-     * solo esas (como wdt: en SPARQL).
-     *
-     * @param  array<string, mixed>  $entity
-     * @return list<array<string, mixed>>
-     */
-    private function statements(array $entity, string $property, bool $truthyOnly = true): array
-    {
-        $statements = [];
-
-        foreach ((array) ($entity['claims'][$property] ?? []) as $statement) {
-            if (! is_array($statement) || ($statement['rank'] ?? 'normal') === 'deprecated') {
-                continue;
-            }
-
-            if (($statement['mainsnak']['snaktype'] ?? null) !== 'value') {
-                continue;
-            }
-
-            $statements[] = $statement;
-        }
-
-        return $truthyOnly ? $this->bestRanked($statements) : $statements;
-    }
-
-    /**
      * Declaraciones vigentes de una propiedad: sin las que tienen fecha de fin (P582) ni las que rechaza $keep. El rango
      * se mira después, para que una preferred descartada no oculte a las demás.
      *
@@ -603,38 +557,6 @@ final class WikidataPlaceProvider implements CatalogProvider
             $this->statements($entity, $property, truthyOnly: false),
             fn (array $statement) => ! isset($statement['qualifiers']['P582']) && ($keep === null || $keep($statement)),
         )));
-    }
-
-    /**
-     * Las preferred o, si no hay ninguna, todas.
-     *
-     * @param  list<array<string, mixed>>  $statements
-     * @return list<array<string, mixed>>
-     */
-    private function bestRanked(array $statements): array
-    {
-        $preferred = array_values(array_filter($statements, fn (array $s) => ($s['rank'] ?? 'normal') === 'preferred'));
-
-        return $preferred !== [] ? $preferred : $statements;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $statements
-     * @return list<string>
-     */
-    private function entityIds(array $statements): array
-    {
-        $ids = [];
-
-        foreach ($statements as $statement) {
-            $id = $statement['mainsnak']['datavalue']['value']['id'] ?? null;
-
-            if (Qid::isValid($id) && ! in_array($id, $ids, true)) {
-                $ids[] = $id;
-            }
-        }
-
-        return $ids;
     }
 
     /** @param  array<string, mixed>  $entity */
@@ -781,25 +703,6 @@ final class WikidataPlaceProvider implements CatalogProvider
         };
 
         return $date !== null && $match[1] === '-' ? "{$date} a. C." : $date;
-    }
-
-    /**
-     * Etiquetas de varias entidades, sin las que no tienen. Las que no están en la caché se piden juntas.
-     *
-     * @param  list<string>  $qids
-     * @return array<string, string> QID => etiqueta, en el orden de $qids
-     */
-    private function labels(array $qids): array
-    {
-        $key = fn (string $qid) => "catalog:wikidata:label:{$qid}";
-        $fetched = $this->wikidata->labels(array_values(array_filter($qids, fn (string $qid) => Cache::missing($key($qid)))));
-        $labels = [];
-
-        foreach ($qids as $qid) {
-            $labels[$qid] = SoftFail::rememberNullable($key($qid), fn () => $fetched[$qid] ?? null);
-        }
-
-        return array_filter($labels);
     }
 
     /**

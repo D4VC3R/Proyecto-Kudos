@@ -18,6 +18,7 @@ class CatalogItemDataTest extends TestCase
             $arguments[$parameter->getName()] = match (ltrim((string) $parameter->getType(), '?')) {
                 'array' => [['clave' => 'valor-'.$parameter->getName()]],
                 'float' => 42.5,
+                'bool' => true,
                 default => 'valor-'.$parameter->getName(),
             };
         }

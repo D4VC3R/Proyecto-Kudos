@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\FakesCatalogSources;
 use Tests\Concerns\FakesRemoteImages;
@@ -24,6 +25,8 @@ use UnexpectedValueException;
 class ImportCatalogItemJobTest extends TestCase
 {
     use CreatesItems, FakesCatalogSources, FakesRemoteImages, RefreshDatabase;
+
+    private const ALBUM = '760dd50e-70a3-38b9-8491-14497d2a59a1';
 
     protected function setUp(): void
     {
@@ -165,6 +168,63 @@ class ImportCatalogItemJobTest extends TestCase
         $this->assertSame(2, $item->sources()->count());
         $this->assertCount(2, $item->images);
         $this->assertSame(2, $this->countRequests('image.tmdb.org')); // las dos imágenes, solo la primera vez
+    }
+
+    public function test_importar_dos_veces_un_album_no_lo_duplica_y_trae_la_descripcion_de_wikipedia(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $this->fakeHostResolver();
+        $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true);
+        $this->createCategory('musica', 'Música');
+        $png = $this->fakePng();
+        Http::fake($this->albumSources([
+            // La comprobación de la portada y su descarga van a la misma dirección.
+            'coverartarchive.org/*' => fn () => Http::response($png, 200, ['Content-Type' => 'image/png']),
+        ]));
+
+        ImportCatalogItemJob::dispatchSync('musica', self::ALBUM);
+        ImportCatalogItemJob::dispatchSync('musica', self::ALBUM);
+
+        $item = Item::query()->sole();
+        $this->assertSame('La ley innata', $item->name);
+        $this->assertSame('wikipedia_es', $item->description_source);
+        $this->assertStringStartsWith('La ley innata es el título del décimo álbum', $item->description);
+        $this->assertEqualsCanonicalizing(['musicbrainz', 'wikidata'], $item->sources()->pluck('provider')->all());
+        $this->assertCount(1, $item->images);
+        $this->assertSame('© titular de derechos', $item->images[0]['license']);
+        $this->assertSame('https://musicbrainz.org/release-group/'.self::ALBUM, $item->images[0]['source_url']);
+        $this->assertSame(3, $this->countRequests('coverartarchive.org')); // una comprobación por importación y una sola descarga
+    }
+
+    public function test_un_album_sin_portada_se_importa_sin_imagen(): void
+    {
+        $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true);
+        $this->createCategory('musica', 'Música');
+        Http::fake($this->albumSources(['coverartarchive.org/*' => Http::response('', 404)]));
+
+        ImportCatalogItemJob::dispatchSync('musica', self::ALBUM);
+
+        $this->assertSame([], Item::query()->sole()->images);
+    }
+
+    #[TestWith([1, 60])]
+    #[TestWith([5, 300])]
+    public function test_una_fuente_saturada_devuelve_el_job_a_la_cola_con_una_espera_creciente(int $attempt, int $delay): void
+    {
+        $this->createCategory('musica', 'Música');
+        Http::fake($this->albumSources(['musicbrainz.org/ws/2/release-group/*' => Http::response('', 503)]));
+
+        $job = (new ImportCatalogItemJob('musica', self::ALBUM))->withFakeQueueInteractions();
+        $job->job->attempts = $attempt;
+        app()->call([$job, 'handle']);
+
+        $job->assertReleased($delay);
+        $job->assertNotFailed();
+        Sleep::assertNeverSlept();
+        $this->assertSame(0, Item::query()->count());
     }
 
     public function test_el_mismo_titulo_encolado_dos_veces_da_un_solo_job(): void

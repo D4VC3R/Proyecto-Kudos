@@ -21,6 +21,7 @@ class ItemAttribution
         Sources::WIKIDATA => ['name' => 'Wikidata', 'url' => 'https://www.wikidata.org', 'license' => 'CC0 1.0', 'license_url' => 'https://creativecommons.org/publicdomain/zero/1.0/deed.es'],
         Sources::IGDB => ['name' => 'IGDB', 'url' => 'https://www.igdb.com', 'license' => null, 'license_url' => null],
         Sources::STEAM => ['name' => 'Steam', 'url' => 'https://store.steampowered.com', 'license' => null, 'license_url' => null],
+        Sources::MUSICBRAINZ => ['name' => 'MusicBrainz', 'url' => 'https://musicbrainz.org', 'license' => null, 'license_url' => null],
     ];
 
     /**
