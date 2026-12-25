@@ -68,7 +68,7 @@ class ChangeVoteTest extends TestCase
 
         $this->putJson("/api/votes/{$vote->id}", ['type' => 'vote', 'rating' => 80])
             ->assertOk()
-            ->assertJsonPath('message', 'Voto actualizado correctamente.')
+            ->assertJsonPath('message', 'Voto registrado correctamente.')
             ->assertJsonPath('data.type', 'vote')
             ->assertJsonPath('data.rating', 80)
             ->assertJsonPath('meta.kudos_awarded', $reward)
