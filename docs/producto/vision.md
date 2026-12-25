@@ -24,7 +24,7 @@ Es responsabilidad del humano. Los agentes la leen para entender el porqué, per
 | Tema | Decisión |
 |---|---|
 | Categorías vivas | Películas y Series (TMDB); Videojuegos (IGDB, con la descripción de Steam o Wikipedia ES); Destinos = ciudades y países (Wikidata, Wikipedia ES, Commons, OSM) |
-| Categorías que salen | Los volcados de libros, álbumes y artistas se borraron por sus licencias y no se reimportan. Políticos se eliminó (atrae toxicidad) |
+| Categorías que salen | Libros, álbumes y artistas no se reimportan (sus volcados se borraron por sus licencias). Políticos se eliminó (atrae toxicidad) |
 | Idioma | Solo español, sin traducción automática en el servidor |
 | Escala *(22-12-2026)* | Notas de 0 a 100, guardadas en `rating` |
 | Ranking | Media bayesiana con `m` configurable y bajo |
@@ -32,7 +32,7 @@ Es responsabilidad del humano. Los agentes la leen para entender el porqué, per
 | Edad *(11-12-2026)* | Se mantiene la declaración de **14 años o más** en el registro, con acceso a todo, también al chat. Si se aprueba la ley de protección de menores en entornos digitales, que sube la edad de consentimiento a 16, se revisa |
 | Imágenes de la galería *(11-12-2026)* | Se enlazan desde las CDN de TMDB, IGDB y Wikimedia, sin descargarlas. La política de privacidad lo explica. Los tráileres se cargan solo al pulsar, con `youtube-nocookie.com` |
 | Personas *(11-12-2026)* | Actores y directores tienen ficha informativa con su filmografía; no son una categoría votable |
-| Categoría nueva *(25-12-2026)* | Música, con el álbum como título y portadas sin licencia con condiciones, tras el [estudio](../integraciones/estudio-categoria-nueva.md) de Música, Libros y Juegos de mesa |
+| Categoría nueva *(11-12-2026)* | Antes, un estudio de términos y de cobertura en español (Música, Libros, Juegos de mesa) |
 
 ## 3. Aplazado: no implementar sin orden del humano
 
