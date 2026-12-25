@@ -4,6 +4,8 @@ namespace App\Catalog\Clients;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use UnexpectedValueException;
 
 /**
@@ -14,6 +16,8 @@ final class NasaPowerClient
     use ThrottlesRequests;
 
     public const CLIMATOLOGY_URL = 'https://power.larc.nasa.gov/api/temporal/climatology/point';
+
+    private const FAILURES_KEY = 'catalog:nasa-power:failures';
 
     /** Días de cada mes, para pasar la precipitación de mm al día a mm al mes. Febrero cuenta los bisiestos. */
     private const DAYS = [
@@ -34,17 +38,25 @@ final class NasaPowerClient
     {
         $limit = config('catalog.providers.nasa_power');
 
-        $data = $this->throttledRequest('catalog:nasa-power', $limit['max_requests'], $limit['per_seconds'])
-            ->withUserAgent(config('catalog.generic_user_agent'))
-            ->get(self::CLIMATOLOGY_URL, [
-                'parameters' => 'T2M,PRECTOTCORR',
-                'community' => 'AG', // decide las unidades
-                'longitude' => $lng,
-                'latitude' => $lat,
-                'format' => 'JSON',
-            ])
-            ->throw()
-            ->json();
+        try {
+            $data = $this->throttledRequest('catalog:nasa-power', $limit['max_requests'], $limit['per_seconds'])
+                ->withUserAgent(config('catalog.generic_user_agent'))
+                ->get(self::CLIMATOLOGY_URL, [
+                    'parameters' => 'T2M,PRECTOTCORR',
+                    'community' => 'AG', // decide las unidades
+                    'longitude' => $lng,
+                    'latitude' => $lat,
+                    'format' => 'JSON',
+                ])
+                ->throw()
+                ->json();
+        } catch (ConnectionException|RequestException $e) {
+            $this->recordFailure($e);
+
+            throw $e;
+        }
+
+        RateLimiter::clear(self::FAILURES_KEY);
 
         $monthly = fn (string $parameter): array => array_map(
             fn (string $month) => $data['properties']['parameter'][$parameter][$month] ?? null,
@@ -73,5 +85,26 @@ final class NasaPowerClient
             'version' => $version,
             'accessed_on' => now()->toDateString(),
         ];
+    }
+
+    /** Tras varios fallos seguidos no conviene llamar durante un rato: cada intento ocuparía al worker hasta agotar los timeouts. */
+    public function isPaused(): bool
+    {
+        return RateLimiter::tooManyAttempts(self::FAILURES_KEY, config('catalog.providers.nasa_power.max_consecutive_failures'));
+    }
+
+    private function recordFailure(ConnectionException|RequestException $e): void
+    {
+        // Un 4xx es cosa de ese punto, no una caída.
+        if (! RetryPolicy::shouldRetry($e)) {
+            return;
+        }
+
+        $limit = config('catalog.providers.nasa_power');
+
+        // Con la igualdad, el aviso sale una vez aunque otro worker falle después con la pausa ya empezada.
+        if (RateLimiter::hit(self::FAILURES_KEY, $limit['pause_seconds']) === $limit['max_consecutive_failures']) {
+            Log::warning('Catálogo: NASA POWER no responde; se deja de consultar durante un rato.', ['error' => $e->getMessage()]);
+        }
     }
 }
