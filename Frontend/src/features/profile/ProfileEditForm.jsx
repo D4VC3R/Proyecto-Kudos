@@ -3,12 +3,10 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {Save, MapPin, Calendar, AtSign, Lock, Mail, Image as ImageIcon} from 'lucide-react';
 import {getAgeGroup} from './ageGroup.js';
 import {profileSchema, USERNAME_FORMAT} from '../../lib/schemas';
-import {WISHLIST_MATCHES_LABEL, WISHLIST_MATCHES_NOTICE} from '../connections/watchTogether.js';
 //  Componentes
 import Card from '../../components/ui/Card.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
-import Checkbox from '../../components/ui/Checkbox.jsx';
 import Button from '../../components/ui/Button.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import FormErrorAnnouncer from '../../components/ui/FormErrorAnnouncer.jsx';
@@ -34,10 +32,6 @@ const ProfileEditForm = ({profile}) => {
       birthdate: profile?.birthdate || '',
       email: profile?.email || '',
       username: profile?.username || '',
-      is_public: Boolean(profile?.is_public),
-      show_dna: Boolean(profile?.show_dna),
-      wishlist_matches_enabled: Boolean(profile?.wishlist_matches_enabled),
-      ratings_visible_to_connections: Boolean(profile?.ratings_visible_to_connections),
     }
   });
 
@@ -142,8 +136,6 @@ const ProfileEditForm = ({profile}) => {
           disabled={isPending}
         />
 
-        <h3 className="font-display text-h3 text-ink">Perfil público</h3>
-
         <Input
           label="Nombre de usuario"
           type="text"
@@ -156,40 +148,6 @@ const ProfileEditForm = ({profile}) => {
           registration={register('username')}
           error={errors.username}
           hint={USERNAME_FORMAT}
-          disabled={isPending}
-        />
-
-        <Checkbox
-          label="Hacer público mi perfil"
-          description="Cualquiera podrá ver en /u/tu_nombre tu avatar, tu biografía, tus mejores notas por categoría, tus listas públicas, tus reseñas y cuántos seguidores tienes. Quien te siga verá también tus valoraciones nuevas. Tu correo, tu ciudad y tu fecha de nacimiento nunca se muestran."
-          registration={register('is_public')}
-          error={errors.is_public}
-          disabled={isPending}
-        />
-
-        <Checkbox
-          label="Mostrar mi ADN"
-          description="Si tu perfil es público, enseñará también tu reparto por categoría, tus géneros favoritos, tu década preferida, tu nota media frente a la de la comunidad y tu opinión más a contracorriente."
-          registration={register('show_dna')}
-          error={errors.show_dna}
-          disabled={isPending}
-        />
-
-        <h3 className="font-display text-h3 text-ink">Conexiones</h3>
-
-        <Checkbox
-          label={WISHLIST_MATCHES_LABEL}
-          description={WISHLIST_MATCHES_NOTICE}
-          registration={register('wishlist_matches_enabled')}
-          error={errors.wishlist_matches_enabled}
-          disabled={isPending}
-        />
-
-        <Checkbox
-          label="Mis conexiones pueden ver mis notas"
-          description="En la ficha de cada título que hayas valorado, tus conexiones verán tu nombre y tu nota."
-          registration={register('ratings_visible_to_connections')}
-          error={errors.ratings_visible_to_connections}
           disabled={isPending}
         />
 

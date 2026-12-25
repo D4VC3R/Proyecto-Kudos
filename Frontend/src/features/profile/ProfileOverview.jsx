@@ -1,6 +1,6 @@
 import {Link} from 'react-router-dom';
 import {useSessionStore} from '../../store/useSessionStore.js';
-import {getProfileTabPath} from './profileTabs.js';
+import {getSettingsPath} from './profileTabs.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
@@ -19,7 +19,7 @@ const ProfileOverview = ({profile}) => {
           <p className="text-small text-ink">
             No tienes código de recuperación. Sin él, si olvidas la contraseña no podrás recuperar tu cuenta.
           </p>
-          <Button as={Link} to={getProfileTabPath('privacy')} variant="secondary" className="shrink-0">
+          <Button as={Link} to={getSettingsPath('privacy')} variant="secondary" className="shrink-0">
             Generar código
           </Button>
         </Card>

@@ -33,10 +33,6 @@ export const profileSchema = z.object({
   email: z.union([z.string().check(z.trim(), z.email('El correo electrónico no es válido')), z.literal('')]),
   username,
   password: z.optional(z.string().check(z.minLength(1, 'La contraseña es obligatoria'))),
-  is_public: z.boolean(),
-  show_dna: z.boolean(),
-  wishlist_matches_enabled: z.boolean(),
-  ratings_visible_to_connections: z.boolean(),
 });
 
 // Sin reglas de formato: la API también acepta el correo de las cuentas que lo tienen.

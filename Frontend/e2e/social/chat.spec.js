@@ -182,7 +182,7 @@ test('si la otra persona borra su cuenta, la conversación se queda sin su nombr
   const keptUrl = (url) => /\/conversations\/[^/]+\/messages$/.test(url.pathname) && !url.pathname.includes(ana.id);
   await bertoPage.route(keptUrl, (route) => route.abort());
 
-  await page.goto('/profile/privacy');
+  await page.goto('/profile/settings');
   await page.getByRole('button', { name: 'Borrar mi cuenta' }).click();
   const deleting = page.getByRole('dialog');
   await expect(deleting).toContainText('conservarán la conversación, sin tu nombre ni tu avatar');

@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useExportAccountData, useDeleteAccount } from './useUserMutations';
 
 /**
- * Hook para la pestaña "Privacidad" del perfil: exportación de datos y borrado de la cuenta
+ * Hook para la sección «Privacidad y datos» de «Ajustes»: exportación de datos y borrado de la cuenta
  * con doble confirmación (aviso y contraseña).
  *
  * @returns {object} `state` (paso del modal, contraseña y estados de carga) y `actions`.
  */
-export const useProfilePrivacyPage = () => {
+export const usePrivacySection = () => {
   // step: null (cerrado) | 'confirm' (aviso) | 'password' (contraseña)
   const [step, setStep] = useState(null);
   const [password, setPasswordValue] = useState('');

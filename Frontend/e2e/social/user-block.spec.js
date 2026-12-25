@@ -51,7 +51,7 @@ test('bloquear desde el perfil con el teclado y desbloquear ahí mismo', async (
   await expect(content(page)).toBeFocused();
 });
 
-test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde «Privacidad»', async ({ page }) => {
+test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde «Ajustes»', async ({ page }) => {
   const other = await createOther();
   await login(page, await registerUser());
   await page.goto(ITEM_PATH);
@@ -76,7 +76,7 @@ test('bloquear desde un comentario, deshacerlo en el aviso y desbloquear desde �
 
   await block();
   await expect(notice).toBeVisible();
-  await page.goto('/profile/privacy');
+  await page.goto('/profile/settings');
   await page.getByRole('button', { name: `Desbloquear a ${other.username}` }).click();
   await expect(page.getByText('No has bloqueado a nadie.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Personas bloqueadas' })).toBeFocused();

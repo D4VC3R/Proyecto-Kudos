@@ -1,4 +1,4 @@
-import { Bookmark, FileUp, ListPlus, Settings, ShieldPlus, Star, Trophy, User } from 'lucide-react';
+import { Bookmark, FileUp, ListPlus, ShieldPlus, Star, Trophy, User } from 'lucide-react';
 import { getProfileTabPath, profileTabs } from '../../features/profile/profileTabs.js';
 import { selectIsAdmin, useSessionStore } from '../../store/useSessionStore.js';
 import { socialTabs } from './navigation.js';
@@ -29,8 +29,7 @@ const myKudosGroups = [
       { label: 'Ranking', to: '/ranking', icon: Trophy, mobileOnly: true },
       profileTabItem('proposals'),
       { label: 'Importar notas', to: '/importar', icon: FileUp },
-      // Las plataformas están en la pestaña de al lado.
-      { label: 'Ajustes', to: getProfileTabPath('privacy'), icon: Settings },
+      profileTabItem('settings'),
       { label: 'Administración', to: '/admin', icon: ShieldPlus, requiresAdmin: true },
     ],
   },

@@ -8,24 +8,20 @@ import LoadError from '../../components/ui/LoadError.jsx';
 import JustWatchCredit from '../items/JustWatchCredit.jsx';
 // Hooks
 import { useWatchProviders } from '../items/useItemQueries.js';
-import { useProfile } from './useUserQueries.js';
 import { useUpdateProfile } from './useUserMutations.js';
 
-// Pestaña «Plataformas» del perfil: las que usa el filtro «En mis plataformas» de Explorar.
-const MyPlatformsPage = () => {
-  const { data: profile, isError: isProfileError } = useProfile();
+// Las plataformas que usa el filtro «En mis plataformas» de Explorar.
+const PlatformsForm = ({ profile }) => {
   const { data: providers, isError } = useWatchProviders();
   const { mutate: updateProfile, isPending } = useUpdateProfile();
 
-  if (isError || isProfileError) return <LoadError title="No se han podido cargar las plataformas" />;
-
-  if (!profile || !providers) return <FeedbackState isLoading />;
+  if (isError) return <LoadError titleAs="h3" title="No se han podido cargar las plataformas" />;
 
   if (providers.length === 0) {
     return (
       <FeedbackState
         icon={MonitorPlay}
-        titleAs="h2"
+        titleAs="h3"
         title="Todavía no hay plataformas que elegir"
         description="Aparecerán cuando sepamos dónde ver los títulos del catálogo."
       />
@@ -40,13 +36,10 @@ const MyPlatformsPage = () => {
   return (
     <Card className="p-6 md:p-8">
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-display text-h2 text-ink">Mis plataformas</h2>
-          <p className="text-small text-ink-muted">
-            Marca las que usas y, al explorar películas y series, podrás ver solo lo que está en ellas por suscripción o
-            gratis. Solo lo ves tú.
-          </p>
-        </div>
+        <p className="text-small text-ink-muted">
+          Marca las que usas y, al explorar películas y series, podrás ver solo lo que está en ellas por suscripción o
+          gratis. Solo lo ves tú.
+        </p>
 
         <fieldset>
           <legend className="sr-only">Plataformas que usas</legend>
@@ -74,4 +67,4 @@ const MyPlatformsPage = () => {
   );
 };
 
-export default MyPlatformsPage;
+export default PlatformsForm;
