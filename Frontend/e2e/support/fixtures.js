@@ -18,6 +18,10 @@ const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim
 }));
 
 const apiContexts = [];
+const openedPages = [];
+
+// Sin esto, una petición que siga en una ruta simulada al cerrar la página hace fallar el test ya terminado.
+const stopRoutes = (page) => page.unrouteAll({ behavior: 'ignoreErrors' });
 
 const newApiContext = async (extraHTTPHeaders) => {
   const context = await playwrightRequest.newContext({ extraHTTPHeaders: { Accept: 'application/json', ...extraHTTPHeaders } });
@@ -29,11 +33,16 @@ export const test = base.extend({
   context: async ({ context }, use) => {
     await blockExternalRequests(context);
     await use(context);
+    await Promise.all(openedPages.splice(0).map(async (page) => {
+      await stopRoutes(page);
+      await page.context().close();
+    }));
     await Promise.all(apiContexts.splice(0).map((apiContext) => apiContext.dispose()));
   },
   page: async ({ page }, use) => {
     await skipDailyReward(page);
     await use(page);
+    await stopRoutes(page);
   },
 });
 
@@ -44,6 +53,7 @@ export const openPage = async (browser, options) => {
   const context = await browser.newContext(options);
   await blockExternalRequests(context);
   const page = await context.newPage();
+  openedPages.push(page);
   await skipDailyReward(page);
   return page;
 };
@@ -168,6 +178,19 @@ export const patchJson = (page, url, patch) => page.route(url, async (route) => 
   await route.fulfill({ response, json });
 });
 
+// Responde con un rectángulo de esas medidas a las imágenes de `baseUrl`, o con un 404 si `isBroken` lo dice de su ruta.
+// Devuelve las rutas que se van pidiendo.
+export const mockImages = async (page, baseUrl, { width, height, isBroken = () => false }) => {
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#456"/></svg>`;
+  const requested = [];
+  await page.route(`${baseUrl}/**`, (route) => {
+    const path = route.request().url().slice(baseUrl.length + 1);
+    requested.push(path);
+    return route.fulfill(isBroken(path) ? { status: 404 } : { contentType: 'image/svg+xml', body });
+  });
+  return requested;
+};
+
 // Deja guardado el modo claro u oscuro antes de que cargue la página.
 export const storeMode = (page, mode) =>
   page.addInitScript((value) => localStorage.setItem('kudos.theme', JSON.stringify({ palette: 'azulejo', mode: value })), mode);
@@ -207,6 +230,8 @@ export const countViewTransitions = (page) => page.addInitScript(() => {
 });
 
 export const content = (page) => page.locator('#contenido');
+
+export const toast = (page, text) => page.getByRole('status').filter({ hasText: text });
 
 // Los botones de la ficha: valorar, «La quiero», listas.
 export const actionBar = (page) => page.getByRole('group', { name: 'Acciones' });

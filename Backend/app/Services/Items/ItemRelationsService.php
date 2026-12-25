@@ -19,23 +19,37 @@ class ItemRelationsService
      */
     public function for(Item $item, ?User $viewer): array
     {
+        // La mayoría de los ítems no tiene ninguna: con estas dos consultas basta para no buscar en los grupos vacíos.
+        $targetIds = ItemRelation::query()->where('item_id', $item->id)->get()
+            ->mapToGroups(fn (ItemRelation $relation) => [$relation->type => $relation->target_wikidata_id]);
+        $sourceTypes = ItemRelation::query()->where('target_wikidata_id', $item->wikidata_id)->distinct()->pluck('type');
+
+        $targets = fn (string $type) => $targetIds->has($type)
+            ? Item::query()->whereIn('wikidata_id', $targetIds[$type])
+            : null;
+        $sources = fn (string ...$types) => $sourceTypes->intersect($types)->isNotEmpty()
+            ? $this->sources($types, [$item->wikidata_id])
+            : null;
+
         $groups = [
-            'set_in' => $this->targets($item, ItemRelation::TYPE_SET_IN),
-            'based_on' => $this->targets($item, ItemRelation::TYPE_BASED_ON),
-            'inspired_by' => $this->targets($item, ItemRelation::TYPE_INSPIRED_BY),
-            'adaptations' => $this->sources($item, ItemRelation::TYPE_BASED_ON, ItemRelation::TYPE_INSPIRED_BY),
-            'saga' => $this->saga($item),
-            'set_here' => $this->sources($item, ItemRelation::TYPE_SET_IN),
+            'set_in' => $targets(ItemRelation::TYPE_SET_IN),
+            'based_on' => $targets(ItemRelation::TYPE_BASED_ON),
+            'inspired_by' => $targets(ItemRelation::TYPE_INSPIRED_BY),
+            'adaptations' => $sources(ItemRelation::TYPE_BASED_ON, ItemRelation::TYPE_INSPIRED_BY),
+            'saga' => $targetIds->has(ItemRelation::TYPE_SAGA)
+                ? $this->sources([ItemRelation::TYPE_SAGA], $targetIds[ItemRelation::TYPE_SAGA])->orderBy('released_at')
+                : null,
+            'set_here' => $sources(ItemRelation::TYPE_SET_IN),
         ];
 
-        $groups = array_map(fn (Builder $query) => $query
-            ->visible()
+        $groups = array_map(fn (?Builder $query) => $query
+            ?->visible()
             ->whereKeyNot($item->id)
             ->orderByDesc('bayes_score')
             ->orderByDesc('popularity')
             ->orderBy('id')
             ->limit(config('discovery.relations.limit'))
-            ->get(), $groups);
+            ->get() ?? new Collection, $groups);
 
         // De una vez para todos los grupos, y no una consulta por cada uno.
         $all = new Collection(array_merge(...array_map(fn (Collection $items) => $items->all(), array_values($groups))));
@@ -44,33 +58,17 @@ class ItemRelationsService
         return $groups;
     }
 
-    /** Los ítems a los que apunta este. */
-    private function targets(Item $item, string $type): Builder
-    {
-        return Item::query()->whereIn('wikidata_id', $this->targetIds($item, $type));
-    }
-
-    /** Los ítems que apuntan a este. */
-    private function sources(Item $item, string ...$types): Builder
+    /**
+     * Los ítems que apuntan con esos tipos a alguna de esas entidades.
+     *
+     * @param  list<string>  $types
+     * @param  iterable<string>  $targetIds
+     */
+    private function sources(array $types, iterable $targetIds): Builder
     {
         return Item::query()->whereIn('id', ItemRelation::query()
             ->whereIn('type', $types)
-            ->where('target_wikidata_id', $item->wikidata_id)
+            ->whereIn('target_wikidata_id', $targetIds)
             ->select('item_id'));
-    }
-
-    private function saga(Item $item): Builder
-    {
-        return Item::query()
-            ->whereIn('id', ItemRelation::query()
-                ->where('type', ItemRelation::TYPE_SAGA)
-                ->whereIn('target_wikidata_id', $this->targetIds($item, ItemRelation::TYPE_SAGA))
-                ->select('item_id'))
-            ->orderBy('released_at');
-    }
-
-    private function targetIds(Item $item, string $type): Builder
-    {
-        return ItemRelation::query()->where('item_id', $item->id)->where('type', $type)->select('target_wikidata_id');
     }
 }

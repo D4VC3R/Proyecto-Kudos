@@ -1,7 +1,6 @@
-import { test, expect, actionBar, expectAccessible, login, registerUser, storeMode, userPill } from '../support/fixtures.js';
+import { test, expect, actionBar, expectAccessible, login, registerUser, storeMode, toast, userPill } from '../support/fixtures.js';
 import { LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
-const toast = (page, text) => page.getByRole('status').filter({ hasText: text });
 const section = (page, name) => page.getByRole('region', { name });
 
 test('ganar kudos: el aviso dice cuántos y por qué, la cabecera sube y quedan en «Tus kudos»', async ({ page }) => {

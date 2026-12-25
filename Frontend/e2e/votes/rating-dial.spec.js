@@ -1,4 +1,4 @@
-import { test, expect, login, recordWrites, registerUser } from '../support/fixtures.js';
+import { test, expect, login, patchJson, recordWrites, registerUser } from '../support/fixtures.js';
 import { API_URL, VOTE_ITEM } from '../support/env.js';
 import { ratingToAngle } from '../../src/features/votes/ratingDial.js';
 
@@ -132,11 +132,7 @@ test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar'
   const votes = recordWrites(page, '/votes');
   // La cola no trae ítems ya votados: se añade el voto a la respuesta hasta que se borra.
   let userVote = { id: 'voto-e2e', type: 'vote', rating: 72 };
-  await page.route(`${API_URL}/api/categories/${VOTE_ITEM.category}/next-item`, async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    await route.fulfill({ response, json: { ...body, data: { ...body.data, user_vote: userVote } } });
-  });
+  await patchJson(page, `${API_URL}/api/categories/${VOTE_ITEM.category}/next-item`, (item) => Object.assign(item, { user_vote: userVote }));
   await page.route(`${API_URL}/api/votes/voto-e2e`, async (route) => {
     const sent = route.request();
     userVote = sent.method() === 'PUT' ? { ...userVote, ...sent.postDataJSON() } : null;

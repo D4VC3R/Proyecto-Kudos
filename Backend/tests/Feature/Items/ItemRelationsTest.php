@@ -117,7 +117,7 @@ class ItemRelationsTest extends TestCase
         $this->assertSame([], $this->relatedIds($this->film()));
     }
 
-    public function test_cada_grupo_tiene_como_mucho_24_items_y_siempre_se_hacen_las_mismas_consultas(): void
+    public function test_cada_grupo_tiene_como_mucho_24_items_y_solo_se_consultan_los_que_tienen_algo(): void
     {
         $this->actingAsUser();
         $paris = $this->createItem($this->destinos, ['wikidata_id' => 'Q90']);
@@ -137,7 +137,11 @@ class ItemRelationsTest extends TestCase
             ->assertJsonPath('data.set_here.0.category.slug', 'peliculas')
             ->assertJsonPath('data.set_here.0.user_vote.rating', 80));
 
-        // El ítem, su categoría, los seis grupos, y las categorías y los votos de todos a la vez.
-        $this->assertSame([10, 10], [$few, $many]);
+        $film = $this->film();
+        $none = $this->countColdQueries(fn () => $this->getJson("/api/items/{$film->id}/relations")->assertOk()->assertJsonCount(0, 'data.set_here'));
+
+        // El ítem, su categoría, sus relaciones y las que apuntan a él; y si las hay, los dos grupos que tienen algo (también
+        // `adaptations`) y las categorías y los votos de todos a la vez.
+        $this->assertSame([8, 8, 4], [$few, $many, $none]);
     }
 }

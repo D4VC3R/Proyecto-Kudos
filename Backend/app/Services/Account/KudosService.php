@@ -169,12 +169,10 @@ class KudosService
         return $rewards[0];
     }
 
-    public function processProposalAccepted(User $user, string $proposalId): bool
+    public function processProposalAccepted(User $user, string $proposalId): void
     {
-        $awarded = $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId) !== [];
+        $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId);
         $this->badges->award($user, [UserBadge::TREASURE_HUNTER]);
-
-        return $awarded;
     }
 
     /**
@@ -206,11 +204,14 @@ class KudosService
     private function awardMilestones(User $user): array
     {
         $ratings = Vote::where('user_id', $user->id)->whereIn('type', Vote::RATED_TYPES)->count();
+        $reason = KudosTransaction::REASON_MILESTONE;
+        // De una vez: casi ningún voto alcanza un hito nuevo, y award() probaría a insertar cada uno de los pasados.
+        $rewarded = $user->kudosTransactions()->where('reason', $reason)->pluck('action_key');
         $rewards = [];
 
         foreach (config('kudos.rewards.rating_milestones') as $milestone => $amount) {
-            if ($ratings >= $milestone) {
-                $rewards = [...$rewards, ...$this->award($user, $amount, KudosTransaction::REASON_MILESTONE, [$user->id, $milestone], User::class, $user->id, $milestone)];
+            if ($ratings >= $milestone && ! $rewarded->contains($this->actionKey($reason, [$user->id, $milestone]))) {
+                $rewards = [...$rewards, ...$this->award($user, $amount, $reason, [$user->id, $milestone], User::class, $user->id, $milestone)];
             }
         }
 
@@ -241,7 +242,7 @@ class KudosService
                 'user_id' => $user->id,
                 'kudos_amount' => $amount,
                 'reason' => $reason,
-                'action_key' => implode(':', [$reason, ...$identifiers]),
+                'action_key' => $this->actionKey($reason, $identifiers),
                 'reference_type' => $referenceType,
                 'reference_id' => $referenceId,
                 'created_at' => now(),
@@ -298,5 +299,10 @@ class KudosService
             'multiplier' => $multiplier,
             'is_critical' => $isCritical,
         ];
+    }
+
+    private function actionKey(string $reason, array $identifiers): string
+    {
+        return implode(':', [$reason, ...$identifiers]);
     }
 }

@@ -1,4 +1,4 @@
-import { test, expect, actionBar, ARRIVES, connectPeople, createVoter, login, messages } from '../support/fixtures.js';
+import { test, expect, actionBar, ARRIVES, connectPeople, createVoter, login, messages, patchJson } from '../support/fixtures.js';
 import { API_URL, DRAMA_ITEMS, LIST_ITEM, itemPath } from '../support/env.js';
 
 // La película que `connectPeople` no valora: el drama sí lo han valorado las dos personas.
@@ -61,11 +61,8 @@ test('una conexión recibe un título con una frase, lo guarda en su wishlist y 
   await expect(own.getByRole('button', { name: 'Valorar' })).toHaveCount(0);
 
   // La ficha retirada se simula en la respuesta: los títulos de los E2E los comparten todos los tests.
-  await bertoPage.route(`${API_URL}/api/conversations/${ana.id}/messages*`, async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.data.forEach((message) => { message.item = null; });
-    await route.fulfill({ response, json });
+  await patchJson(bertoPage, `${API_URL}/api/conversations/${ana.id}/messages*`, (sent) => {
+    sent.forEach((message) => { message.item = null; });
   });
   await bertoPage.reload();
   await expect(received).toContainText('El título recomendado ya no está disponible.');

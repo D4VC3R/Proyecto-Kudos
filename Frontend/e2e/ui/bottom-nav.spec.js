@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
+import { test, expect, login, patchJson, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
 // La navegación principal: la barra inferior del móvil, «Mi Kudos», el tema en el pie y Ctrl+K.
@@ -125,11 +125,7 @@ test.describe('en escritorio', () => {
   test('un administrador tiene además Administración', async ({ page }) => {
     await login(page, await registerUser());
     // El rol se simula en la sesión guardada y en el perfil que la pone al día: solo se prueba qué enlaces salen.
-    await page.route(`${API_URL}/api/profile/minimal`, async (route) => {
-      const response = await route.fetch();
-      const body = await response.json();
-      await route.fulfill({ response, json: { ...body, data: { ...body.data, is_admin: true, role: 'admin' } } });
-    });
+    await patchJson(page, `${API_URL}/api/profile/minimal`, (profile) => Object.assign(profile, { is_admin: true, role: 'admin' }));
     await page.evaluate(() => {
       const session = JSON.parse(localStorage.getItem('kudos_session'));
       session.state.user.is_admin = true;

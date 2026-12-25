@@ -1,4 +1,4 @@
-import { test, expect, expectAccessible, storeMode } from '../support/fixtures.js';
+import { test, expect, expectAccessible, mockImages, storeMode } from '../support/fixtures.js';
 import { API_URL } from '../support/env.js';
 
 const PER_PAGE = 12;
@@ -20,10 +20,7 @@ const mockRanking = async (page, titles) => {
     vote_count: rating === null ? 0 : 5,
   }));
 
-  await page.route(`${CDN}/**`, (route) => route.fulfill({
-    contentType: 'image/svg+xml',
-    body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#456"/></svg>',
-  }));
+  await mockImages(page, CDN, { width: 400, height: 300 });
   await page.route(`${API_URL}/api/categories/peliculas/ranking*`, (route) => {
     const current = Number(new URL(route.request().url()).searchParams.get('page') ?? 1);
     return route.fulfill({

@@ -94,7 +94,7 @@ class BadgeService
                 UserBadge::ALL_ROUNDER => array_sum(array_map(fn (int $count) => min($count, $goal), $ratings)),
                 UserBadge::GLOBETROTTER => $ratings[WikidataPlaceProvider::CATEGORY_SLUG] ?? 0,
                 UserBadge::FINE_PEN => $user->comments()->whereNotNull('vote_id')->where('is_hidden', false)->count(),
-                UserBadge::CURATOR => (int) $user->lists()->where('is_editorial', false)->max('likes_count'),
+                UserBadge::CURATOR => (int) $user->lists()->personal()->max('likes_count'),
                 UserBadge::TREASURE_HUNTER => $user->creations_accepted,
                 // Al valorar un título deja de estar en la wishlist: solo queda el movimiento de kudos.
                 UserBadge::PROMISE_KEPT => $user->kudosTransactions()->where('reason', KudosTransaction::REASON_WISHLIST_RATED)->count(),

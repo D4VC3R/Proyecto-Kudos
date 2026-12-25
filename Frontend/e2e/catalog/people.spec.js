@@ -1,8 +1,7 @@
-import { test, expect, actionBar, expectAccessible, login, patchJson, registerUser, storeMode } from '../support/fixtures.js';
+import { test, expect, actionBar, expectAccessible, login, mockImages, patchJson, registerUser, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
 const CDN = 'https://image.tmdb.org/t/p';
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="632" height="948"><rect width="100%" height="100%" fill="#456"/></svg>';
 const photo = (name) => ({ thumb: `${CDN}/w185/${name}.jpg`, large: `${CDN}/h632/${name}.jpg` });
 
 const PEOPLE = [
@@ -26,9 +25,7 @@ const PERSON = {
 
 // La ficha con personas, la página de una de ellas y un CDN simulado en el que falla la foto `rota`.
 const mockPeople = async (page, person = PERSON) => {
-  await page.route(`${CDN}/**`, (route) => (
-    route.request().url().endsWith('/rota.jpg') ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: SVG })
-  ));
+  await mockImages(page, CDN, { width: 632, height: 948, isBroken: (path) => path.endsWith('/rota.jpg') });
   await patchJson(page, `${API_URL}/api/items/${LIST_ITEM.id}`, (item) => {
     item.people = PEOPLE;
     item.attributes = { ...item.attributes, directors: ['Ana Directora', 'Otro Director'] };

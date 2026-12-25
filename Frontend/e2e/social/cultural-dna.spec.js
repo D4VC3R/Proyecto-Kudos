@@ -25,7 +25,7 @@ test('la pestaña "Mi ADN" dice cuántos títulos faltan y, con diez valorados, 
   await page.reload();
 
   await expect(panel.getByRole('heading', { name: 'Tu ADN cultural' })).toBeVisible();
-  await expect(panel.getByRole('listitem').filter({ hasText: 'Películas' })).toContainText('60 % · 6 títulos');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'Películas' }).first()).toContainText('60 % · 6 títulos');
   await expect(panel.getByRole('listitem').filter({ hasText: 'Drama' }).first()).toContainText('Media 90 de 100 · 5 títulos');
   await expect(panel.getByText('Años 90')).toBeVisible();
 
@@ -57,5 +57,4 @@ test('el perfil público enseña el ADN solo cuando su dueño lo activa', async 
   await expect(dnaHeading).toBeVisible();
   await expect(visitor.getByRole('heading', { name: 'Géneros favoritos' })).toBeVisible();
   expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  await visitor.context().close();
 });

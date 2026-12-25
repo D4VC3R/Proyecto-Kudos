@@ -57,7 +57,8 @@ El job `e2e` de `.github/workflows/tests.yml` se ejecuta en cada PR. Si falla, s
 - **Un test nuevo:**
   - usa `test` y `expect` de `support/fixtures.js`, no los de `@playwright/test`, y una cuenta propia (`registerUser` o, si tiene que ser afín a otra, `createVoter`): así los tests no comparten votos ni listas y un reintento empieza de cero;
   - entra con `login`, que abre la sesión por la API. El formulario (`submitLogin`) es solo para los tests que lo prueban;
-  - para otra persona en el navegador, `openPage` o `connectPeople`, nunca `browser.newContext()`;
+  - para otra persona en el navegador, `openPage` o `connectPeople`, que se cierran solas, nunca `browser.newContext()`;
   - localiza por rol y nombre accesible, como lo haría un lector de pantalla;
+  - para cambiar una respuesta de la API, `patchJson`, y para simular imágenes, `mockImages`;
   - si necesita datos, añádelos a `E2eSeeder` con ID fijo y a `env.js`.
 - **Un flujo que cambia de textos o de pasos** rompe su test: actualízalo en el mismo PR.
