@@ -53,7 +53,7 @@ class DeleteAccountAction
             $likedListIds = DB::table('list_likes')->where('user_id', $userId)->pluck('list_id')->all();
             UserList::withTrashed()->whereKey($likedListIds)->orderBy('id')->lockForUpdate()->pluck('id');
 
-            // 1. Sesiones.
+            // 1. Sesiones y dispositivos con avisos push.
             $user->revokeAllSessions();
 
             // 2. Notificaciones: las suyas y las de otros usuarios que lo nombran.

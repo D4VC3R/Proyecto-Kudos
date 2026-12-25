@@ -50,7 +50,7 @@ Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprob�
 | 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
 | 2026-12-24 | §2: plataformas de vídeo del perfil. §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia. §7 y §10: tráileres de YouTube, que solo se cargan al pulsar |
 
-**Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
+**Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS). El de los avisos *push* entra con la pantalla que los activa: hasta entonces, producción sigue sin sus claves.
 
 ### Qué se guarda y cuánto tiempo
 
@@ -60,6 +60,7 @@ La base legal general es la ejecución del servicio; lo que depende de un consen
 |---|---|---|
 | Cuenta, perfil, votos, comentarios, listas, insignias y resumen de las importaciones | Mientras exista la cuenta | `DeleteAccountAction` |
 | Notificaciones, desde su envío | Leídas, 90 días; no leídas, 180; avisos de contenido retirado u ocultado, 12 meses, leídos o no (épica #190, 2026-12-12) | `config/kudos.php` → `notifications` |
+| Dispositivos con avisos *push* (dirección en su servicio *push* y claves) | Hasta desactivarlos, cerrar sesión en ellos o borrar la cuenta; también cuando el servicio dice que ya no existen | `push_subscriptions` |
 | Mensajes privados | Mientras exista la conexión; al romperla dejan de verse y se borran a los 30 días | `config/kudos.php` → `chat` |
 | Copia de un mensaje reportado | 12 meses desde el reporte | `config/kudos.php` → `chat` |
 | Quién rompió una conexión con quién | 90 días | `config/affinity.php` → `connections` |
@@ -71,7 +72,7 @@ La base legal general es la ejecución del servicio; lo que depende de un consen
 
 ### Consentimientos
 
-Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled`, `ratings_visible_to_connections` y `lists.visibility`. Salvo la aceptación de la privacidad, cada consentimiento se da con su aviso a la vista (el humano aprobó los de comparar gustos, «Almas gemelas» y «Qué vemos juntos») y se retira al momento donde se dio. Las reglas de cada función están en [dominios.md](../backend/dominios.md).
+Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enabled`, `wishlist_matches_enabled`, `ratings_visible_to_connections`, `push_*` y `lists.visibility`. Salvo la aceptación de la privacidad, cada consentimiento se da con su aviso a la vista (el humano aprobó los de comparar gustos, «Almas gemelas» y «Qué vemos juntos») y se retira al momento donde se dio. Las reglas de cada función están en [dominios.md](../backend/dominios.md).
 
 | Consentimiento | Cómo se da | Qué permite, y qué no |
 |---|---|---|
@@ -81,6 +82,7 @@ Todo nace privado o apagado: `profiles.is_public`, `show_dna`, `soulmates_enable
 | «Almas gemelas» | Activarla en `/almas-gemelas`, en «Ajustes» o desde una comparación | Verse solo con quien también la ha activado, y conectar; nunca enseña la edad, la fecha de nacimiento, la ciudad ni el correo. Al desactivarla se rompen las conexiones y se retiran los intereses propios |
 | «Qué vemos juntos» | Activar «Mostrar coincidencias de mi wishlist a mis conexiones» | Entre dos conexiones que lo tengan activado las dos, solo los títulos que están en ambas *wishlist*. Si falta el de alguna, no se dice de cuál |
 | Enseñar las notas | Activar «Mis conexiones pueden ver mis notas» | El nombre y la nota en la ficha de cada título, solo a las conexiones |
+| Avisos *push* | Activarlos en un dispositivo, además del permiso del navegador | Avisar en él de conexiones, mensajes y estrenos; cada tipo se apaga por separado. De un mensaje se dice de quién es, nunca su texto. El aviso pasa cifrado por el servicio *push* del navegador (Google, Mozilla, Apple o Microsoft), que ve a qué dispositivo va y cuándo, pero no lo que dice |
 
 La nota media de las personas afines no necesita consentimiento porque es anónima: sale a partir de 5 personas, redondeada a múltiplos de 5, y no dice quiénes ni cuántas son.
 
@@ -93,7 +95,7 @@ La nota media de las personas afines no necesita consentimiento porque es anóni
   - la otra persona conserva la conversación privada, con los mensajes de las dos y sin el nombre, el avatar ni el id de quien se fue, hasta que la borre o borre su cuenta (decisión del humano, 2026-12-22); la que ya no se veía se borra a los 30 días. El texto no se revisa, así que puede contener datos que alguien escribiera en él: lo avisan la confirmación del borrado y el §5 de `/privacidad`;
   - la copia de un mensaje suyo ya reportado se conserva hasta su plazo, sin su nombre;
   - los administradores no pueden borrarse desde el perfil.
-- **Acceso y portabilidad** («Ajustes» → «Descargar mis datos», `GET /api/profile/export`): un JSON con todo lo suyo; los campos están en `AccountExportResource`. No incluye la contraseña, el código de recuperación ni datos de otras personas: los mensajes recibidos, sus personas afines (que se calculan también con los votos de ellas) y quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él.
+- **Acceso y portabilidad** («Ajustes» → «Descargar mis datos», `GET /api/profile/export`): un JSON con todo lo suyo; los campos están en `AccountExportResource`. No incluye la contraseña, el código de recuperación, las claves de los dispositivos con avisos *push* ni datos de otras personas: los mensajes recibidos, sus personas afines (que se calculan también con los votos de ellas) y quién le sigue, le ha bloqueado o descartado, se ha interesado por él o ha roto con él.
 
 ### Cookies
 

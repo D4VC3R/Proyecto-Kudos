@@ -42,6 +42,9 @@ class ProfileResource extends JsonResource
             'soulmates_enabled' => $this->soulmates_enabled,
             'wishlist_matches_enabled' => $this->wishlist_matches_enabled,
             'ratings_visible_to_connections' => $this->ratings_visible_to_connections,
+            'push_connections' => (bool) $this->push_connections,
+            'push_messages' => (bool) $this->push_messages,
+            'push_releases' => (bool) $this->push_releases,
         ];
     }
 }

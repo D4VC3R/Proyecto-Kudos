@@ -14,6 +14,7 @@ use App\Notifications\InAppNotification;
 use App\Notifications\LevelReachedNotification;
 use App\Notifications\ListLikedNotification;
 use App\Notifications\NewFollowerNotification;
+use App\Notifications\PushChannel;
 use App\Notifications\UsernameAssignedNotification;
 use App\Notifications\WishlistReleasedNotification;
 use App\Support\KudosLevel;
@@ -50,12 +51,14 @@ class InAppNotificationsTest extends TestCase
         ];
     }
 
-    public function test_todas_usan_solo_el_canal_database(): void
+    public function test_todas_se_guardan_en_la_web_y_solo_las_conexiones_y_los_estrenos_van_tambien_como_push(): void
     {
         $user = User::factory()->create();
 
         foreach ($this->allNotifications() as $notification) {
-            $this->assertSame(['database'], $notification->via($user), $notification::class);
+            $push = $notification instanceof ConnectedNotification || $notification instanceof WishlistReleasedNotification;
+
+            $this->assertSame($push ? ['database', PushChannel::class] : ['database'], $notification->via($user), $notification::class);
         }
     }
 

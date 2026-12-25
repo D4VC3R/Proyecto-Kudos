@@ -105,6 +105,30 @@ return [
         'reported_copy_months' => 12,
     ],
 
+    // Avisos push en los dispositivos. Sin las dos claves VAPID no se ofrecen ni se envían (docs/infra/produccion.md §3).
+    // hosts: servicios push de Chrome, Firefox, Safari y Edge, los únicos a los que se envía.
+    // message_delay_seconds: lo que se espera antes de avisar de un mensaje, por si se está leyendo la conversación.
+    // message_quiet_minutes: un mensaje no avisa si hay otro sin leer de la misma persona en los minutos anteriores.
+    'push' => [
+        'vapid' => [
+            'public_key' => env('VAPID_PUBLIC_KEY') ?: null,
+            'private_key' => env('VAPID_PRIVATE_KEY') ?: null,
+        ],
+        'hosts' => [
+            'fcm.googleapis.com',
+            '*.push.services.mozilla.com',
+            '*.push.apple.com',
+            '*.notify.windows.com',
+        ],
+        'max_devices' => 10,
+        'per_minute' => 10,
+        // Lo que guarda el servicio push un aviso si el dispositivo está apagado.
+        'ttl_seconds' => 86400,
+        'timeout_seconds' => 10,
+        'message_delay_seconds' => 15,
+        'message_quiet_minutes' => 10,
+    ],
+
     // Listas de usuario: máximo de listas vivas por usuario (sin contar editoriales ni borradas)
     // y de ítems por lista (este también vale para las listas editoriales).
     // preview_items: entradas que trae cada lista en los índices (Mis listas, perfil público) para el collage de su

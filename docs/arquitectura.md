@@ -61,7 +61,7 @@ Las capas con `<Dominio>`, y `tests/Feature`, se dividen en los mismos siete:
 
 | Dominio | Qué incluye |
 |---|---|
-| `Account` | Sesión, alta y recuperación, perfil propio, estadísticas, ADN cultural, kudos y recompensa diaria, avisos |
+| `Account` | Sesión, alta y recuperación, perfil propio, estadísticas, ADN cultural, kudos y recompensa diaria, avisos y *push* |
 | `Admin` | El panel y la moderación |
 | `Items` | Categorías, ítems, personas (dirección, creación y reparto), comentarios, propuestas, búsqueda e importación del catálogo, portada, onboarding, recomendaciones |
 | `Votes` | Votos e importación de valoraciones |

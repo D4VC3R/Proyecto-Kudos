@@ -2,10 +2,12 @@
 
 namespace App\Services\Social;
 
+use App\Jobs\PushNewMessageJob;
 use App\Models\Conversation;
 use App\Models\Item;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\Account\PushSender;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -167,6 +169,13 @@ class ChatService
             ]);
         }, 3);
 
+        if ($message->wasRecentlyCreated && PushSender::isConfigured()) {
+            // El mensaje ya está guardado: un fallo de la cola no debe parecer que no se ha enviado.
+            rescue(function () use ($message) {
+                PushNewMessageJob::dispatch($message->id)->delay(config('kudos.push.message_delay_seconds'));
+            });
+        }
+
         return $message->load($this->itemFor($user));
     }
 
@@ -188,7 +197,7 @@ class ChatService
             return;
         }
 
-        $column = $conversation->user_a_id === $user->id ? 'user_a_read_position' : 'user_b_read_position';
+        $column = $conversation->readColumnOf($user);
         Conversation::query()->whereKey($conversation->id)->update([$column => DB::raw("GREATEST({$column}, LEAST({$position}, last_position))")]);
     }
 

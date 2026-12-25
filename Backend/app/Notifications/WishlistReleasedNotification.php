@@ -11,6 +11,8 @@ class WishlistReleasedNotification extends InAppNotification
 {
     public const TYPE = 'wishlist_released';
 
+    public const PUSH_PREFERENCE = 'push_releases';
+
     public function __construct(public readonly Item $item) {}
 
     /**

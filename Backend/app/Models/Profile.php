@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
  * `is_public`, si se abre /u/{username}; `show_dna`, su ADN cultural; `soulmates_enabled`, si sale en «Almas gemelas»,
  * solo ante su mismo grupo de edad; `wishlist_matches_enabled`, si sus conexiones ven lo que coincide de las dos
  * wishlist cuando ambas partes lo activan; `ratings_visible_to_connections`, si ven sus notas en cada ficha.
+ * Los `push_*` deciden qué avisos llegan a sus dispositivos; null es que aún no ha elegido, y cuenta como no.
  */
 class Profile extends Model
 {
@@ -36,6 +37,9 @@ class Profile extends Model
         'soulmates_enabled',
         'wishlist_matches_enabled',
         'ratings_visible_to_connections',
+        'push_connections',
+        'push_messages',
+        'push_releases',
     ];
 
     // Privado por defecto: un perfil recién creado devuelve false sin recargarlo.
@@ -57,6 +61,9 @@ class Profile extends Model
         'soulmates_enabled' => 'boolean',
         'wishlist_matches_enabled' => 'boolean',
         'ratings_visible_to_connections' => 'boolean',
+        'push_connections' => 'boolean',
+        'push_messages' => 'boolean',
+        'push_releases' => 'boolean',
         'age_group_changed_at' => 'datetime',
     ];
 

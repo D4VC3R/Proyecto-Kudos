@@ -48,6 +48,9 @@ class UpdateProfileRequest extends FormRequest
             'soulmates_enabled' => ['sometimes', 'boolean'],
             'wishlist_matches_enabled' => ['sometimes', 'boolean'],
             'ratings_visible_to_connections' => ['sometimes', 'boolean'],
+            'push_connections' => ['sometimes', 'boolean'],
+            'push_messages' => ['sometimes', 'boolean'],
+            'push_releases' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -73,6 +76,9 @@ class UpdateProfileRequest extends FormRequest
             'soulmates_enabled.boolean' => 'El valor de «Almas gemelas» no es válido.',
             'wishlist_matches_enabled.boolean' => 'El valor de «Qué vemos juntos» no es válido.',
             'ratings_visible_to_connections.boolean' => 'El valor de «Mis conexiones pueden ver mis notas» no es válido.',
+            'push_connections.boolean' => 'El valor de los avisos de conexiones no es válido.',
+            'push_messages.boolean' => 'El valor de los avisos de mensajes no es válido.',
+            'push_releases.boolean' => 'El valor de los avisos de estrenos no es válido.',
         ];
     }
 }
