@@ -9,7 +9,7 @@ Consultado y medido el **25-12-2026**; todos los enlaces y las cifras son de ese
 | Datos | CC0, con volcados | Sin licencia expresa; volcados mensuales | La API de BGG pide autorización |
 | Portadas | Con copyright, «bajo tu responsabilidad» | Sin licencia indicada | No comprobado |
 | Artículo en Wikipedia ES | 20 de 20 conocidos y **87 %** de los 1.000 más escuchados | 20 de 20 conocidos, pero entre el **20 y el 56 %** de los populares | 17 de 20 conocidos, y solo **346** juegos en total |
-| Títulos con popularidad y texto en español | ~8.600–11.800 | ~1.100, como mínimo | Menos de 346 |
+| Títulos con popularidad y artículo en Wikipedia ES | ~8.600–11.800 | ~1.100, como mínimo | Menos de 346 |
 | Importar las notas de otros servicios | Débil | **Fuerte** (Goodreads, StoryGraph) | BGG, no comprobado |
 
 **Recomendación: Música, con el álbum como título.** El motivo y los riesgos, en §6.
@@ -71,27 +71,29 @@ La entradilla de Wikipedia ES supera los 60 caracteres que pide `quality_score` 
 
 ### Títulos populares, sin elegirlos
 
-Aquí se separan las categorías, porque sin descripción en español un título no llega a Descubrir ni a los destacados.
+Aquí se separan las categorías, porque sin descripción un título no llega a Descubrir ni a los destacados. La descripción puede salir del artículo de Wikipedia ES o, si no lo hay, de la descripción corta en español de Wikidata con los atributos de la ficha. Con portada, la segunda basta para que se vea, pero es una sola frase.
 
-| Álbumes más escuchados (ListenBrainz) | Con artículo en Wikipedia ES |
-|---|---|
-| 1–200 | 195 de 200 |
-| 201–400 | 178 de 200 |
-| 401–600 | 179 de 200 |
-| 601–800 | 166 de 200 |
-| 801–1.000 | 156 de 200 |
+| Álbumes más escuchados (ListenBrainz) | Con artículo en Wikipedia ES | Con artículo o descripción de Wikidata |
+|---|---|---|
+| 1–200 | 195 de 200 | 196 |
+| 201–400 | 178 de 200 | 183 |
+| 401–600 | 179 de 200 | 190 |
+| 601–800 | 166 de 200 | 179 |
+| 801–1.000 | 156 de 200 | 174 |
+| **Total** | **874 de 1.000** | **922** |
 
 990 de esos 1.000 tienen portada en Cover Art Archive.
 
-| Libros con edición española más guardados (Open Library) | Con artículo en Wikipedia ES | Edición española con portada |
-|---|---|---|
-| 1–100 | 56 de 100 | 100 |
-| 401–500 | 53 de 100 | 91 |
-| 901–1.000 | 40 de 100 | 90 |
-| 1.901–2.000 | 21 de 100 | 84 |
-| 3.201–3.300 | 20 de 100 | 80 |
+| Libros con edición española más guardados (Open Library) | Con artículo en Wikipedia ES | Con artículo o descripción de Wikidata | Edición española con portada |
+|---|---|---|---|
+| 1–100 | 56 de 100 | 57 | 100 |
+| 401–500 | 53 de 100 | 61 | 91 |
+| 901–1.000 | 40 de 100 | 48 | 90 |
+| 1.901–2.000 | 21 de 100 | 35 | 84 |
+| 3.201–3.300 | 20 de 100 | 39 | 80 |
+| **Total** | **190 de 500** | **240** | **445** |
 
-La cifra de libros es un **mínimo**: el cruce usa el identificador de obra de Open Library, que tiene obras duplicadas. Entre los 44 primeros sin cruce están *Matar un ruiseñor*, *Fahrenheit 451* y *El código Da Vinci*, que sí tienen artículo. Los demás son sobre todo autoayuda y romántica juvenil reciente. Además, los títulos españoles llegan sucios: «Suave Es LA Noche», «Twisted 1. Twisted Love» o estuches de trilogías como si fueran un libro.
+Las cifras de libros son un **mínimo**: el cruce usa el identificador de obra de Open Library, que tiene obras duplicadas. Entre los 44 primeros sin cruce están *Matar un ruiseñor*, *Fahrenheit 451* y *El código Da Vinci*, que sí tienen artículo, y otros clásicos como *El principito* o *Dune*. Los demás son sobre todo autoayuda y romántica juvenil reciente. Además, los títulos españoles llegan sucios: «Suave Es LA Noche», «Twisted 1. Twisted Love» o estuches de trilogías como si fueran un libro.
 
 En juegos de mesa no hay lista de populares sin BGG. Wikidata conoce 5.524 juegos con identificador de BGG: 346 con artículo en Wikipedia ES y 325 con descripción corta en español.
 
@@ -104,7 +106,7 @@ En juegos de mesa no hay lista de populares sin BGG. Wikidata conoce 5.524 juego
 | Personas | Artista. Muchos son grupos, que no encajan en `people`: empezar con un atributo de texto | Autor. Sí encaja en `people`, con ids que no sean de TMDB | Autor, poco conocido: atributo de texto |
 | Relaciones | Bandas sonoras con películas, series y videojuegos | Las mejores: 4.503 obras de Open Library en Wikidata tienen una adaptación con ficha en TMDB o IGDB | Pocas |
 
-**Cuántos títulos sin relleno**
+**Cuántos títulos sin relleno**, contando solo los que tienen artículo en Wikipedia ES:
 
 - **Música:** 37.433 fichas de MusicBrainz tienen artículo en Wikipedia ES, y unas 26.100 son álbumes. Por oyentes en ListenBrainz: ~11.800 con 500 o más, ~8.600 con 1.000 o más y ~5.500 con 2.000 o más. Estimado con una muestra de 1 de cada 16.
 - **Libros:** 3.364 obras con edición española y 100 o más lectores que las han guardado; unas 1.100 tendrían artículo (interpolado de la tabla, y es un mínimo). Partir de Wikidata da más, 7.185 obras con artículo, pero sin saber cuáles son populares.
@@ -124,7 +126,7 @@ En juegos de mesa no hay lista de populares sin BGG. Wikidata conoce 5.524 juego
 
 ## 5. De dónde importar las notas
 
-El importador de votos lee cualquier CSV con título y nota, pero solo conoce las categorías actuales y no tiene columna de artista o autor, necesaria para distinguir títulos iguales. Eso cambia en las tres.
+El importador de votos lee cualquier CSV con título y nota, pero solo reconoce películas, series y videojuegos, y no tiene columna de artista o autor, necesaria para distinguir títulos iguales. Eso cambia en las tres.
 
 | Categoría | Servicios | Estado |
 |---|---|---|
@@ -136,7 +138,7 @@ El importador de votos lee cualquier CSV con título y nota, pero solo conoce la
 
 **Música**, por tres motivos:
 
-1. Es la única con texto en español en casi todo lo popular, y sin él un título no se ve en Descubrir.
+1. Es la única con texto en español en casi todo lo popular: el 92 % de los álbumes medidos tiene artículo o descripción de Wikidata, frente al 48 % de los libros, como mínimo. Sin descripción, un título no se ve en Descubrir.
 2. Sus datos son CC0, con identificadores estables, y sus condiciones permiten usarlos como base de un servicio no comercial. Open Library dice expresamente que su API no es para eso.
 3. Cabe en el importador actual y no necesita antes cambiar los ids de las personas.
 
