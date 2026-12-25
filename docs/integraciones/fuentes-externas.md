@@ -40,7 +40,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | Nominatim | 4 peticiones/min para scripts e innecesario: las coordenadas salen de P625 |
 | LibreTranslate en el servidor | Necesita 2–4 GB de RAM |
 | Jikan | *Scraper* no oficial. Si vuelve el anime, AniList (30 peticiones/min) |
-| Google Books / Open Library | Solo si vuelven los libros. Open Library prohíbe la descarga masiva por API; Google Books tiene una cuota no publicada |
+| Google Books / Open Library | Solo si vuelven los libros. Open Library prohíbe la descarga masiva por API y remite a sus volcados; Google Books prohíbe guardar copias permanentes ([estudio](estudio-categoria-nueva.md) §2) |
 | Commons para portadas | Commons borra las portadas con copyright; solo sirve para lugares y dominio público |
 | RAWG | Solo en inglés y sin nada que no tenga IGDB; exige un enlace en **cada página** con sus datos y prohíbe la redistribución y la publicación sin consentimiento escrito (§4.3 y §6.2 de sus [términos](https://rawg.io/tos_api)). Descartada |
 | Steam como fuente principal de videojuegos | Sin exclusivos de consola (Nintendo), `platforms` solo de PC, sin listado limpio de novedades y endpoint no documentado. Solo se usa para la descripción |
@@ -185,7 +185,7 @@ Qué permite cada uno para traer sus valoraciones (comprobado el 22-12-2026):
 | Películas y series (TMDB es-ES) | ~90 % | ~60 % |
 | Videojuegos (Steam es + Wikipedia ES) | 92,5 %, medido con 40 novedades | 40–60 % (solo Wikipedia: < 15 %) |
 | Destinos | 100 %: el alcance exige artículo en Wikipedia ES | — |
-| Libros y álbumes (aplazados) | 40–60 % | < 10 % |
+| Libros y álbumes (aplazados) | Medido en el [estudio](estudio-categoria-nueva.md) §3 | — |
 
 Son estimaciones con unas 12 muestras, salvo lo medido (noviembre de 2026). Steam da la mayor parte de las descripciones de videojuegos y alguna llega en inglés aunque anuncie español: es una limitación conocida. El listado completo de destinos son unas 200 consultas, unos 25 minutos y unos 2.100 lugares.
 
@@ -193,4 +193,4 @@ Lo que no tiene descripción en español se importa igualmente, pero su `quality
 
 ## 7. Pendiente de verificar
 
-- Si vuelven los libros o el anime: la cuota de Google Books y los términos de AniList.
+- Si vuelve el anime: los términos de AniList.
