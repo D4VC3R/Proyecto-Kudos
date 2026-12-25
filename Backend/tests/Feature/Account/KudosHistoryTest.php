@@ -156,14 +156,19 @@ class KudosHistoryTest extends TestCase
 
     public function test_una_propuesta_aceptada_enlaza_el_titulo_que_salio_de_ella(): void
     {
-        $category = $this->createCategory();
-        $proposal = Proposal::factory()->accepted()->create(['name' => 'Akira', 'creator_id' => $this->ana->id, 'category_id' => $category->id]);
-        $this->createItem($category, ['name' => 'Akira']);
-        $this->kudos->processProposalAccepted($this->ana, $proposal->id);
-        $this->assertNull($this->subject(KudosTransaction::REASON_PROPOSAL));
+        $proposal = Proposal::factory()->create(['creator_id' => $this->ana->id, 'category_id' => $this->createCategory()->id]);
+        $this->actingAsAdmin();
+        $this->patchJson("/api/admin/proposals/{$proposal->id}/review", ['status' => 'accepted'])->assertOk();
 
-        $item = $this->createItem($category, ['name' => 'Akira', 'creator_id' => $this->ana->id]);
-        $this->assertSame($item->id, $this->subject(KudosTransaction::REASON_PROPOSAL)['id']);
+        $item = Item::sole();
+        $item->update(['name' => 'Otro nombre', 'category_id' => $this->createCategory('series', 'Series')->id]);
+        $this->assertSame(
+            ['type' => 'item', 'id' => $item->id, 'name' => 'Otro nombre', 'category_slug' => 'series'],
+            $this->subject(KudosTransaction::REASON_PROPOSAL),
+        );
+
+        $item->update(['status' => Item::STATUS_INACTIVE]);
+        $this->assertNull($this->subject(KudosTransaction::REASON_PROPOSAL));
     }
 
     public function test_mas_movimientos_no_son_mas_consultas(): void
