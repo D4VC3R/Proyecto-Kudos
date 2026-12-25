@@ -20,12 +20,13 @@ const Tabs = ({ items, activeId, onChange, label, className, idPrefix }) => {
   const containerClass = twMerge(clsx(CONTAINER, className));
 
   // Si no caben todas, la activa queda a la vista. Con `scrollLeft` y no con `scrollIntoView`, que también movería la
-  // página y desharía el scroll que se recupera al volver atrás.
+  // página y desharía el scroll que se recupera al volver atrás. También al cambiar `className`: con las pestañas
+  // ocultas no hay nada que medir, y al volver a mostrarse la activa puede ser la misma.
   useEffect(() => {
     const container = containerRef.current;
     const tab = container.querySelector('[aria-current], [aria-selected="true"]');
     if (tab) container.scrollLeft = tab.offsetLeft - (container.clientWidth - tab.offsetWidth) / 2;
-  }, [activeId]);
+  }, [activeId, className]);
 
   if (isNavigation) {
     return (

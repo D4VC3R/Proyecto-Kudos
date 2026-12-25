@@ -156,8 +156,11 @@ test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningú
   await expect(message(page, 'Llega abajo')).toBeInViewport();
   await expect(newBelow).toHaveCount(0);
 
+  // Con la conversación recién cargada, las pestañas aún no se han visto: al volver, la activa tiene que quedar a la vista.
+  await page.reload();
   await page.getByRole('link', { name: 'Volver a mensajes' }).click();
   await expect(page).toHaveURL(/\/mensajes$/);
+  await expect(page.getByRole('navigation', { name: 'Gente' }).getByRole('link', { name: 'Mensajes' })).toBeInViewport({ ratio: 1 });
   await field(bertoPage).fill('Otra persona no puede leerlo');
   await bertoPage.getByRole('button', { name: /Abrir Mi Kudos/ }).click();
   await bertoPage.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
