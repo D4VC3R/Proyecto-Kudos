@@ -175,11 +175,8 @@ class CulturalDnaService
     private function ratedItemsQuery(User $user): Builder
     {
         return Item::query()
-            ->visible()
-            ->join('votes', 'votes.item_id', '=', 'items.id')
-            ->join('categories', 'categories.id', '=', 'items.category_id')
-            ->where('votes.user_id', $user->id)
-            ->whereIn('votes.type', Vote::RATED_TYPES);
+            ->ratedBy($user)
+            ->join('categories', 'categories.id', '=', 'items.category_id');
     }
 
     /**

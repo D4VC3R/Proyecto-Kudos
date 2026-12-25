@@ -74,10 +74,9 @@ class UsageMetricsService
      */
     private function activeUserIds(CarbonInterface $from, CarbonInterface $until): Builder
     {
-        // El segundo de margen: al importar, imported_at se fija justo antes que updated_at y puede caer en el anterior.
         $voters = DB::table('votes')->select('user_id')
             ->whereBetween('updated_at', [$from, $until])
-            ->whereRaw("(imported_at IS NULL OR updated_at > imported_at + INTERVAL '1 second')");
+            ->whereRaw(Vote::BY_HAND_SQL);
         $commenters = DB::table('item_comments')->select('user_id')
             ->whereBetween('created_at', [$from, $until])
             ->whereNotNull('user_id');
