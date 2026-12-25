@@ -95,7 +95,7 @@ final class NasaPowerClient
 
     private function recordFailure(ConnectionException|RequestException $e): void
     {
-        // Un 4xx es cosa de ese punto, no una caída.
+        // Un 4xx que no sea 429 es cosa de ese punto, no una caída.
         if (! RetryPolicy::shouldRetry($e)) {
             return;
         }
