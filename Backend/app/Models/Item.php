@@ -184,12 +184,12 @@ class Item extends Model
      */
     public function scopeOnWatchProviders($query, array $providerIds)
     {
-        $conditions = array_map(
-            fn (int|string $id) => sprintf('$.subscription[*].id == %1$d || $.free[*].id == %1$d', $id),
-            $providerIds,
-        );
+        // Los ids van juntos dentro del filtro: así cada lista se recorre una vez, y no una por plataforma.
+        $isChosen = implode(' || ', array_map(fn (int|string $id) => sprintf('@ == %d', $id), $providerIds));
 
-        return $query->whereRaw('watch_providers @@ CAST(? AS jsonpath)', [implode(' || ', $conditions)]);
+        return $query->whereRaw('watch_providers @@ CAST(? AS jsonpath)', [
+            "exists(\$.subscription[*].id ? ({$isChosen})) || exists(\$.free[*].id ? ({$isChosen}))",
+        ]);
     }
 
     public function scopeApplySorting($query, string $sortBy = 'vote_avg', string $sortOrder = 'desc')

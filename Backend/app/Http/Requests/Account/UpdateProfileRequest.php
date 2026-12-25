@@ -35,7 +35,8 @@ class UpdateProfileRequest extends FormRequest
             // Slugs de categorías activas (onboarding). Lista vacía permitida.
             'interests' => ['sometimes', 'array', 'max:20'],
             'interests.*' => ['required', 'string', 'distinct', Rule::exists('categories', 'slug')->where('is_active', true)],
-            // No se exige que estén en el catálogo: una plataforma puede salir de él sin que el usuario deje de tenerla.
+            // No se exige que estén en el catálogo: la lista de la que se eligen se cachea, y una plataforma que haya salido
+            // de él entretanto no debe impedir guardar las demás.
             'watch_provider_ids' => ['sometimes', 'array', 'max:'.config('discovery.filters.max_watch_providers')],
             'watch_provider_ids.*' => ['required', 'integer:strict', 'min:1', 'distinct'],
             // username vive en users; sin la clave no se toca, y no se puede vaciar.
