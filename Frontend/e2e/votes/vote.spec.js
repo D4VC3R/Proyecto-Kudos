@@ -1,10 +1,9 @@
-import { test, expect, actionBar, apiSession, login, rateItems, recordWrites, registerUser, submitLogin, wantButton } from '../support/fixtures.js';
+import { test, expect, actionBar, apiSession, login, rateItems, recordWrites, registerUser, submitLogin, toast, wantButton } from '../support/fixtures.js';
 import { API_URL, APP_URL, FILTER_ITEM, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
 const ITEM_PATH = itemPath(LIST_ITEM);
 
 const dismissedLine = (page) => page.getByText('Lo marcaste como «No me interesa».');
-const toast = (page, text) => page.getByRole('status').filter({ hasText: text });
 const ratingDialog = (page) => page.getByRole('dialog', { name: LIST_ITEM.name });
 const dial = (page) => ratingDialog(page).getByRole('slider', { name: 'Tu nota' });
 

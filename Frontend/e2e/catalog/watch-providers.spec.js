@@ -1,13 +1,13 @@
-import { test, expect, expectAccessible, patchJson, storeMode } from '../support/fixtures.js';
+import { test, expect, expectAccessible, mockImages, patchJson, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, itemPath } from '../support/env.js';
 
 const LINK = 'https://www.themoviedb.org/movie/603-matrix/watch?locale=ES';
-const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92"><rect width="100%" height="100%" fill="#456"/></svg>';
+const LOGOS = 'https://image.tmdb.org/t/p/w92';
 
-const platform = (id, name) => ({ id, name, logo_url: `https://image.tmdb.org/t/p/w92/${id}.jpg` });
+const platform = (id, name) => ({ id, name, logo_url: `${LOGOS}/${id}.jpg` });
 
 const mockProviders = async (page, providers) => {
-  await page.route('https://image.tmdb.org/t/p/w92/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: LOGO }));
+  await mockImages(page, LOGOS, { width: 92, height: 92 });
   await patchJson(page, `${API_URL}/api/items/${LIST_ITEM.id}`, (item) => Object.assign(item, {
     watch_providers: providers && { link: LINK, subscription: [], free: [], rent: [], buy: [], ...providers },
   }));

@@ -1,9 +1,8 @@
-import { test, expect, CONNECTED, connectPeople, createVoter, expectAccessible, login, patchJson, registerUser, storeMode } from '../support/fixtures.js';
+import { test, expect, CONNECTED, connectPeople, createVoter, expectAccessible, login, patchJson, registerUser, storeMode, toast } from '../support/fixtures.js';
 import { API_URL } from '../support/env.js';
 
 const badges = (page) => page.getByRole('region', { name: 'Insignias' });
 const badge = (page, name) => badges(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) });
-const toast = (page, text) => page.getByRole('status').filter({ hasText: text });
 
 // Quien mira y otra persona que ya quiere conectar: solo le falta pulsar el botón de su comparación.
 const almostConnected = async () => {

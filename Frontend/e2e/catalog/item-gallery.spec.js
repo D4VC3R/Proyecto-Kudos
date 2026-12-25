@@ -1,10 +1,9 @@
-import { test, expect, expectAccessible, holdResponse, nextFrames, patchJson, storeMode } from '../support/fixtures.js';
+import { test, expect, expectAccessible, holdResponse, mockImages, nextFrames, patchJson, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
 const ITEM_PATH = itemPath(LIST_ITEM);
 const ITEM_URL = `${API_URL}/api/items/${LIST_ITEM.id}`;
 const CDN = 'https://image.tmdb.org/t/p';
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#456"/></svg>';
 
 const COMMONS_CREDIT = {
   title: 'Escena del rodaje',
@@ -21,12 +20,7 @@ const GALLERY = Array.from({ length: 8 }, (_, index) => ({
 
 // La ficha con galería y un CDN simulado que falla con las rutas de `broken`. Devuelve las rutas que se le han pedido.
 const mockGallery = async (page, { broken = [] } = {}) => {
-  const requested = [];
-  await page.route(`${CDN}/**`, (route) => {
-    const path = route.request().url().slice(CDN.length + 1);
-    requested.push(path);
-    return broken.includes(path) ? route.fulfill({ status: 404 }) : route.fulfill({ contentType: 'image/svg+xml', body: SVG });
-  });
+  const requested = await mockImages(page, CDN, { width: 1280, height: 720, isBroken: (path) => broken.includes(path) });
   await patchJson(page, ITEM_URL, (item) => Object.assign(item, { gallery: GALLERY, has_gallery: true }));
   return requested;
 };

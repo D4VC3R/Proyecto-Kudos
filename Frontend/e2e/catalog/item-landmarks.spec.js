@@ -1,8 +1,7 @@
-import { test, expect, expectAccessible, patchJson, storeMode } from '../support/fixtures.js';
+import { test, expect, expectAccessible, mockImages, patchJson, storeMode } from '../support/fixtures.js';
 import { API_URL, MOBILE, PLACE_ITEM, itemPath } from '../support/env.js';
 
 const CDN = 'https://upload.wikimedia.org/wikipedia/commons';
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640"><rect width="100%" height="100%" fill="#456"/></svg>';
 
 const landmark = (name, data) => ({
   name,
@@ -27,11 +26,7 @@ const LANDMARKS = [CASTLE, ...['Mercado', 'Puente', 'Parque', 'Teatro'].map((nam
 
 // La ficha de un destino con esos lugares y una CDN simulada que falla con la foto de `broken`.
 const mockLandmarks = async (page, { kind = 'ciudad', landmarks = LANDMARKS, broken } = {}) => {
-  await page.route(`${CDN}/**`, (route) => (
-    route.request().url() === broken?.image_url
-      ? route.fulfill({ status: 404 })
-      : route.fulfill({ contentType: 'image/svg+xml', body: SVG })
-  ));
+  await mockImages(page, CDN, { width: 960, height: 640, isBroken: (path) => `${CDN}/${path}` === broken?.image_url });
   await patchJson(page, `${API_URL}/api/items/${PLACE_ITEM.id}`, (item) => Object.assign(item, { attributes: { kind }, landmarks }));
 };
 
