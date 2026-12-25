@@ -157,7 +157,7 @@ class ListItemsRequest extends FormRequest
             'watch_providers.*' => 'Alguna de las plataformas no es válida.',
             'filters.array' => 'Los filtros deben enviarse como filters[clave]=valor.',
             'filters.*.required' => 'El filtro no puede estar vacío.',
-            'filters.*.string' => 'Cada filtro admite un solo valor, de texto.',
+            'filters.*.string' => 'Cada valor del filtro debe ser un texto.',
             'filters.*.between' => 'Cada filtro admite entre :min y :max valores.',
             'filters.*.max' => 'El filtro no puede superar los 255 caracteres.',
             'filters.*.regex' => 'El filtro contiene caracteres no válidos.',

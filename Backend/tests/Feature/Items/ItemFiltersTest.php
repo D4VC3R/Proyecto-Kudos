@@ -25,11 +25,6 @@ class ItemFiltersTest extends TestCase
 {
     use CountsQueries, CreatesItems, RefreshDatabase;
 
-    private const PLACES_SCHEMA = [
-        ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
-        ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
-    ];
-
     private function listItems(array $query): TestResponse
     {
         return $this->getJson('/api/items?'.http_build_query($query));
@@ -63,11 +58,12 @@ class ItemFiltersTest extends TestCase
 
     public function test_filtra_por_un_atributo_de_texto(): void
     {
-        $places = $this->createCategory('destinos', attrs: ['attribute_schema' => self::PLACES_SCHEMA]);
-        $this->createItem($places, ['name' => 'Sevilla', 'attributes' => ['kind' => 'Ciudad', 'country' => 'España']]);
-        $this->createItem($places, ['name' => 'Lisboa', 'attributes' => ['kind' => 'Ciudad', 'country' => 'Portugal']]);
+        $places = $this->createCategory('destinos', attrs: ['attribute_schema' => WikidataPlaceProvider::ATTRIBUTE_SCHEMA]);
+        $this->createItem($places, ['name' => 'Sevilla', 'attributes' => ['kind' => 'Ciudad', 'region' => 'Andalucía', 'country' => 'España']]);
+        $this->createItem($places, ['name' => 'Lisboa', 'attributes' => ['kind' => 'Ciudad', 'region' => 'Área metropolitana de Lisboa', 'country' => 'Portugal']]);
 
         $this->assertNames(['Sevilla'], $this->listItems(['category_slug' => 'destinos', 'filters' => ['country' => 'España']]));
+        $this->assertNames(['Sevilla'], $this->listItems(['category_slug' => 'destinos', 'filters' => ['region' => 'Andalucía']]));
         // El valor es exacto, no un fragmento.
         $this->assertNames([], $this->listItems(['category_slug' => 'destinos', 'filters' => ['country' => 'Espa']]));
     }
