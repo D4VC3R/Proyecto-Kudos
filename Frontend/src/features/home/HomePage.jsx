@@ -1,5 +1,7 @@
-import { Compass, ShieldAlert } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Compass, ShieldAlert, Trophy } from 'lucide-react';
 // Componentes
+import Button from '../../components/ui/Button.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SliderSkeleton from '../../components/ui/SliderSkeleton.jsx';
@@ -8,6 +10,8 @@ import PageSection from '../../components/ui/PageSection.jsx';
 import ItemRowSection from '../items/ItemRowSection.jsx';
 import HomeRowGroup from './HomeRowGroup.jsx';
 import HomeRankingBand from './HomeRankingBand.jsx';
+import HomeSignUp from './HomeSignUp.jsx';
+import HomeYours from './HomeYours.jsx';
 import EditorialListCard from '../lists/EditorialListCard.jsx';
 // Hooks
 import { useHomePage } from './useHomePage.js';
@@ -25,7 +29,11 @@ const HomePage = () => {
           kicker={state.heroKicker}
           title="Descubre qué ver"
           subtitle="Puntúa lo que conoces, guarda lo que te falta y descubre qué opina la comunidad de pelis, series, juegos y destinos."
-        />
+        >
+          {/* En el móvil, la barra de navegación no lleva al ranking. */}
+          <Button as={Link} to="/ranking" variant="secondary" icon={Trophy} className="md:hidden">Ver ranking</Button>
+        </PageHeader>
+        {state.isAuthenticated ? <HomeYours /> : <HomeSignUp />}
         <CategoryShortcuts categories={state.categories} />
       </div>
 
