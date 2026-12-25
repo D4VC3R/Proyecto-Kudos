@@ -426,3 +426,36 @@ Todos los parámetros son opcionales y se combinan entre sí. La lista completa,
 - Los atributos de `filters` y sus valores salen de `GET /api/categories/{slug}/filters`. La duración y el año no están ahí: no son una lista de valores.
 - Una serie terminada es `filters[status][]=Finalizada&filters[status][]=Cancelada`.
 - Un filtro que no es de la categoría pedida (la duración en Series, el año en Destinos) o un rango al revés dan `422`.
+
+## 11) ADN cultural
+
+### `GET /api/profile/dna`
+
+El ADN de quien tiene la sesión. El campo `dna` de `GET /api/users/{username}` lleva solo `rated`, `missing`, `categories`, `genres`, `decade`, `community` y `contrarian`; lo demás es solo para su dueño:
+
+```json
+{
+  "archetype": { "key": "explorer", "name": "Radar de rarezas", "phrase": "Encuentras joyas donde casi nadie está mirando." },
+  "least_liked_genres": [{ "name": "Terror", "titles": 4, "average": 35 }],
+  "popularity": { "niche_percentage": 40, "titles": 25, "verdict": "niche" },
+  "hidden_gem": { "item": {}, "rating": 95 },
+  "by_category": [
+    {
+      "category": { "id": "uuid", "name": "Películas", "slug": "peliculas", "icon": null },
+      "rated": 12,
+      "missing": 0,
+      "decade": { "year": 1990, "titles": 5, "average": 84.2 },
+      "favorites": {
+        "genres": [{ "name": "Drama", "titles": 6, "average": 88 }],
+        "directors": [],
+        "cast": []
+      }
+    }
+  ]
+}
+```
+
+- Con `missing` mayor que 0 en la raíz, todo lo general va vacío o a `null`. `by_category` no depende de eso: cada categoría tiene su propio `rated` y su propio `missing`, y salen todas las activas, también sin ningún título.
+- Las claves de `favorites` dependen de la categoría y van siempre, aunque estén vacías: `genres`, `directors` y `cast` en Películas; `genres`, `creators` y `cast` en Series; `genres`, `platforms` y `studios` en Videojuegos; `countries` y `regions` en Destinos, cuya `decade` es siempre `null`.
+- `popularity.titles` son los títulos con popularidad conocida, no todos los valorados. `verdict` es `mainstream`, `balanced` o `niche`.
+- `popularity` y `hidden_gem` pueden ser `null` aunque haya ADN. `archetype`, no.

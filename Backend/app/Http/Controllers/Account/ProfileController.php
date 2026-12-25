@@ -9,8 +9,8 @@ use App\Http\Requests\Account\DeleteAccountRequest;
 use App\Http\Requests\Account\GenerateRecoveryCodeRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Http\Resources\Account\AccountExportResource;
-use App\Http\Resources\Account\CulturalDnaResource;
 use App\Http\Resources\Account\MinimalProfileResource;
+use App\Http\Resources\Account\OwnCulturalDnaResource;
 use App\Http\Resources\Account\ProfileResource;
 use App\Services\Account\CulturalDnaService;
 use App\Services\Account\UserStatisticsService;
@@ -47,7 +47,7 @@ class ProfileController extends Controller
 
     public function dna(Request $request, CulturalDnaService $dna): JsonResponse
     {
-        return $this->respondData(new CulturalDnaResource($dna->forUser($request->user(), $request->user())));
+        return $this->respondData(new OwnCulturalDnaResource($dna->forUser($request->user(), $request->user())));
     }
 
     public function update(UpdateProfileRequest $request, UpdateProfileAction $action): JsonResponse
