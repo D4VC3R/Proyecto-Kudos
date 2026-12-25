@@ -49,7 +49,7 @@ test('readActive lee cada filtro de la URL e ignora los demás parámetros', () 
 
 test('readActive ignora los valores que la API rechazaría', () => {
   assert.deepEqual(read('genres=%20&year_from=19&year_to=dos&runtime_min=-5&min_score=101&unrated=si'), {});
-  assert.deepEqual(read(`genres=${'a'.repeat(256)}&genres=Drama&genres=Drama`), { genres: ['Drama'] });
+  assert.deepEqual(read(`genres=${'a'.repeat(256)}&genres=%00&genres=a%00b&genres=Drama&genres=Drama`), { genres: ['Drama'] });
   assert.equal(read(Array.from({ length: 25 }, (_, i) => `genres=${i}`).join('&')).genres.length, 20);
 });
 

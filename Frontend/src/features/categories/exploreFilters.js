@@ -69,7 +69,9 @@ const readInteger = (value, min, max) => {
 
 const READERS = {
   options: ({ key }, searchParams) => {
-    const values = searchParams.getAll(key).map((value) => value.trim()).filter((value) => value && value.length <= MAX_VALUE_LENGTH);
+    const values = searchParams.getAll(key)
+      .map((value) => value.trim())
+      .filter((value) => value && value.length <= MAX_VALUE_LENGTH && !value.includes('\0'));
     return { [key]: values.length > 0 ? [...new Set(values)].slice(0, MAX_VALUES) : undefined };
   },
   range: ({ params: [fromParam, toParam], min, max }, searchParams) => {
