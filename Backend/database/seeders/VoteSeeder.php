@@ -76,7 +76,7 @@ class VoteSeeder extends Seeder
                     'user_id' => $voterId,
                     'kudos_amount' => $reward,
                     'reason' => $reason,
-                    // La misma clave que KudosService::buildActionKey().
+                    // La misma clave que KudosService::actionKey().
                     'action_key' => "{$reason}:{$voterId}:{$itemId}",
                     'reference_type' => Item::class,
                     'reference_id' => $itemId,
