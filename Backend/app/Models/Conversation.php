@@ -52,6 +52,14 @@ class Conversation extends Model
         return $this->user_a_id === $user->id ? $this->userB : $this->userA;
     }
 
+    /**
+     * Columna con la posición del último mensaje que ha leído esa persona.
+     */
+    public function readColumnOf(User $user): string
+    {
+        return $this->user_a_id === $user->id ? 'user_a_read_position' : 'user_b_read_position';
+    }
+
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);

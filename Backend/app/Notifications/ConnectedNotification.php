@@ -11,6 +11,8 @@ class ConnectedNotification extends InAppNotification
 {
     public const TYPE = 'connected';
 
+    public const PUSH_PREFERENCE = 'push_connections';
+
     public function __construct(public readonly User $other) {}
 
     /**
