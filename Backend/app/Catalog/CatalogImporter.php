@@ -156,16 +156,16 @@ final class CatalogImporter
         }
 
         // Mismo ítem por QID dentro de la categoría (pipeline §4, paso 1.2), salvo que ya tenga otra ficha
-        // primaria del mismo proveedor.
+        // primaria del mismo proveedor y para él eso signifique otro título (un remaster y su original).
         if (
             $item === null
             && ! $holder->trashed()
             && $holder->category_id === $category->id
-            && ! $holder->sources()
+            && ($data->uniqueByWikidataId || ! $holder->sources()
                 ->where('is_primary', true)
                 ->where('provider', $data->provider)
                 ->where('external_id', '!=', $data->externalId)
-                ->exists()
+                ->exists())
         ) {
             return [$holder, $qid];
         }

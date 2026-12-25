@@ -43,6 +43,8 @@ final readonly class CatalogItemData
         public ?string $fallbackDescription = null, // Último recurso de la cadena (Steam en inglés)
         public ?string $fallbackDescriptionSource = null,
         public ?string $fallbackDescriptionUrl = null,
+        // true si dos fichas del proveedor con el mismo QID son el mismo título: la nueva sustituye a la otra
+        public bool $uniqueByWikidataId = false,
     ) {}
 
     /** Copia del DTO con otra descripción (DescriptionResolver); el resto de campos no cambia. */
