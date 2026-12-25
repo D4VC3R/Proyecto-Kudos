@@ -292,7 +292,7 @@ class User extends Authenticatable
     /**
      * Avisos de un tipo que guardan ese id en sus datos. `data` es text, de ahí el ::jsonb.
      *
-     * @param  class-string  $type
+     * @param  string  $type  Constante TYPE de la notificación.
      */
     public function notificationsAbout(string $type, string $key, string $id): MorphMany
     {

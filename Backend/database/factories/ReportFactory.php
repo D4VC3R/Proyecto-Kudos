@@ -17,7 +17,7 @@ class ReportFactory extends Factory
     {
         return [
             'reporter_id' => User::factory(),
-            'reportable_type' => User::class,
+            'reportable_type' => 'user',
             'reportable_id' => User::factory(),
             'reason' => 'spam',
             'details' => null,

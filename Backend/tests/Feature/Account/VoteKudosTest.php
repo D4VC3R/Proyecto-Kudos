@@ -58,7 +58,7 @@ class VoteKudosTest extends TestCase
             'user_id' => $user->id,
             'reason' => 'vote_first_time_item',
             'action_key' => "vote_first_time_item:{$user->id}:{$item->id}",
-            'reference_type' => Item::class,
+            'reference_type' => 'item',
             'reference_id' => $item->id,
             'kudos_amount' => $reward,
         ]);

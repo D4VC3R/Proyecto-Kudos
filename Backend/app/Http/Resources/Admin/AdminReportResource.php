@@ -4,7 +4,6 @@ namespace App\Http\Resources\Admin;
 
 use App\Http\Resources\Social\ReportResource;
 use App\Models\ItemComment;
-use App\Models\Message;
 use App\Models\Report;
 use App\Models\User;
 use App\Models\UserList;
@@ -44,7 +43,7 @@ class AdminReportResource extends ReportResource
      */
     private function content(): ?array
     {
-        if ($this->reportable_type === Message::class) {
+        if ($this->reportable_type === 'message') {
             return $this->messageContent();
         }
 

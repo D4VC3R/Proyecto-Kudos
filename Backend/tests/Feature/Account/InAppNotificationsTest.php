@@ -73,8 +73,8 @@ class InAppNotificationsTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'notifiable_id' => $user->id,
-            'notifiable_type' => User::class,
-            'type' => ContentRemovedNotification::class,
+            'notifiable_type' => 'user',
+            'type' => ContentRemovedNotification::TYPE,
         ]);
 
         $data = $user->notifications()->first()->data;

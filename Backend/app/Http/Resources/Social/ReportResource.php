@@ -17,7 +17,7 @@ class ReportResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'reportable_type' => $this->reportableAlias(),
+            'reportable_type' => $this->reportable_type,
             'reportable_id' => $this->reportable_id,
             'reason' => $this->reason,
             'reason_label' => $this->reasonLabel(),

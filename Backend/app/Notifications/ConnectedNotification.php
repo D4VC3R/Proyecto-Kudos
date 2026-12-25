@@ -9,6 +9,8 @@ use App\Models\User;
  */
 class ConnectedNotification extends InAppNotification
 {
+    public const TYPE = 'connected';
+
     public function __construct(public readonly User $other) {}
 
     /**
@@ -19,7 +21,7 @@ class ConnectedNotification extends InAppNotification
         $username = $this->other->publicUsername();
 
         return [
-            'kind' => 'connected',
+            'kind' => self::TYPE,
             'title' => 'Tienes una conexión nueva',
             'message' => "{$this->other->username} y tú habéis conectado.",
             // Con el perfil privado no hay página suya que abrir.

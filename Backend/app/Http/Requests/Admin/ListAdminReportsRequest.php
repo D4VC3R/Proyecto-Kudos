@@ -15,7 +15,7 @@ class ListAdminReportsRequest extends FormRequest
     {
         return [
             'status' => ['sometimes', 'string', Rule::in([Report::STATUS_PENDING, Report::STATUS_RESOLVED, Report::STATUS_DISMISSED])],
-            'reportable_type' => ['sometimes', 'string', Rule::in(array_keys(Report::REPORTABLE_TYPES))],
+            'reportable_type' => ['sometimes', 'string', Rule::in(Report::REPORTABLE_TYPES)],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];

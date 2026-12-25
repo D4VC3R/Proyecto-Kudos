@@ -52,7 +52,7 @@ class ModerationAuditLogger
     {
         Log::channel('moderation')->info('admin.report.resolve', [
             'report_id' => $report->id,
-            'reportable_type' => $report->reportableAlias(),
+            'reportable_type' => $report->reportable_type,
             'reportable_id' => $report->reportable_id,
             'reason' => $report->reason,
             'admin_id' => $admin->id,

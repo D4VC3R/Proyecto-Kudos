@@ -130,9 +130,9 @@ class DeleteAccountAction
             ->delete();
 
         $namedIn = [
-            ListLikedNotification::class => 'liker_id',
-            ConnectedNotification::class => 'connected_user_id',
-            NewFollowerNotification::class => 'follower_id',
+            ListLikedNotification::TYPE => 'liker_id',
+            ConnectedNotification::TYPE => 'connected_user_id',
+            NewFollowerNotification::TYPE => 'follower_id',
         ];
         foreach ($namedIn as $type => $key) {
             DB::table('notifications')->where('type', $type)->whereRaw('data::jsonb ->> ? = ?', [$key, $user->id])->delete();
@@ -140,7 +140,7 @@ class DeleteAccountAction
 
         if ($replyIds !== []) {
             DB::table('notifications')
-                ->where('type', CommentRepliedNotification::class)
+                ->where('type', CommentRepliedNotification::TYPE)
                 ->whereIn(DB::raw("data::jsonb ->> 'comment_id'"), $replyIds)
                 ->delete();
         }

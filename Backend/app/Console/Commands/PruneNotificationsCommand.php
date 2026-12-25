@@ -21,7 +21,7 @@ class PruneNotificationsCommand extends Command
 
     public function handle(): int
     {
-        $contentRemoved = ContentRemovedNotification::class;
+        $contentRemoved = ContentRemovedNotification::TYPE;
         $others = DB::table('notifications')->where('type', '<>', $contentRemoved);
 
         $removedNotices = $this->prune(DB::table('notifications')->where('type', $contentRemoved), 'content_removed_retention_days');

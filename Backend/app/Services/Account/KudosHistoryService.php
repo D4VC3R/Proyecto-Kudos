@@ -7,7 +7,6 @@ use App\Models\Item;
 use App\Models\KudosTransaction;
 use App\Models\Proposal;
 use App\Models\User;
-use App\Models\UserList;
 use App\Services\Social\ConnectionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -34,12 +33,12 @@ class KudosHistoryService
         $ids = fn (string $type) => $references->get($type, collect());
 
         $subjects = collect([
-            Item::class => Item::visible()->with('category')->whereKey($ids(Item::class))->get()->keyBy('id'),
-            UserList::class => $user->lists()->whereKey($ids(UserList::class))->get()->keyBy('id'),
+            'item' => Item::visible()->with('category')->whereKey($ids('item'))->get()->keyBy('id'),
+            'list' => $user->lists()->whereKey($ids('list'))->get()->keyBy('id'),
             // La propia persona es la referencia de lo que no tiene otra, y no está entre sus conexiones.
-            User::class => $this->connectionService->connectedTo($user)->with(User::PUBLIC_CARD)->whereKey($ids(User::class))->get()->keyBy('id'),
-            Category::class => Category::whereKey($ids(Category::class))->get()->keyBy('id'),
-            Proposal::class => Proposal::with(['item' => fn ($item) => $item->visible()->with('category')])->whereKey($ids(Proposal::class))->get()->pluck('item', 'id'),
+            'user' => $this->connectionService->connectedTo($user)->with(User::PUBLIC_CARD)->whereKey($ids('user'))->get()->keyBy('id'),
+            'category' => Category::whereKey($ids('category'))->get()->keyBy('id'),
+            'proposal' => Proposal::with(['item' => fn ($item) => $item->visible()->with('category')])->whereKey($ids('proposal'))->get()->pluck('item', 'id'),
         ]);
 
         $page->getCollection()->each(fn (KudosTransaction $transaction) => $transaction->setRelation(

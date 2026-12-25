@@ -190,7 +190,7 @@ class PruneNotificationsTest extends TestCase
 
         // El aviso original sigue ahí y no hay otro: si la purga lo hubiera borrado, se habría vuelto a enviar.
         $this->assertKept([$notice->id]);
-        $this->assertSame(1, $user->notifications()->where('type', WishlistReleasedNotification::class)->count());
+        $this->assertSame(1, $user->notifications()->where('type', WishlistReleasedNotification::TYPE)->count());
     }
 
     public function test_la_purga_de_jobs_fallidos_borra_los_de_mas_de_30_dias(): void
