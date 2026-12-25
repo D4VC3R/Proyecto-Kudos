@@ -57,7 +57,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 
 - Seguir, comentar sin reseña y enviar mensajes no dan nada.
 - **«Tus kudos»:** un movimiento no revela nada que su dueño no pueda ver ya. A la persona de una conexión solo se la nombra mientras siguen conectadas (`connectedTo()`), y de un «me gusta» no se dice de quién es.
-- **Propuesta aceptada:** el movimiento no guarda el ítem creado; se busca por creador, nombre y categoría. Si la administración le cambia el nombre, queda sin enlace.
+- **Propuesta aceptada:** el movimiento enlaza el ítem que salió de ella (`proposals.item_id`), si es visible.
 - **Hitos:** cuentan todas las valoraciones, también las importadas, y se comprueban al valorar: quien ya los había pasado los recibe con su siguiente valoración. Es lo único que se da por lo ya hecho.
 - ***Wishlist*:** el +5 solo acompaña a la primera valoración premiada. Borrar el voto de un título ya premiado, guardarlo en la *wishlist* y volver a valorarlo no da nada.
 - **Categoría:** una valoración importada cuenta como la primera, así que después ya no hay recompensa.

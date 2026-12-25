@@ -93,4 +93,10 @@ class Proposal extends Model
     {
         return $this->belongsTo(User::class, 'reviewed_by');
     }
+
+    /** El título que se creó al aceptarla. */
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(Item::class);
+    }
 }

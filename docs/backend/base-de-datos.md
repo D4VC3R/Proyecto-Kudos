@@ -89,6 +89,10 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `type`: `set_in` (ambientada en), `based_on` (basada en), `inspired_by` (inspirada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
 - La única fuente es Wikidata: `catalog:sync-relations` sustituye las filas de cada ítem, así que cualquier otra se perdería.
 
+### Propuestas
+
+- `item_id`: el ítem que se creó al aceptarla. Las aceptadas antes de existir la columna se unieron por autor, nombre y categoría, y las dudosas se quedaron a `null`.
+
 ### Categorías
 
 - `is_active`: las inactivas no salen en la portada ni en la API pública.
