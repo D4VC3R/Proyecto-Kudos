@@ -76,11 +76,14 @@ class VoteController extends Controller
 
     public function update(UpdateVoteRequest $request, Vote $vote): JsonResponse
     {
+        // Antes de la acción, que cambia el modelo: valorar un want o un not_interested no es actualizar un voto
+        $wasRated = in_array($vote->type, Vote::RATED_TYPES, true);
+
         $result = $this->changeVoteAction->execute($vote, $request->validated());
 
         return $this->respondMutation(
             message: match ($result->vote->type) {
-                Vote::TYPE_VOTE => 'Voto actualizado correctamente.',
+                Vote::TYPE_VOTE => $wasRated ? 'Voto actualizado correctamente.' : 'Voto registrado correctamente.',
                 Vote::TYPE_WANT => 'Ítem añadido a tu wishlist.',
                 default => 'Ítem marcado como "no me interesa".',
             },
