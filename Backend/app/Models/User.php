@@ -109,12 +109,14 @@ class User extends Authenticatable
      * ninguna cookie de "Recordarme" vuelva a abrir sesión.
      * La de la petición en curso se cierra aparte (Controller::endCurrentSession), para que el navegador
      * también se quede sin sus cookies.
+     * Sus dispositivos dejan de recibir avisos push.
      *
      * @return int Filas de `sessions` borradas.
      */
     public function revokeAllSessions(): int
     {
         $revoked = DB::table('sessions')->where('user_id', $this->getKey())->delete();
+        $this->pushSubscriptions()->delete();
 
         // Sin tocar updated_at ni lanzar eventos, como hace el SessionGuard al rotarlo.
         static::withoutTimestamps(
@@ -328,6 +330,11 @@ class User extends Authenticatable
     public function voteImports(): HasMany
     {
         return $this->hasMany(VoteImport::class);
+    }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
     }
 
     public function kudosTransactions(): HasMany

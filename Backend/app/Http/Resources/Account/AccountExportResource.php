@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 /**
  * Exportación de los datos de un usuario (RGPD: acceso y portabilidad).
  * Recibe el usuario con relations() y con las conexiones y los mensajes enviados ya cargados: no hace consultas.
- * Nunca incluye la contraseña, el código de recuperación ni el token de sesión.
+ * Nunca incluye la contraseña, el código de recuperación, el token de sesión ni las claves de los dispositivos.
  *
  * @mixin User
  */
@@ -48,6 +48,7 @@ class AccountExportResource extends JsonResource
             'kudosTransactions' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
             'badges' => fn ($query) => $query->orderBy('earned_at')->orderBy('badge'),
             'voteImports' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+            'pushSubscriptions' => fn ($query) => $query->orderBy('id'),
         ];
     }
 
@@ -78,6 +79,9 @@ class AccountExportResource extends JsonResource
                 'soulmates_enabled' => $this->profile->soulmates_enabled,
                 'wishlist_matches_enabled' => $this->profile->wishlist_matches_enabled,
                 'ratings_visible_to_connections' => $this->profile->ratings_visible_to_connections,
+                'push_connections' => (bool) $this->profile->push_connections,
+                'push_messages' => (bool) $this->profile->push_messages,
+                'push_releases' => (bool) $this->profile->push_releases,
                 'age_group_changed_at' => $this->profile->age_group_changed_at?->toIso8601String(),
                 'last_age_group' => $this->profile->last_age_group,
             ],
@@ -180,6 +184,11 @@ class AccountExportResource extends JsonResource
                 'created_at' => $transaction->created_at?->toIso8601String(),
             ])->values()->all(),
             'badges' => BadgeResource::collection($this->badges),
+            // Sin sus claves: con ellas se podría cifrar un aviso para ese dispositivo.
+            'push_subscriptions' => $this->pushSubscriptions->map(fn ($subscription) => [
+                'endpoint' => $subscription->endpoint,
+                'created_at' => $subscription->created_at?->toIso8601String(),
+            ])->values()->all(),
         ];
     }
 

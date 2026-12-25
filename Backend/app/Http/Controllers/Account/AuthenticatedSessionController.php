@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\LoginRequest;
+use App\Http\Requests\Account\LogoutRequest;
 use App\Http\Resources\Account\MeResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -55,10 +56,11 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Cierra la sesión del dispositivo actual.
+     * Cierra la sesión del dispositivo actual, que deja de recibir avisos push si indica su `push_endpoint`.
      */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(LogoutRequest $request): JsonResponse
     {
+        $request->user()->pushSubscriptions()->where('endpoint', $request->validated('push_endpoint'))->delete();
         $this->endCurrentSession($request);
 
         return $this->respondMutation('Sesión cerrada con éxito.');

@@ -4,6 +4,7 @@ use App\Http\Controllers\Account\DailyRewardController;
 use App\Http\Controllers\Account\KudosController;
 use App\Http\Controllers\Account\NotificationController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\PushSubscriptionController;
 use App\Http\Controllers\Admin\AdminCommentController;
 use App\Http\Controllers\Items\CatalogController;
 use App\Http\Controllers\Items\CategoryController;
@@ -110,6 +111,11 @@ Route::prefix('notifications')->group(function () {
     Route::post('/read-all', [NotificationController::class, 'readAll']);
     Route::post('/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
 });
+
+// Avisos push en este dispositivo. Límite con nombre en AppServiceProvider.
+Route::get('/push', [PushSubscriptionController::class, 'show']);
+Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:push');
+Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy'])->middleware('throttle:push');
 
 // Importación de valoraciones desde el archivo de otro servicio o una cuenta de TMDB: límite por usuario y día en
 // AppServiceProvider.
