@@ -26,8 +26,10 @@ test('con notas, enseña el reparto, la actividad, los 100 mejores y los récord
   await expect(months).toHaveCount(12);
   await expect(months.last()).toContainText('10 títulos a mano');
 
-  await expect(card('Destinos')).toContainText('Llevas 1 de');
-  await expect(panel.getByRole('progressbar', { name: 'Los mejores de Destinos' })).toBeVisible();
+  // En su sección: el récord a contracorriente depende de los votos de los demás tests y también puede ser un destino.
+  const top = panel.getByRole('region', { name: 'Los 100 mejores' });
+  await expect(top.getByRole('listitem').filter({ hasText: 'Destinos' })).toContainText('Llevas 1 de');
+  await expect(top.getByRole('progressbar', { name: 'Los mejores de Destinos' })).toBeVisible();
   await expect(panel.getByRole('region', { name: 'Tus récords' })).toContainText('10 títulos sin contar lo importado');
 });
 
@@ -80,7 +82,7 @@ test.describe('a 320 px', () => {
       await expect(panel.getByText('Unos 8210')).toBeVisible();
       await expect(panel.getByText('Es de 1927.')).toBeVisible();
       await expect(panel.getByText('Dura 3 h 21 min.')).toBeVisible();
-      await expect(panel.getByText('enero de 2026', { exact: true }).last()).toBeVisible();
+      await expect(panel.getByRole('region', { name: 'Tus récords' }).getByText('enero de 2026')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expectAccessible(page, '#contenido');
     });

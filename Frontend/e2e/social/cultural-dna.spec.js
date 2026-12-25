@@ -115,7 +115,8 @@ test.describe('a 320 px', () => {
       await patchJson(page, `${API_URL}/api/profile/dna`, (dna) => {
         dna.least_liked_genres = [{ name: 'Terror', titles: 3, average: 25 }];
         dna.popularity = { niche_percentage: 40, titles: 10, verdict: 'niche' };
-        dna.hidden_gem = { item, rating: 95 };
+        // Con otro nombre: ese mismo título puede ser también el que va a contracorriente.
+        dna.hidden_gem = { item: { ...item, name: 'Joya de prueba' }, rating: 95 };
       });
       await storeMode(page, mode);
       await login(page, user);
@@ -126,7 +127,7 @@ test.describe('a 320 px', () => {
       await expect(panel.getByRole('listitem').filter({ hasText: 'Terror' })).toContainText('Media 25 de 100 · 3 títulos');
       await expect(panel.getByRole('heading', { name: 'Lo tuyo es lo minoritario' })).toBeVisible();
       await expect(panel.getByRole('heading', { name: 'Tu joya oculta' })).toBeVisible();
-      await expect(panel.getByRole('heading', { name: item.name })).toBeVisible();
+      await expect(panel.getByRole('heading', { name: 'Joya de prueba' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expectAccessible(page, '#contenido');
 
