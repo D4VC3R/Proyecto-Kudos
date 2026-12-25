@@ -23,6 +23,7 @@ const place = (panel, trigger, placement, gap) => {
     anchor: trigger.getBoundingClientRect(),
     panel: { width: panel.offsetWidth, height: panel.offsetHeight },
     viewport,
+    placement,
     gap,
     margin: VIEWPORT_MARGIN,
   });
@@ -34,9 +35,9 @@ const place = (panel, trigger, placement, gap) => {
 // existen, con `popovertarget`. Sin popover, el panel se monta y se desmonta con estado de React y `useDismiss` hace el
 // clic fuera y Escape. En los dos casos se cierra cuando el foco sale del contenedor (el botón y el panel).
 //
-// `placement`: `menu` (junto al botón, medido desde script) o `sheet` (a todo el ancho, colocado con sus clases). Uso: `triggerProps` en el botón,
-// `panelProps` en el panel, que va justo después del botón y solo se pinta si `isPanelMounted`, y `containerRef` en el
-// elemento que envuelve a los dos.
+// `placement`: `menu` (junto al botón y alineado por la derecha, medido desde script), `start` (igual, por la izquierda)
+// o `sheet` (a todo el ancho, colocado con sus clases). Uso: `triggerProps` en el botón, `panelProps` en el panel, que
+// va justo después del botón y solo se pinta si `isPanelMounted`, y `containerRef` en el elemento que envuelve a los dos.
 export const usePopover = ({ placement = 'menu', gap = 8 } = {}) => {
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);

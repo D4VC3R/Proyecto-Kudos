@@ -5,12 +5,12 @@ export const supportsPopover = () => typeof HTMLElement !== 'undefined' && Objec
 export const supportsInvokerCommands = () => typeof HTMLButtonElement !== 'undefined' && 'command' in HTMLButtonElement.prototype;
 
 // Posición (en px del viewport) de un desplegable junto a su botón. Va debajo y alineado por la derecha con él;
-// si así se sale por la izquierda, se alinea por la izquierda, y si no cabe debajo pero sí encima, se abre hacia
-// arriba. Nunca queda a menos de `margin` de los bordes. Es la alternativa a *anchor positioning*, que aún no es
-// Baseline.
-export const menuPosition = ({ anchor, panel, viewport, gap = 8, margin = 8 }) => {
+// si así se sale por la izquierda, o con `placement: 'start'`, se alinea por la izquierda, y si no cabe debajo pero sí
+// encima, se abre hacia arriba. Nunca queda a menos de `margin` de los bordes. Es la alternativa a *anchor
+// positioning*, que aún no es Baseline.
+export const menuPosition = ({ anchor, panel, viewport, placement, gap = 8, margin = 8 }) => {
   let left = anchor.right - panel.width;
-  if (left < margin) left = anchor.left;
+  if (placement === 'start' || left < margin) left = anchor.left;
   left = Math.max(margin, Math.min(left, viewport.width - margin - panel.width));
 
   const below = anchor.bottom + gap;
