@@ -57,7 +57,7 @@ final class WikidataPlaceProvider implements CatalogProvider
     /** attribute_schema de `destinos` (lo siembran CategorySeeder y la migración de activación). */
     public const ATTRIBUTE_SCHEMA = [
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
-        ['key' => 'region', 'label' => 'Región', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
+        ['key' => 'region', 'label' => 'Región', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'country', 'label' => 'País', 'type' => 'string', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'population', 'label' => 'Población', 'type' => 'integer', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'coordinates', 'label' => 'Coordenadas', 'type' => 'coordinates', 'filterable' => false, 'show_in_card' => false],

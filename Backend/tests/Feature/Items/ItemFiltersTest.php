@@ -122,7 +122,7 @@ class ItemFiltersTest extends TestCase
 
         $this->assertFilterError(
             'filters',
-            'Esta categoría solo admite estos filtros: genres.',
+            'Esta categoría solo admite estos filtros: genres, countries, original_language.',
             $this->listItems(['category_slug' => 'peliculas', 'filters' => ['genres' => 'Drama', $key => '1999']]),
         );
     }

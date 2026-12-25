@@ -45,7 +45,7 @@ final class TmdbTvProvider extends AbstractTmdbProvider
         ['key' => 'episodes', 'label' => 'Episodios', 'type' => 'integer', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'creators', 'label' => 'Creación', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
         ['key' => 'networks', 'label' => 'Cadenas', 'type' => 'tags', 'filterable' => false, 'show_in_card' => false],
-        ['key' => 'status', 'label' => 'Estado', 'type' => 'string', 'filterable' => false, 'show_in_card' => false],
+        ['key' => 'status', 'label' => 'Estado', 'type' => 'string', 'filterable' => true, 'show_in_card' => false],
     ];
 
     protected function detailAttributes(array $payload): array
