@@ -43,7 +43,7 @@ class StoreVoteRequest extends FormRequest
         return [
             // withoutTrashed(): un ítem borrado (soft delete) se rechaza igual para cualquier tipo
             'item_id' => ['required', 'uuid', Rule::exists('items', 'id')->withoutTrashed()],
-            'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
+            'type' => ['required', Rule::in(Vote::TYPES)],
             'rating' => [
                 'nullable',
                 'integer',

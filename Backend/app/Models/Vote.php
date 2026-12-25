@@ -26,6 +26,8 @@ class Vote extends Model
 
     public const TYPE_NOT_INTERESTED = 'not_interested';
 
+    public const TYPES = [self::TYPE_VOTE, self::TYPE_WANT, self::TYPE_NOT_INTERESTED];
+
     // Tipos que llevan nota y cuentan para las medias y los kudos
     public const RATED_TYPES = [self::TYPE_VOTE];
 

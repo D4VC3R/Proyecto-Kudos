@@ -62,7 +62,7 @@ class ItemListResource extends JsonResource
     private function cardAttributes(Item $item): array
     {
         $attributes = $item->getAttribute('attributes');
-        $schema = $item->relationLoaded('category') ? $item->category?->attribute_schema : null;
+        $schema = $item->relationLoaded('category') ? $item->category->attribute_schema : null;
 
         if (! is_array($attributes) || $attributes === [] || ! is_array($schema)) {
             return [];

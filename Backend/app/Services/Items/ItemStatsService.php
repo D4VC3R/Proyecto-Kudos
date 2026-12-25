@@ -55,7 +55,6 @@ class ItemStatsService
         $votesByRating = Vote::query()
             ->where('item_id', $itemId)
             ->whereIn('type', Vote::RATED_TYPES)
-            ->whereNotNull('rating')
             ->toBase()
             ->selectRaw('rating, COUNT(*) AS votes')
             ->groupBy('rating')

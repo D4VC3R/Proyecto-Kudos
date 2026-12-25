@@ -93,7 +93,6 @@ class CulturalDnaService
             ->join('votes', 'votes.item_id', '=', 'items.id')
             ->where('votes.user_id', $user->id)
             ->whereIn('votes.type', Vote::RATED_TYPES)
-            ->whereNotNull('votes.rating')
             ->orderBy('items.id')
             ->select(['items.id', 'items.category_id', 'items.released_at', 'items.attributes', 'items.vote_avg', 'items.vote_count', 'votes.rating as user_rating'])
             ->get();
