@@ -17,7 +17,7 @@ test('activar, ver a una persona afín, descartarla y desactivar', async ({ page
   const [other, viewer] = await Promise.all([createVoter(settings), createVoter()]);
 
   await login(page, viewer);
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Almas gemelas' }).click();
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Gente' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Almas gemelas' })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.getByText(NOTICE, { exact: true })).toBeVisible();

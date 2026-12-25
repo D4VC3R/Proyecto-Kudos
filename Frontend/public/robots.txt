@@ -9,6 +9,7 @@ Disallow: /wishlist
 Disallow: /mis-listas
 Disallow: /onboarding
 Disallow: /importar
+Disallow: /gente
 Disallow: /almas-gemelas
 Disallow: /conexiones
 Disallow: /mensajes

@@ -4,14 +4,17 @@ import { LogOut } from 'lucide-react';
 import KudosBadge from '../ui/KudosBadge.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import { FOCUS_RING, MENU_ITEM } from '../ui/styles.js';
+import { twMerge } from '../../lib/twMerge.js';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
-import { useMyKudosItems } from './useMyKudosItems.js';
+import { useMyKudosGroups } from './useMyKudosGroups.js';
 import { usePopover } from '../ui/popover/usePopover.js';
 import { useLogout } from '../../features/auth/useAuthMutations.js';
 import { useMinimalProfile } from '../../features/profile/useUserQueries.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { focusMenuItem, handleMenuArrows } from '../ui/popover/menu.js';
 
+// Filas más bajas que las de los demás menús: son muchas, y así caben casi todas a la vez.
+const ITEM = twMerge(MENU_ITEM, 'py-1.5');
 const PILL = `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-line bg-surface pl-1.5 pr-2 hover:border-line-strong ${FOCUS_RING}`;
 
 const PillContent = ({ name, kudos, rank, avatar }) => (
@@ -26,7 +29,7 @@ const PillContent = ({ name, kudos, rank, avatar }) => (
 // «Mi Kudos» en escritorio: la píldora y su menú, con las páginas personales y el cierre de sesión.
 // Es un botón de menú: se maneja con el teclado como tal (flechas, Inicio, Fin, Escape).
 const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
-  const items = useMyKudosItems();
+  const groups = useMyKudosGroups();
   const { mutate: logout, isPending } = useLogout();
   const { isOpen, isPanelMounted, open: openPopover, close, containerRef, triggerRef, triggerProps, panelProps } = usePopover();
   const menuRef = useRef(null);
@@ -88,7 +91,7 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
       {isPanelMounted && (
         <div
           {...panelProps}
-          className="absolute right-0 top-full z-50 mt-2 w-64 rounded-md border border-line bg-surface p-1.5 shadow-raised"
+          className="absolute right-0 top-full z-50 mt-2 max-h-sheet w-64 overflow-y-auto rounded-md border border-line bg-surface p-1.5 shadow-raised"
         >
           <div className="grid gap-1.5 p-2.5">
             <p className="truncate text-small font-semibold text-ink">{name}</p>
@@ -101,19 +104,24 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
           </div>
 
           <div ref={menuRef} role="menu" tabIndex={-1} aria-label="Mi Kudos" onKeyDown={handleMenuKeyDown} className="grid gap-0.5">
-            {items.map(({ name: itemName, path, icon: Icon, end }) => (
-              <NavLink
-                key={path}
-                to={path}
-                end={end}
-                role="menuitem"
-                tabIndex={-1}
-                onClick={close}
-                className={`${MENU_ITEM} aria-[current=page]:font-semibold`}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {itemName}
-              </NavLink>
+            {groups.map(({ title, items }) => (
+              <div key={title} role="group" aria-label={title} className="grid gap-0.5">
+                <p aria-hidden="true" className="px-2.5 pb-0.5 pt-2 text-caption font-semibold text-ink-muted">{title}</p>
+                {items.map(({ label: itemLabel, to, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    role="menuitem"
+                    tabIndex={-1}
+                    onClick={close}
+                    className={`${ITEM} aria-[current=page]:font-semibold`}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {itemLabel}
+                  </NavLink>
+                ))}
+              </div>
             ))}
             <div role="separator" className="my-1.5 border-t border-line" />
             <button
@@ -122,7 +130,7 @@ const MyKudosMenu = ({ name, kudos, rank, avatar, label }) => {
               tabIndex={-1}
               onClick={() => logout()}
               disabled={isPending}
-              className={MENU_ITEM}
+              className={ITEM}
             >
               <LogOut size={18} aria-hidden="true" />
               Cerrar sesión

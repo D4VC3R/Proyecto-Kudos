@@ -28,7 +28,7 @@ const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding, onbo
           <Button as={Link} to={ONBOARDING_PATH} state={onboardingLinkState}>Seguir con mis intereses</Button>
         )}
         <Button as={Link} to={getProfileTabPath('votes')} variant={isOnboarding ? 'secondary' : 'primary'}>Ver mis votos</Button>
-        <Button as={Link} to={getProfileTabPath('compare')} variant="secondary">Compara tus gustos</Button>
+        <Button as={Link} to="/profile/compare" variant="secondary">Compara tus gustos</Button>
         <Button variant="ghost" onClick={onStartAgain}>{isFailed ? 'Repetir la importación' : 'Importar más notas'}</Button>
       </div>
     </section>

@@ -6,10 +6,10 @@ test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, conte
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await login(page, await registerUser());
   await userMenuButton(page).click();
-  await page.getByRole('menuitem', { name: 'Compara tus gustos' }).click();
+  await page.getByRole('menuitem', { name: 'Comparar' }).click();
   await expect(page).toHaveURL(/\/profile\/compare$/);
 
-  const heading = page.getByRole('heading', { level: 2, name: 'Compara tus gustos' });
+  const heading = page.getByRole('heading', { level: 2, name: 'Tu enlace' });
   await expect(page.getByText(/^Cualquiera que abra este enlace verá/)).toBeVisible();
   await page.getByRole('button', { name: 'Crear enlace' }).click();
   await expect(heading).toBeFocused();

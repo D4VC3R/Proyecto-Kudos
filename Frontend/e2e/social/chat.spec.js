@@ -30,10 +30,11 @@ test('dos personas hablan, y un mensaje fallido se reintenta sin duplicarse', as
 
   // La otra persona lo ve en la cabecera y en la lista. Al abrirlo deja de estar sin leer.
   await bertoPage.goto('/');
-  await bertoPage.getByRole('link', { name: 'Mensajes, 1 sin leer' }).click();
+  await bertoPage.getByRole('banner').getByRole('link', { name: 'Gente (1 sin leer)' }).click();
+  await bertoPage.getByRole('navigation', { name: 'Gente' }).getByRole('link', { name: 'Mensajes (1 sin leer)' }).click();
   await bertoPage.getByRole('list', { name: 'Conversaciones' }).getByRole('link', { name: ana.username }).click();
   await expect(message(bertoPage, phrase)).toBeVisible();
-  await expect(bertoPage.getByRole('banner').getByRole('link', { name: 'Mensajes', exact: true })).toBeVisible();
+  await expect(bertoPage.getByRole('banner').getByRole('link', { name: 'Gente', exact: true })).toBeVisible();
 
   // Lo que llega es texto, se anuncia y no mueve el foco.
   const plainText = '<b>Hola</b> https://ejemplo.test';
@@ -128,6 +129,8 @@ test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningú
   await page.getByRole('list', { name: 'Conversaciones' }).getByRole('link', { name: berto.username }).click();
   await expect(page.getByRole('list', { name: 'Conversaciones' })).toHaveCount(0);
   await expect(message(page, 'Mensaje número 15')).toBeInViewport();
+  // Las pestañas de «Gente» no le quitan sitio.
+  await expect(page.getByRole('navigation', { name: 'Gente' })).toBeHidden();
 
   // El teclado encoge la parte visible de la ventana: el campo y el último mensaje siguen dentro.
   await field(page).focus();
@@ -153,8 +156,11 @@ test('en el móvil se ve una parte cada vez, y al cerrar sesión no queda ningú
   await expect(message(page, 'Llega abajo')).toBeInViewport();
   await expect(newBelow).toHaveCount(0);
 
+  // Con la conversación recién cargada, las pestañas aún no se han visto: al volver, la activa tiene que quedar a la vista.
+  await page.reload();
   await page.getByRole('link', { name: 'Volver a mensajes' }).click();
   await expect(page).toHaveURL(/\/mensajes$/);
+  await expect(page.getByRole('navigation', { name: 'Gente' }).getByRole('link', { name: 'Mensajes' })).toBeInViewport({ ratio: 1 });
   await field(bertoPage).fill('Otra persona no puede leerlo');
   await bertoPage.getByRole('button', { name: /Abrir Mi Kudos/ }).click();
   await bertoPage.getByRole('menuitem', { name: 'Cerrar sesión' }).click();

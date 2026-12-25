@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { UsersRound } from 'lucide-react';
-import { getProfileTabPath } from '../profile/profileTabs.js';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 
@@ -41,7 +40,7 @@ const SoulmatesEmptyState = ({ missingVotes, category, onClearCategory }) => {
       <div className="flex flex-wrap justify-center gap-3">
         <Button as={Link} to="/descubrir">Votar</Button>
         <Button as={Link} to="/importar" variant="secondary">Importar notas</Button>
-        <Button as={Link} to={getProfileTabPath('compare')} variant="secondary">Compara tus gustos</Button>
+        <Button as={Link} to="/profile/compare" variant="secondary">Compara tus gustos</Button>
       </div>
     </FeedbackState>
   );

@@ -186,15 +186,16 @@
   /* El botón «Volver arriba»: 2 rem sobre lo que haya fijo abajo. */
   --inset-above-nav: calc(2rem + var(--mobile-nav-space) + var(--my-position-space));
 
-  /* Alto máximo de una hoja del móvil: el hueco entre la cabecera (64 px) y la barra inferior. Así no se sale de la
-     pantalla y su final se ve al desplazarla. */
+  /* Alto máximo de una hoja del móvil y del menú de usuario: el hueco entre la cabecera (64 px) y la barra inferior. Así
+     no se salen de la pantalla y su final se ve al desplazarlos. */
   --max-height-sheet: calc(100dvh - 4rem - var(--mobile-nav-space));
   /* Alto máximo de una tabla: sus filas se desplazan por dentro y la cabecera queda fija. */
   --max-height-table: 70vh;
   /* Los mensajes privados. En el móvil, el hueco entre la cabecera (64 px) y la barra inferior o el teclado, que no
-     encoge `dvh`: `--visual-height` lo pone `useVisualHeight`. En escritorio, lo que deja además el título. */
+     encoge `dvh`: `--visual-height` lo pone `useVisualHeight`. En escritorio, lo que dejan
+     además las pestañas de «Gente» y el título. */
   --height-chat: max(14rem, min(100dvh - 4rem - var(--mobile-nav-space), var(--visual-height, 100dvh) - 4rem));
-  --height-chat-wide: max(28rem, 100dvh - 15rem);
+  --height-chat-wide: max(28rem, 100dvh - 19.5rem);
   /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */
   --max-height-modal: calc(100% - 2rem);
   /* La imagen del visor de la galería y el tráiler: lo que dejan la cabecera y los botones del `Modal`, para que se

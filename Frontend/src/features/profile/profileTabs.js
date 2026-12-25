@@ -1,4 +1,4 @@
-import { BarChart3, Dna, HeartHandshake, List, MonitorPlay, ShieldCheck, ThumbsUp, User } from 'lucide-react';
+import { BarChart3, Dna, List, MonitorPlay, ShieldCheck, ThumbsUp, User } from 'lucide-react';
 
 export const profileTabs = [
   { id: 'info', label: 'Información', icon: User },
@@ -6,7 +6,6 @@ export const profileTabs = [
   { id: 'votes', label: 'Historial de votos', icon: ThumbsUp },
   { id: 'stats', label: 'Estadísticas', icon: BarChart3 },
   { id: 'dna', label: 'Mi ADN', icon: Dna },
-  { id: 'compare', label: 'Compara tus gustos', icon: HeartHandshake },
   { id: 'platforms', label: 'Plataformas', icon: MonitorPlay },
   { id: 'privacy', label: 'Privacidad', icon: ShieldCheck },
 ];
