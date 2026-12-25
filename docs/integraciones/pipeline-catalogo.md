@@ -81,6 +81,7 @@ Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/C
   - Un 404 vacía las plataformas, pero no desactiva el ítem: eso lo decide `catalog:refresh`. Con cualquier otro fallo se conservan las que había.
 - **`catalog:sync-climate`** (diario): encola un `SyncClimateJob` por cada destino activo con coordenadas cuyo clima no se ha consultado, hasta `catalog.climate.batch`. Va aparte de `catalog:refresh` porque son medias de 25 años: cada destino se pide una sola vez, tenga clima o no.
   - Un corte no pierde nada: los que falten o fallen siguen pendientes para el día siguiente. El catálogo entero (unos 2.100 destinos) tarda unos 5 días.
+  - Si NASA POWER falla en varios destinos seguidos, se deja de consultar durante un rato (`catalog.providers.nasa_power`) y los jobs que queden terminan sin llamarla, para no retrasar el resto de la cola `catalog`. Se avisa en el log una vez.
   - Como las plataformas, no cambia `last_synced_at` ni `updated_at`.
 - **`catalog:repair-places`** (lo lanza el humano cuando cambian las reglas del alcance de los destinos; ver [../infra/operacion.md](../infra/operacion.md) §6): con `WikidataPlaceProvider::classify()` retira (`inactive`) las ciudades fuera del alcance y los duplicados, y encola un `ImportCatalogItemJob` por los destinos sin foto o sin `region`. `--dry-run` lista sin cambiar nada; si WDQS falla, no cambia nada y sale con error. No está programado.
 - **404 del proveedor:** `status = inactive` y aviso en el log. No se borra, porque puede tener votos.

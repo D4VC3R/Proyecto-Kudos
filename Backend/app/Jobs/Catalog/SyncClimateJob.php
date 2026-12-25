@@ -38,6 +38,11 @@ class SyncClimateJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(NasaPowerClient $power, WikidataPlaceProvider $places): void
     {
+        // Termina sin reintentos ni error: el destino sigue pendiente y lo recoge el siguiente catalog:sync-climate.
+        if ($power->isPaused()) {
+            return;
+        }
+
         $item = Item::query()->find($this->itemId);
 
         if ($item === null) {

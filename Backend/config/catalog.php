@@ -135,6 +135,10 @@ return [
         'nasa_power' => [
             'max_requests' => 1,
             'per_seconds' => 2,
+            // Destinos seguidos sin respuesta (429, 5xx o fallo de conexión, ya con sus reintentos) que pausan las consultas.
+            'max_consecutive_failures' => 3,
+            // Se cuenta desde el primero de esos fallos.
+            'pause_seconds' => 3600,
         ],
         // Una sola cuota para Wikidata, Wikipedia, Commons y las descargas de sus fotos (200/min con User-Agent en Wikipedia).
         'wikimedia' => [

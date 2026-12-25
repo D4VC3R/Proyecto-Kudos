@@ -6,9 +6,11 @@ use App\Jobs\Catalog\SyncClimateJob;
 use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -145,6 +147,81 @@ class SyncClimateCommandTest extends TestCase
 
         $this->assertNull($item->fresh()->climate_synced_at);
         $this->assertSame(3, $this->countRequests('power.larc.nasa.gov'));
+    }
+
+    /** NASA POWER responde mientras $up sea true; si no, da ese estado o, sin estado, no hay conexión. */
+    private function fakeUnstablePower(bool &$up, ?int $status = 503): void
+    {
+        $this->freezeTime();
+        Sleep::fake(syncWithCarbon: true);
+        $body = $this->fixture('catalog/nasa-power/climatology-madrid.json');
+
+        Http::fake(['power.larc.nasa.gov/*' => function (Request $request) use (&$up, $status, $body) {
+            return match (true) {
+                $up => Http::response($body),
+                $status === null => Http::failedConnection()($request),
+                default => Http::response([], $status),
+            };
+        }]);
+    }
+
+    private function syncFails(Item $item): void
+    {
+        $this->assertThrows(fn () => SyncClimateJob::dispatchSync($item->id), HttpClientException::class);
+    }
+
+    #[TestWith([503])]
+    #[TestWith([null])]
+    public function test_con_nasa_power_caida_los_demas_destinos_terminan_sin_llamarla_y_siguen_pendientes(?int $status): void
+    {
+        $up = false;
+        $this->fakeUnstablePower($up, $status);
+        Log::spy();
+
+        foreach (range(1, 3) as $i) {
+            $this->syncFails($this->city());
+        }
+        foreach (range(1, 2) as $i) {
+            SyncClimateJob::dispatchSync($this->city()->id);
+        }
+
+        // 3 destinos × 3 intentos.
+        $this->assertSame(9, $this->countRequests('power.larc.nasa.gov'));
+        $this->assertSame(5, Item::query()->whereNull('climate_synced_at')->count());
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_los_fallos_puntuales_no_detienen_el_resto_del_lote(): void
+    {
+        $up = false;
+        $this->fakeUnstablePower($up);
+
+        foreach (range(1, 2) as $i) {
+            $up = false;
+            $this->syncFails($this->city());
+            $this->syncFails($this->city());
+
+            $up = true;
+            $item = $this->city();
+            SyncClimateJob::dispatchSync($item->id);
+            $this->assertNotNull($item->fresh()->climate);
+        }
+    }
+
+    public function test_pasada_la_pausa_el_comando_recupera_los_destinos_pendientes(): void
+    {
+        $up = false;
+        $this->fakeUnstablePower($up);
+
+        foreach (range(1, 3) as $i) {
+            $this->syncFails($this->city());
+        }
+
+        $up = true;
+        $this->travel(config('catalog.providers.nasa_power.pause_seconds'))->seconds();
+        $this->artisan('catalog:sync-climate')->assertSuccessful();
+
+        $this->assertSame(3, Item::query()->whereNotNull('climate')->count());
     }
 
     public function test_un_pais_usa_las_coordenadas_de_su_capital(): void
