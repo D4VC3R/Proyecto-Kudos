@@ -258,6 +258,7 @@ Respuesta `200`:
 - `email` es opcional y único, y se guarda en minúsculas. `null` o una cadena vacía lo borran.
 - `email` solo sale en las respuestas a su dueño (`login`, `profile` y `profile/export`) y en las de administración. `GET /api/users/{username}` nunca lo incluye.
 - `watch_provider_ids` son ids de `GET /api/watch-providers`, los mismos que admite `GET /api/items?watch_providers[]=8`. Tampoco salen en `GET /api/users/{username}`.
+- `push_connections`, `push_messages` y `push_releases`: qué avisos llegan a los dispositivos (§13).
 
 ## 6) Grupos de rutas
 
@@ -495,3 +496,24 @@ Las de quien tiene la sesión; ninguna otra respuesta las lleva. Además de los 
 - `without_data` son los títulos sin duración o sin número de episodios, que no suman en `hours` ni en `episodes`.
 - Cada récord es `null` si no hay datos.
 - Los totales de la raíz cuentan también los títulos retirados; lo de arriba, solo los que se pueden ver. Por eso `ratings.titles` puede ser menor que `total_votes`.
+
+## 13) Avisos *push*
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/push` | `data.public_key`: la clave con la que se suscribe el navegador. `null` si el servidor no tiene claves; entonces no se ofrecen |
+| `POST /api/push/subscriptions` | Da de alta el navegador con lo que devuelve `PushSubscription.toJSON()`: `endpoint` y `keys` (`p256dh` y `auth`). Se puede repetir. `404` si el servidor no tiene claves |
+| `DELETE /api/push/subscriptions` | Da de baja el `endpoint` del cuerpo. Responde lo mismo si no estaba |
+
+- El alta enciende las preferencias `push_*` que la persona no haya elegido: después hay que volver a pedir el perfil.
+- Con más de 10 dispositivos se borra el más antiguo.
+- `POST /api/logout` admite `push_endpoint`, el de ese navegador, para que deje de recibir avisos. `POST /api/logout-all` da de baja todos.
+- Una sesión que caduca no da de baja el dispositivo: tiene que anular la suscripción el navegador (`unsubscribe()`), y el servidor la borra en el siguiente envío.
+
+El *service worker* recibe este JSON:
+
+```json
+{ "kind": "message", "title": "Mensaje nuevo", "message": "ana te ha escrito.", "url": "/mensajes/<id>" }
+```
+
+`kind` es `connected`, `message` o `wishlist_released`. `url` es siempre una ruta de la web o `null`; la de los mensajes es la misma en toda la conversación, así que sirve de `tag` para agruparlos.

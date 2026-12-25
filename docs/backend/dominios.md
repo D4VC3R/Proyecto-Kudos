@@ -217,10 +217,17 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 ## Notificaciones
 
 - A las cuentas anteriores al registro sin correo se les dice una vez su nombre de usuario (`UsernameAssignedNotification`, enviada por una migración). La reciben todas las que tienen correo: no consta a cuáles se les asignó el nombre.
-- Solo dentro de la aplicación (`InAppNotification`, canal `database`), y se insertan en la misma petición.
+- Todas van dentro de la aplicación (`InAppNotification`, canal `database`), y se insertan en la misma petición.
 - Cada notificación define en `TYPE` el tipo con el que se guarda, y las consultas usan esa constante.
 - `wishlist:notify-releases` revisa desde su última ejecución, marcada en la caché. El job no repite un aviso ya enviado, así que perder la marca no duplica.
 - `notifications:prune` conserva un año las de contenido retirado, porque son la exposición de motivos de la DSA. Ningún plazo puede bajar de `kudos.wishlist.release_lookback_days`.
+- ***Push*** (`PushChannel`): las conexiones nuevas, los estrenos de la *wishlist* y los mensajes llegan además a los dispositivos que la persona haya dado de alta. Sin claves VAPID no se ofrecen ni se envían. Los plazos y los límites, en `config/kudos.php` → `push`.
+  - Cada tipo tiene su preferencia en `profiles`, apagada hasta el primer dispositivo. Al darlo de alta se encienden las que la persona no haya elegido; las que apagó siguen apagadas.
+  - **Un dispositivo avisa a una sola cuenta.** Al activarlo otra en el mismo navegador, la suscripción anterior se borra en vez de cambiar de dueño: así lo que aún espera en la cola para la primera no le llega a la segunda.
+  - El servidor hace peticiones a la dirección que manda el navegador, así que solo admite las de los servicios *push* conocidos (`PushEndpoint`) y no sigue redirecciones.
+  - Un job por dispositivo (`SendPushJob`): reintentar uno no repite el aviso en los demás. Va cifrado en la cola, porque nombra a otra persona, y si el servicio responde 404 o 410 borra la suscripción.
+  - **De un mensaje se dice de quién es, nunca su texto**, y no se guarda en `notifications`: en la web ya están los no leídos. Se comprueba unos segundos después de enviarlo (`PushNewMessageJob`): si ya está leído, la persona tiene la conversación abierta; si han roto, se han bloqueado o se ha borrado, tampoco avisa.
+  - Varios mensajes seguidos avisan una vez: uno no avisa si hay otro sin leer de la misma persona en los minutos anteriores.
 
 ## Propuestas, moderación y reportes
 

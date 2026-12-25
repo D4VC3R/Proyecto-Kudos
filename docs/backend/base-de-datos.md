@@ -31,6 +31,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, qu
 | `conversations`, `messages` | El chat |
 | `reports` | Los reportes y su resolución |
 | `notifications` | Los avisos |
+| `push_subscriptions` | Los navegadores que reciben avisos *push*: la dirección de su servicio *push* y las claves con las que se cifra lo que se les envía |
 | `comparison_uses` | Cuántas comparaciones se han visto cada día con un enlace. Sin ids de nadie, así que no entra en la exportación ni en el borrado de la cuenta |
 | Otras | spatie (roles y permisos), `sessions`, `cache`, `jobs`, `failed_jobs` |
 
@@ -166,6 +167,8 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 - `profiles.soulmates_enabled`: **false** por defecto, por el mismo motivo. Solo puede ser `true` con fecha de nacimiento.
 - `profiles.wishlist_matches_enabled`: **false** por defecto, por el mismo motivo. Solo tiene efecto con las conexiones que también lo tengan activado.
 - `profiles.ratings_visible_to_connections`: **false** por defecto, por el mismo motivo. Al contrario que el anterior, no exige que la otra persona lo tenga activado.
+- `profiles.push_connections`, `push_messages` y `push_releases`: `null` por defecto, que es «aún no ha elegido» y cuenta como `false`. Distinguirlo permite encenderlas con el primer dispositivo sin tocar las que la persona haya apagado.
+- `push_subscriptions.endpoint`: único entre todas las cuentas, porque un navegador avisa a una sola.
 - `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [dominios.md](dominios.md).
 - `user_blocks`: una fila por bloqueo hecho, no por pareja: si los dos se bloquean, hay dos y cada uno quita la suya. El índice `(blocked_id)` es para la búsqueda en el otro sentido.
 - `follows`: que haya una fila no significa que se vea la actividad, porque se conserva aunque el perfil pase a privado. Se consulta siempre con `FollowService` ([dominios.md](dominios.md)).
