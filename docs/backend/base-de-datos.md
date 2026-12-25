@@ -48,7 +48,8 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `description_url` | Obligatoria si el texto viene de Wikipedia (CC BY-SA) |
 | `vote_avg`, `bayes_score` | Media simple y media bayesiana, de 0 a 100; las calcula `ItemStatsService` ([ADR 0001](../adr/0001-ranking-bayesiano.md)) |
 | `quality_score` | 0–100; la calcula `ItemQualityScorer` ([ADR 0002](../adr/0002-quality-score.md)) |
-| `slug` | `{nombre-en-slug}-{año}`, con sufijo si colisiona. Nullable por los ítems de propuestas antiguas |
+| `slug` | `{nombre-en-slug}-{año}`, con sufijo si colisiona. Obligatorio |
+| `category_id` | Obligatoria. Una categoría con ítems, aunque estén borrados (*soft delete*), no se puede borrar (`ON DELETE RESTRICT`) |
 | `name`, `original_title` | El título en español y el original |
 | `released_at` | Base de «Novedades» y de los avisos de la *wishlist* |
 | `attributes` | Según `categories.attribute_schema` |
@@ -108,18 +109,18 @@ La migración de datos `activate_videojuegos_category` (`2026_11_04_000000`) act
 
 ### Votos
 
-`votes.type` está limitado por la restricción `votes_type_check`:
+`votes.type` está limitado por la restricción `votes_type_check`, y `votes_rating_by_type_check` exige la nota en `vote` y la prohíbe en los demás:
 
 ```sql
-CHECK (type IN ('vote', 'skip', 'want', 'not_interested'))
+CHECK (type IN ('vote', 'want', 'not_interested'))
+CHECK ((type = 'vote') = (rating IS NOT NULL))
 ```
 
 - `vote` = lo conozco y lo valoro (nota obligatoria);
 - `want` = me interesa (*wishlist*);
-- `not_interested` = no me interesa;
-- `skip` = valor heredado que la API normaliza a `not_interested`.
+- `not_interested` = no me interesa.
 
-El `down()` de `extend_votes_type_check` convierte `want` y `not_interested` en `skip` antes de restaurar la restricción original. Por qué hay tipos de voto y no una tabla de *wishlist*: [../adr/0005-votacion-dos-pasos-wishlist.md](../adr/0005-votacion-dos-pasos-wishlist.md).
+La migración `enforce_vote_and_item_rules` no corrige las filas que incumplen estas reglas o las de `items`: se detiene sin cambiar nada y dice cuáles son. Por qué hay tipos de voto y no una tabla de *wishlist*: [../adr/0005-votacion-dos-pasos-wishlist.md](../adr/0005-votacion-dos-pasos-wishlist.md).
 
 La nota se guarda en `rating` (0–100, con la restricción `votes_rating_check`). Un 0 es una nota; sin nota es `null`: [../adr/0008-escala-0-100.md](../adr/0008-escala-0-100.md).
 
