@@ -5,7 +5,7 @@ import Checkbox from '../../components/ui/Checkbox.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
 import Select from '../../components/ui/Select.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
-import { SourceLink } from '../items/ItemAttribution.jsx';
+import JustWatchCredit from '../items/JustWatchCredit.jsx';
 import { getProfileTabPath } from '../profile/profileTabs.js';
 
 // En móvil, los dos filtros de cada categoría caben en una fila; el ancho fijo evita que cambien al llegar sus valores.
@@ -62,7 +62,7 @@ const ExploreFilters = ({ ref, filters, platforms, isLoading, hasActiveFilters, 
               <Button as={Link} to={getProfileTabPath('platforms')} variant="link">Elige tus plataformas</Button>
             )}
             <p className="text-caption text-ink-muted">
-              Datos de <SourceLink href="https://www.justwatch.com/es">JustWatch</SourceLink>
+              <JustWatchCredit />
             </p>
           </div>
         )}

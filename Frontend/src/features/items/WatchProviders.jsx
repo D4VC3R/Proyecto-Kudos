@@ -1,5 +1,6 @@
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import { SourceLink } from './ItemAttribution.jsx';
+import JustWatchCredit from './JustWatchCredit.jsx';
 
 const GROUPS = [
   ['subscription', 'Suscripción'],
@@ -8,7 +9,7 @@ const GROUPS = [
   ['buy', 'Compra'],
 ];
 
-// Citar a JustWatch es obligatorio (legal/cumplimiento §1). TMDB no da enlaces a cada plataforma: solo el suyo.
+// TMDB no da enlaces a cada plataforma: solo el suyo.
 const WatchProviders = ({ providers }) => (
   <section aria-labelledby="item-watch" className="mt-10 flex flex-col gap-4">
     <SectionHead id="item-watch" title="Dónde verla" />
@@ -36,7 +37,7 @@ const WatchProviders = ({ providers }) => (
     <p className="text-small text-ink-muted">
       <SourceLink href={providers.link}>Ver las opciones en TMDB</SourceLink>
       <span aria-hidden="true"> · </span>
-      Datos de <SourceLink href="https://www.justwatch.com/es">JustWatch</SourceLink>
+      <JustWatchCredit />
     </p>
   </section>
 );

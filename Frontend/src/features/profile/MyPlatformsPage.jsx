@@ -5,7 +5,7 @@ import Card from '../../components/ui/Card.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import LoadError from '../../components/ui/LoadError.jsx';
-import { SourceLink } from '../items/ItemAttribution.jsx';
+import JustWatchCredit from '../items/JustWatchCredit.jsx';
 // Hooks
 import { useWatchProviders } from '../items/useItemQueries.js';
 import { useProfile } from './useUserQueries.js';
@@ -65,7 +65,7 @@ const MyPlatformsPage = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
           <p className="text-small text-ink-muted">
-            Datos de <SourceLink href="https://www.justwatch.com/es">JustWatch</SourceLink>
+            <JustWatchCredit />
           </p>
           <Button type="submit" isLoading={isPending} icon={Save}>Guardar cambios</Button>
         </div>

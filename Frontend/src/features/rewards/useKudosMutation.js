@@ -10,6 +10,9 @@ import KudosToast from './KudosToast.jsx';
 // Más que un toast normal: son dos líneas.
 const TOAST_DURATION = 5000;
 
+// Lo que cambia al ganar kudos. Los avisos, por si con ellos ha llegado un nivel o una insignia.
+export const KUDOS_QUERY_KEYS = [USER_KEYS.profile, USER_KEYS.ranking, NOTIFICATION_KEYS.all];
+
 /**
  * `useBaseMutation` de una acción que puede dar kudos. Si la respuesta trae alguno, el aviso de éxito dice también
  * cuántos y por qué, en el mismo toast. Sin `successMessage`, no avisa de ninguna de las dos cosas.
@@ -29,9 +32,8 @@ export const useKudosMutation = ({ successMessage, onSuccessExtra, ...options })
       const { total_kudos: total, kudos_awarded: amount, kudos_rewards: rewards = [] } = response.meta ?? {};
       if (total !== undefined) syncTotal(total);
       if (rewards.length > 0) {
-        // Los avisos, por si con ellos ha llegado un nivel o una insignia. Las que ya invalida la mutación no se piden
-        // dos veces.
-        [USER_KEYS.profile, USER_KEYS.ranking, NOTIFICATION_KEYS.all]
+        // Las que ya invalida la mutación no se piden dos veces.
+        KUDOS_QUERY_KEYS
           .filter((queryKey) => !options.invalidateKeys.includes(queryKey))
           .forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
       }
