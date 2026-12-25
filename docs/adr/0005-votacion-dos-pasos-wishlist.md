@@ -8,7 +8,7 @@ La votación original solo tenía "votar con nota" y "saltar". Saltar mezclaba d
 
 ## Decisión
 
-**Tipos de voto.** `votes.type` admite `vote` (con nota), `want` (me interesa) y `not_interested`. El antiguo `skip` se acepta en la entrada y se guarda como `not_interested`; las lecturas tratan los dos igual. La *wishlist* de un usuario son sus votos `want`, no una tabla aparte.
+**Tipos de voto.** `votes.type` admite `vote` (con nota), `want` (me interesa) y `not_interested`. El antiguo `skip` ya no existe: los que quedaban pasaron a `not_interested`. La *wishlist* de un usuario son sus votos `want`, no una tabla aparte.
 
 **Flujo en dos pasos.** La pantalla de votación pregunta primero "¿Lo conoces?":
 - **Sí** → se valora con una nota de 0 a 100 ([ADR 0008](0008-escala-0-100.md));

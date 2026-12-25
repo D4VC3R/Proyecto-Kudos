@@ -134,7 +134,7 @@ class UsageMetricsCommandTest extends TestCase
         $this->vote($u2, $item, '2026-03-04 00:00:00');
         $this->vote($u3, $item, '2026-03-04 00:00:00', Vote::TYPE_WANT);
         $this->vote($u4, $item, '2026-03-10 10:00:00', Vote::TYPE_NOT_INTERESTED);
-        $this->vote($u5, $item, '2026-03-10 10:00:00', Vote::TYPE_SKIP);
+        $this->vote($u5, $item, '2026-03-10 10:00:00', Vote::TYPE_NOT_INTERESTED);
         $this->vote($u6, $item, '2026-03-03 23:59:59');
 
         $rows = $this->metrics->votesPerDay($this->weekStart, now());

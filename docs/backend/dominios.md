@@ -6,7 +6,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 
 ([ADR 0008](../adr/0008-escala-0-100.md) y [0005](../adr/0005-votacion-dos-pasos-wishlist.md))
 
-- Tipos: `vote` (el único con nota y el único que cuenta para medias y kudos), `want` (la *wishlist*) y `not_interested`. `skip` es heredado: la API lo convierte en `not_interested` y las lecturas los tratan igual.
+- Tipos: `vote` (el único con nota y el único que cuenta para medias y kudos), `want` (la *wishlist*) y `not_interested`.
 - Una nota no se convierte en `want` ni en `not_interested`: hay que borrar el voto y crear otro. Al revés sí se puede, y da los kudos de la primera valoración.
 - Todo lo que pone, cambia o quita una nota recalcula con `ItemStatsService::recalculate()`, bajo el bloqueo del ítem ([arquitectura.md](arquitectura.md) §4).
 - La cola de descubrimiento (`NextCategoryItemService`) se cachea por usuario y categoría, y al servir cada ítem se vuelve a filtrar con los mismos criterios: puede haberse votado, desactivado o empobrecido después. `meta.remaining` es lo que queda del lote y `meta.remaining_total`, el total real.

@@ -37,7 +37,7 @@ class ProfileStatisticsTest extends TestCase
         Vote::factory()->byUser($user)->forItem($itemB)->rated(80)->create();
         Vote::factory()->byUser($user)->forItem($other)->want()->create();
         Vote::factory()->byUser($user)->forItem($other2)->notInterested()->create();
-        Vote::factory()->byUser($user)->forItem($other3)->unrated(Vote::TYPE_SKIP)->create();
+        Vote::factory()->byUser($user)->forItem($other3)->notInterested()->create();
 
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id]);
         Proposal::factory()->accepted()->create(['creator_id' => $user->id, 'category_id' => $categoryA->id])->delete();

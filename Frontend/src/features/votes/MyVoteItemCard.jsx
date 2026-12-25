@@ -8,7 +8,6 @@ import Button from '../../components/ui/Button.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import ItemThumb from '../items/ItemThumb.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
-import { getVoteType } from './votes.js';
 
 const VOTE_TYPE_LABELS = {
   vote: 'Votado',
@@ -38,7 +37,7 @@ const MyVoteItemCard = ({ vote, isDeleting, onDeleteClick, onRateClick }) => {
                 name
               )}
             </h3>
-            <Chip>{VOTE_TYPE_LABELS[getVoteType(vote)]}</Chip>
+            <Chip>{VOTE_TYPE_LABELS[vote.type]}</Chip>
           </div>
 
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-ink-muted">

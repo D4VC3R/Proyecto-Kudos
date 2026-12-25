@@ -13,38 +13,16 @@ use Illuminate\Validation\Rule;
 class UpdateVoteRequest extends FormRequest
 {
     /**
-     * Normaliza el tipo destino antes de validar: skip pasa a not_interested y, si no se envía,
-     * el destino es el tipo actual del voto (también normalizado).
+     * Si no se envía el tipo destino, es el actual del voto.
      */
     protected function prepareForValidation(): void
     {
-        $type = $this->input('type');
-
-        if ($type === null || $type === '') {
-            $type = $this->currentType();
-        }
-
-        if ($type === Vote::TYPE_SKIP) {
-            $type = Vote::TYPE_NOT_INTERESTED;
-        }
-
-        $this->merge(['type' => $type]);
-    }
-
-    /**
-     * Tipo actual del voto, con el valor heredado skip normalizado a not_interested.
-     */
-    protected function currentType(): ?string
-    {
-        $type = $this->route('vote')->type;
-
-        return $type === Vote::TYPE_SKIP ? Vote::TYPE_NOT_INTERESTED : $type;
+        $this->merge(['type' => $this->input('type') ?? $this->route('vote')->type]);
     }
 
     public function rules(): array
     {
         return [
-            // skip también se acepta: prepareForValidation() lo convierte en not_interested
             'type' => ['required', Rule::in([Vote::TYPE_VOTE, Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED])],
             'rating' => [
                 'nullable',
@@ -52,7 +30,7 @@ class UpdateVoteRequest extends FormRequest
                 'min:0',
                 'max:100',
                 // Pasar a valoración desde want/not_interested exige nota; cambiar la nota de un vote la deja opcional
-                Rule::requiredIf(fn () => $this->input('type') === Vote::TYPE_VOTE && $this->currentType() !== Vote::TYPE_VOTE),
+                Rule::requiredIf(fn () => $this->input('type') === Vote::TYPE_VOTE && $this->route('vote')->type !== Vote::TYPE_VOTE),
                 Rule::prohibitedIf(fn () => in_array($this->input('type'), [Vote::TYPE_WANT, Vote::TYPE_NOT_INTERESTED], true)),
             ],
         ];

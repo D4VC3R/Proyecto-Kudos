@@ -54,7 +54,7 @@ class VoteController extends Controller
                 : match ($vote->type) {
                     Vote::TYPE_VOTE => 'Voto registrado correctamente.',
                     Vote::TYPE_WANT => 'Ítem añadido a tu wishlist.',
-                    default => 'Item pasado correctamente.', // not_interested (y skip normalizado)
+                    default => 'Item pasado correctamente.', // not_interested
                 },
             data: new VoteResource($vote->load('item')),
             meta: [
@@ -66,7 +66,7 @@ class VoteController extends Controller
                     ? match ($vote->type) {
                         Vote::TYPE_VOTE => 'already_voted',
                         Vote::TYPE_WANT => 'already_wanted',
-                        default => 'already_skipped', // not_interested y skip: se mantiene el valor heredado (R7)
+                        default => 'already_skipped', // not_interested: se mantiene el valor heredado (R7)
                     }
                     : null,
             ],

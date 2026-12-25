@@ -118,17 +118,7 @@ class UsageMetricsService
                 continue;
             }
 
-            if ($row->type === Vote::TYPE_VOTE) {
-                $column = 'vote';
-            } elseif ($row->type === Vote::TYPE_WANT) {
-                $column = 'want';
-            } elseif (in_array($row->type, Vote::NOT_INTERESTED_TYPES, true)) {
-                $column = 'not_interested';
-            } else {
-                continue;
-            }
-
-            $days[$key][$column] += (int) $row->total;
+            $days[$key][$row->type] += (int) $row->total;
             $days[$key]['total'] += (int) $row->total;
         }
 

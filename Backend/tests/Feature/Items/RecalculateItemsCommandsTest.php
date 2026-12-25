@@ -121,7 +121,7 @@ class RecalculateItemsCommandsTest extends TestCase
         [$u1, $u2, $u3] = User::factory()->count(3)->create()->all();
         Vote::factory()->byUser($u1)->forItem($item1)->rated(75)->create();
         Vote::factory()->byUser($u2)->forItem($item1)->rated(80)->create();
-        Vote::factory()->byUser($u3)->forItem($item1)->unrated(Vote::TYPE_SKIP)->create();
+        Vote::factory()->byUser($u3)->forItem($item1)->notInterested()->create();
 
         $this->artisan('items:recalculate-stats')->assertSuccessful();
 
