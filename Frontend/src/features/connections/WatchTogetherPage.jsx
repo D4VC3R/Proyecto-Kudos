@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Bookmark, Dices } from 'lucide-react';
-import { WISHLIST_MATCHES_LABEL, WISHLIST_MATCHES_NOTICE } from './watchTogether.js';
+import { SHARING_SETTINGS } from '../profile/sharingSettings.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
@@ -12,6 +12,8 @@ import ItemGrid from '../items/ItemGrid.jsx';
 import WishlistPickModal from '../wishlist/WishlistPickModal.jsx';
 // Hooks
 import { useWatchTogetherPage } from './useWatchTogetherPage.js';
+
+const { label, description } = SHARING_SETTINGS.wishlist_matches_enabled;
 
 const WatchTogetherPage = () => {
   const { state, actions, refs } = useWatchTogetherPage();
@@ -41,13 +43,13 @@ const WatchTogetherPage = () => {
           icon={Bookmark}
           title="Tenéis que activarlo las dos personas"
           titleAs="h2"
-          description={`Se activa en el perfil, con «${WISHLIST_MATCHES_LABEL}».`}
+          description={`Se activa en «Ajustes», con «${label}».`}
           isBoxed
         >
           {state.canActivate && (
             <div className="flex max-w-sm flex-col items-center gap-4">
-              <p className="text-small text-ink-muted">{WISHLIST_MATCHES_NOTICE}</p>
-              <Button onClick={actions.handleActivate} isLoading={state.isActivating}>Activar en mi perfil</Button>
+              <p className="text-small text-ink-muted">{description}</p>
+              <Button onClick={actions.handleActivate} isLoading={state.isActivating}>Activar</Button>
             </div>
           )}
         </FeedbackState>

@@ -91,14 +91,14 @@ test('recuperar la cuenta con el código cambia la contraseña y da otro código
   await loginWithForm(page, { username: user.username, password });
 });
 
-test('desde «Privacidad» se genera otro código con la contraseña', async ({ page }) => {
+test('desde «Ajustes» se genera otro código con la contraseña', async ({ page }) => {
   const user = await registerUser();
   await login(page, user);
   await page.goto('/profile');
   await expect(page.getByLabel('Nombre de usuario')).toHaveValue(user.username);
   await expect(page.getByText('No tienes código de recuperación.')).toHaveCount(0);
 
-  await page.goto('/profile/privacy');
+  await page.goto('/profile/settings');
   await page.getByRole('button', { name: 'Generar código' }).click();
   const dialog = page.getByRole('dialog', { name: 'Generar código' });
   const password = dialog.getByLabel('Contraseña', { exact: true });
@@ -130,7 +130,7 @@ test('una cuenta anterior entra con su correo, ve su nombre de usuario y se le p
   // Tampoco tiene código de recuperación: el perfil se lo recuerda.
   await expect(page.getByText('No tienes código de recuperación.')).toBeVisible();
   await page.getByRole('link', { name: 'Generar código' }).click();
-  await expect(page).toHaveURL(/\/profile\/privacy$/);
+  await expect(page).toHaveURL('/profile/settings#privacy');
 });
 
 test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', async ({ page }) => {

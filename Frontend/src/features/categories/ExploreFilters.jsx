@@ -6,7 +6,7 @@ import FilterBar from '../../components/ui/FilterBar.jsx';
 import Select from '../../components/ui/Select.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import JustWatchCredit from '../items/JustWatchCredit.jsx';
-import { getProfileTabPath } from '../profile/profileTabs.js';
+import { getSettingsPath } from '../profile/profileTabs.js';
 
 // En móvil caben dos filtros por fila; el ancho fijo evita que cambien al llegar sus valores.
 const FIELD = 'min-w-0 flex-1 basis-32 sm:w-52 sm:flex-none';
@@ -59,7 +59,7 @@ const ExploreFilters = ({ ref, filters, platforms, isLoading, hasActiveFilters, 
                 disabled={platforms.isLoading}
               />
             ) : (
-              <Button as={Link} to={getProfileTabPath('platforms')} variant="link">Elige tus plataformas</Button>
+              <Button as={Link} to={getSettingsPath('platforms')} variant="link">Elige tus plataformas</Button>
             )}
             <p className="text-caption text-ink-muted">
               <JustWatchCredit />

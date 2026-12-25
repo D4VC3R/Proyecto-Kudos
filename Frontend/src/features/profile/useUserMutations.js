@@ -11,7 +11,8 @@ import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
 
 // Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
-export const useUpdateProfile = ({ setError } = {}) => {
+export const useUpdateProfile = ({ setError, successMessage = 'Perfil actualizado correctamente' } = {}) => {
+  const queryClient = useQueryClient();
   const patchUser = useSessionStore((state) => state.patchUser);
 
   return useKudosMutation({
@@ -19,9 +20,11 @@ export const useUpdateProfile = ({ setError } = {}) => {
     setError,
     // Cambiar la fecha de nacimiento puede romper las conexiones y borrar sus avisos. «Qué vemos juntos» depende del ajuste.
     invalidateKeys: [USER_KEYS.profile, USER_KEYS.publicProfiles, COMPARISON_KEYS.all, CONNECTION_KEYS.all, NOTIFICATION_KEYS.all],
-    successMessage: 'Perfil actualizado correctamente',
+    successMessage,
     onSuccessExtra: (response) => {
-      if (response.data) patchUser({ avatar: response.data.avatar });
+      // La respuesta es el mismo perfil que devuelve GET /profile: lo guardado se ve sin esperar a que se vuelva a pedir.
+      queryClient.setQueryData(USER_KEYS.profile, response);
+      patchUser({ avatar: response.data.avatar });
     }
   });
 };

@@ -27,7 +27,7 @@ const ForgotPasswordPage = () => {
           <p className="mt-2 text-small text-ink-muted">
             {recovered
               ? 'Hemos cerrado todas tus sesiones. El código que has usado ya no vale: este es el nuevo.'
-              : 'Usa el código de recuperación que te dimos al crear la cuenta o que generaste en tu perfil.'}
+              : 'Usa el código de recuperación que te dimos al crear la cuenta o que generaste en «Ajustes».'}
           </p>
         </div>
         {recovered ? (

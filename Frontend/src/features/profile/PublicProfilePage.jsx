@@ -17,6 +17,7 @@ import PublicListCard from './PublicListCard.jsx';
 import PublicReviewCard from './PublicReviewCard.jsx';
 // Hooks
 import { usePublicProfilePage } from './usePublicProfilePage.js';
+import { getProfileTabPath } from './profileTabs.js';
 import { formatCount } from '../../lib/formatters.js';
 
 const PublicProfilePage = () => {
@@ -96,7 +97,7 @@ const PublicProfilePage = () => {
           ) : (
             <>
               Tu perfil es privado: solo lo ves tú. Puedes hacerlo público en{' '}
-              <Button as={Link} to="/profile" variant="link">Mi perfil</Button>.
+              <Button as={Link} to={getProfileTabPath('settings')} variant="link">Ajustes</Button>.
             </>
           )}
         </p>
