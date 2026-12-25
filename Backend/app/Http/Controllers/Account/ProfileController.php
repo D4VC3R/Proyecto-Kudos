@@ -12,6 +12,7 @@ use App\Http\Resources\Account\AccountExportResource;
 use App\Http\Resources\Account\MinimalProfileResource;
 use App\Http\Resources\Account\OwnCulturalDnaResource;
 use App\Http\Resources\Account\ProfileResource;
+use App\Http\Resources\Account\UserStatisticsResource;
 use App\Services\Account\CulturalDnaService;
 use App\Services\Account\UserStatisticsService;
 use App\Services\Social\ChatService;
@@ -42,7 +43,7 @@ class ProfileController extends Controller
 
     public function statistics(Request $request, UserStatisticsService $statistics): JsonResponse
     {
-        return $this->respondData($statistics->forUser($request->user()));
+        return $this->respondData(new UserStatisticsResource($statistics->forUser($request->user())));
     }
 
     public function dna(Request $request, CulturalDnaService $dna): JsonResponse

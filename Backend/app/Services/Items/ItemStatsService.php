@@ -4,6 +4,7 @@ namespace App\Services\Items;
 
 use App\Models\Item;
 use App\Models\Vote;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -52,18 +53,29 @@ class ItemStatsService
      */
     public function ratingDistribution(string $itemId): array
     {
-        $votesByRating = Vote::query()
-            ->where('item_id', $itemId)
-            ->whereIn('type', Vote::RATED_TYPES)
-            ->toBase()
-            ->selectRaw('rating, COUNT(*) AS votes')
-            ->groupBy('rating')
-            ->pluck('votes', 'rating');
+        return self::distribution(
+            Vote::query()
+                ->where('item_id', $itemId)
+                ->whereIn('type', Vote::RATED_TYPES)
+                ->toBase()
+                ->selectRaw('rating, COUNT(*) AS votes')
+                ->groupBy('rating')
+                ->get()
+        );
+    }
 
+    /**
+     * Reparte en los diez tramos los votos ya agrupados por nota. Una nota puede venir en varias filas.
+     *
+     * @param  Collection<int, object{rating: int, votes: int}>  $rows
+     * @return list<array{min: int, max: int, count: int}>
+     */
+    public static function distribution(Collection $rows): array
+    {
         $ranges = array_map(fn (int $min) => ['min' => $min, 'max' => $min === 90 ? 100 : $min + 9, 'count' => 0], range(0, 90, 10));
 
-        foreach ($votesByRating as $rating => $votes) {
-            $ranges[min(9, intdiv($rating, 10))]['count'] += $votes;
+        foreach ($rows as $row) {
+            $ranges[min(9, intdiv($row->rating, 10))]['count'] += $row->votes;
         }
 
         return $ranges;

@@ -31,6 +31,12 @@ class Vote extends Model
     // Tipos que llevan nota y cuentan para las medias y los kudos
     public const RATED_TYPES = [self::TYPE_VOTE];
 
+    /**
+     * Votos hechos a mano, en SQL: los no importados y los importados que se han cambiado después. El segundo de margen es
+     * porque, al importar, imported_at se fija justo antes que updated_at y puede caer en el anterior.
+     */
+    public const BY_HAND_SQL = "(votes.imported_at IS NULL OR votes.updated_at > votes.imported_at + INTERVAL '1 second')";
+
     protected $fillable = [
         'user_id',
         'item_id',

@@ -322,6 +322,15 @@ class Item extends Model
         return $query->active()->whereHas('category', fn ($category) => $category->active());
     }
 
+    /** Los que se pueden ver y ha valorado la persona, unidos a su voto (tabla votes). */
+    public function scopeRatedBy($query, User $user)
+    {
+        return $query->visible()
+            ->join('votes', 'votes.item_id', '=', 'items.id')
+            ->where('votes.user_id', $user->id)
+            ->whereIn('votes.type', Vote::RATED_TYPES);
+    }
+
     /** Los de ficha suficientemente completa (quality_score). */
     public function scopeDiscoverable($query)
     {
