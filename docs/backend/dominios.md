@@ -155,6 +155,15 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - Si cambia la forma de lo que guarda la caché, hay que subir la versión de su clave: un despliegue no la vacía.
 - En el perfil público, `dna` es `null` tanto si su dueño no lo enseña como si le faltan títulos: no se dice cuál es el caso.
 
+## Estadísticas
+
+- Son **solo para su dueño** (`UserStatisticsService`, `UserStatisticsResource`): no van en el perfil público ni en ninguna otra respuesta.
+- Los votos se agrupan en la base de datos, con un número fijo de consultas, y no se guardan en la caché.
+- La fecha de una nota es la de su último cambio (`updated_at`): un título que pasa de la *wishlist* a valorado conserva su `created_at`. Cambiar una nota la mueve al mes del cambio. Los meses son en UTC.
+- Los votos importados van aparte en la actividad y no cuentan para el mes con más votos, que si no sería siempre el de la importación. Un voto importado que después se cambia a mano pasa a contar como hecho a mano (`Vote::BY_HAND_SQL`, la misma regla que las métricas de uso).
+- Los 100 mejores son los primeros de «Mejor valorados» en cada categoría. Un título sin votos no está entre ellos.
+- El título más antiguo sale de `released_at`, así que un destino nunca lo es. El que más se aparta de la comunidad sigue el criterio del ADN (`dna.community_min_votes`).
+
 ## Listas
 
 - La tabla es `lists` y el modelo, `UserList` (`List` es una palabra reservada). Las editoriales solo las gestiona el admin; las de usuario, su dueño.

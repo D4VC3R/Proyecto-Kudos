@@ -459,3 +459,39 @@ El ADN de quien tiene la sesión. El campo `dna` de `GET /api/users/{username}` 
 - Las claves de `favorites` dependen de la categoría y van siempre, aunque estén vacías: `genres`, `directors` y `cast` en Películas; `genres`, `creators` y `cast` en Series; `genres`, `platforms` y `studios` en Videojuegos; `countries` y `regions` en Destinos, cuya `decade` es siempre `null`.
 - `popularity.titles` son los títulos con popularidad conocida, no todos los valorados. `verdict` es `mainstream`, `balanced` o `niche`.
 - `popularity` y `hidden_gem` pueden ser `null` aunque haya ADN. `archetype`, no.
+
+## 12) Estadísticas
+
+### `GET /api/profile/statistics`
+
+Las de quien tiene la sesión; ninguna otra respuesta las lleva. Además de los totales (`total_votes`, `average_rating`…):
+
+```json
+{
+  "ratings": { "titles": 12, "average": 71.5, "distribution": [{ "min": 0, "max": 9, "count": 1 }] },
+  "by_category": [
+    {
+      "category": { "id": "uuid", "name": "Películas", "slug": "peliculas", "icon": null },
+      "ratings": { "titles": 8, "average": 74.1, "distribution": [] },
+      "top_100": { "rated": 5, "total": 100 }
+    }
+  ],
+  "monthly_activity": [{ "month": "2026-01", "rated": 3, "imported": 0 }],
+  "time_spent": {
+    "movies": { "hours": 14.5, "titles": 8, "without_data": 1 },
+    "series": { "episodes": 120, "titles": 4, "without_data": 0 }
+  },
+  "records": {
+    "oldest": { "item": {}, "rating": 80 },
+    "longest_movie": { "item": {}, "rating": 90, "minutes": 201 },
+    "contrarian": { "item": {}, "rating": 20 },
+    "busiest_month": { "month": "2026-01", "titles": 3 }
+  }
+}
+```
+
+- `distribution` tiene siempre diez tramos, como la de la ficha; `monthly_activity`, siempre 12 meses, del más antiguo al actual; y `by_category`, todas las categorías activas. Lo que no tiene votos va a 0, y su `average`, a `null`.
+- `top_100.total` baja de 100 si la categoría tiene menos títulos con votos.
+- `without_data` son los títulos sin duración o sin número de episodios, que no suman en `hours` ni en `episodes`.
+- Cada récord es `null` si no hay datos.
+- Los totales de la raíz cuentan también los títulos retirados; lo de arriba, solo los que se pueden ver. Por eso `ratings.titles` puede ser menor que `total_votes`.
