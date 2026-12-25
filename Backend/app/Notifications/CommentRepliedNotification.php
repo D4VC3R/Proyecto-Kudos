@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
  */
 class CommentRepliedNotification extends InAppNotification
 {
+    public const TYPE = 'comment_replied';
+
     public function __construct(public readonly ItemComment $reply) {}
 
     /**
@@ -25,7 +27,7 @@ class CommentRepliedNotification extends InAppNotification
         $excerpt = Str::limit((string) $this->reply->content, 100);
 
         return [
-            'kind' => 'comment_replied',
+            'kind' => self::TYPE,
             'title' => 'Han respondido a tu comentario',
             'message' => "{$replierName} ha respondido a tu comentario en «{$item?->name}»: «{$excerpt}»",
             'url' => $item ? $this->itemUrl($item) : null,

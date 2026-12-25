@@ -4,7 +4,6 @@ namespace Tests\Feature\Account;
 
 use App\Actions\Lists\LikeListAction;
 use App\Models\Category;
-use App\Models\Item;
 use App\Models\ItemComment;
 use App\Models\KudosTransaction;
 use App\Models\Proposal;
@@ -104,7 +103,7 @@ class BadgesTest extends TestCase
         foreach (range(1, 18) as $number) {
             KudosTransaction::create([
                 'user_id' => $this->user->id, 'kudos_amount' => 5, 'reason' => KudosTransaction::REASON_WISHLIST_RATED,
-                'action_key' => "test:{$number}", 'reference_type' => Item::class, 'reference_id' => $this->user->id,
+                'action_key' => "test:{$number}", 'reference_type' => 'item', 'reference_id' => $this->user->id,
             ]);
         }
 
@@ -211,7 +210,7 @@ class BadgesTest extends TestCase
 
     private function noticesOf(User $user, string $badge): int
     {
-        return $user->notifications()->where('type', BadgeEarnedNotification::class)->get()->where('data.badge', $badge)->count();
+        return $user->notifications()->where('type', BadgeEarnedNotification::TYPE)->get()->where('data.badge', $badge)->count();
     }
 
     /** Valoraciones ya guardadas, sin pasar por la API. */

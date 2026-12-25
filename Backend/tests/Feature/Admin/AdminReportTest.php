@@ -40,7 +40,7 @@ class AdminReportTest extends TestCase
     private function reportOf($reportable, array $attrs = []): Report
     {
         return Report::factory()->create($attrs + [
-            'reportable_type' => $reportable::class,
+            'reportable_type' => $reportable->getMorphClass(),
             'reportable_id' => $reportable->getKey(),
         ]);
     }

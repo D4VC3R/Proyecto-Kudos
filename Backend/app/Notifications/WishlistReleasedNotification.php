@@ -9,6 +9,8 @@ use App\Models\Item;
  */
 class WishlistReleasedNotification extends InAppNotification
 {
+    public const TYPE = 'wishlist_released';
+
     public function __construct(public readonly Item $item) {}
 
     /**
@@ -19,7 +21,7 @@ class WishlistReleasedNotification extends InAppNotification
         $this->item->loadMissing('category:id,slug');
 
         return [
-            'kind' => 'wishlist_released',
+            'kind' => self::TYPE,
             'title' => 'Ya está disponible',
             'message' => "«{$this->item->name}», de tu wishlist, ya está disponible.",
             'url' => $this->itemUrl($this->item),

@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Models\Message;
 use App\Models\Report;
-use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,8 +27,8 @@ class ResolveReportRequest extends FormRequest
             }
 
             $error = match ($this->route('report')?->reportable_type) {
-                User::class => 'Un perfil no se puede ocultar: usa «Eliminar» para vaciar su contenido público.',
-                Message::class => 'Un mensaje no se puede ocultar: usa «Eliminar».',
+                'user' => 'Un perfil no se puede ocultar: usa «Eliminar» para vaciar su contenido público.',
+                'message' => 'Un mensaje no se puede ocultar: usa «Eliminar».',
                 default => null,
             };
 

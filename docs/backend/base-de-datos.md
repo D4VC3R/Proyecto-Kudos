@@ -8,6 +8,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, qu
 2. **Esquema contenido:** antes que una tabla nueva, se amplía una existente cuando basta (por ejemplo, `votes.type` en lugar de una tabla `user_items`). El §4 recoge lo descartado.
 3. **Migraciones nuevas** con un `down()` que funcione (R5).
 4. **Datos externos:** se guarda la ficha normalizada (textos en español, atributos, fechas, IDs externos e imágenes reducidas con su licencia). **Nunca** se guarda el payload en bruto (TMDB prohíbe conservarlo más de 6 meses). Lo volátil va solo en Redis, con TTL.
+5. **Nombres cortos, no clases de PHP:** las columnas `*_type` guardan los nombres del *morph map* (`AppServiceProvider`) y `notifications.type`, la constante `TYPE` de la notificación. Un modelo nuevo que se guarde en ellas se añade al mapa; cambiar un nombre exige migrar los datos.
 
 ## 2. Tablas
 
@@ -145,7 +146,7 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 - `item_comments.user_id` nullable: un comentario con `user_id` nulo es un comentario anonimizado al borrar la cuenta de su autor (texto `[comentario eliminado]`). La FK `item_comments_user_id_foreign` (`cascadeOnDelete`) se conserva. El `down()` de su migración borra los comentarios anonimizados (y sus respuestas, por la FK `parent_id`) antes de volver a `NOT NULL`.
 - `reports`:
   - `reporter_id` queda a null si quien reporta borra su cuenta;
-  - `reportable_type` guarda el nombre de la clase, sin *morph map*: `App\Models\ItemComment`, `UserList`, `User` o `Message`;
+  - `reportable_type`: `comment`, `list`, `user` o `message`, los mismos valores que en la API;
   - `reason`: `spam`, `odio`, `acoso`, `ilegal`, `spoiler` u `otro`; `status`: `pending`, `resolved` o `dismissed`;
   - `message_copy` y `message_author_id`, solo en los reportes de mensajes: la copia que ve la administración y su autor. Las dos pasan a `null` a los 12 meses;
   - índice parcial único `reports_pending_unique`: un usuario no repite un reporte pendiente del mismo contenido.

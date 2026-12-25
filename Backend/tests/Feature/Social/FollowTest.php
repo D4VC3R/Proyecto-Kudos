@@ -61,7 +61,7 @@ class FollowTest extends TestCase
         $this->actingAs(User::firstWhere('username', 'carla'), 'sanctum');
         $this->postJson("/api/follows/{$this->berto->id}")->assertOk();
 
-        $notifications = $this->berto->notifications()->where('type', NewFollowerNotification::class)->get();
+        $notifications = $this->berto->notifications()->where('type', NewFollowerNotification::TYPE)->get();
         // De quien tiene el perfil privado no hay página que abrir.
         $this->assertEqualsCanonicalizing(
             [['ana ha empezado a seguirte.', '/u/ana'], ['carla ha empezado a seguirte.', '/u/berto']],

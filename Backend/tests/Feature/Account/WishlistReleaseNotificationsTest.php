@@ -25,7 +25,7 @@ class WishlistReleaseNotificationsTest extends TestCase
 
     private function wishlistNotificationsFor(User $user)
     {
-        return $user->notifications()->where('type', WishlistReleasedNotification::class)->get();
+        return $user->notifications()->where('type', WishlistReleasedNotification::TYPE)->get();
     }
 
     private function runCommandOn(string $date): void

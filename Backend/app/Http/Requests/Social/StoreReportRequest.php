@@ -19,7 +19,7 @@ class StoreReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reportable_type' => ['required', 'string', Rule::in(array_keys(Report::REPORTABLE_TYPES))],
+            'reportable_type' => ['required', 'string', Rule::in(Report::REPORTABLE_TYPES)],
             'reportable_id' => ['required', 'uuid'],
             'reason' => ['required', 'string', Rule::in(array_keys(Report::REASON_LABELS))],
             'details' => ['nullable', 'string', 'max:1000', 'required_if:reason,otro'],

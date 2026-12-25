@@ -56,7 +56,7 @@ class ReportApiTest extends TestCase
 
         $this->assertDatabaseHas('reports', [
             'reporter_id' => $reporter->id,
-            'reportable_type' => ItemComment::class,
+            'reportable_type' => 'comment',
             'reportable_id' => $comment->id,
             'reason' => 'acoso',
             'status' => 'pending',
@@ -77,8 +77,8 @@ class ReportApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.reportable_type', 'user');
 
-        $this->assertDatabaseHas('reports', ['reportable_type' => UserList::class, 'reportable_id' => $list->id]);
-        $this->assertDatabaseHas('reports', ['reportable_type' => User::class, 'reportable_id' => $other->id]);
+        $this->assertDatabaseHas('reports', ['reportable_type' => 'list', 'reportable_id' => $list->id]);
+        $this->assertDatabaseHas('reports', ['reportable_type' => 'user', 'reportable_id' => $other->id]);
     }
 
     public function test_no_puede_reportar_una_lista_privada(): void

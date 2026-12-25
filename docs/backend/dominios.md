@@ -204,6 +204,7 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 
 - A las cuentas anteriores al registro sin correo se les dice una vez su nombre de usuario (`UsernameAssignedNotification`, enviada por una migración). La reciben todas las que tienen correo: no consta a cuáles se les asignó el nombre.
 - Solo dentro de la aplicación (`InAppNotification`, canal `database`), y se insertan en la misma petición.
+- Cada notificación define en `TYPE` el tipo con el que se guarda, y las consultas usan esa constante.
 - `wishlist:notify-releases` revisa desde su última ejecución, marcada en la caché. El job no repite un aviso ya enviado, así que perder la marca no duplica.
 - `notifications:prune` conserva un año las de contenido retirado, porque son la exposición de motivos de la DSA. Ningún plazo puede bajar de `kudos.wishlist.release_lookback_days`.
 
@@ -213,7 +214,7 @@ El sitemap (`SitemapService`) y el `noindex` de las fichas con pocos votos está
 - Al editar una propuesta, sin imagen nueva se conserva la guardada; una nueva la sustituye. Un fallo al descargarla o procesarla no impide crear ni editar la propuesta, que se queda con la que tuviera: la respuesta lo dice con `meta.images_failed`.
 - Ocultar o borrar contenido ajeno se registra con `ModerationAuditLogger` y avisa al autor con el motivo y el correo de reclamación (`LEGAL_CONTACT_EMAIL`). Los comentarios pasan por `ModerateCommentAction` y los reportes, por `ResolveReportAction`, que cierra también los demás reportes pendientes del mismo contenido.
 - Una lista ocultada por moderación lleva `hidden_by_moderation_at`, para que su dueño no pueda volver a publicarla. Un perfil no se oculta: se vacía. Un mensaje privado tampoco: se elimina.
-- `reportable_type` guarda el nombre de la clase, sin *morph map*, por Spatie.
+- `reportable_type` guarda el nombre corto del *morph map*, que es también el valor de la API ([base-de-datos.md](base-de-datos.md) §1).
 
 ## Media
 

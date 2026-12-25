@@ -9,6 +9,8 @@ use App\Models\User;
  */
 class NewFollowerNotification extends InAppNotification
 {
+    public const TYPE = 'new_follower';
+
     public function __construct(public readonly User $follower) {}
 
     /**
@@ -20,7 +22,7 @@ class NewFollowerNotification extends InAppNotification
         $username = $this->follower->publicUsername() ?? $notifiable->username;
 
         return [
-            'kind' => 'new_follower',
+            'kind' => self::TYPE,
             'title' => 'Alguien te sigue',
             'message' => "{$this->follower->username} ha empezado a seguirte.",
             'url' => "/u/{$username}",

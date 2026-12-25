@@ -52,7 +52,7 @@ class FollowUserAction
      */
     private function notify(User $followed, User $follower): void
     {
-        if (! $followed->notificationsAbout(NewFollowerNotification::class, 'follower_id', $follower->id)->exists()) {
+        if (! $followed->notificationsAbout(NewFollowerNotification::TYPE, 'follower_id', $follower->id)->exists()) {
             $followed->notify(new NewFollowerNotification($follower));
         }
     }

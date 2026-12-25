@@ -23,7 +23,7 @@ class ListLikeTest extends TestCase
 
     private function likedNotifications(User $owner)
     {
-        return $owner->notifications()->where('type', ListLikedNotification::class)->get();
+        return $owner->notifications()->where('type', ListLikedNotification::TYPE)->get();
     }
 
     public function test_sin_sesion_da_401(): void

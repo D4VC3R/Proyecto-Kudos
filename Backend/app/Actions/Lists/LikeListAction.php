@@ -50,7 +50,7 @@ class LikeListAction
      */
     private function notifyOwner(User $owner, UserList $list, User $liker): void
     {
-        $alreadyNotified = $owner->notificationsAbout(ListLikedNotification::class, 'list_id', $list->id)
+        $alreadyNotified = $owner->notificationsAbout(ListLikedNotification::TYPE, 'list_id', $list->id)
             ->where('created_at', '>=', now()->startOfDay())
             ->exists();
 

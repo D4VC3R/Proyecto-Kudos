@@ -137,8 +137,8 @@ class ConnectionService
                 ['user_id', 'target_id'],
                 ['created_at'],
             );
-            $user->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $target->id)->delete();
-            $target->notificationsAbout(ConnectedNotification::class, 'connected_user_id', $user->id)->delete();
+            $user->notificationsAbout(ConnectedNotification::TYPE, 'connected_user_id', $target->id)->delete();
+            $target->notificationsAbout(ConnectedNotification::TYPE, 'connected_user_id', $user->id)->delete();
         }, 3);
     }
 
@@ -155,9 +155,9 @@ class ConnectionService
             ->delete();
         DB::table('connections')->whereAny(['user_a_id', 'user_b_id'], $user->id)->delete();
         $this->closeConversations(DB::table('conversations')->whereAny(['user_a_id', 'user_b_id'], $user->id));
-        $user->notifications()->where('type', ConnectedNotification::class)->delete();
+        $user->notifications()->where('type', ConnectedNotification::TYPE)->delete();
         DB::table('notifications')
-            ->where('type', ConnectedNotification::class)
+            ->where('type', ConnectedNotification::TYPE)
             ->whereRaw("data::jsonb ->> 'connected_user_id' = ?", [$user->id])
             ->delete();
     }

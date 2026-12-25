@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * Reporte de un contenido (comentario, lista, perfil o mensaje privado) hecho por un usuario (DSA).
- * `reportable_type` guarda el nombre completo de la clase (sin morph map: Spatie y las notificaciones
- * también guardan el FQCN); la API usa los alias de REPORTABLE_TYPES.
  * De un mensaje, la administración solo ve `message_copy`: ese mensaje y los de alrededor tal como estaban al reportarlo.
  */
 class Report extends Model
@@ -42,12 +40,7 @@ class Report extends Model
         'otro' => 'Otro motivo',
     ];
 
-    public const REPORTABLE_TYPES = [
-        'comment' => ItemComment::class,
-        'list' => UserList::class,
-        'user' => User::class,
-        'message' => Message::class,
-    ];
+    public const REPORTABLE_TYPES = ['comment', 'list', 'user', 'message'];
 
     protected $attributes = [
         'status' => self::STATUS_PENDING,
@@ -114,26 +107,6 @@ class Report extends Model
                 Message::class => fn (Builder $q) => $q->select('id'),
             ]),
         ]);
-    }
-
-    /**
-     * Alias público del tipo reportado (una clave de REPORTABLE_TYPES), o null si no es uno conocido.
-     */
-    public function reportableAlias(): ?string
-    {
-        return array_search($this->reportable_type, self::REPORTABLE_TYPES, true) ?: null;
-    }
-
-    /**
-     * El contenido reportado, o null si ya no existe (los borrados suaves quedan fuera por el scope global).
-     */
-    public function resolveReportable(): ?Model
-    {
-        if ($this->reportableAlias() === null) {
-            return null;
-        }
-
-        return $this->reportable_type::query()->find($this->reportable_id);
     }
 
     /**

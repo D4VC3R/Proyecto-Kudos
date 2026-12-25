@@ -48,7 +48,7 @@ class KudosLevelTest extends TestCase
 
         foreach ([0, 1, 1] as $notices) {
             $this->postJson('/api/votes', ['item_id' => $this->createItem($category)->id, 'type' => 'vote', 'rating' => 80])->assertCreated();
-            $this->assertSame($notices, $user->notifications()->where('type', LevelReachedNotification::class)->count());
+            $this->assertSame($notices, $user->notifications()->where('type', LevelReachedNotification::TYPE)->count());
         }
 
         $this->assertSame('Ya eres «Aficionado».', $user->notifications()->sole()->data['message']);

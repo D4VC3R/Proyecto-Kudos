@@ -134,7 +134,7 @@ class ConnectionTest extends TestCase
         $this->as($this->ana)->deleteJson("/api/connections/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
-        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::TYPE]);
         $this->as($this->ana)->getJson('/api/soulmates')->assertJsonPath('data.0.id', $this->berto->id);
         $this->as($this->berto)->getJson('/api/soulmates')->assertJsonPath('meta.total', 0);
 
@@ -150,7 +150,7 @@ class ConnectionTest extends TestCase
         $this->as($this->ana)->postJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
 
         $this->assertNotConnected();
-        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::TYPE]);
 
         // Al desbloquear no vuelve, y quien bloqueó sigue sin salir a la otra persona
         $this->deleteJson("/api/profile/blocks/{$this->berto->id}")->assertOk();
@@ -184,7 +184,7 @@ class ConnectionTest extends TestCase
 
         $this->assertSame($expected, $this->connect($this->ana, $this->berto)->getContent());
         $this->assertDatabaseCount('connections', 0);
-        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::TYPE]);
         // Su interés queda guardado como cualquier otro: ni la exportación lo delata
         $this->assertEqualsCanonicalizing(['berto', 'carla'], $this->getJson('/api/profile/export')->json('data.connection_interests.*.username'));
     }
@@ -286,7 +286,7 @@ class ConnectionTest extends TestCase
 
         $this->assertDatabaseCount('connections', 0);
         $this->assertDatabaseCount('connection_interests', 0);
-        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::TYPE]);
         $this->connect($this->ana, $this->berto, 403)->assertJsonPath('error.code', 'soulmates_disabled');
         $this->assertDatabaseCount('connection_interests', 0);
     }
@@ -370,7 +370,7 @@ class ConnectionTest extends TestCase
         foreach (['connections', 'connection_interests', 'connection_breaks'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
-        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ConnectedNotification::TYPE]);
     }
 
     /** Persona que ha valorado igual que las demás los cinco títulos de la prueba. */
@@ -392,7 +392,7 @@ class ConnectionTest extends TestCase
     /** Sin el de la insignia «Alma gemela», que llega con la primera conexión. */
     private function connectionNotices(User $user): MorphMany
     {
-        return $user->notifications()->where('type', ConnectedNotification::class);
+        return $user->notifications()->where('type', ConnectedNotification::TYPE);
     }
 
     private function connectBoth(): void

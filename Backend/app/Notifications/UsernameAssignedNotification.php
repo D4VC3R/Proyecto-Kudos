@@ -8,13 +8,15 @@ namespace App\Notifications;
  */
 class UsernameAssignedNotification extends InAppNotification
 {
+    public const TYPE = 'username_assigned';
+
     /**
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
-            'kind' => 'username_assigned',
+            'kind' => self::TYPE,
             'title' => "Tu nombre de usuario es {$notifiable->username}",
             'message' => 'Es el que ven los demás y con el que puedes iniciar sesión. Puedes cambiarlo en tu perfil.',
             'url' => '/profile',
