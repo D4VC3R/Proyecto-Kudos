@@ -393,3 +393,36 @@ Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, q
 - `partner.username` es `null` si su perfil no es público; el nombre visible es `name`.
 - Enviar tiene dos límites, por minuto y por día (`429`); cuentan también los reintentos.
 - Un mensaje recibido se reporta con `POST /api/reports` y `reportable_type: "message"`, también con la conexión rota. En `GET /api/admin/reports`, su `content` lleva `messages`: el reportado y los de alrededor (`body`, `sent_at`, `sent_by`: `author` o `reporter`, `is_reported` y, si recomienda un título, `item_name`). `content` es `null` cuando la copia se borra por su plazo. La acción `hide` no vale para un mensaje (`422`).
+
+## 10) Listado de ítems
+
+### `GET /api/items`
+
+Todos los parámetros son opcionales y se combinan entre sí. La lista completa, con sus límites, está en la documentación OpenAPI; aquí, lo que no se deduce de ella.
+
+**Orden** (`sort_by`, con `sort_order=asc|desc`; por defecto, `vote_avg` y `desc`):
+
+| `sort_by` | Ordena por |
+|---|---|
+| `vote_avg` | La puntuación bayesiana, no la media que se muestra |
+| `popularity` | La popularidad en la fuente del catálogo |
+| `votes` | El número de votos con nota |
+| `released` | La fecha de estreno. Los ítems sin fecha van al final en los dos sentidos |
+| `recent` | La fecha de alta en Kudos |
+| `name` | El nombre |
+| `random` | Al azar. Con sesión, quita lo que ya tiene un voto propio |
+
+**Filtros:**
+
+| Parámetro | Qué deja |
+|---|---|
+| `unrated=1` | Los ítems sin ningún voto propio; `want` y `not_interested` también cuentan como voto. Sin sesión no filtra nada |
+| `min_score=80` | Los que tienen esa nota o más, tal como la redondea la tarjeta (un 79,5 es un 80). Quita los que no tienen nota |
+| `year_from`, `year_to` | Los estrenados entre esos años, incluidos. Quita los que no tienen fecha |
+| `runtime_min`, `runtime_max` | Las películas que duran esos minutos, incluidos los extremos |
+| `filters[genres]=Drama` | Los que tienen ese valor exacto en el atributo. Necesita `category_slug` o `category_id` |
+| `filters[genres][]=Drama&filters[genres][]=Comedia` | Los que tienen alguno de los valores (hasta `discovery.filters.max_selected_values`). Con varios atributos se exigen todos |
+
+- Los atributos de `filters` y sus valores salen de `GET /api/categories/{slug}/filters`. La duración y el año no están ahí: no son una lista de valores.
+- Una serie terminada es `filters[status][]=Finalizada&filters[status][]=Cancelada`.
+- Un filtro que no es de la categoría pedida (la duración en Series, el año en Destinos) o un rango al revés dan `422`.

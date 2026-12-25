@@ -32,7 +32,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - `quality_score` se recalcula al guardar si cambia algo de lo que depende. Sin descripción nunca llega al umbral de descubrimiento.
 - El orden por nota usa `bayes_score` ([ADR 0001](../adr/0001-ranking-bayesiano.md)), aunque la API sigue enseñando la media.
 - El `user_vote` de `ItemListResource` sale de la relación `userVote`, que carga quien lista.
-- **Filtros por atributos:** `Category::filterableAttributes()` es la única definición de «atributo filtrable» (`filterable` en el esquema y tipo `tags` o `string`; por eso `year` no filtra). Los valores se comparan exactos y con varias claves se exigen todas, en una sola contención (`attributes @> …`), que es lo que puede usar el índice GIN. El recuento de cada valor se cachea sin invalidación: es orientativo.
+- **Filtros por atributos:** `Category::filterableAttributes()` es la única definición de «atributo filtrable» (`filterable` en el esquema y tipo `tags` o `string`; por eso `year` y `runtime`, que son números, no tienen lista de valores: se filtran por rango, y solo en las categorías que los declaran filtrables). Los valores se comparan exactos: de un mismo atributo basta uno y de atributos distintos se exigen todos. Cada valor es una contención (`attributes @> …`), que es lo que puede usar el índice GIN. El recuento de cada valor se cachea sin invalidación: es orientativo.
 - `POST /items` y las rutas de edición no aceptan `images`: las imágenes solo entran por las propuestas, el avatar y el catálogo.
 
 ## Kudos

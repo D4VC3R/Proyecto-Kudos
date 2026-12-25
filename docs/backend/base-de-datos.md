@@ -65,7 +65,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `climate_synced_at` | Consulta del clima, también si no había. Solo se hace una vez: para repetirla, se pone a `null`, y la ficha conserva el clima anterior mientras tanto |
 | `last_synced_at` | Última sincronización con el proveedor principal |
 
-**Índices:** cada orden del listado tiene el suyo, `(category_id, status, <columna>)`: `bayes_score`, `quality_score`, `released_at`, `popularity` y `created_at` (el orden `recent`). El parcial `items_live_category_id_status_index`, con `WHERE deleted_at IS NULL`, permite contar los ítems por categoría sin leer la tabla. Los de trigramas de `name` y `original_title` sirven la búsqueda, y el GIN de `attributes`, los filtros.
+**Índices:** cada orden del listado tiene el suyo, `(category_id, status, <columna>)`: `bayes_score`, `quality_score`, `released_at`, `popularity`, `vote_count` (el orden `votes`) y `created_at` (el orden `recent`). `released_at` tiene dos porque los ítems sin fecha van siempre al final: el normal sirve el orden ascendente y el de `DESC NULLS LAST`, el descendente. El parcial `items_live_category_id_status_index`, con `WHERE deleted_at IS NULL`, permite contar los ítems por categoría sin leer la tabla. Los de trigramas de `name` y `original_title` sirven la búsqueda, y el GIN de `attributes`, los filtros.
 
 **`items.images`** (jsonb, array): cada entrada guarda `disk`, `alt`, `order`, las rutas de sus variantes (`variants.thumb` y `variants.banner`), `meta` (las dimensiones de la imagen original y su color dominante), `role` (`poster`/`banner`), `license` (`"© titular de derechos"`, `"CC BY-SA 4.0"`, `"Dominio público"`…), `author` (nullable) y `source_url`.
 
@@ -104,7 +104,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 ```json
 [
   { "key": "year",      "label": "Año",       "type": "integer", "filterable": true,  "show_in_card": true },
-  { "key": "runtime",   "label": "Duración",  "type": "minutes", "filterable": false, "show_in_card": false }
+  { "key": "runtime",   "label": "Duración",  "type": "minutes", "filterable": true,  "show_in_card": false }
 ]
 ```
 
