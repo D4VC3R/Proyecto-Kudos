@@ -83,22 +83,6 @@ export const getFilterableAttributes = (schema) => {
   return schema.filter((field) => field && typeof field === 'object' && hasText(field.key) && field.filterable && FILTER_TYPES.has(field.type));
 };
 
-// Filtros de la URL de Explorar (`?genres=Drama`) como { clave: valor }. Se ignoran los parámetros que no son atributos
-// filtrables (p. ej. los utm_* de un enlace compartido) y los vacíos: la API respondería con un 422.
-export const getActiveFilters = (schema, searchParams) => Object.fromEntries(
-  getFilterableAttributes(schema)
-    .map(({ key }) => [key, searchParams.get(key)?.trim()])
-    .filter(([, value]) => hasText(value)),
-);
-
-// Opciones del selector de un filtro, con su número de fichas. El valor activo siempre está: la API solo devuelve los
-// más frecuentes y, sin su opción, el selector parecería no filtrar.
-export const getFilterOptions = (values = [], activeValue) => {
-  const options = values.map(({ value, items_count: count }) => ({ value, label: `${value} (${count.toLocaleString('es-ES')})` }));
-  if (!activeValue || values.some(({ value }) => value === activeValue)) return options;
-  return [{ value: activeValue, label: activeValue }, ...options];
-};
-
 // Explorar con un filtro puesto.
 export const buildExplorePath = (categorySlug, key, value) => `/${categorySlug}/explore?${new URLSearchParams({ [key]: value })}`;
 

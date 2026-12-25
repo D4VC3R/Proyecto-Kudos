@@ -15,6 +15,10 @@ test('si por la derecha se sale por la izquierda, se alinea por la izquierda del
   assert.deepEqual(menuPosition({ anchor: button(20, 100), panel, viewport }), { left: 20, top: 148 });
 });
 
+test('con `start` se alinea por la izquierda del botón', () => {
+  assert.deepEqual(menuPosition({ anchor: button(500, 100), panel, viewport, placement: 'start' }), { left: 500, top: 148 });
+});
+
 test('nunca queda a menos del margen de los bordes', () => {
   // Pegado al borde izquierdo: ni alineado por la izquierda del botón cabe sin tocar el borde.
   assert.equal(menuPosition({ anchor: button(0, 100), panel, viewport }).left, 8);

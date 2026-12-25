@@ -35,7 +35,7 @@ Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una 
 La lista está en `routes/routes.jsx`. Reglas:
 
 - **Acceso:** público, invitado, con sesión o admin, según el guarda. `/verify-email` y `/password-reset/:token`, ya retiradas, llevan al inicio de sesión: hay enlaces antiguos.
-- **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, los filtros de Explorar («En mis plataformas» va sin decir cuáles: son privadas) y la categoría de la *wishlist* y de «Mi ADN». Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
+- **El estado que se pueda compartir o recuperar va en la URL:** la pestaña de `/profile/:tab?`, la búsqueda, el orden y los filtros de Explorar («En mis plataformas» va sin decir cuáles: son privadas; un valor que la API rechazaría se ignora) y la categoría de la *wishlist* y de «Mi ADN». Cambiar un filtro usa `replace` (atrás vuelve a la página anterior); cambiar de pestaña, `push`.
 - **Una página no depende de `location.state` para cargar sus datos:** tiene que sobrevivir a una recarga.
 - **404:** una lista o un perfil privados dan la misma pantalla que uno inexistente, y un enlace de comparación anulado, la de uno que nunca existió. Una categoría inexistente se decide con `useCategories()`, que ya está en caché, y mientras se resuelve no se piden sus datos ni se pintan textos que dependan de ella.
 
@@ -72,7 +72,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 
 - **Sin secciones vacías.** Sin datos, no hay bloque.
 - ***Placeholder* generativo.** Un ítem sin imagen pinta un degradado a partir de su nombre, el icono de la categoría y sus iniciales.
-- **Atributos.** Genéricos a partir de `attribute_schema`: ninguna categoría tiene código propio. Los `show_in_card` van en la tarjeta y como chips en la ficha; el resto, en `ItemFacts`.
+- **Atributos.** Genéricos a partir de `attribute_schema`: ninguna categoría tiene código propio. Los `show_in_card` van en la tarjeta y como chips en la ficha; el resto, en `ItemFacts`. Los `filterable` son los filtros de Explorar; qué órdenes y rangos hay y cómo van en la URL son las listas de `exploreFilters.js`, sin condiciones por categoría en los componentes.
 - **Atribución.** Obligatoria ([../legal/cumplimiento.md](../legal/cumplimiento.md)): la fuente de los datos y de la descripción o la biografía al pie de la ficha y de la página de cada persona, el autor y la licencia bajo el póster si es de Commons, y TMDB e IGDB en el pie de todas las páginas. En tarjetas y listados no se pinta.
 - **Notas.** Enteros sobre 100 ([ADR 0008](../adr/0008-escala-0-100.md)), también las medias, que la API da con un decimal. Se vota siempre con el dial y con confirmación. Los textos accesibles dicen «de 100».
 - **Podio.** Los tres primeros van en el DOM en su orden y solo la columna de la rejilla pone al primero en el centro: el lector de pantalla y el teclado siguen el 1, 2 y 3. El puesto se dice con su número, nunca solo con el color de la medalla. Es el mismo `Podium` para personas y para ítems (`shape`), y sus medidas están en `podium.js`, de donde las toma también su hueco de carga: así miden lo mismo.
@@ -154,7 +154,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 ## 5. Convenciones
 
 - La lógica va en hooks; los componentes solo pintan. Las llamadas a la API, solo en los hooks de consultas y mutaciones, con `axiosClient`.
-- **Claves de React Query:** arrays con el dominio primero (`['items', 'search', q]`), en una constante `X_KEYS`. Lo que cambia con la sesión lleva `userId | 'guest'` en la clave. Cada mutación invalida con precisión lo que cambia; votar, `VOTE_INVALIDATE_KEYS`. Al quedarse sin usuario, sea cual sea la causa, `queryClient` se vacía entero; un *store* con datos personales tiene que vaciarse también y no guardarse en el navegador.
+- **Claves de React Query:** arrays con el dominio primero (`['items', 'search', q]`), en una constante `X_KEYS`. Lo que cambia con la sesión lleva `userId | 'guest'` en la clave. Cada mutación invalida con precisión lo que cambia; votar, `VOTE_INVALIDATE_KEYS`. La lista de Explorar con «Sin valorar» va fuera de `['items']` a propósito: votar no la cambia mientras se está en ella. Al quedarse sin usuario, sea cual sea la causa, `queryClient` se vacía entero; un *store* con datos personales tiene que vaciarse también y no guardarse en el navegador.
 - **Errores de la API:** `axiosClient` rechaza con un `ApiError` (`status`, `code`, `details`; `status` 0 sin respuesta). Las mutaciones usan `useBaseMutation`, que con `setError` marca en el formulario los campos de un 422 y adelanta `isPending` para que un doble clic no envíe dos veces. Un 404 se distingue con `error.status`. `queryClient` reintenta una vez las consultas, salvo un 403 o un 404, que no van a cambiar.
 - **Textos** en español, tuteando y cortos; mayúscula solo en la inicial («Guardar cambios»); «kudos» es la moneda y «Kudos», la marca.
 - **Accesibilidad:** `aria-label` en los botones que solo tienen icono, y con el nombre del elemento si se repiten («Eliminar «X»»); los campos, con etiqueta; todo se usa con el teclado; si desaparece lo que tenía el foco, el foco pasa a un sitio con sentido; contraste AA. ESLint (`jsx-a11y`) y `scripts/visual-check.sh` cubren una parte.

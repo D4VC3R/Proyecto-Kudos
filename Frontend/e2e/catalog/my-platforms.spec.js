@@ -43,7 +43,7 @@ for (const mode of ['light', 'dark']) {
     await expect(card(page, ON_NETFLIX)).toBeVisible();
     await expect(card(page, ON_RTVE)).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Quitar filtros' }).click();
+    await page.getByRole('button', { name: 'Quitar En mis plataformas' }).click();
     await expect(page).toHaveURL(EXPLORE_PATH);
     await expect(toggle(page)).not.toBeChecked();
     await expect(card(page, ON_RTVE)).toBeVisible();
