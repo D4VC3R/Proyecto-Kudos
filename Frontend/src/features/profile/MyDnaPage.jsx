@@ -1,49 +1,47 @@
-import { Link } from 'react-router-dom';
-import { AlertCircle, Compass, Dna, FileUp } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { AlertCircle, Dna } from 'lucide-react';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import LoadError from '../../components/ui/LoadError.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
-import ShareImageButtons from '../share/ShareImageButtons.jsx';
-import CulturalDnaCard from './CulturalDnaCard.jsx';
+import CategoryDna from './CategoryDna.jsx';
+import GeneralDna from './GeneralDna.jsx';
 // Hooks
 import { useProfileDna } from './useUserQueries.js';
-import { formatTitles } from '../../lib/text.js';
-import { buildDnaContent } from '../../lib/share/shareImageContent.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 
-// Pestaña "Mi ADN" del perfil.
+// Pestaña "Mi ADN" del perfil. La vista vive en la URL (`?category=series`); sin categoría o con una que no existe, la general.
 const MyDnaPage = () => {
   const { data: dna, isLoading, isError } = useProfileDna();
-  const name = useSessionStore((state) => state.user?.name);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   if (isLoading) return <FeedbackState isLoading />;
 
   if (isError) return <LoadError icon={AlertCircle} title="No se ha podido cargar tu ADN" />;
 
-  if (dna.missing > 0) {
-    return (
-      <FeedbackState
-        icon={Dna}
-        titleAs="h2"
-        title={`${dna.missing === 1 ? 'Te falta' : 'Te faltan'} ${formatTitles(dna.missing)} para tener tu ADN`}
-        description="Valora lo que ya conoces o trae las notas que has puesto en otros servicios."
-      >
-        <div className="flex flex-wrap justify-center gap-3">
-          <Button as={Link} to="/descubrir" icon={Compass}>Descubrir títulos</Button>
-          <Button as={Link} to="/importar" variant="secondary" icon={FileUp}>Importar mis notas</Button>
-        </div>
-      </FeedbackState>
-    );
-  }
+  const selected = dna.by_category.find(({ category }) => category.slug === searchParams.get('category'));
+  const views = [{ name: 'General', icon: Dna }, ...dna.by_category.map(({ category: { name, slug, icon } }) => (
+    { name, slug, icon: resolveCategoryIcon({ slug, icon }) }
+  ))];
+
+  const changeView = (slug) => setSearchParams(slug ? { category: slug } : {}, { replace: true, preventScrollReset: true });
 
   return (
     <div className="flex flex-col gap-6">
-      <SectionHead title="Tu ADN cultural" />
-      <p className="text-small text-ink-muted">Sale de los {formatTitles(dna.rated)} que has valorado.</p>
-      <CulturalDnaCard dna={dna} />
-      <ShareImageButtons content={buildDnaContent(name, dna)} filename="kudos-adn.png" />
+      <div role="group" aria-label="Vista de tu ADN" className="flex flex-wrap gap-2">
+        {views.map(({ name, slug, icon }) => (
+          <Button
+            key={name}
+            variant="secondary"
+            icon={icon}
+            aria-pressed={slug === selected?.category.slug}
+            onClick={() => changeView(slug)}
+          >
+            {name}
+          </Button>
+        ))}
+      </div>
+      {selected ? <CategoryDna {...selected} /> : <GeneralDna dna={dna} />}
     </div>
   );
 };

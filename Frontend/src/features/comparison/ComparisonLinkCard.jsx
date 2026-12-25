@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
 import { Copy, Link2, Link2Off, Share2 } from 'lucide-react';
 import { copyText } from '../../lib/clipboard.js';
+import { shareLink } from '../../lib/shareLink.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -11,15 +11,7 @@ import { useCreateComparisonLink, useRevokeComparisonLink } from './useCompariso
 import { buildComparisonPath } from './comparison.js';
 
 const LinkActions = ({ url, onRevoke }) => {
-  const share = async () => {
-    try {
-      await navigator.share({ title: 'Compara tus gustos', text: '¿Cuánto coinciden nuestros gustos?', url });
-    } catch (error) {
-      // Cerrar el menú del sistema sin compartir también rechaza la promesa.
-      if (error.name !== 'AbortError') toast.error('No se ha podido compartir. Copia el enlace.');
-    }
-  };
-
+  const share = () => shareLink({ title: 'Compara tus gustos', text: '¿Cuánto coinciden nuestros gustos?', url });
   const copy = () => copyText(url, 'Enlace copiado.', 'No se ha podido copiar. Selecciona el enlace y cópialo a mano.');
 
   return (
