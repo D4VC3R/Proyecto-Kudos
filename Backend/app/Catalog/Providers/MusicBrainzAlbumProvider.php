@@ -95,9 +95,13 @@ final class MusicBrainzAlbumProvider implements CatalogProvider
             return null;
         }
 
+        // Un identificador fusionado responde con el nuevo, que es el que conocen las demás fuentes. La ficha conserva el
+        // pedido, porque con él está guardado el álbum.
+        $mbid = $album['id'] ?? $externalId;
+
         $qid = SoftFail::rememberNullable(
-            'catalog:wikidata:statement:'.self::WIKIDATA_PROPERTY.':'.sha1($externalId),
-            fn () => $this->wikidata->findByStatement(self::WIKIDATA_PROPERTY, $externalId),
+            'catalog:wikidata:statement:'.self::WIKIDATA_PROPERTY.':'.sha1($mbid),
+            fn () => $this->wikidata->findByStatement(self::WIKIDATA_PROPERTY, $mbid),
         );
 
         return $this->toData(
@@ -105,8 +109,8 @@ final class MusicBrainzAlbumProvider implements CatalogProvider
             $album,
             wikidataId: $qid,
             genres: $qid !== null ? $this->genres($qid) : [],
-            listeners: $this->listenBrainz->listeners([$externalId])[$externalId] ?? 0,
-            coverUrl: $this->covers->frontCoverUrl($externalId),
+            listeners: $this->listenBrainz->listeners([$mbid])[$mbid] ?? 0,
+            coverUrl: $this->covers->frontCoverUrl($mbid),
         ) ?? throw new UnexpectedValueException("MusicBrainz devolvió un álbum sin título para '{$externalId}'.");
     }
 

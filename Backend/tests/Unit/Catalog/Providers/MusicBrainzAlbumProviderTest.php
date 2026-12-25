@@ -74,6 +74,27 @@ class MusicBrainzAlbumProviderTest extends TestCase
         Http::assertSent(fn (Request $request) => ($request['srsearch'] ?? null) === 'haswbstatement:P436='.self::MBID);
     }
 
+    /** Las demás fuentes solo conocen el identificador nuevo; con el antiguo, un refresco borraría sus datos. */
+    public function test_un_identificador_fusionado_conserva_los_datos_de_las_demas_fuentes(): void
+    {
+        $merged = '00000000-0000-4000-8000-000000000001';
+        $sources = $this->albumSources();
+        Http::fake([
+            ...$sources,
+            'www.wikidata.org/w/api.php*' => fn (Request $request) => ($request['list'] ?? null) === 'search' && ! str_ends_with($request['srsearch'], self::MBID)
+                ? Http::response($this->fixture('catalog/wikidata/search-sin-resultados.json'))
+                : $sources['www.wikidata.org/w/api.php*']($request),
+        ]);
+
+        $data = $this->provider()->fetch($merged);
+
+        $this->assertSame($merged, $data->externalId);
+        $this->assertSame('Q3312384', $data->wikidataId);
+        $this->assertSame(['Rock'], $data->attributes['genres']);
+        $this->assertEquals(502, $data->popularity);
+        $this->assertSame('https://coverartarchive.org/release-group/'.self::MBID.'/front-500', $data->images[0]['url']);
+    }
+
     #[TestWith([['Live'], 'Directo'])]
     #[TestWith([['Compilation'], 'Recopilatorio'])]
     #[TestWith([['Live', 'Soundtrack'], 'Banda sonora'])]

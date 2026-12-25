@@ -167,7 +167,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 **Álbumes (Wikidata, ListenBrainz, MusicBrainz y Cover Art Archive):**
 - **Listado:** los álbumes de Wikidata (P31 = Q482994 directo; los sencillos y los EP son otra clase) con P436 y artículo en Wikipedia ES, unos 26.000, ordenados por oyentes de ListenBrainz.
 - **Corte de oyentes:** `catalog.albums.min_listeners`, y uno más bajo, `min_listeners_spain_latam`, si el artista es de España o Latinoamérica (P27 o P495), porque ListenBrainz infravalora lo hispano. Con 1.000 y 100 entran unos 10.250 álbumes (25-12-2026). Los países se consultan uno a uno: juntos agotan los 60 s de WDQS.
-- **Ficha:** `GET https://musicbrainz.org/ws/2/release-group/{mbid}?inc=artist-credits&fmt=json`. Lo que no tiene `primary-type` `Album` no se importa. El de un identificador fusionado responde con el nuevo.
+- **Ficha:** `GET https://musicbrainz.org/ws/2/release-group/{mbid}?inc=artist-credits&fmt=json`. Lo que no tiene `primary-type` `Album` no se importa. El de un identificador fusionado responde con el nuevo, y es el nuevo el que se consulta en las demás fuentes.
 - **Búsqueda:** `GET https://musicbrainz.org/ws/2/release-group?query=…&fmt=json`, con sintaxis de Lucene: el texto de la persona va sin sus símbolos.
 - **Oyentes:** `POST https://api.listenbrainz.org/1/popularity/release-group` con `release_group_mbids`, hasta 1.000 por petición.
 - **Portada:** `https://coverartarchive.org/release-group/{mbid}/front-500` redirige a archive.org; un 404 es un álbum sin portada. Se guarda esa dirección y no la de destino, que cambia de servidor. Como es siempre la misma, una portada corregida en el origen no se vuelve a descargar.
