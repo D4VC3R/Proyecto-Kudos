@@ -7,6 +7,8 @@ namespace App\Notifications;
  */
 class LevelReachedNotification extends InAppNotification
 {
+    public const TYPE = 'level_reached';
+
     /** @param  array{number: int, name: string, min_kudos: int}  $level  El de KudosLevel. */
     public function __construct(public readonly array $level) {}
 
@@ -16,7 +18,7 @@ class LevelReachedNotification extends InAppNotification
     public function toArray(object $notifiable): array
     {
         return [
-            'kind' => 'level_reached',
+            'kind' => self::TYPE,
             'title' => 'Has subido de nivel',
             'message' => "Ya eres «{$this->level['name']}».",
             'url' => '/profile',

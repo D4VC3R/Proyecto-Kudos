@@ -7,6 +7,8 @@ namespace App\Notifications;
  */
 class BadgeEarnedNotification extends InAppNotification
 {
+    public const TYPE = 'badge_earned';
+
     /** @param  string  $badge  Constante de UserBadge. */
     public function __construct(public readonly string $badge) {}
 
@@ -18,7 +20,7 @@ class BadgeEarnedNotification extends InAppNotification
         $name = config("kudos.badges.{$this->badge}.name");
 
         return [
-            'kind' => 'badge_earned',
+            'kind' => self::TYPE,
             'title' => 'Has ganado una insignia',
             'message' => "La insignia «{$name}» ya es tuya.",
             'url' => '/profile',

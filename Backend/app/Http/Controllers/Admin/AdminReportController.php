@@ -30,7 +30,7 @@ class AdminReportController extends Controller
         $reports = Report::query()
             ->withAdminRelations()
             ->when(isset($filters['status']), fn ($query) => $query->where('status', $filters['status']))
-            ->when(isset($filters['reportable_type']), fn ($query) => $query->where('reportable_type', Report::REPORTABLE_TYPES[$filters['reportable_type']]))
+            ->when(isset($filters['reportable_type']), fn ($query) => $query->where('reportable_type', $filters['reportable_type']))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate($request->integer('per_page', 20));

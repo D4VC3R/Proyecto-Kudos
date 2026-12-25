@@ -32,7 +32,7 @@ class AccountExportTest extends TestCase
         $itemOne = $this->createItem($category);
         $itemTwo = $this->createItem($category);
 
-        $vote = Vote::factory()->forItem($itemOne)->byUser($a)->rated(80)->create();
+        Vote::factory()->forItem($itemOne)->byUser($a)->rated(80)->create();
         Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         ItemComment::factory()->create(['item_id' => $itemOne->id, 'user_id' => $a->id]);
         ItemComment::factory()->create(['item_id' => $itemTwo->id, 'user_id' => $a->id])->delete();
@@ -43,7 +43,7 @@ class AccountExportTest extends TestCase
         Proposal::factory()->create(['creator_id' => $a->id, 'category_id' => $category->id, 'name' => 'Mi propuesta']);
         KudosTransaction::create([
             'user_id' => $a->id, 'kudos_amount' => 2, 'reason' => 'vote_first_time_item',
-            'action_key' => 'test:'.Str::uuid(), 'reference_type' => Vote::class, 'reference_id' => $vote->id,
+            'action_key' => 'test:'.Str::uuid(), 'reference_type' => 'item', 'reference_id' => $itemOne->id,
         ]);
 
         UserBadge::insert(['user_id' => $a->id, 'badge' => UserBadge::CONSTANT]);

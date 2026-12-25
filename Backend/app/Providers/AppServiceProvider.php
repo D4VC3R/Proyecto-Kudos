@@ -2,11 +2,19 @@
 
 namespace App\Providers;
 
+use App\Models\Category;
+use App\Models\Item;
+use App\Models\ItemComment;
+use App\Models\Message;
+use App\Models\Proposal;
+use App\Models\User;
+use App\Models\UserList;
 use App\Support\ApiError;
 use Closure;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +38,18 @@ class AppServiceProvider extends ServiceProvider
         // Fuera de producción, una relación sin cargar en un listado lanza una excepción en lugar de
         // hacer una consulta por fila: así los N+1 salen en los tests y en local.
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        // Nombres que se guardan en las columnas *_type en lugar de la clase. Los de lo reportable son también los de la
+        // API (Report::REPORTABLE_TYPES). Cambiar uno exige migrar los datos.
+        Relation::enforceMorphMap([
+            'category' => Category::class,
+            'comment' => ItemComment::class,
+            'item' => Item::class,
+            'list' => UserList::class,
+            'message' => Message::class,
+            'proposal' => Proposal::class,
+            'user' => User::class,
+        ]);
 
         // Solo se entra con la cookie de sesión. Sin esto, Sanctum buscaría el Bearer que trajera cualquier petición
         // en personal_access_tokens, que ya no existe, y respondería un 500.

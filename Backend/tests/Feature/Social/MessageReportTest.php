@@ -142,7 +142,7 @@ class MessageReportTest extends TestCase
             ->assertJsonPath('data.0.content.messages.*.sent_by', ['reporter', 'author']);
         $this->postJson("/api/admin/reports/{$id}/resolve", ['action' => 'delete', 'note' => 'Falta el respeto'])->assertOk();
         $this->assertModelMissing($message);
-        $this->assertDatabaseMissing('notifications', ['type' => ContentRemovedNotification::class]);
+        $this->assertDatabaseMissing('notifications', ['type' => ContentRemovedNotification::TYPE]);
     }
 
     /**

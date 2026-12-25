@@ -50,7 +50,7 @@ class NotifyWishlistReleasesJob implements ShouldQueue
         User::query()
             ->whereHas('votes', fn ($q) => $q->where('item_id', $item->id)->where('type', Vote::TYPE_WANT))
             ->whereDoesntHave('notifications', fn ($q) => $q
-                ->where('type', WishlistReleasedNotification::class)
+                ->where('type', WishlistReleasedNotification::TYPE)
                 // data es text (tabla estándar de Laravel): se castea a jsonb para leer item_id.
                 ->whereRaw("(data::jsonb ->> 'item_id') = ?", [$item->id]))
             ->chunkById(self::USER_CHUNK, function ($users) use ($item) {

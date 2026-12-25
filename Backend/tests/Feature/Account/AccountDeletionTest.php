@@ -79,7 +79,7 @@ class AccountDeletionTest extends TestCase
         $itemTwo = $this->createItem($category);
         $created = $this->createItem($category, ['creator_id' => $a->id]);
 
-        $vote = $this->rate($a, $itemOne, 80);
+        $this->rate($a, $itemOne, 80);
         Vote::factory()->forItem($itemTwo)->byUser($a)->want()->create();
         $this->comment($a, $itemOne);
         $list = $this->publicList($a);
@@ -87,7 +87,7 @@ class AccountDeletionTest extends TestCase
         app(LikeListAction::class)->execute($this->publicList($b, 'Lista de B'), $a);
         KudosTransaction::create([
             'user_id' => $a->id, 'kudos_amount' => 2, 'reason' => 'vote_first_time_item',
-            'action_key' => 'test:'.Str::uuid(), 'reference_type' => Vote::class, 'reference_id' => $vote->id,
+            'action_key' => 'test:'.Str::uuid(), 'reference_type' => 'item', 'reference_id' => $itemOne->id,
         ]);
         Proposal::factory()->create(['creator_id' => $a->id, 'category_id' => $category->id]);
         DB::table('sessions')->insert(['id' => 'movil', 'user_id' => $a->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
@@ -266,7 +266,7 @@ class AccountDeletionTest extends TestCase
         $commentOfB = $this->comment($b, $item);
         $report = Report::factory()->create([
             'reporter_id' => $a->id,
-            'reportable_type' => ItemComment::class,
+            'reportable_type' => 'comment',
             'reportable_id' => $commentOfB->id,
             'details' => 'Es spam',
         ]);

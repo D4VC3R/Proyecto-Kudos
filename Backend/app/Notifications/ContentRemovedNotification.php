@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
  */
 class ContentRemovedNotification extends InAppNotification
 {
+    public const TYPE = 'content_removed';
+
     public const ACTION_HIDDEN = 'hidden';
 
     public const ACTION_DELETED = 'deleted';
@@ -56,7 +58,7 @@ class ContentRemovedNotification extends InAppNotification
         }
 
         return [
-            'kind' => 'content_removed',
+            'kind' => self::TYPE,
             'title' => $hidden ? 'Hemos ocultado tu contenido' : 'Hemos eliminado tu contenido',
             'message' => $message,
             'url' => null,

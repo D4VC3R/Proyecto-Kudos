@@ -76,7 +76,7 @@ class ResolveReportAction
      */
     private function removeContent(Report $report, User $admin, string $action, ?string $note): string
     {
-        $content = $report->resolveReportable();
+        $content = $report->reportable;
 
         if ($content === null) {
             return 'none';

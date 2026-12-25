@@ -2,10 +2,8 @@
 
 namespace App\Services\Account;
 
-use App\Models\Category;
 use App\Models\Item;
 use App\Models\KudosTransaction;
-use App\Models\Proposal;
 use App\Models\User;
 use App\Models\UserBadge;
 use App\Models\UserList;
@@ -54,7 +52,7 @@ class KudosService
                 amount: $kudosAmount,
                 reason: KudosTransaction::REASON_DAILY_LOGIN,
                 identifiers: [$lockedUser->id, $todayYmd],
-                referenceType: User::class,
+                referenceType: 'user',
                 referenceId: $lockedUser->id
             ) !== [];
 
@@ -85,11 +83,11 @@ class KudosService
             $this->serializeRewards($user);
 
             $badges = [UserBadge::ALL_ROUNDER, UserBadge::GLOBETROTTER];
-            $rewards = $this->award($user, config('kudos.voting.reward'), KudosTransaction::REASON_VOTE, [$user->id, $itemId], Item::class, $itemId);
+            $rewards = $this->award($user, config('kudos.voting.reward'), KudosTransaction::REASON_VOTE, [$user->id, $itemId], 'item', $itemId);
 
             // Solo acompaña a la primera valoración: si no, borrar el voto y pasar por la wishlist volvería a dar kudos.
             if ($fromWishlist && $rewards !== []) {
-                $rewards = [...$rewards, ...$this->award($user, config('kudos.rewards.wishlist_rated'), KudosTransaction::REASON_WISHLIST_RATED, [$user->id, $itemId], Item::class, $itemId)];
+                $rewards = [...$rewards, ...$this->award($user, config('kudos.rewards.wishlist_rated'), KudosTransaction::REASON_WISHLIST_RATED, [$user->id, $itemId], 'item', $itemId)];
                 $badges[] = UserBadge::PROMISE_KEPT;
             }
 
@@ -104,7 +102,7 @@ class KudosService
      */
     public function processReview(User $user, string $itemId): array
     {
-        $rewards = $this->award($user, config('kudos.rewards.review'), KudosTransaction::REASON_REVIEW, [$user->id, $itemId], Item::class, $itemId);
+        $rewards = $this->award($user, config('kudos.rewards.review'), KudosTransaction::REASON_REVIEW, [$user->id, $itemId], 'item', $itemId);
         $this->badges->award($user, [UserBadge::FINE_PEN]);
 
         return $rewards;
@@ -112,7 +110,7 @@ class KudosService
 
     public function processFirstImport(User $user): void
     {
-        $this->award($user, config('kudos.rewards.first_import'), KudosTransaction::REASON_IMPORT, [$user->id], User::class, $user->id);
+        $this->award($user, config('kudos.rewards.first_import'), KudosTransaction::REASON_IMPORT, [$user->id], 'user', $user->id);
     }
 
     /**
@@ -120,7 +118,7 @@ class KudosService
      */
     public function processProfileCompleted(User $user): array
     {
-        return $this->award($user, config('kudos.rewards.profile_completed'), KudosTransaction::REASON_PROFILE, [$user->id], User::class, $user->id);
+        return $this->award($user, config('kudos.rewards.profile_completed'), KudosTransaction::REASON_PROFILE, [$user->id], 'user', $user->id);
     }
 
     /**
@@ -141,14 +139,14 @@ class KudosService
                 return [];
             }
 
-            return $this->award($user, config('kudos.rewards.list_published.amount'), $reason, [$list->id], UserList::class, $list->id);
+            return $this->award($user, config('kudos.rewards.list_published.amount'), $reason, [$list->id], 'list', $list->id);
         });
     }
 
     /** Los kudos son para la persona dueña de la lista. */
     public function processListLiked(User $owner, string $listId, string $likerId): void
     {
-        $this->award($owner, config('kudos.rewards.list_liked'), KudosTransaction::REASON_LIST_LIKED, [$listId, $likerId], UserList::class, $listId);
+        $this->award($owner, config('kudos.rewards.list_liked'), KudosTransaction::REASON_LIST_LIKED, [$listId, $likerId], 'list', $listId);
         $this->badges->award($owner, [UserBadge::CURATOR]);
     }
 
@@ -162,7 +160,7 @@ class KudosService
         $rewards = [];
 
         foreach ([[$user, $other], [$other, $user]] as [$receiver, $contact]) {
-            $rewards[] = $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], User::class, $contact->id);
+            $rewards[] = $this->award($receiver, config('kudos.rewards.connection'), KudosTransaction::REASON_CONNECTION, [$receiver->id, $contact->id], 'user', $contact->id);
             $this->badges->award($receiver, [UserBadge::SOULMATE]);
         }
 
@@ -171,7 +169,7 @@ class KudosService
 
     public function processProposalAccepted(User $user, string $proposalId): void
     {
-        $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], Proposal::class, $proposalId);
+        $this->award($user, config('kudos.rewards.proposal_accepted'), KudosTransaction::REASON_PROPOSAL, [$proposalId], 'proposal', $proposalId);
         $this->badges->award($user, [UserBadge::TREASURE_HUNTER]);
     }
 
@@ -192,7 +190,7 @@ class KudosService
             return [];
         }
 
-        return $this->award($user, config('kudos.rewards.first_rating_in_category'), KudosTransaction::REASON_CATEGORY, [$user->id, $category->id], Category::class, $category->id, $category->name);
+        return $this->award($user, config('kudos.rewards.first_rating_in_category'), KudosTransaction::REASON_CATEGORY, [$user->id, $category->id], 'category', $category->id, $category->name);
     }
 
     /**
@@ -211,7 +209,7 @@ class KudosService
 
         foreach (config('kudos.rewards.rating_milestones') as $milestone => $amount) {
             if ($ratings >= $milestone && ! $rewarded->contains($this->actionKey($reason, [$user->id, $milestone]))) {
-                $rewards = [...$rewards, ...$this->award($user, $amount, $reason, [$user->id, $milestone], User::class, $user->id, $milestone)];
+                $rewards = [...$rewards, ...$this->award($user, $amount, $reason, [$user->id, $milestone], 'user', $user->id, $milestone)];
             }
         }
 

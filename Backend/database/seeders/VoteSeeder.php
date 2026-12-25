@@ -78,7 +78,7 @@ class VoteSeeder extends Seeder
                     'reason' => $reason,
                     // La misma clave que KudosService::actionKey().
                     'action_key' => "{$reason}:{$voterId}:{$itemId}",
-                    'reference_type' => Item::class,
+                    'reference_type' => 'item',
                     'reference_id' => $itemId,
                     'created_at' => $createdAt->toDateTimeString(),
                     'updated_at' => $createdAt->toDateTimeString(),

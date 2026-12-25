@@ -11,6 +11,8 @@ use App\Models\UserList;
  */
 class ListLikedNotification extends InAppNotification
 {
+    public const TYPE = 'list_liked';
+
     public function __construct(public readonly UserList $list, public readonly User $liker) {}
 
     /**
@@ -19,7 +21,7 @@ class ListLikedNotification extends InAppNotification
     public function toArray(object $notifiable): array
     {
         return [
-            'kind' => 'list_liked',
+            'kind' => self::TYPE,
             'title' => 'A alguien le gusta tu lista',
             'message' => "A {$this->liker->username} le gusta tu lista «{$this->list->title}».",
             'url' => "/listas/{$this->list->slug}",
