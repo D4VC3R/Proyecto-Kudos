@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\ListUserRankingRequest;
+use App\Http\Resources\Social\UserCuriosityResource;
 use App\Http\Resources\Social\UserRankingDataResource;
 use App\Services\Social\UserBlockService;
+use App\Services\Social\UserCuriositiesService;
 use App\Services\Social\UserRankingService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class UserRankingController extends Controller
 {
@@ -50,6 +53,17 @@ class UserRankingController extends Controller
                 'my_page' => $myPagePaginator ? $this->pageLinks($myPagePaginator) : null,
             ],
         );
+    }
+
+    public function curiosities(Request $request, UserCuriositiesService $curiosities, UserBlockService $userBlockService): JsonResponse
+    {
+        $user = $request->user();
+        $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id') : collect();
+
+        return $this->respondData(UserCuriosityResource::collection($curiosities->all()->map(fn (array $curiosity) => [
+            ...$curiosity,
+            'blocked' => $blockedIds->contains($curiosity['user']->id),
+        ])));
     }
 
     private function pageLinks(LengthAwarePaginator $paginator): array

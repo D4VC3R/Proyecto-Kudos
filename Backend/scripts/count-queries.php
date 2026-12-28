@@ -210,8 +210,10 @@ $app->flush();
 $guest = [
     'Portada' => '/api/home',
     'Ranking de usuarios' => '/api/users/ranking?page=1',
+    'Curiosidades de los usuarios' => '/api/users/ranking/curiosities',
     'Categorías' => '/api/categories',
     'Ranking de la categoría' => "/api/categories/{$categorySlug}/ranking?per_page=12",
+    'Curiosidades de la categoría' => "/api/categories/{$categorySlug}/ranking/curiosities",
     'Listado de la categoría' => "/api/items?category_slug={$categorySlug}&discoverable=1&per_page=20",
     'Explorar' => "/api/items?category_slug={$categorySlug}&per_page=20",
     // Netflix (8) y Amazon Prime Video (119).

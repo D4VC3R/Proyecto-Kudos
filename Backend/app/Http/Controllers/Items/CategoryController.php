@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Items;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\ListCategoryRankingRequest;
+use App\Http\Resources\Items\CategoryCuriosityResource;
 use App\Http\Resources\Items\CategoryFilterResource;
 use App\Http\Resources\Items\CategoryRankingResource;
 use App\Http\Resources\Items\CategoryResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Models\Category;
+use App\Services\Items\CategoryCuriositiesService;
 use App\Services\Items\CategoryFiltersService;
 use App\Services\Items\NextCategoryItemService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -43,6 +45,13 @@ class CategoryController extends Controller
             'category' => $category,
             'ranking' => $items,
         ]), $this->paginationMeta($items));
+    }
+
+    public function curiosities(Category $category, CategoryCuriositiesService $curiosities): JsonResponse
+    {
+        $this->ensureActive($category);
+
+        return $this->respondData(CategoryCuriosityResource::collection($curiosities->forCategory($category)));
     }
 
     /**
