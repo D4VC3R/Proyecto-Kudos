@@ -10,6 +10,7 @@ use App\Models\Proposal;
 use App\Models\User;
 use App\Models\UserList;
 use App\Support\ApiError;
+use App\Support\DatabaseSessionHandler;
 use Closure;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -19,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
@@ -54,6 +56,13 @@ class AppServiceProvider extends ServiceProvider
         // Solo se entra con la cookie de sesión. Sin esto, Sanctum buscaría el Bearer que trajera cualquier petición
         // en personal_access_tokens, que ya no existe, y respondería un 500.
         Sanctum::getAccessTokenFromRequestUsing(fn () => null);
+
+        Session::extend('database', fn ($app) => new DatabaseSessionHandler(
+            $app['db']->connection($app['config']['session.connection']),
+            $app['config']['session.table'],
+            $app['config']['session.lifetime'],
+            $app,
+        ));
 
         // Con una cuenta que no existe el login no llega a comprobar ninguna contraseña: se calcula un hash igual
         // de costoso para que el tiempo de respuesta no la delate.

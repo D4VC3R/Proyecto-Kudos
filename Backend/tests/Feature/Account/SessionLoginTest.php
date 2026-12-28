@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BrowsesAsFrontend;
 use Tests\Concerns\CreatesItems;
@@ -85,6 +86,9 @@ class SessionLoginTest extends TestCase
         $this->browse('GET', '/api/profile/minimal', $recallerOnly)
             ->assertOk()
             ->assertJsonPath('data.id', $this->user->id);
+        // Y sigue dentro con la sesión que acaba de abrir.
+        $this->browse('GET', '/api/profile/minimal', $recallerOnly)->assertOk();
+        $this->assertSame(2, $this->sessionRowsOf($this->user->id));
     }
 
     public function test_recordarme_tiene_que_ser_booleano(): void
@@ -137,6 +141,51 @@ class SessionLoginTest extends TestCase
         $this->browse('GET', '/api/profile/minimal', $laptop)->assertOk();
         $laptopRecaller = [$this->recallerName() => $laptop[$this->recallerName()]];
         $this->browse('GET', '/api/profile/minimal', $laptopRecaller)->assertOk();
+    }
+
+    public function test_una_lectura_que_llega_despues_del_logout_no_vuelve_a_entrar_con_recordarme(): void
+    {
+        $jar = $this->loginFromFrontend('ana@kudos.test', remember: true);
+        $sentBeforeLogout = $jar;
+
+        $this->browse('POST', '/api/logout', $jar)->assertOk();
+        // Lleva todavía la cookie de "Recordarme", y su respuesta deja en el navegador la sesión que abre.
+        $this->browse('GET', '/api/profile/minimal', $sentBeforeLogout);
+        $jar[config('session.cookie')] = $sentBeforeLogout[config('session.cookie')];
+
+        $this->browse('GET', '/api/profile/minimal', $jar)->assertUnauthorized();
+    }
+
+    public function test_una_lectura_a_medias_durante_el_logout_no_vuelve_a_abrir_la_sesion(): void
+    {
+        $jar = $this->loginFromFrontend('ana@kudos.test');
+        $sentBeforeLogout = $jar;
+        // La lectura ha leído la sesión, pero la guarda cuando el logout ya ha acabado.
+        $reading = $this->app['session']->driver('database');
+        $reading->setId($jar[config('session.cookie')]);
+        $reading->start();
+        $this->assertTrue($reading->has(Auth::guard('web')->getName()));
+
+        $this->browse('POST', '/api/logout', $jar)->assertOk();
+        // Otra petición con la misma cookie crea de nuevo la fila, anónima.
+        $late = $sentBeforeLogout;
+        $this->browse('GET', '/api/profile/minimal', $late)->assertUnauthorized();
+        $this->assertTrue(DB::table('sessions')->where('id', $reading->getId())->exists());
+        $this->app->instance('session.store', $reading);
+        $reading->save();
+
+        $this->browse('GET', '/api/profile/minimal', $sentBeforeLogout)->assertUnauthorized();
+        $this->assertSame(0, $this->sessionRowsOf($this->user->id));
+    }
+
+    public function test_pedir_la_cookie_csrf_no_vuelve_a_entrar_con_recordarme(): void
+    {
+        $jar = $this->loginFromFrontend('ana@kudos.test', remember: true);
+        $recallerOnly = [$this->recallerName() => $jar[$this->recallerName()]];
+
+        $this->browse('GET', '/sanctum/csrf-cookie', $recallerOnly)->assertNoContent();
+
+        $this->assertSame(1, $this->sessionRowsOf($this->user->id));
     }
 
     public function test_con_la_sesion_abierta_el_login_y_el_alta_dan_409_en_json(): void
