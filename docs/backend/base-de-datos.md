@@ -167,6 +167,8 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 - `profiles.soulmates_enabled`: **false** por defecto, por el mismo motivo. Solo puede ser `true` con fecha de nacimiento.
 - `profiles.wishlist_matches_enabled`: **false** por defecto, por el mismo motivo. Solo tiene efecto con las conexiones que también lo tengan activado.
 - `profiles.ratings_visible_to_connections`: **false** por defecto, por el mismo motivo. Al contrario que el anterior, no exige que la otra persona lo tenga activado.
+- `profiles.social_settings_decided`: la persona ya ha decidido sobre las funciones sociales, también si las dejó desactivadas. Tocar cualquiera de los cinco interruptores anteriores lo pone a `true`; quien ya tenía alguno activado cuando se creó la columna cuenta como decidido.
+- `profiles.getting_started_dismissed`: ha cerrado «Completa tu Kudos». Completarla no lo cambia.
 - `profiles.push_connections`, `push_messages` y `push_releases`: `null` por defecto, que es «aún no ha elegido» y cuenta como `false`. Distinguirlo permite encenderlas con el primer dispositivo sin tocar las que la persona haya apagado.
 - `push_subscriptions.endpoint`: único entre todas las cuentas, porque un navegador avisa a una sola.
 - `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [dominios.md](dominios.md).

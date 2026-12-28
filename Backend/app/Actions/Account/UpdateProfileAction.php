@@ -112,6 +112,12 @@ class UpdateProfileAction
         $previousGroup = $profile->ageGroup() ?? $profile->last_age_group;
 
         $profile->fill($data);
+
+        // Tocar cualquiera de ellos, donde sea y también para apagarlo, ya es decidir.
+        if (Arr::hasAny($data, Profile::SOCIAL_SETTINGS)) {
+            $profile->social_settings_decided = true;
+        }
+
         $ageGroup = $profile->ageGroup();
 
         if ($ageGroup === null) {

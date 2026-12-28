@@ -3,6 +3,7 @@
 namespace Tests\Feature\Account;
 
 use App\Actions\Account\UpdateProfileAction;
+use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -296,7 +297,9 @@ class ProfileUpdateTest extends TestCase
     #[TestWith(['wishlist_matches_enabled'])]
     #[TestWith(['ratings_visible_to_connections'])]
     #[TestWith(['soulmates_enabled'])]
-    public function test_los_ajustes_de_privacidad_vienen_apagados_y_se_guardan(string $setting): void
+    #[TestWith(['getting_started_dismissed'])]
+    #[TestWith(['social_settings_decided'])]
+    public function test_los_ajustes_vienen_apagados_y_se_guardan(string $setting): void
     {
         $user = $this->actingAsUser();
         $this->getJson('/api/profile')->assertOk()->assertJsonPath("data.{$setting}", false);
@@ -305,5 +308,32 @@ class ProfileUpdateTest extends TestCase
 
         $this->assertDatabaseHas('profiles', ['user_id' => $user->id, $setting => true]);
         $this->getJson('/api/profile/export')->assertOk()->assertJsonPath("data.profile.{$setting}", true);
+    }
+
+    public function test_tocar_un_ajuste_social_cuenta_como_haber_decidido_aunque_sea_para_apagarlo(): void
+    {
+        $user = $this->actingAsUser();
+
+        $this->putJson('/api/profile', ['city' => 'Lugo'])->assertOk()->assertJsonPath('data.social_settings_decided', false);
+
+        foreach (Profile::SOCIAL_SETTINGS as $setting) {
+            $user->profile->update(['social_settings_decided' => false]);
+
+            $this->putJson('/api/profile', [$setting => false])->assertOk()->assertJsonPath('data.social_settings_decided', true);
+        }
+    }
+
+    public function test_la_migracion_da_por_decidido_a_quien_ya_compartia_algo(): void
+    {
+        [$ana, $berto] = User::factory()->count(2)->create();
+        $ana->profile->update(['show_dna' => true]);
+        $migration = require database_path('migrations/2026_12_28_000001_add_getting_started_to_profiles_table.php');
+
+        $migration->down();
+        $migration->up();
+
+        $this->assertTrue($ana->profile->fresh()->social_settings_decided);
+        $this->assertFalse($berto->profile->fresh()->social_settings_decided);
+        $this->assertFalse($ana->profile->fresh()->getting_started_dismissed);
     }
 }
