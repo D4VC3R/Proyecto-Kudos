@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import LoadError from '../../components/ui/LoadError.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
+import PushOffer from '../notifications/PushOffer.jsx';
 // Hooks
 import { useMessagesPage } from './useMessagesPage.js';
 
@@ -32,13 +33,20 @@ const MessagesPage = () => {
     }
 
     return (
-      <ConversationList
-        conversations={state.conversations}
-        activeId={state.partnerId}
-        hasMore={state.hasMore}
-        isLoadingMore={state.isLoadingMore}
-        onLoadMore={actions.loadMore}
-      />
+      <>
+        {state.pushOffer.isOffered && (
+          <div className="border-b border-line p-4">
+            <PushOffer title="¿Te avisamos cuando te escriban?" offer={state.pushOffer} />
+          </div>
+        )}
+        <ConversationList
+          conversations={state.conversations}
+          activeId={state.partnerId}
+          hasMore={state.hasMore}
+          isLoadingMore={state.isLoadingMore}
+          onLoadMore={actions.loadMore}
+        />
+      </>
     );
   };
 

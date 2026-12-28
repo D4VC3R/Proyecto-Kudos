@@ -7,6 +7,7 @@ import SoulmatesSetting from '../soulmates/SoulmatesSetting.jsx';
 import InstallCard from './InstallCard.jsx';
 import PlatformsForm from './PlatformsForm.jsx';
 import PrivacySection from './PrivacySection.jsx';
+import PushSection from './PushSection.jsx';
 import SharingSwitch from './SharingSwitch.jsx';
 import { SHARING_SETTINGS } from './sharingSettings.js';
 // Hooks
@@ -20,7 +21,7 @@ const Section = ({ id, title, children }) => (
   </section>
 );
 
-// Pestaña «Ajustes» del perfil: todo lo que se comparte, lo que se puede hacer con los datos y la instalación.
+// Pestaña «Ajustes» del perfil: todo lo que se comparte, los avisos, lo que se puede hacer con los datos y la instalación.
 const SettingsPage = () => {
   const { state } = useSettingsPage();
   const { state: { method }, actions: { install } } = useInstall();
@@ -46,6 +47,12 @@ const SettingsPage = () => {
       <Section id="platforms" title="Mis plataformas">
         <PlatformsForm profile={state.profile} />
       </Section>
+
+      {state.isPushAvailable && (
+        <Section id="notifications" title="Notificaciones">
+          <PushSection />
+        </Section>
+      )}
 
       <Section id="privacy" title="Privacidad y datos">
         <PrivacySection />

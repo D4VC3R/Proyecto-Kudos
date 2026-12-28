@@ -5,8 +5,10 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
 import CategoryFilter from '../categories/CategoryFilter.jsx';
+import PushOffer from '../notifications/PushOffer.jsx';
 import MyVoteItemCardSkeleton from '../votes/MyVoteItemCardSkeleton.jsx';
 import WishlistItemCard from './WishlistItemCard.jsx';
 import WishlistPickModal from './WishlistPickModal.jsx';
@@ -100,6 +102,11 @@ const WishlistPage = () => {
             </FeedbackState>
           ) : (
             <>
+              {state.pushOffer.isOffered && (
+                <Card>
+                  <PushOffer title="¿Te avisamos cuando se estrene algo de tu wishlist?" offer={state.pushOffer} />
+                </Card>
+              )}
               {renderSection('wishlist-available', 'Ya disponible', state.available)}
               {renderSection('wishlist-upcoming', 'Próximamente', state.upcoming)}
 

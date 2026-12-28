@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import UndoToast from './UndoToast.jsx';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll.js';
 import { useCategoryFilter } from '../categories/useCategoryFilter.js';
+import { usePushOffer } from '../notifications/usePushOffer.js';
 import { useInfiniteMyVotes, VOTE_KEYS } from '../votes/useVoteQueries.js';
 import { useWishlistPick } from './useWishlistPick.js';
 import { useCreateVote, useDeleteVote } from '../votes/useVoteMutations.js';
@@ -42,6 +43,8 @@ export const useWishlistPage = () => {
 
   const picker = useWishlistPick(filters, { enabled: categoryFilter.isReady });
 
+  const pushOffer = usePushOffer();
+
   const rate = useRateVote();
   const { mutate: deleteVote, isPending: isDeleting, variables: deletingId } = useDeleteVote({ showSuccessToast: false });
   const { mutate: createVote } = useCreateVote();
@@ -61,7 +64,7 @@ export const useWishlistPage = () => {
   const { available, upcoming } = useMemo(() => splitWishlistByRelease(wishlist), [wishlist]);
 
   // Al pasar de un filtro sin resultados a otro, lo anterior no son tarjetas que mantener: se ve la carga.
-  const showSkeletons = isPending || (isPlaceholderData && wishlist.length === 0);
+  const showSkeletons = isPending || pushOffer.isPending || (isPlaceholderData && wishlist.length === 0);
 
   const focusVote = (voteId, options) => {
     listRef.current?.querySelector(`[data-vote-id="${voteId}"]`)?.focus(options);
@@ -140,6 +143,7 @@ export const useWishlistPage = () => {
       rateModal: rate.modalProps,
       isDeleting,
       picker,
+      pushOffer,
       removingId: isDeleting ? deletingId : null,
     },
     actions: {
