@@ -28,6 +28,11 @@ test('los pasos van en orden, y desde una comparación solo están los de compar
   const steps = getSteps(false);
   assert.deepEqual(steps.map((step) => getNextStep(steps, step, false)), ['import', 'rating', 'social', 'summary', null]);
   assert.deepEqual(getSteps(true), ['interests', 'rating']);
+  assert.deepEqual(getSteps(true, 'rating'), ['interests', 'rating']);
+});
+
+test('desde una comparación, pedir un paso que no está en ella abre el recorrido completo', () => {
+  for (const step of ['import', 'social', 'summary']) assert.deepEqual(getSteps(true, step), getSteps(false));
 });
 
 test('con títulos para el ADN no se pasa por la votación rápida', () => {

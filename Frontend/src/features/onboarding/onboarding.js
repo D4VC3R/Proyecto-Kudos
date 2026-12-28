@@ -11,8 +11,12 @@ export const ONBOARDING_STEPS = {
 
 const { INTERESTS, IMPORT, RATING, SOCIAL, SUMMARY } = ONBOARDING_STEPS;
 
-// Desde un enlace de comparación solo están los pasos que hacen falta para comparar.
-export const getSteps = (isComparing) => (isComparing ? [INTERESTS, RATING] : [INTERESTS, IMPORT, RATING, SOCIAL, SUMMARY]);
+const ALL_STEPS = [INTERESTS, IMPORT, RATING, SOCIAL, SUMMARY];
+const COMPARING_STEPS = [INTERESTS, RATING];
+
+// Desde un enlace de comparación solo están los pasos que hacen falta para comparar, salvo que se pida uno de los otros.
+export const getSteps = (isComparing, requestedStep) =>
+  (isComparing && (!requestedStep || COMPARING_STEPS.includes(requestedStep)) ? COMPARING_STEPS : ALL_STEPS);
 
 // Quien ya tiene títulos suficientes para su ADN no pasa por la votación rápida. `null` si no queda ningún paso.
 export const getNextStep = (steps, step, hasDna) =>

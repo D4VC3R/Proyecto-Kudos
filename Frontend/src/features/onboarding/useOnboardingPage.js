@@ -27,7 +27,7 @@ export const useOnboardingPage = () => {
   const from = linkFrom && linkFrom.pathname !== ONBOARDING_PATH ? linkFrom : progress?.from;
   const comparisonCode = getComparisonCode(from);
 
-  const steps = getSteps(comparisonCode !== null);
+  const steps = getSteps(comparisonCode !== null, searchParams.get('step') ?? progress?.step);
   const step = steps.find((candidate) => candidate === searchParams.get('step')) ?? null;
   const startStep = isPending && steps.includes(progress?.step) ? progress.step : steps[0];
 
