@@ -170,7 +170,7 @@ async function createSession(browser) {
   if (new URL(page.url()).pathname === '/onboarding') {
     for (const step of [1, 2, 3, 4]) {
       await page.getByText(`Paso ${step} de 5`, { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Saltar' }).click();
+      await page.getByRole('button', { name: /^(Saltar( este paso)?|Dejarlo todo desactivado)$/ }).click();
     }
     await page.getByRole('button', { name: 'Terminar' }).click();
     await page.waitForURL((url) => url.pathname === '/');
