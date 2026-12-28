@@ -10,6 +10,8 @@ const useDailyRewardCheck = () => {
   const [isRewardOpen, setIsRewardOpen] = useState(false);
 
   const user = useSessionStore((state) => state.user);
+  // El modal taparía el código de recuperación que tiene que guardar quien acaba de registrarse.
+  const hasUnsavedCode = useSessionStore((state) => state.recoveryCode !== null);
   const { mutateAsync: claimDailyReward } = useClaimDailyReward();
   // La recompensa puede traer un nivel o una insignia, y `useAchievementToast` solo celebra lo que no estaba en la
   // primera lista de avisos: se cobra cuando ya ha llegado, o ha fallado.
@@ -19,7 +21,7 @@ const useDailyRewardCheck = () => {
   const checkedUserId = useRef(null);
 
   useEffect(() => {
-    if (!user?.id || !areNotificationsFetched) return;
+    if (!user?.id || !areNotificationsFetched || hasUnsavedCode) return;
 
     const isAlreadyCheckedInSession = checkedUserId.current === user.id;
     const todayClientDate = new Date().toLocaleDateString('en-CA');
@@ -51,7 +53,7 @@ const useDailyRewardCheck = () => {
       }
     );
 
-  }, [user?.id, user?.last_login_streak_date, areNotificationsFetched, claimDailyReward]);
+  }, [user?.id, user?.last_login_streak_date, areNotificationsFetched, hasUnsavedCode, claimDailyReward]);
 
   const closeRewardModal = () => setIsRewardOpen(false);
 

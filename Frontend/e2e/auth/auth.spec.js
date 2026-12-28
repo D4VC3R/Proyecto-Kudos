@@ -1,5 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, apiSession, login, newUserData, registerUser, sendLoginForm, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
+import {
+  test, expect, apiSession, login, newUserData, recordWrites, registerUser, sendLoginForm, sendRegisterForm, skipOnboarding,
+  submitLogin, userMenuButton, userPill,
+} from '../support/fixtures.js';
 import { API_URL, EMAIL_USER } from '../support/env.js';
 
 // El código de recuperación recién creado, en el registro, la recuperación o el perfil.
@@ -16,17 +19,14 @@ const loginWithForm = async (page, user, options) => {
   await expect(userPill(page)).toBeVisible();
 };
 
-test('registro con código de recuperación, inicio y cierre de sesión', async ({ page, context }) => {
+test('el registro deja la sesión abierta y, con el código guardado, lleva al onboarding', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const user = newUserData();
 
   await page.goto('/register');
-  await page.getByLabel('Nombre de usuario').fill(user.username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(user.password);
-  await page.getByLabel('Confirmar contraseña').fill(user.password);
-  await page.getByLabel(/acepto la política de privacidad/).check();
-  await page.getByLabel('Tengo 14 años o más').check();
-  await page.getByRole('button', { name: 'Registrarse' }).click();
+  const claims = recordWrites(page, '/profile/daily-claim');
+  const notifications = page.waitForResponse((response) => response.url().startsWith(`${API_URL}/api/notifications`));
+  await sendRegisterForm(page, user);
 
   // El código se enseña una sola vez: no se sigue sin decir que se ha guardado.
   await expect(recoveryCode(page)).toBeFocused();
@@ -44,12 +44,16 @@ test('registro con código de recuperación, inicio y cierre de sesión', async 
   const next = page.getByRole('button', { name: 'Continuar' });
   await expect(next).toBeDisabled();
   await page.getByLabel('Lo he guardado').check();
+  // La recompensa diaria, que se cobra al llegar los avisos, no se abre encima del código.
+  await notifications;
+  expect(claims).toEqual([]);
   await next.click();
 
-  await expect(page).toHaveURL(/\/login$/);
-
-  await loginWithForm(page, user);
+  await skipOnboarding(page);
+  await expect(page).toHaveURL('/');
+  await expect.poll(() => claims.length).toBe(1);
   await expect(userMenuButton(page)).toContainText(user.username);
+  expect((await context.cookies(API_URL)).filter(isRememberCookie)).toHaveLength(0);
 
   await userMenuButton(page).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
@@ -60,6 +64,23 @@ test('registro con código de recuperación, inicio y cierre de sesión', async 
   // La sesión no vuelve al recargar: la API la ha cerrado y la SPA ha olvidado el usuario.
   await page.reload();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+});
+
+test('con el código sin guardar no se entra en las páginas con sesión, y al recargar sigue abierta y se conserva el destino', async ({ page }) => {
+  await page.goto('/profile/settings');
+  await page.getByRole('link', { name: 'No tengo cuenta' }).click();
+  await sendRegisterForm(page, newUserData());
+  const code = await readCode(page);
+
+  await userPill(page).click();
+  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await expect(page).toHaveURL(/\/register$/);
+  expect(await readCode(page)).toBe(code);
+
+  await page.reload();
+  await skipOnboarding(page);
+  await expect(page).toHaveURL('/profile/settings');
+  await expect(userPill(page)).toBeVisible();
 });
 
 test('recuperar la cuenta con el código cambia la contraseña y da otro código', async ({ page }) => {

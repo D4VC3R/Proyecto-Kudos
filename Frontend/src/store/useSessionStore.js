@@ -22,16 +22,21 @@ export const useSessionStore = create(
       onboardingPending: false,
       // La cuenta cuya sesión ha caducado, hasta que entra alguien. Solo en memoria: `partialize` no la guarda.
       expiredUserId: null,
+      // Código de la cuenta recién creada, hasta que se marca que se ha guardado. También solo en memoria.
+      recoveryCode: null,
       setOnboardingPending: (value) => set({ onboardingPending: Boolean(value) }),
-      setSession: ({ user }) => { // Iniciar sesión.
-        set({ user: user ?? null, expiredUserId: null });
+      setSession: ({ user, recoveryCode = null }) => { // Iniciar sesión.
+        set({ user: user ?? null, expiredUserId: null, recoveryCode });
       },
+      forgetRecoveryCode: () => set({ recoveryCode: null }),
       // Fusiona campos sueltos en el usuario de la sesión; sin sesión no hace nada.
       patchUser: (partial) => set((state) => (state.user ? { user: { ...state.user, ...partial } } : {})),
       clearSession: () => { // Cerrar sesión.
-        set({ user: null, onboardingPending: false, expiredUserId: null });
+        set({ user: null, onboardingPending: false, expiredUserId: null, recoveryCode: null });
       },
-      expireSession: () => set((state) => ({ user: null, onboardingPending: false, expiredUserId: selectUserId(state) })),
+      expireSession: () => set((state) => ({
+        user: null, onboardingPending: false, expiredUserId: selectUserId(state), recoveryCode: null,
+      })),
     }),
     { // Sesión persistente en localStorage con la clave 'kudos_session'.
       name: STORAGE_KEY,
