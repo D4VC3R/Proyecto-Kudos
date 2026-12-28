@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Ítem en un ranking: solo lo que pintan el podio y sus filas.
+ * Ítem en un ranking o en las portadas de una categoría: solo lo que pintan.
  */
 class ItemMinimalResource extends JsonResource
 {

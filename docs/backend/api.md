@@ -357,6 +357,8 @@ Los listados (`GET /api/items`, la portada, las recomendaciones, los parecidos, 
 - `thumb` mide como mucho 400 px de ancho y `banner`, 1280 px; ninguna amplía la original, cuyo ancho es `meta.width`. Con eso el frontend arma el `srcset` del póster de la ficha. Las tarjetas pintan solo `thumb` y usan `banner` para precargar el póster antes de abrir la ficha.
 - Si la imagen no tiene alguna de las variantes, su clave va a `null`.
 
+`GET /api/categories` da en `covers` los títulos que representan a cada categoría: hasta 5 (`discovery.covers`), los más populares que tienen imagen, del más al menos popular y con los campos de un título relacionado (`ItemMinimalResource`). Sin ninguno es `[]`. Las demás respuestas con una categoría no llevan `covers`.
+
 ## 9) Chat entre conexiones
 
 `{partner}` es el id de la otra persona. Si no hay conexión con efecto con ella, todas las rutas dan el mismo `404` («La conversación no existe.»), sin decir el motivo.

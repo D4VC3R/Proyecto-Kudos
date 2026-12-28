@@ -45,7 +45,13 @@ const App = () => {
       <DailyRewardChecker />
       <AddToListModal />
 
-      <main ref={mainRef} id="contenido" tabIndex={-1} className={`mx-auto w-full grow scroll-mt-16 px-4 py-8 outline-hidden md:px-6 ${pageWidthFor(pathname)}`}>
+      {/* «Descubrir» va de borde a borde: sus paneles llenan la ventana. */}
+      <main
+        ref={mainRef}
+        id="contenido"
+        tabIndex={-1}
+        className={`mx-auto w-full grow scroll-mt-16 outline-hidden ${pathname === '/descubrir' ? '' : `px-4 py-8 md:px-6 ${pageWidthFor(pathname)}`}`}
+      >
         {newAccount && !NEW_ACCOUNT_PATHS.includes(pathname)
           ? <Navigate replace to="/register" state={{ from: newAccount.from }} />
           : <Outlet />}

@@ -10,6 +10,7 @@ use App\Http\Resources\Items\CategoryRankingResource;
 use App\Http\Resources\Items\CategoryResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Models\Category;
+use App\Services\Items\CategoryCoversService;
 use App\Services\Items\CategoryCuriositiesService;
 use App\Services\Items\CategoryFiltersService;
 use App\Services\Items\NextCategoryItemService;
@@ -20,9 +21,9 @@ use Illuminate\Http\Response;
 
 class CategoryController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(CategoryCoversService $covers): JsonResponse
     {
-        return $this->respondData(CategoryResource::collection(Category::withItemCount()->listed()->get()));
+        return $this->respondData(CategoryResource::collection($covers->load(Category::withItemCount()->listed()->get())));
     }
 
     public function show(Category $category): JsonResponse
