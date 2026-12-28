@@ -1,5 +1,7 @@
+import clsx from 'clsx';
 import { Navigate } from 'react-router-dom';
 // Componentes
+import Button from '../../components/ui/Button.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ProgressBar from '../../components/ui/ProgressBar.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
@@ -54,10 +56,16 @@ const OnboardingPage = () => {
       <div className="flex flex-col gap-4">
         {/* Con `key`, el título es otro en cada paso: si el foco ya estaba en él, también se anuncia el nuevo. */}
         <PageHeader key={step} titleRef={refs.titleRef} kicker={`Paso ${state.position} de ${state.total}`} {...HEADERS[step]} />
-        <ProgressBar value={state.position} max={state.total} aria-label="Progreso" />
+        <div className="flex items-center gap-4">
+          <ProgressBar value={state.position} max={state.total} aria-label="Progreso" />
+          {/* Junto al progreso y no junto al dial: allí parecería que pasa de título. */}
+          {step === RATING && (
+            <Button onClick={actions.next} variant="link" className="-my-4 min-h-11 shrink-0 text-small">Saltar este paso</Button>
+          )}
+        </div>
       </div>
 
-      <FadeUp key={step} className="flex w-full max-w-3xl flex-col">
+      <FadeUp key={step} className={clsx('flex w-full flex-col', step !== RATING && 'max-w-3xl')}>
         {step === INTERESTS && (
           <OnboardingInterestsStep isComparing={comparisonCode !== null} onNext={actions.next} onLeave={actions.leave} />
         )}

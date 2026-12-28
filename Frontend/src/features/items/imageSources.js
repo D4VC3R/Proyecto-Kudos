@@ -2,7 +2,7 @@
 // original nunca se amplía, así que cada variante mide lo menos entre ese máximo y el ancho original (`meta.width`).
 const VARIANT_MAX_WIDTHS = { thumb: 400, banner: 1280 };
 
-// El póster de la ficha (y el de votar y el del onboarding): hasta 256 px y, en escritorio, la columna de 360 px.
+// El póster de la ficha (y el de votar): hasta 256 px y, en escritorio, la columna de 360 px.
 export const POSTER_IMAGE_SIZES = '(min-width: 1024px) 360px, 256px';
 
 /**

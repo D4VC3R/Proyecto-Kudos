@@ -1,5 +1,5 @@
 import {
-  test, expect, apiSession, expectAccessible, recordWrites, registerUser, sendLoginForm, skipDailyReward,
+  test, expect, apiSession, expectAccessible, mockImages, patchJson, recordWrites, registerUser, sendLoginForm, skipDailyReward,
   skipOnboardingStep, storeMode, submitLogin, userMenuButton,
 } from '../support/fixtures.js';
 import { API_URL } from '../support/env.js';
@@ -49,7 +49,7 @@ test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no
   expect(updates).toEqual([['PUT', { interests: ['peliculas'], watch_provider_ids: [8] }]]);
   await clickButton(page, 'Saltar');
   await expectStep(page, 3, 'Valora lo que conozcas');
-  await clickButton(page, 'Saltar');
+  await clickButton(page, 'Saltar este paso');
 
   await expectStep(page, 4, 'Decide qué compartes');
   await expect(page.getByRole('switch')).toHaveCount(4);
@@ -232,4 +232,39 @@ test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al s
 
   await expect(dial).toHaveCount(0);
   expect(votes).toEqual([['POST', expect.objectContaining({ type: 'vote', rating: 91 })]]);
+});
+
+test('la votación enseña la descripción y más imágenes, y el dial no se mueve aunque el siguiente título no las tenga', async ({ page }) => {
+  const cdn = 'https://image.tmdb.org/t/p';
+  // Sin la entrada del paso, que mueve el dial mientras dura.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await mockImages(page, cdn, { width: 780, height: 439, isBroken: (path) => path === '1.jpg' });
+  await patchJson(page, `${API_URL}/api/onboarding/items?*`, ([first, second]) => {
+    Object.assign(first, {
+      description: 'Una descripción larga. '.repeat(60),
+      gallery: [1, 2, 3, 4, 5].map((image) => ({ thumb: `${cdn}/${image}.jpg`, large: `${cdn}/${image}.jpg` })),
+    });
+    Object.assign(second, { description: null, gallery: [] });
+  });
+  await startOnboarding(page);
+  await clickButton(page, 'Videojuegos');
+  await clickButton(page, 'Continuar');
+  await clickButton(page, 'Saltar');
+
+  const stills = page.getByRole('img', { name: /, imagen \d de 3$/ });
+  await expect(page.getByText(/Una descripción larga/)).toBeVisible();
+  // La que falla deja su sitio a la siguiente.
+  await expect(stills).toHaveCount(3);
+  await expect(stills.first()).toHaveAttribute('src', `${cdn}/2.jpg`);
+
+  const dial = page.getByRole('slider', { name: 'Tu nota' });
+  const skipTitle = page.getByRole('button', { name: 'No lo conozco' });
+  await expect(skipTitle).toBeInViewport({ ratio: 1 });
+  const position = await dial.boundingBox();
+  await skipTitle.click();
+  await expect(page.getByText('2 de 2', { exact: true })).toBeVisible();
+  await expect(skipTitle).toBeFocused();
+  await expect(stills).toHaveCount(0);
+  expect(await dial.boundingBox()).toEqual(position);
 });
