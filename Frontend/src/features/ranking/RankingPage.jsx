@@ -20,7 +20,7 @@ const RankingPage = () => {
   const myRow = rankingResponse?.data?.my_page_data?.find(({ id }) => id === myPosition?.user_id);
 
   return (
-    <div className="flex w-full flex-col gap-8">
+    <div className="flex min-h-loading w-full flex-col gap-8">
       <PageHeader
         title="Ranking"
         highlight="global"
