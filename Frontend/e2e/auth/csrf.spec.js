@@ -1,4 +1,4 @@
-import { test, expect, login, newUserData, registerUser, sendLoginForm, submitLogin, toast, userMenuButton } from '../support/fixtures.js';
+import { test, expect, login, newUserData, registerUser, sendLoginForm, submitLogin, toast, userMenuButton, userPill } from '../support/fixtures.js';
 import { API_URL, APP_URL } from '../support/env.js';
 
 const CSRF_COOKIE_URL = `${API_URL}/sanctum/csrf-cookie`;
@@ -142,4 +142,16 @@ test('con la sesión caducada, «Recordarme» y lecturas a medias, cerrar sesió
   await page.waitForLoadState('networkidle');
   const profile = await context.request.get(`${API_URL}/api/profile/minimal`, { headers: { Accept: 'application/json', Origin: APP_URL } });
   expect(profile.status()).toBe(401);
+});
+
+test('si la API no cierra la sesión, la web no dice que has salido', async ({ page }) => {
+  await login(page, await registerUser());
+  await page.route(LOGOUT_URL, (route) => (
+    route.request().method() === 'POST' ? fulfillCsrfMismatch(route) : route.fallback()
+  ));
+
+  await logout(page);
+
+  await expect(toast(page, 'No se ha podido cerrar la sesión. Inténtalo de nuevo.')).toBeVisible();
+  await expect(userPill(page)).toBeVisible();
 });

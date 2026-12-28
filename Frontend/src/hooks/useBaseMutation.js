@@ -14,7 +14,6 @@ export const useBaseMutation = ({
   successMessage,
   onSuccessExtra,
   onErrorExtra,
-  onSettledExtra,
   setError,
 }) => {
   const queryClient = useQueryClient();
@@ -36,10 +35,7 @@ export const useBaseMutation = ({
       if (setError) applyFieldErrors(error, setError);
       onErrorExtra?.(error, variables, context);
     },
-    onSettled: (...args) => {
-      setIsSending(false);
-      onSettledExtra?.(...args);
-    },
+    onSettled: () => setIsSending(false),
   });
 
   return { ...mutation, isPending: mutation.isPending || isSending };

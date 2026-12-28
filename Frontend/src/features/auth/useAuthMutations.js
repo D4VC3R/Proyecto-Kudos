@@ -36,16 +36,20 @@ export const useLogin = () => {
 };
 
 /** useLogout: Maneja el proceso de cierre de sesión.
- * Envía una solicitud al backend para cerrar la sesión y limpia su estado; la caché se vacía con él (`queryClient.js`).
- *
+ * Envía una solicitud al backend para cerrar la sesión y, solo si la cierra, limpia su estado; la caché se vacía con él
+ * (`queryClient.js`). Si falla, el usuario sigue dentro y lo ve: puede ser un dispositivo compartido.
  */
 export const useLogout = () => {
   const clearSession = useSessionStore((state) => state.clearSession);
 
   return useBaseMutation({
-    mutationFn: closeSession,
+    mutationFn: () => closeSession().catch((error) => {
+      // Con un 401 ya no había sesión: `axiosClient` limpia el estado y avisa.
+      if (error.status === 401) throw error;
+      throw new Error('No se ha podido cerrar la sesión. Inténtalo de nuevo.');
+    }),
     successMessage: 'Sesión cerrada',
-    onSettledExtra: clearSession,
+    onSuccessExtra: clearSession,
   });
 };
 
