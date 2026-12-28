@@ -37,10 +37,10 @@ const DiscoverPage = () => {
           title="Error"
           description="No se han podido cargar las categorías. Inténtalo de nuevo en unos minutos."
           iconColorClass="bg-danger text-canvas"
-          customLayoutClass="grow justify-center"
+          customLayoutClass="grow justify-center px-4"
         />
       ) : (
-        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" customLayoutClass="grow justify-center" />
+        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" customLayoutClass="grow justify-center px-4" />
       )}
     </div>
   );
