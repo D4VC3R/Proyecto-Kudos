@@ -7,13 +7,13 @@ import { NAV_ACTIVE } from './headerStyles.js';
 import { getSectionCurrent, socialTabs } from './navigation.js';
 
 const ITEMS = [
-  { section: 'home', label: 'Categorías', to: '/' },
+  { section: 'home', label: 'Inicio', to: '/' },
   { section: 'discover', label: 'Descubrir', to: '/descubrir' },
   { section: 'ranking', label: 'Ranking', to: '/ranking' },
-  { section: 'social', label: 'Gente', to: socialTabs[0].to },
+  { section: 'social', label: 'Social', to: socialTabs[0].to },
 ];
 
-// Navegación de escritorio; en el móvil la sustituye `BottomNav`. «Descubrir» y «Gente» también salen sin sesión: su
+// Navegación de escritorio; en el móvil la sustituye `BottomNav`. «Descubrir» y «Social» también salen sin sesión: su
 // guarda lleva a entrar y después a la página.
 const NavBar = () => {
   const { pathname } = useLocation();

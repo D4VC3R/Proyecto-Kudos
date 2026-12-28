@@ -6,6 +6,14 @@ const CategoryActions = ({ categorySlug, name }) => (
     <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
       <li>
         <ActionButton
+          title="Explorar"
+          description={`Echa un vistazo al catálogo de ${name?.toLowerCase()}, ¡Los tenemos casi todos!`}
+          icon={Telescope}
+          to={`/${categorySlug}/explore`}
+        />
+      </li>
+      <li>
+        <ActionButton
           title="Descubrir"
           description="Te enseñamos fichas que aún no has valorado. ¡Tu voto cuenta!"
           icon={PlayCircle}
@@ -18,14 +26,6 @@ const CategoryActions = ({ categorySlug, name }) => (
           description="¿Falta tu favorito? Proponlo y gana kudos si lo aceptan."
           icon={PlusCircle}
           to={`/${categorySlug}/proposals/new`}
-        />
-      </li>
-      <li>
-        <ActionButton
-          title="Explorar"
-          description={`Echa un vistazo al catálogo de ${name?.toLowerCase()}, ¡Los tenemos casi todos!`}
-          icon={Telescope}
-          to={`/${categorySlug}/explore`}
         />
       </li>
     </ul>

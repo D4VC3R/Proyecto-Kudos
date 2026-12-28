@@ -29,9 +29,9 @@ test.describe('en el móvil', () => {
     await page.goto('/series/descubrir');
     await expect(nav.getByRole('link', { name: 'Descubrir' })).toHaveAttribute('aria-current', 'true');
 
-    await nav.getByRole('link', { name: 'Gente' }).click();
+    await nav.getByRole('link', { name: 'Social' }).click();
     await expect(page).toHaveURL(/\/almas-gemelas$/);
-    await expect(nav.getByRole('link', { name: 'Gente' })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'page');
 
     await nav.getByRole('link', { name: 'Inicio' }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -76,7 +76,7 @@ test.describe('en el móvil', () => {
 
     await trigger.click();
     await expect(group('Mis gustos').getByRole('link')).toHaveText(TASTE_LINKS);
-    await expect(group('Gente').getByRole('link')).toHaveText(SOCIAL_LINKS);
+    await expect(group('Social').getByRole('link')).toHaveText(SOCIAL_LINKS);
     await expect(group('Cuenta').getByRole('link')).toHaveText(['Perfil', 'Tus kudos', 'Ranking', 'Mis propuestas', 'Importar notas', 'Ajustes', 'Cómo funciona']);
     await group('Mis gustos').getByRole('link', { name: 'Historial de votos' }).click();
     await expect(page).toHaveURL(/\/profile\/votes$/);
@@ -115,13 +115,13 @@ test.describe('en escritorio', () => {
   test('la cabecera lleva a cada sección y Mi Kudos es el menú de usuario', async ({ page }) => {
     await login(page, await registerUser());
     await expect(bar(page)).toBeHidden();
-    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Categorías', 'Descubrir', 'Ranking', 'Gente']);
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link')).toHaveText(['Inicio', 'Descubrir', 'Ranking', 'Social']);
 
     await userMenuButton(page).click();
     const menu = page.getByRole('menu', { name: 'Mi Kudos' });
     const group = (name) => menu.getByRole('group', { name, exact: true }).getByRole('menuitem');
     await expect(group('Mis gustos')).toHaveText(TASTE_LINKS);
-    await expect(group('Gente')).toHaveText(SOCIAL_LINKS);
+    await expect(group('Social')).toHaveText(SOCIAL_LINKS);
     await expect(group('Cuenta')).toHaveText(['Perfil', 'Tus kudos', 'Mis propuestas', 'Importar notas', 'Ajustes', 'Cómo funciona']);
     await expect(menu.getByRole('menuitem').last()).toHaveText('Cerrar sesión');
     await menu.getByRole('menuitem', { name: 'Wishlist' }).click();
@@ -164,7 +164,7 @@ test.describe('en escritorio', () => {
     await page.route(`${API_URL}/api/conversations/unread-count`, (route) => route.fulfill({ json: { data: { unread_count: 12 } } }));
     await patchJson(page, `${API_URL}/api/items?*search=*`, (items) => { items[1].name = 'Un título tan largo que no cabe entero en ningún panel de resultados'; });
     await page.goto('/ranking');
-    await expect(page.getByRole('banner').getByRole('link', { name: 'Gente (12 sin leer)' })).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Social (12 sin leer)' })).toBeVisible();
 
     await searchField(page).fill('Drama');
     const listbox = page.getByRole('listbox', { name: 'Resultados de la búsqueda' });
@@ -181,13 +181,13 @@ test.describe('en escritorio', () => {
   });
 });
 
-test.describe('Gente', () => {
-  const tabs = (page) => page.getByRole('navigation', { name: 'Gente' });
+test.describe('Social', () => {
+  const tabs = (page) => page.getByRole('navigation', { name: 'Social' });
 
   test('sin sesión lleva a entrar y después a su primera pestaña', async ({ page }) => {
     const user = await registerUser();
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Gente' }).click();
+    await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Social' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     await submitLogin(page, user);
@@ -210,7 +210,7 @@ test.describe('Gente', () => {
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(tabs(page).locator('[aria-current="page"]')).toHaveText([name]);
-      await expect(bar(page).getByRole('link', { name: 'Gente' })).toHaveAttribute('aria-current', 'true');
+      await expect(bar(page).getByRole('link', { name: 'Social' })).toHaveAttribute('aria-current', 'true');
       await expect(tab).toBeFocused();
     }
 
