@@ -17,10 +17,14 @@ const expectStep = async (page, step, title) => {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
 };
 
-const logInAgain = async (page, user) => {
+const logOut = async (page) => {
   await userMenuButton(page).click();
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await expect(page.getByText('Sesión cerrada')).toBeVisible();
+};
+
+const logInAgain = async (page, user) => {
+  await logOut(page);
   await page.goto('/login');
   await sendLoginForm(page, user);
 };
@@ -119,6 +123,25 @@ test('a medias, la portada enlaza a donde se dejó también en otra pestaña, y 
   await clickButton(otherTab, 'Terminar');
   await expect(otherTab.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
   await expect(resumeLink(otherTab)).toHaveCount(0);
+});
+
+test('quien ya lo hizo no lo ve al entrar después de que otra cuenta cierre sesión en él', async ({ page }) => {
+  const finished = await registerUser();
+  await page.goto('/login');
+  await submitLogin(page, finished);
+  await expect(page).toHaveURL(/\/$/);
+
+  await logOut(page);
+  await startOnboarding(page);
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 2, 'Trae tus notas');
+
+  // Entra en el formulario que deja el cierre de sesión, que recuerda la página en la que estaba la otra cuenta.
+  await logOut(page);
+  await expect(page).toHaveURL(/\/login$/);
+  await sendLoginForm(page, finished);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
 });
 
 for (const mode of ['light', 'dark']) {
