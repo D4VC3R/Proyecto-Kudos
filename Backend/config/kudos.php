@@ -83,6 +83,18 @@ return [
         'category_mean_fallback' => 50,
     ],
 
+    // Curiosidades del ranking (GET /api/users/ranking/curiosities y /api/categories/{slug}/ranking/curiosities).
+    'curiosities' => [
+        // Lo que pueden tardar en reflejar un voto.
+        'cache_minutes' => 15,
+        // Notas que necesita una persona para que cuente su media.
+        'user_average_min_ratings' => 20,
+        // Votos de este mes que necesita un título para ser el mejor o el peor valorado.
+        'month_average_min_votes' => 5,
+        // Votos que necesita un título para ser el que más divide.
+        'divisive_min_votes' => 10,
+    ],
+
     // Métricas de uso (comando kudos:metrics; producto/vision.md §4).
     'metrics' => [
         // Valoraciones (votos de tipo 'vote') que necesita un ítem para contar como "bien valorado".

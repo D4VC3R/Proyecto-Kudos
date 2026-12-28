@@ -27,6 +27,7 @@ Route::middleware('auth.optional')->group(function () {
         Route::get('/', [CategoryController::class, 'index']);
         Route::get('/{category}', [CategoryController::class, 'show']);
         Route::get('/{category}/ranking', [CategoryController::class, 'ranking']);
+        Route::get('/{category}/ranking/curiosities', [CategoryController::class, 'curiosities']);
         Route::get('/{category}/filters', [CategoryController::class, 'filters']);
     });
 
@@ -40,6 +41,7 @@ Route::middleware('auth.optional')->group(function () {
     Route::get('/items/{item}/comments', [ItemCommentController::class, 'index'])->can('view', 'item');
     Route::get('/people/{slug}', [PersonController::class, 'show']);
     Route::get('/users/ranking', [UserRankingController::class, 'index']);
+    Route::get('/users/ranking/curiosities', [UserRankingController::class, 'curiosities']);
     // Perfil público por nombre de usuario. Va después de /users/ranking ("ranking" además está reservado).
     Route::get('/users/{username}', [PublicProfileController::class, 'show'])->where('username', '[A-Za-z0-9_]{1,30}');
 

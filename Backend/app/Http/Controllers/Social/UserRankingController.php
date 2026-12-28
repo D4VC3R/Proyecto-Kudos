@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Social;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Social\ListUserRankingRequest;
+use App\Http\Resources\Social\UserCuriosityResource;
 use App\Http\Resources\Social\UserRankingDataResource;
 use App\Services\Social\UserBlockService;
+use App\Services\Social\UserCuriositiesService;
 use App\Services\Social\UserRankingService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class UserRankingController extends Controller
 {
@@ -50,6 +53,17 @@ class UserRankingController extends Controller
                 'my_page' => $myPagePaginator ? $this->pageLinks($myPagePaginator) : null,
             ],
         );
+    }
+
+    public function curiosities(Request $request, UserCuriositiesService $curiosities, UserBlockService $userBlockService): JsonResponse
+    {
+        $user = $request->user();
+        $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id') : collect();
+
+        // Se omite entera, como si no hubiera datos: aquí todos los perfiles son públicos y uno sin enlace delataría el bloqueo.
+        return $this->respondData(UserCuriosityResource::collection(
+            $curiosities->all()->reject(fn (array $curiosity) => $blockedIds->contains($curiosity['user']->id))->values()
+        ));
     }
 
     private function pageLinks(LengthAwarePaginator $paginator): array
