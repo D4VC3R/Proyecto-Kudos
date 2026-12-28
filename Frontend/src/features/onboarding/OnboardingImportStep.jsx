@@ -7,7 +7,7 @@ import { useProfileDna } from '../profile/useUserQueries.js';
 import { formatTitles } from '../../lib/text.js';
 
 const SERVICE_NAMES = new Intl.ListFormat('es').format(
-  IMPORT_SERVICES.filter(({ id }) => id !== 'other').map(({ name }) => name),
+  IMPORT_SERVICES.filter(({ id }) => id !== 'csv').map(({ name }) => name),
 );
 
 // Paso de importar: lleva a la página de importar notas, que al terminar o al dejarlo devuelve aquí.

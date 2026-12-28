@@ -143,8 +143,10 @@ test('si no se reconocen las columnas, se eligen a mano junto con la escala', as
   await login(page, await registerUser());
   await page.goto('/importar');
 
-  await page.getByRole('button', { name: 'Filmaffinity' }).click();
-  await expect(page.getByText('Filmaffinity no permite conectar tu cuenta. Sirve cualquier CSV con título y nota.')).toBeVisible();
+  const services = page.getByRole('group', { name: 'Servicios' });
+  await expect(services.getByRole('button')).toHaveText(['IMDb', 'Letterboxd', 'TMDB', 'Archivo CSV']);
+  await services.getByRole('button', { name: 'Archivo CSV' }).click();
+  await expect(page.getByText('Sirve para las notas de cualquier otra web')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Descargar la plantilla' }).click();
   expect((await download).suggestedFilename()).toBe('plantilla-notas.csv');
@@ -232,7 +234,7 @@ test('el error de un archivo se lee junto a él, y una importación en curso se 
   const api = await mockImports(page);
   await login(page, await registerUser());
   await page.goto('/importar');
-  await page.getByRole('button', { name: 'Otro archivo' }).click();
+  await page.getByRole('button', { name: 'Archivo CSV' }).click();
 
   const message = 'El archivo no tiene ninguna nota.';
   api.upload = () => ({ status: 422, json: { error: { code: 'validation_error', message, details: { file: [message] } } } });
