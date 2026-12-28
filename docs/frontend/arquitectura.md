@@ -26,7 +26,7 @@ Qué va en cada carpeta está en [../arquitectura.md](../arquitectura.md#fronten
 
 Las funciones puras llevan sus tests en `tests/lib/`, estén en `lib/` o en una función.
 
-- **Sesión.** La credencial es la cookie `httpOnly` de la API ([ADR 0007](../adr/0007-cookie-sanctum.md)); `localStorage['kudos_session']` solo guarda el `user`. `selectIsAuthenticated` mira si hay `user`, y un 401 lo limpia. `useSessionSync` lo refresca al arrancar.
+- **Sesión.** La credencial es la cookie `httpOnly` de la API ([ADR 0007](../adr/0007-cookie-sanctum.md)); `localStorage['kudos_session']` solo guarda el `user`. `selectIsAuthenticated` mira si hay `user`, y un 401 lo limpia. `useSessionSync` lo refresca al arrancar. Cerrar sesión lo limpia solo si la API la ha cerrado: si falla, se avisa y el usuario sigue dentro.
 - **Elementos globales.** `AddToListModal`, la recompensa diaria y el botón de subir se montan una vez, en `App.jsx`.
 - **Leaflet** solo se importa en `PlaceMap.jsx`, que se carga con `React.lazy`.
 

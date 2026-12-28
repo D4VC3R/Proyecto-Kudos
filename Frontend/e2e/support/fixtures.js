@@ -89,7 +89,7 @@ export const registerUser = async () => {
 
 // Abre una sesión en la API como la SPA (desde su origen, con la cookie de sesión y XSRF-TOKEN), sin pasar por el
 // navegador. `get`, `post` y `put` exigen una respuesta correcta y devuelven su `data`.
-export const apiSession = async ({ username, password }) => {
+export const apiSession = async ({ username, password, remember = false }) => {
   const context = await newApiContext({ Origin: APP_URL, Referer: `${APP_URL}/` });
   const cookies = async () => (await context.storageState()).cookies;
   // El login cambia el token CSRF: se lee de la cookie en cada petición.
@@ -106,7 +106,7 @@ export const apiSession = async ({ username, password }) => {
   const put = (path, data) => send('PUT', path, data);
 
   await context.get(`${API_URL}/sanctum/csrf-cookie`);
-  const { user } = await post('/login', { username, password });
+  const { user } = await post('/login', { username, password, remember });
   return { user, cookies, get, post, put };
 };
 
