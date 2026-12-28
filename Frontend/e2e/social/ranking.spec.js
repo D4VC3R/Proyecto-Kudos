@@ -10,15 +10,30 @@ const PEOPLE = [
 const FAN = { number: 2, name: 'Aficionado', min_kudos: 500 };
 const CRITIC = { number: 4, name: 'Crítico', min_kudos: 10000 };
 
+const curiosity = (key, value, unit, name, category = null) => (
+  { key, value, unit, category, user: { id: `c-${name}`, name, username: name, avatar: null } }
+);
+const CURIOSITIES = [
+  curiosity('most_ratings_this_month', 73, 'ratings', 'sara'),
+  curiosity('lowest_average', 38.4, 'average', 'bruno'),
+  curiosity('una_que_aun_no_existe', 5, 'ratings', 'nadie'),
+  curiosity('most_reviews', 42, 'reviews', 'gwendolyn_m'),
+  curiosity('longest_streak', 1, 'days', 'wanderlust_7'),
+  curiosity('most_ratings_in_category', 214, 'ratings', 'cinefilo_ana', { id: 'c1', name: 'Películas', slug: 'peliculas' }),
+];
+
 // El ranking es de todas las cuentas de la base de datos, que cambian con cada test: aquí se responde uno fijo. `myRank`
-// es el puesto de quien mira.
-const mockRanking = (page, people, myRank = null) => {
+// es el puesto de quien mira; sin `curiosities`, su petición falla.
+const mockRanking = async (page, people, myRank = null, curiosities = []) => {
   const users = people.map(([name, total], i) => ({
     rank: i + 1, id: `u${i + 1}`, name, username: name, total_kudos: total, avatar: null, level: total >= 10000 ? CRITIC : FAN,
   }));
   const pageOf = (number) => users.slice((number - 1) * PER_PAGE, number * PER_PAGE);
 
-  return page.route(`${API_URL}/api/users/ranking*`, (route) => {
+  await page.route(`${API_URL}/api/users/ranking/curiosities`, (route) => (
+    route.fulfill(curiosities ? { json: { data: curiosities } } : { status: 500, json: {} })
+  ));
+  await page.route(`${API_URL}/api/users/ranking*`, (route) => {
     const current = Number(new URL(route.request().url()).searchParams.get('page') ?? 1);
     return route.fulfill({
       json: {
@@ -38,8 +53,9 @@ const mockRanking = (page, people, myRank = null) => {
 };
 
 const band = (page) => page.getByRole('region', { name: 'Quién suma más kudos' });
-const places = (page) => band(page).getByRole('listitem');
+const places = (page) => band(page).getByRole('listitem').filter({ hasText: /Puesto \d+:/ });
 const place = (page, rank) => places(page).filter({ hasText: new RegExp(`Puesto ${rank}:`) });
+const mentions = (page) => page.getByRole('heading', { name: 'Menciones especiales' });
 const myPosition = (page) => page.getByRole('region', { name: 'Tu posición' });
 const nextPage = (page) => page.getByRole('button', { name: 'Siguiente' });
 
@@ -70,6 +86,44 @@ test('con dos personas empatadas, solo salen sus dos puestos', async ({ page }) 
   await page.goto('/ranking');
 
   await expect(places(page)).toContainText(['Puesto 1: ana', 'Puesto 2: berto']);
+});
+
+test('las curiosidades llevan a su protagonista, y la que no se conoce no sale', async ({ page }) => {
+  await mockRanking(page, PEOPLE, null, CURIOSITIES);
+  await page.goto('/ranking');
+
+  await expect(mentions(page)).toBeVisible();
+  for (const [title, name, figure] of [
+    ['Este mes no para', 'sara', '73notas este mes'],
+    ['Paladar exigente', 'bruno', '38de media'],
+    ['Ni un día sin Kudos', 'wanderlust_7', '1día seguido'],
+    ['Vive en el cine', 'cinefilo_ana', '214 notas en películas'],
+  ]) {
+    // El título, la cifra y el enlace comparten el bloque más pequeño que los contiene.
+    const block = band(page).locator('div, li').filter({ hasText: title }).filter({ hasText: figure }).last();
+    await expect(block.getByRole('link', { name })).toHaveAttribute('href', `/u/${name}`);
+  }
+  await expect(band(page).getByRole('link', { name: 'nadie' })).toHaveCount(0);
+
+  // Son del ranking entero, no de su primera página.
+  await nextPage(page).click();
+  await expect(places(page).first()).toContainText('Puesto 11: ');
+  await expect(mentions(page)).toBeVisible();
+});
+
+test('sin curiosidades, o si fallan, el ranking se queda con todo el ancho', async ({ page }) => {
+  for (const curiosities of [[], null]) {
+    await mockRanking(page, PEOPLE, null, curiosities);
+    await page.goto('/ranking');
+    await expect(band(page).locator('[data-curiosities]')).toHaveCount(0);
+    await expect(places(page)).toHaveCount(PER_PAGE);
+    const [podium, row] = await Promise.all([
+      place(page, 1).locator('..').boundingBox(),
+      place(page, 4).boundingBox(),
+    ]);
+    expect(row.width).toBeCloseTo(podium.width, 0);
+    await page.unrouteAll();
+  }
 });
 
 test('la portada enseña el mismo podio, sin la lista', async ({ page }) => {
@@ -123,7 +177,7 @@ test.describe('en el móvil', () => {
 
   test('un nombre de doce letras se lee entero a 360 px, y a 320 px nada se sale', async ({ page }) => {
     await login(page, await registerUser());
-    await mockRanking(page, PEOPLE, 4);
+    await mockRanking(page, PEOPLE, 4, CURIOSITIES);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/ranking');
     await page.evaluate(() => document.fonts.ready);
@@ -146,9 +200,10 @@ for (const mode of ['light', 'dark']) {
   test(`el ranking pasa axe (${mode})`, async ({ page }) => {
     await login(page, await registerUser());
     await storeMode(page, mode);
-    await mockRanking(page, PEOPLE, 47);
+    await mockRanking(page, PEOPLE, 47, CURIOSITIES);
     await page.goto('/ranking');
     await expect(myPosition(page)).toBeVisible();
+    await expect(mentions(page)).toBeVisible();
     await expectAccessible(page, '#contenido');
   });
 }

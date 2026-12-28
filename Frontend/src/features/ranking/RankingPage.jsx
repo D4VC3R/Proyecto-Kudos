@@ -5,13 +5,14 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 import UserRankingTable from './UserRankingTable.jsx';
 import UserRankingSkeleton from './UserRankingSkeleton.jsx';
-import { useUserRanking } from '../profile/useUserQueries';
+import { useUserCuriosities, useUserRanking } from '../profile/useUserQueries';
 
 const RankingPage = () => {
   const [page, setPage] = useState(1);
   const { data: rankingResponse, isLoading, isFetching } = useUserRanking(page);
   // Las barras se comparan con el primero, que solo viene en la primera página (ya en la caché al pasar a otra).
   const { data: firstPage } = useUserRanking(1);
+  const { data: curiosities, isPending: isLoadingCuriosities } = useUserCuriosities();
 
   const topPage = rankingResponse?.data?.top_page ?? [];
   const meta = rankingResponse?.meta?.top_pagination;
@@ -48,6 +49,7 @@ const RankingPage = () => {
             myPosition={myPosition}
             myAvatar={myRow?.avatar}
             meta={meta}
+            curiosities={isLoadingCuriosities ? null : curiosities ?? []}
             onPageChange={setPage}
           />
         )}

@@ -13,23 +13,19 @@ const HomeRankingBand = ({ ranking, isAuthenticated }) => {
   const missing = position && missingKudosText(position);
 
   return (
-    <RankingBand
-      id="home-ranking"
-      kicker="Ranking"
-      title="Quién suma más kudos"
-      description={(
-        <>
+    <RankingBand id="home-ranking" className="grid grid-cols-1 gap-6 md:grid-cols-band md:items-center md:gap-10">
+      <div data-ticket-stub>
+        <p className="text-caption font-semibold uppercase tracking-widest text-kicker">Ranking</p>
+        <h2 id="home-ranking" className="font-display text-h2">Quién suma más kudos</h2>
+        <p className="mt-2 max-w-md text-ink-muted">
           Votar, entrar cada día y conseguir que acepten tus propuestas suma kudos.
           {position && ` Vas el ${position.rank}${missing ? `: ${missing}` : ''}.`}
-        </>
-      )}
-      aside={(
+        </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {position && <KudosBadge value={position.total_kudos} size="lg" />}
           <Button as={Link} to="/ranking" variant="link">Ver ranking completo</Button>
         </div>
-      )}
-    >
+      </div>
       <UserPodium users={ranking.podium} />
     </RankingBand>
   );

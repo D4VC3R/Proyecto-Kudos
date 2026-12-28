@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { keepPreviousData } from '@tanstack/react-query';
-import { useCategory, useCategoryRanking } from './useCategoryQueries.js';
+import { useCategory, useCategoryCuriosities, useCategoryRanking } from './useCategoryQueries.js';
 import { useItems } from '../items/useItemQueries.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 
@@ -26,6 +26,8 @@ export const useCategoryPage = () => {
 
   const ranking = useCategoryRanking(category?.slug, rankingPage, RANKING_PER_PAGE);
 
+  const curiosities = useCategoryCuriosities(category?.slug);
+
   const featured = useItems(
     {
       category_slug: categorySlug,
@@ -46,6 +48,7 @@ export const useCategoryPage = () => {
       showNotFound: !isLoadingCategory && !category,
       rankingItems: ranking.data?.data?.ranking ?? [],
       rankingMeta: ranking.data?.meta,
+      curiosities: curiosities.isPending ? null : curiosities.data ?? [],
       isLoadingRanking: ranking.isLoading,
       rankingError: ranking.error,
       isChangingRankingPage: ranking.isPlaceholderData,
