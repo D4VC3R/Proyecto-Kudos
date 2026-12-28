@@ -16,7 +16,7 @@ const TEXTS = {
   best_rated_this_month: ['La alegría del mes', 'de media este mes', 'de media este mes'],
   worst_rated_this_month: ['No ha sido su mes', 'de media este mes', 'de media este mes'],
   in_most_lists: ['En todas las quinielas', 'lista', 'listas'],
-  most_divisive: ['Amor u odio', 'punto entre notas', 'puntos entre notas'],
+  most_divisive: ['Amor u odio', 'punto en torno a la media', 'puntos en torno a la media'],
   most_commented: ['Da mucho que hablar', 'comentario', 'comentarios'],
 };
 
