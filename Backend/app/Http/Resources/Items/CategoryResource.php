@@ -29,6 +29,8 @@ class CategoryResource extends JsonResource
             'sort_order' => $this->sort_order,
             // Si se pueden importar títulos bajo demanda.
             'has_catalog_provider' => app(CatalogProviderRegistry::class)->supportsOnDemand((string) $this->slug),
+            // Los títulos que la representan. Solo en el listado de categorías.
+            'covers' => ItemMinimalResource::collection($this->whenLoaded('covers')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

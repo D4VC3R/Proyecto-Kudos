@@ -72,6 +72,14 @@ return [
         'max_watch_providers' => 100,
     ],
 
+    // Portadas de cada categoría (GET /api/categories, CategoryCoversService): sus títulos más populares con imagen.
+    'covers' => [
+        // Títulos por categoría: los que usa como mucho una composición de "Descubrir".
+        'per_category' => 5,
+        // Minutos que se cachean los elegidos.
+        'cache_minutes' => 60,
+    ],
+
     // "Porque te gustó X", "Porque quieres ver X" y "A tus almas gemelas les encanta…" (GET /api/recommendations,
     // RecommendationService).
     'recommendations' => [
