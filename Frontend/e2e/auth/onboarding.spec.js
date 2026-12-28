@@ -1,15 +1,131 @@
-import { test, expect, recordWrites, registerUser, sendLoginForm } from '../support/fixtures.js';
+import {
+  test, expect, expectAccessible, recordWrites, registerUser, sendLoginForm, storeMode, submitLogin, userMenuButton,
+} from '../support/fixtures.js';
 
-test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page }) => {
+const startOnboarding = async (page) => {
   const user = await registerUser();
-  const votes = recordWrites(page, '/votes');
   await page.goto('/login');
   await sendLoginForm(page, user);
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expectStep(page, 1, '¿Qué te interesa?');
+  return user;
+};
+
+// El paso y su título, que recibe el foco para que se anuncie.
+const expectStep = async (page, step, title) => {
+  await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
+};
+
+const logInAgain = async (page, user) => {
+  await userMenuButton(page).click();
+  await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByText('Sesión cerrada')).toBeVisible();
+  await page.goto('/login');
+  await sendLoginForm(page, user);
+};
+
+const clickButton = (page, name) => page.getByRole('button', { name, exact: true }).click();
+
+test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no vuelve a salir', async ({ page }) => {
+  const user = await startOnboarding(page);
+  await expect(page.getByRole('group', { name: 'Plataformas que usas' })).toHaveCount(0);
+  await clickButton(page, 'Películas');
+  await page.getByRole('group', { name: 'Plataformas que usas' }).getByLabel('Netflix').check();
+  const updates = recordWrites(page, '/profile');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  expect(updates).toEqual([['PUT', { interests: ['peliculas'], watch_provider_ids: [8] }]]);
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 3, 'Valora lo que conozcas');
+  await clickButton(page, 'Saltar');
+
+  await expectStep(page, 4, 'Decide qué compartes');
+  await expect(page.getByRole('switch')).toHaveCount(4);
+  await expect(page.getByRole('switch', { checked: true })).toHaveCount(0);
+  const soulmates = page.getByRole('region', { name: 'Almas gemelas', exact: true });
+  await expect(soulmates.getByRole('heading', { name: 'Qué verán los demás' })).toBeVisible();
+  await soulmates.getByLabel('Fecha de nacimiento').fill('1992-03-04');
+  await soulmates.getByRole('button', { name: 'Activar «Almas gemelas»' }).click();
+  await expect(soulmates.getByRole('button', { name: 'Desactivar «Almas gemelas»' })).toBeVisible();
+  await page.getByRole('switch', { name: 'Hacer público mi perfil' }).click();
+  await expect(page.getByRole('switch', { name: 'Hacer público mi perfil' })).toBeChecked();
+  await clickButton(page, 'Continuar');
+
+  await expectStep(page, 5, 'Dónde está cada cosa');
+  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link', { name: 'Películas' })).toHaveAttribute('href', '/peliculas');
+  await expect(page.getByRole('region', { name: 'Mi Kudos' }).getByRole('link', { name: /^Almas gemelas/ })).toContainText('más coinciden contigo');
+  await clickButton(page, 'Terminar');
+  await expect(page).toHaveURL(/\/$/);
+
+  await logInAgain(page, user);
+  await expect(userMenuButton(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/onboarding/);
+});
+
+test('todo saltado: no guarda nada y no vuelve a salir', async ({ page }) => {
+  const updates = recordWrites(page, '/profile');
+  const user = await registerUser();
+  await page.goto('/login');
+  await submitLogin(page, user);
+  await expect(page).toHaveURL(/\/$/);
+  expect(updates.filter(([method]) => method === 'PUT')).toEqual([]);
+
+  await logInAgain(page, user);
+  await expect(userMenuButton(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/onboarding/);
+});
+
+test('recargar, Atrás y volver a entrar siguen donde se dejó, con lo elegido', async ({ page }) => {
+  const user = await startOnboarding(page);
+  await clickButton(page, 'Videojuegos');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  await page.reload();
+  await expectStep(page, 2, 'Trae tus notas');
+
+  await page.goBack();
+  await expectStep(page, 1, '¿Qué te interesa?');
+  await expect(page.getByRole('button', { name: 'Videojuegos' })).toHaveAttribute('aria-pressed', 'true');
+  await clickButton(page, 'Continuar');
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 3, 'Valora lo que conozcas');
+
+  await logInAgain(page, user);
+  await expectStep(page, 3, 'Valora lo que conozcas');
+});
+
+for (const mode of ['light', 'dark']) {
+  test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, cada paso cabe en 320 px y no tiene fallos de axe`, async ({ page }) => {
+    await storeMode(page, mode);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await startOnboarding(page);
+    await clickButton(page, 'Películas');
+    await expect(page.getByRole('group', { name: 'Plataformas que usas' })).toBeVisible();
+
+    for (const [step, content] of [
+      [1, page.getByRole('group', { name: 'Temáticas' })],
+      [2, page.getByRole('link', { name: 'Importar mis notas' })],
+      [3, page.getByRole('slider', { name: 'Tu nota' })],
+      [4, page.getByRole('switch').first()],
+      [5, page.getByRole('region', { name: 'Mi Kudos' })],
+    ]) {
+      await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+      await expect(content).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expectAccessible(page, '#contenido');
+      if (step < 5) await clickButton(page, 'Saltar');
+    }
+  });
+}
+
+test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page }) => {
+  const votes = recordWrites(page, '/votes');
+  await startOnboarding(page);
 
   // Los dos únicos videojuegos.
   await page.getByRole('button', { name: 'Videojuegos' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await clickButton(page, 'Saltar');
   await expect(page.getByText('1 de 2', { exact: true })).toBeVisible();
 
   const dial = page.getByRole('slider', { name: 'Tu nota' });

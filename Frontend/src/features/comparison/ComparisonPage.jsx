@@ -13,6 +13,7 @@ import RateModal from '../votes/RateModal.jsx';
 // Hooks
 import { useComparisonPage } from './useComparisonPage.js';
 import { formatTitles } from '../../lib/text.js';
+import { getProfileTabPath } from '../profile/profileTabs.js';
 
 const ComparisonPage = () => {
   const { state, actions, refs } = useComparisonPage();
@@ -63,6 +64,15 @@ const ComparisonPage = () => {
         <p role="status" className="text-small text-ink-muted">
           Este es tu enlace: así lo ve quien aún no ha entrado con su cuenta. Compártelo o anúlalo en{' '}
           <Button as={Link} to="/profile/compare" variant="link">Compara tus gustos</Button>.
+        </p>
+      )}
+
+      {state.isFromOnboarding && (
+        <p role="status" className="text-small text-ink-muted">
+          Hay más en Kudos: puedes{' '}
+          <Button as={Link} to="/importar" variant="link">importar tus notas</Button> de otra web, ver{' '}
+          <Button as={Link} to={getProfileTabPath('dna')} variant="link">tu ADN</Button> y elegir qué compartes en{' '}
+          <Button as={Link} to={getProfileTabPath('settings')} variant="link">Ajustes</Button>. Lo tienes todo en «Mi Kudos».
         </p>
       )}
 

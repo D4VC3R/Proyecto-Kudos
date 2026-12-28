@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, apiSession, login, newUserData, registerUser, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
+import { test, expect, apiSession, login, newUserData, registerUser, sendLoginForm, submitLogin, userMenuButton, userPill } from '../support/fixtures.js';
 import { API_URL, EMAIL_USER } from '../support/env.js';
 
 // El código de recuperación recién creado, en el registro, la recuperación o el perfil.
@@ -146,7 +146,11 @@ test('«Recordarme» deja una cookie httpOnly de 30 días; sin marcarlo, no', as
   await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 
-  await loginWithForm(page, user, { remember: true });
+  // La segunda vez entra directamente: el onboarding ya se terminó.
+  await page.goto('/login');
+  await sendLoginForm(page, user, { remember: true });
+  await expect(page).toHaveURL('/');
+  await expect(userPill(page)).toBeVisible();
   const [remember] = (await page.context().cookies(API_URL)).filter(isRememberCookie);
   expect(remember?.httpOnly).toBe(true);
   const days = (remember.expires - Date.now() / 1000) / 86400;

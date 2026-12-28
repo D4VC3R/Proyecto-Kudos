@@ -1,4 +1,4 @@
-import { test, expect, login, registerUser, sendLoginForm } from '../support/fixtures.js';
+import { test, expect, login, patchJson, registerUser, sendLoginForm } from '../support/fixtures.js';
 import { API_URL, APP_URL } from '../support/env.js';
 
 const NO_COUNTS = {
@@ -72,6 +72,18 @@ const mockImports = async (page, initial = null) => {
   });
 
   return api;
+};
+
+// La página de TMDB que pide el permiso.
+const mockTmdbApproval = (page) => page.route(TMDB_APPROVAL_URL, (route) => route.fulfill({
+  contentType: 'text/html', body: `<a href="${APP_URL}/importar/tmdb">Volver a Kudos</a>`,
+}));
+
+const goToTmdbAndBack = async (page) => {
+  await page.getByRole('button', { name: 'TMDB', exact: true }).click();
+  await page.getByRole('button', { name: 'Conectar con TMDB' }).click();
+  await expect(page).toHaveURL(TMDB_APPROVAL_URL);
+  await page.getByRole('link', { name: 'Volver a Kudos' }).click();
 };
 
 const heading = (page, name) => page.getByRole('heading', { level: 2, name });
@@ -238,47 +250,63 @@ test('el error de un archivo se lee junto a él, y una importación en curso se 
   await expect(heading(page, '¿Dónde tienes tus notas?')).toBeFocused();
 });
 
-test('desde el onboarding, con cinco importadas basta con elegir los intereses', async ({ page }) => {
-  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 5, found: 5 } }));
+test('desde el onboarding, importar vuelve a su paso y con títulos para el ADN no se pide valorar', async ({ page }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 10, found: 10 } }));
+  const dna = { missing: 10 };
+  await patchJson(page, `${API_URL}/api/profile/dna`, (data) => Object.assign(data, dna));
   await page.goto('/login');
   await sendLoginForm(page, await registerUser());
-  await expect(page.getByText('Paso 1 de 2')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Ya tengo mis notas en otro sitio' }).click();
-  await page.getByRole('button', { name: 'Importar 5 encontradas' }).click();
-  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
-  api.current = newImport({ status: 'completed', counts: { total: 5, imported: 5 } });
-  await page.getByRole('link', { name: 'Seguir con mis intereses' }).click();
-  await expect(page.getByText('Paso 1 de 2')).toBeHidden();
   await page.getByRole('button', { name: 'Videojuegos' }).click();
-  await page.getByRole('button', { name: 'Terminar' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  // Dejarlo a medias también devuelve a su paso.
+  await page.getByRole('link', { name: 'Seguir con la importación' }).click();
+  await page.getByRole('link', { name: 'Volver a los primeros pasos' }).click();
+  await expect(page.getByText('Paso 2 de 5', { exact: true })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Seguir con la importación' }).click();
+  await page.getByRole('button', { name: 'Importar 10 encontradas' }).click();
+  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
+  dna.missing = 0;
+  api.current = newImport({ status: 'completed', counts: { total: 10, imported: 10 } });
+  await expect(heading(page, '10 títulos importados')).toBeVisible();
+  await page.getByRole('link', { name: 'Seguir con los primeros pasos' }).click();
+
+  await expect(page.getByText('Ya has importado 10 títulos.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByText('Paso 4 de 5', { exact: true })).toBeVisible();
+});
+
+test('desde el onboarding, cancelar en TMDB devuelve a su paso', async ({ page }) => {
+  const api = await mockImports(page);
+  await mockTmdbApproval(page);
+  await page.goto('/login');
+  await sendLoginForm(page, await registerUser());
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await page.getByRole('link', { name: 'Importar mis notas' }).click();
+
+  api.upload = () => ({ status: 422, json: { error: { code: 'tmdb_not_approved', message: 'Sin permiso.' } } });
+  await goToTmdbAndBack(page);
+  await page.getByRole('link', { name: 'Volver a los primeros pasos' }).click();
+  await expect(page.getByText('Paso 2 de 5', { exact: true })).toBeVisible();
 });
 
 test('las notas de TMDB se importan conectando la cuenta, y un permiso rechazado no importa nada', async ({ page }) => {
   const api = await mockImports(page);
-  await page.route(TMDB_APPROVAL_URL, (route) => route.fulfill({
-    contentType: 'text/html', body: `<a href="${APP_URL}/importar/tmdb">Volver a Kudos</a>`,
-  }));
+  await mockTmdbApproval(page);
   await login(page, await registerUser());
-  const goToTmdbAndBack = async () => {
-    await page.getByRole('button', { name: 'TMDB', exact: true }).click();
-    await page.getByRole('button', { name: 'Conectar con TMDB' }).click();
-    await expect(page).toHaveURL(TMDB_APPROVAL_URL);
-    await page.getByRole('link', { name: 'Volver a Kudos' }).click();
-  };
   await page.goto('/importar');
 
   const message = 'TMDB no nos ha dado permiso para leer tus notas, así que no hemos importado nada.';
   api.upload = () => ({ status: 422, json: { error: { code: 'tmdb_not_approved', message } } });
-  await goToTmdbAndBack();
+  await goToTmdbAndBack(page);
   await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reintentar' })).toBeHidden();
   await page.getByRole('link', { name: 'Volver a importar notas' }).click();
 
   // TMDB falla al volver: se reintenta sin pedir otro permiso.
   api.upload = () => ({ status: 503, json: { error: { code: 'catalog_unavailable', message: 'TMDB no responde.' } } });
-  await goToTmdbAndBack();
+  await goToTmdbAndBack(page);
   await expect(page.getByText('TMDB no responde.')).toBeVisible();
   api.sent = [];
   api.upload = () => {

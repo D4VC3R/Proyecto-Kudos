@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import {
   useCancelImport,
   useChooseCandidate,
@@ -17,7 +16,6 @@ import { countUnresolved, getUniqueRows, isImportActive } from './imports.js';
  * de la última importación del servidor, así que se puede salir y volver en cualquier momento.
  */
 export const useImportPage = () => {
-  const location = useLocation();
   const isOnboarding = useSessionStore((s) => s.onboardingPending);
 
   const { data: imports = [], isLoading, isError } = useImports();
@@ -127,8 +125,6 @@ export const useImportPage = () => {
       isCancelOpen,
       cancelImport,
       isOnboarding,
-      // El onboarding conserva el destino con el que se entró en él.
-      onboardingLinkState: { from: location.state?.from },
     },
     actions: {
       selectService,

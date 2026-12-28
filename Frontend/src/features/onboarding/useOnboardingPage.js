@@ -1,133 +1,71 @@
-import { useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useCategories } from '../categories/useCategoryQueries.js';
-import { useImports } from '../imports/useImportQueries.js';
-import { useOnboardingItems } from './useOnboardingQueries.js';
-import { useUpdateInterests } from '../profile/useUserMutations.js';
-import { useRatingInput } from '../votes/useRatingInput.js';
-import { useCreateVote } from '../votes/useVoteMutations.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { selectUserId, useSessionStore } from '../../store/useSessionStore.js';
 import { getReturnPath } from '../../lib/authRedirect.js';
-import { buildComparisonPath, getComparisonCode } from '../comparison/comparison.js';
-import { hasEnoughImported } from '../imports/imports.js';
-import { ONBOARDING_STEPS } from './onboarding.js';
-
-const NO_ITEMS = [];
+import { getComparisonCode } from '../comparison/comparison.js';
+import {
+  buildStepPath, getNextStep, getSteps, ONBOARDING_PATH, ONBOARDING_STEPS, readProgress, saveProgress,
+} from './onboarding.js';
 
 /**
- * Lógica de la página de onboarding: paso 1, elegir intereses (categorías); paso 2, speed-rating de
- * los ítems populares de esas categorías con el dial de la votación.
+ * Lógica de la página de onboarding: en qué paso está y cuál es el siguiente. Lo de cada paso está en el suyo.
  *
- * - Terminar lleva a la portada o, si se viene de un enlace de comparación, a la comparación; saltar, a la página de
- *   origen del login. En ambos casos el aviso se apaga hasta el siguiente login (onboardingPending, en el store de sesión).
- * - Con bastantes valoraciones importadas de otro servicio, el paso 1 es el último.
- * - "No lo conozco" no envía nada: solo pasa al siguiente.
+ * - El paso va en la URL (`?step=`), así que Atrás y recargar funcionan. Sin él, se sigue donde se dejó.
+ * - Al terminar se vuelve a la página desde la que se fue a entrar.
  */
 export const useOnboardingPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const userId = useSessionStore(selectUserId);
+  const isPending = useSessionStore((s) => s.onboardingPending);
   const setOnboardingPending = useSessionStore((s) => s.setOnboardingPending);
+  const [progress] = useState(() => readProgress(userId));
 
-  const comparisonCode = getComparisonCode(location.state?.from);
-  const finishPath = comparisonCode ? buildComparisonPath(comparisonCode) : '/';
+  // Al volver de TMDB se ha perdido, y si la sesión caducó a medias es el propio onboarding: vale el guardado.
+  const linkFrom = location.state?.from;
+  const from = linkFrom && linkFrom.pathname !== ONBOARDING_PATH ? linkFrom : progress?.from;
+  const comparisonCode = getComparisonCode(from);
 
-  const [step, setStep] = useState(ONBOARDING_STEPS.INTERESTS);
-  const [selected, setSelected] = useState(() => {
-    const interests = useSessionStore.getState().user?.interests;
-    return Array.isArray(interests) ? interests : [];
-  });
-  const [index, setIndex] = useState(0);
-  const ratingInput = useRatingInput();
+  const steps = getSteps(comparisonCode !== null);
+  const step = steps.find((candidate) => candidate === searchParams.get('step')) ?? null;
+  const startStep = isPending && steps.includes(progress?.step) ? progress.step : steps[0];
 
-  const { data: categories = NO_ITEMS, isLoading: isLoadingCategories } = useCategories();
-  // Los slugs en el orden de las categorías; así se descartan los que ya no existen o están inactivos.
-  const selectedSlugs = useMemo(
-    () => categories.filter((category) => selected.includes(category.slug)).map((category) => category.slug),
-    [categories, selected],
-  );
+  useEffect(() => {
+    if (!step || !isPending) return;
+    saveProgress(userId, { step, from });
+    if (step === ONBOARDING_STEPS.SUMMARY) setOnboardingPending(false);
+  }, [step, isPending, userId, from, setOnboardingPending]);
 
-  const { data: imports = NO_ITEMS } = useImports();
-  const canSkipRating = hasEnoughImported(imports);
+  // El paso anterior desaparece con el botón pulsado: el foco va al título del nuevo, que así se anuncia.
+  const titleRef = useRef(null);
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, [step]);
 
-  const { mutate: saveInterests, isPending: isSavingInterests } = useUpdateInterests();
-  const { mutate: submitVote } = useCreateVote({ showSuccessToast: false });
-  const {
-    data: items = NO_ITEMS,
-    isLoading: isLoadingItems,
-    isError: isItemsError,
-    isSuccess: isItemsSuccess,
-  } = useOnboardingItems(selectedSlugs, comparisonCode, step === ONBOARDING_STEPS.RATING);
-
-  const leave = (path) => {
+  const leave = () => {
+    saveProgress(userId, { step: ONBOARDING_STEPS.SUMMARY });
     setOnboardingPending(false);
-    navigate(path, { replace: true });
+    // Lo usa la comparación, para decir dónde está lo que ese recorrido no enseña.
+    navigate(getReturnPath(from), { replace: true, state: { isFromOnboarding: true } });
   };
 
-  const finish = () => leave(finishPath);
-
-  const toggleCategory = (slug) => {
-    setSelected((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
+  const next = (hasDna) => {
+    const nextStep = getNextStep(steps, step, hasDna);
+    if (nextStep) navigate(buildStepPath(nextStep), { state: { from } });
+    else leave();
   };
-
-  const submitInterests = () => {
-    if (selectedSlugs.length === 0) return;
-    saveInterests(selectedSlugs, {
-      onSuccess: () => {
-        if (canSkipRating) {
-          finish();
-          return;
-        }
-        setIndex(0);
-        setStep(ONBOARDING_STEPS.RATING);
-      },
-    });
-  };
-
-  const item = items[index] ?? null;
-
-  // "No lo conozco": no envía nada. Tras el último se termina; el índice avanza también entonces para que, mientras carga
-  // la otra página, un segundo clic no lo valore otra vez.
-  const skipItem = () => {
-    ratingInput.change(null);
-    setIndex(index + 1);
-    if (index + 1 === items.length) finish();
-  };
-
-  // Valora y pasa al siguiente sin esperar la respuesta.
-  const confirmRating = () => {
-    submitVote({ item_id: item.id, type: 'vote', rating: ratingInput.rating });
-    skipItem();
-    // Sin nota, el botón pulsado se desactiva y perdería el foco.
-    ratingInput.dialRef.current.focus({ preventScroll: true });
-  };
-
-  const skipOnboarding = () => leave(getReturnPath(location.state?.from));
 
   return {
     state: {
       step,
-      categories,
-      selectedSlugs,
-      isLoadingCategories,
-      isSavingInterests,
-      item,
-      index,
-      ratingInput,
-      total: items.length,
-      isLoadingItems,
-      isItemsError,
-      isEmpty: isItemsSuccess && items.length === 0,
-      isComparing: comparisonCode !== null,
-      canSkipRating,
-      importLinkState: { from: location.state?.from },
+      position: steps.indexOf(step) + 1,
+      total: steps.length,
+      startPath: buildStepPath(startStep),
+      linkState: { from },
+      comparisonCode,
     },
-    actions: {
-      toggleCategory,
-      submitInterests,
-      confirmRating,
-      skipItem,
-      skipOnboarding,
-      finish,
-    },
+    actions: { next, leave },
+    refs: { titleRef },
   };
 };

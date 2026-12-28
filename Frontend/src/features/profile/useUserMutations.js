@@ -24,19 +24,8 @@ export const useUpdateProfile = ({ setError, successMessage = 'Perfil actualizad
     onSuccessExtra: (response) => {
       // La respuesta es el mismo perfil que devuelve GET /profile: lo guardado se ve sin esperar a que se vuelva a pedir.
       queryClient.setQueryData(USER_KEYS.profile, response);
-      patchUser({ avatar: response.data.avatar });
+      patchUser({ avatar: response.data.avatar, interests: response.data.interests });
     }
-  });
-};
-
-// Guarda los intereses del onboarding sin toast y los copia a la sesión.
-export const useUpdateInterests = () => {
-  return useBaseMutation({
-    mutationFn: (interests) => axiosClient.put('/profile', { interests }),
-    invalidateKeys: [USER_KEYS.profile],
-    onSuccessExtra: (response) => {
-      useSessionStore.getState().patchUser({ interests: response.data?.interests ?? [] });
-    },
   });
 };
 

@@ -142,12 +142,21 @@ export const sendLoginForm = async (page, { username, password }, { remember = f
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 };
 
-// Entra por el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y eso
-// devuelve a la página desde la que se fue a entrar.
+// Salta los pasos del onboarding hasta el resumen.
+const skipOnboardingSteps = async (page) => {
+  for (const step of [1, 2, 3, 4]) {
+    await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Saltar' }).click();
+  }
+  await expect(page.getByText('Paso 5 de 5', { exact: true })).toBeVisible();
+};
+
+// Entra por el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y al
+// terminar se vuelve a la página desde la que se fue a entrar.
 export const submitLogin = async (page, user, options) => {
   await sendLoginForm(page, user, options);
-  await expect(page).toHaveURL(/\/onboarding$/);
-  await page.getByRole('button', { name: 'Saltar' }).click();
+  await skipOnboardingSteps(page);
+  await page.getByRole('button', { name: 'Terminar' }).click();
 };
 
 // Guarda el método y el cuerpo de las escrituras que envía la página a las rutas de la API que empiezan por `path`.

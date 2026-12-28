@@ -3,6 +3,7 @@ import { Link2Off } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import { useTmdbReturnPage } from './useTmdbReturnPage.js';
+import { ONBOARDING_PATH } from '../onboarding/onboarding.js';
 
 // Página a la que TMDB devuelve a la persona después de pedirle permiso.
 const TmdbReturnPage = () => {
@@ -26,7 +27,9 @@ const TmdbReturnPage = () => {
       >
         <div className="flex flex-wrap justify-center gap-3">
           {state.canRetry && <Button onClick={actions.retry}>Reintentar</Button>}
-          <Button as={Link} to="/importar" variant="secondary">Volver a importar notas</Button>
+          <Button as={Link} to={state.isOnboarding ? ONBOARDING_PATH : '/importar'} variant="secondary">
+            {state.isOnboarding ? 'Volver a los primeros pasos' : 'Volver a importar notas'}
+          </Button>
         </div>
       </FeedbackState>
     </div>

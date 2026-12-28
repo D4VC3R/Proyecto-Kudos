@@ -60,6 +60,7 @@ export const useComparisonPage = () => {
       code,
       inviter: data?.inviter,
       isOwner: Boolean(data?.is_owner),
+      isFromOnboarding: Boolean(location.state?.isFromOnboarding),
       comparison,
       viewerName,
       isLoading,

@@ -9,15 +9,17 @@ export const ONBOARDING_KEYS = {
 
 // Ítems populares de las categorías elegidas para el speed-rating. Con `comparisonCode`, primero los que ha valorado quien
 // invita con ese enlace.
-export const useOnboardingItems = (slugs, comparisonCode, enabled = true) => {
+export const useOnboardingItems = (slugs, comparisonCode) => {
   return useQuery({
     queryKey: ONBOARDING_KEYS.items(slugs, comparisonCode),
     queryFn: () => axiosClient.get('/onboarding/items', {
       params: { categories: slugs.join(','), comparison_code: comparisonCode ?? undefined },
     }),
     select: (response) => response.data ?? [],
-    enabled: enabled && slugs.length > 0,
+    enabled: slugs.length > 0,
     staleTime: Infinity,
+    // Al volver al paso se piden otra vez: los ya votados no salen.
+    gcTime: 0,
     refetchOnWindowFocus: false,
   });
 };

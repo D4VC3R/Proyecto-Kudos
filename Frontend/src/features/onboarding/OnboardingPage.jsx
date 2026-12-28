@@ -1,77 +1,70 @@
-import { SearchX } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
-import FeedbackState from '../../components/ui/FeedbackState.jsx';
+import ProgressBar from '../../components/ui/ProgressBar.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
 import OnboardingInterestsStep from './OnboardingInterestsStep.jsx';
+import OnboardingImportStep from './OnboardingImportStep.jsx';
 import OnboardingRatingStep from './OnboardingRatingStep.jsx';
+import OnboardingSocialStep from './OnboardingSocialStep.jsx';
+import OnboardingSummaryStep from './OnboardingSummaryStep.jsx';
 // Hooks
 import { useOnboardingPage } from './useOnboardingPage.js';
 import { ONBOARDING_STEPS } from './onboarding.js';
 
-// Onboarding: intereses y valoración rápida. Aparece al entrar si la cuenta no tiene intereses; se puede saltar.
-const OnboardingPage = () => {
-  const { state, actions } = useOnboardingPage();
-  const isInterests = state.step === ONBOARDING_STEPS.INTERESTS;
+const { INTERESTS, IMPORT, RATING, SOCIAL, SUMMARY } = ONBOARDING_STEPS;
 
-  const renderRating = () => {
-    if (state.isLoadingItems) {
-      return <FeedbackState isLoading description="Preparando las propuestas..." />;
-    }
-    if (state.isItemsError || state.isEmpty) {
-      return (
-        <FeedbackState
-          icon={SearchX}
-          title="No hay nada que valorar ahora"
-          titleAs="h2"
-          description={state.isComparing ? 'Puedes seguir desde la comparación.' : 'Puedes empezar a votar desde la portada.'}
-          actionText={state.isComparing ? 'Volver a la comparación' : 'Ir a la portada'}
-          onAction={actions.finish}
-          customLayoutClass="rounded-md border border-line bg-surface p-8"
-        />
-      );
-    }
-    if (state.item) {
-      return (
-        <OnboardingRatingStep
-          item={state.item}
-          index={state.index}
-          total={state.total}
-          ratingInput={state.ratingInput}
-          onConfirm={actions.confirmRating}
-          onSkipItem={actions.skipItem}
-          onSkip={actions.skipOnboarding}
-        />
-      );
-    }
-    return null;
-  };
+const HEADERS = {
+  [INTERESTS]: {
+    title: '¿Qué te',
+    highlight: 'interesa?',
+    subtitle: 'Elige una o varias temáticas para empezar.',
+  },
+  [IMPORT]: {
+    title: 'Trae',
+    highlight: 'tus notas',
+    subtitle: 'Si ya valoras lo que ves o juegas en otra web, no hace falta empezar de cero.',
+  },
+  [RATING]: {
+    title: 'Valora',
+    highlight: 'lo que conozcas',
+    subtitle: 'Puntúa lo que hayas visto o jugado; si no lo conoces, pasa al siguiente.',
+  },
+  [SOCIAL]: {
+    title: 'Decide',
+    highlight: 'qué compartes',
+    subtitle: 'Todo empieza desactivado. Activa solo lo que quieras; podrás cambiarlo en Ajustes.',
+  },
+  [SUMMARY]: {
+    title: 'Dónde está',
+    highlight: 'cada cosa',
+    subtitle: 'Para que lo encuentres cuando te haga falta.',
+  },
+};
+
+// Onboarding: deja Kudos al gusto de cada cual al entrar por primera vez. Todos los pasos se pueden saltar.
+const OnboardingPage = () => {
+  const { state, actions, refs } = useOnboardingPage();
+  const { step, comparisonCode } = state;
+
+  if (!step) return <Navigate to={state.startPath} state={state.linkState} replace />;
 
   return (
     <div className="flex w-full flex-col gap-8">
-      <PageHeader
-        kicker={state.canSkipRating ? undefined : `Paso ${isInterests ? 1 : 2} de 2`}
-        title={isInterests ? '¿Qué te' : 'Valora'}
-        highlight={isInterests ? 'interesa?' : 'lo que conozcas'}
-        subtitle={isInterests
-          ? 'Elige una o varias temáticas para empezar.'
-          : 'Puntúa lo que hayas visto o jugado; si no lo conoces, pasa al siguiente.'}
-      />
+      <div className="flex flex-col gap-4">
+        {/* Con `key`, el título es otro en cada paso: si el foco ya estaba en él, también se anuncia el nuevo. */}
+        <PageHeader key={step} titleRef={refs.titleRef} kicker={`Paso ${state.position} de ${state.total}`} {...HEADERS[step]} />
+        <ProgressBar value={state.position} max={state.total} aria-label="Progreso" />
+      </div>
 
-      <FadeUp className="flex w-full max-w-3xl flex-col">
-        {isInterests ? (
-          <OnboardingInterestsStep
-            categories={state.categories}
-            selectedSlugs={state.selectedSlugs}
-            onToggle={actions.toggleCategory}
-            onContinue={actions.submitInterests}
-            onSkip={actions.skipOnboarding}
-            isLoading={state.isLoadingCategories}
-            isSaving={state.isSavingInterests}
-            canSkipRating={state.canSkipRating}
-            importLinkState={state.importLinkState}
-          />
-        ) : renderRating()}
+      <FadeUp key={step} className="flex w-full max-w-3xl flex-col">
+        {step === INTERESTS && (
+          <OnboardingInterestsStep isComparing={comparisonCode !== null} onNext={actions.next} onLeave={actions.leave} />
+        )}
+        {step === IMPORT && <OnboardingImportStep onNext={actions.next} />}
+        {step === RATING && <OnboardingRatingStep comparisonCode={comparisonCode} onNext={actions.next} />}
+        {step === SOCIAL && <OnboardingSocialStep onNext={actions.next} />}
+        {step === SUMMARY && <OnboardingSummaryStep onFinish={actions.leave} />}
       </FadeUp>
     </div>
   );
