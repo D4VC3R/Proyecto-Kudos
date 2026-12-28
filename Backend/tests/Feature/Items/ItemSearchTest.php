@@ -12,7 +12,7 @@ use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
 /**
- * Búsqueda de ítems por nombre y por título original: /api/items, /api/admin/items y /api/votes/my-votes.
+ * Búsqueda de ítems por nombre, por título original y por artista: /api/items, /api/admin/items y /api/votes/my-votes.
  */
 class ItemSearchTest extends TestCase
 {
@@ -59,6 +59,17 @@ class ItemSearchTest extends TestCase
             ['Matrix' => 'peliculas', 'Matador' => 'series', 'Matilda' => 'libros'],
             $data->mapWithKeys(fn ($item) => [$item['name'] => $item['category']['slug']])->all()
         );
+    }
+
+    public function test_la_busqueda_encuentra_un_album_por_su_artista(): void
+    {
+        $music = $this->createCategory('musica', 'Música');
+        $this->createItem($music, ['name' => 'La ley innata', 'attributes' => ['artist' => 'Extremoduro']]);
+        $this->createItem($music, ['name' => 'Motomami', 'attributes' => ['artist' => 'Rosalía']]);
+
+        $response = $this->getJson('/api/items?search=extremo&category_slug=musica')->assertOk();
+
+        $this->assertSame(['La ley innata'], $response->json('data.*.name'));
     }
 
     public function test_la_busqueda_global_respeta_per_page(): void

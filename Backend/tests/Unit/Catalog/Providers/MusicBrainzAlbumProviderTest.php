@@ -66,7 +66,7 @@ class MusicBrainzAlbumProviderTest extends TestCase
         $this->assertSame('https://musicbrainz.org/release-group/'.self::MBID, $data->sourceUrl);
         $this->assertSame([[
             'url' => 'https://coverartarchive.org/release-group/'.self::MBID.'/front-500',
-            'role' => 'poster',
+            'role' => 'cover',
             'license' => '© titular de derechos',
             'author' => null,
             'source_url' => 'https://musicbrainz.org/release-group/'.self::MBID,

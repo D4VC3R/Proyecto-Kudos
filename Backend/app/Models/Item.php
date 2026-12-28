@@ -34,6 +34,7 @@ class Item extends Model
         'name',
         'description',
         'images',
+        'images_withdrawn_at',
         'gallery',
         'trailer',
         'landmarks',
@@ -60,6 +61,7 @@ class Item extends Model
 
     protected $casts = [
         'images' => 'array',
+        'images_withdrawn_at' => 'datetime',
         'gallery' => 'array',
         'trailer' => 'array',
         'landmarks' => 'array',
@@ -300,12 +302,15 @@ class Item extends Model
         return $query->when($viewer, fn ($items) => $items->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]));
     }
 
-    /** Por el nombre o el título original. */
+    /** Por el nombre, el título original o el artista de un álbum. */
     public function scopeSearch($query, string $text)
     {
         $pattern = Like::contains($text);
 
-        return $query->where(fn ($item) => $item->where('name', 'ilike', $pattern)->orWhere('original_title', 'ilike', $pattern));
+        return $query->where(fn ($item) => $item
+            ->where('name', 'ilike', $pattern)
+            ->orWhere('original_title', 'ilike', $pattern)
+            ->orWhere('attributes->artist', 'ilike', $pattern));
     }
 
     public function scopeActive($query)

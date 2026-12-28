@@ -33,7 +33,7 @@ final readonly class CatalogItemData
         public float $popularity = 0.0,
         public ?string $wikidataId = null,
         public ?string $sourceUrl = null, // ficha pública en la fuente
-        public array $images = [], // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
+        public array $images = [], // [['url', 'role' => 'poster'|'banner'|'cover', 'license', 'author', 'source_url']]
         public array $gallery = [],
         public ?array $trailer = null,
         public ?array $landmarks = null,

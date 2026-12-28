@@ -3,14 +3,16 @@
 namespace Database\Seeders;
 
 use App\Catalog\Providers\IgdbGameProvider;
+use App\Catalog\Providers\MusicBrainzAlbumProvider;
 use App\Catalog\Providers\TmdbMovieProvider;
 use App\Catalog\Providers\TmdbTvProvider;
 use App\Catalog\Providers\WikidataPlaceProvider;
 use App\Models\Category;
+use App\Models\Item;
 use Illuminate\Database\Seeder;
 
 /**
- * Crea o actualiza las cuatro categorías, con el attribute_schema de sus proveedores.
+ * Crea o actualiza las cinco categorías, con el attribute_schema de sus proveedores.
  */
 class CategorySeeder extends Seeder
 {
@@ -58,6 +60,17 @@ class CategorySeeder extends Seeder
                 'sort_order' => 4,
                 'is_active' => true,
                 'attribute_schema' => WikidataPlaceProvider::ATTRIBUTE_SCHEMA,
+            ],
+            [
+                'name' => 'Música',
+                'slug' => 'musica',
+                'description' => 'Discos de siempre y novedades de todos los géneros: puntúa los que has escuchado, guarda los pendientes y descubre los favoritos de la comunidad.',
+                'image' => null,
+                'icon' => 'disc-3',
+                'sort_order' => 5,
+                // Sin títulos no se enseña: la activa el importador con el primero.
+                'is_active' => Item::query()->whereRelation('category', 'slug', 'musica')->exists(),
+                'attribute_schema' => MusicBrainzAlbumProvider::ATTRIBUTE_SCHEMA,
             ],
         ];
 

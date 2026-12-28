@@ -16,6 +16,8 @@ trait FormatsImages
                 'banner' => $image['variants']['banner'] ?? null,
             ],
             'meta' => $image['meta'] ?? null,
+            // «cover» es la portada de un álbum, que se enseña entera; las demás se recortan a la proporción del póster.
+            'role' => $image['role'] ?? null,
             'alt' => $image['alt'] ?? null,
         ];
     }

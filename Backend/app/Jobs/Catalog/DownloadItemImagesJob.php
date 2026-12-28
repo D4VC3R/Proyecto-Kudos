@@ -49,6 +49,11 @@ class DownloadItemImagesJob implements ShouldQueue
             return; // no existe o está borrado
         }
 
+        // Su titular pidió retirarlas (catalog:withdraw-images): el refresco no las vuelve a traer.
+        if ($item->images_withdrawn_at !== null) {
+            return;
+        }
+
         $directory = $item->imagesDirectory();
         $current = array_values(array_filter((array) $item->images, 'is_array'));
         $public = Storage::disk(MediaStorage::DISK);

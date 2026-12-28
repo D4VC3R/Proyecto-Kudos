@@ -34,12 +34,12 @@ final class MusicBrainzAlbumProvider implements CatalogProvider
     /** Identificador de release group de MusicBrainz en Wikidata. */
     public const WIKIDATA_PROPERTY = 'P436';
 
-    /** attribute_schema de la categoría. */
+    /** attribute_schema de la categoría. El artista va el primero: la tarjeta solo enseña dos atributos. */
     public const ATTRIBUTE_SCHEMA = [
+        ['key' => 'artist', 'label' => 'Artista', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
         ['key' => 'year', 'label' => 'Año', 'type' => 'integer', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'genres', 'label' => 'Géneros', 'type' => 'tags', 'filterable' => true, 'show_in_card' => true],
         ['key' => 'kind', 'label' => 'Tipo', 'type' => 'string', 'filterable' => true, 'show_in_card' => false],
-        ['key' => 'artist', 'label' => 'Artista', 'type' => 'string', 'filterable' => false, 'show_in_card' => true],
     ];
 
     /** Tipo según los secondary-types; el primero que tenga el álbum, porque la banda sonora de un concierto lleva los dos. */
@@ -189,7 +189,7 @@ final class MusicBrainzAlbumProvider implements CatalogProvider
             popularity: $listeners,
             wikidataId: $wikidataId,
             sourceUrl: $sourceUrl,
-            images: $coverUrl !== null ? [$this->image($coverUrl, 'poster', Sources::COPYRIGHT_IMAGE_LICENSE, null, $sourceUrl)] : [],
+            images: $coverUrl !== null ? [$this->image($coverUrl, 'cover', Sources::COPYRIGHT_IMAGE_LICENSE, null, $sourceUrl)] : [],
             // MusicBrainz fusiona fichas repetidas: Wikidata pasa a la nueva y el álbum es el mismo.
             uniqueByWikidataId: true,
         );

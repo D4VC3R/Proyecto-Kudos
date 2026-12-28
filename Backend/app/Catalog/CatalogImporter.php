@@ -79,6 +79,10 @@ final class CatalogImporter
 
             [$item, $wikidataId] = $this->matchWikidata($data, $category, $item);
 
+            if ($item === null) {
+                $this->activateOnFirstItem($category);
+            }
+
             // Solo los ítems nuevos nacen activos; al refrescar, el status no se toca (decisión del humano).
             $item ??= new Item([
                 'category_id' => $category->id,
@@ -94,6 +98,17 @@ final class CatalogImporter
 
             return $item;
         });
+    }
+
+    /**
+     * Una categoría nueva se crea inactiva para no salir vacía en la web, y se activa con su primer título. Si ya ha
+     * tenido alguno, está inactiva a propósito y sigue así.
+     */
+    private function activateOnFirstItem(Category $category): void
+    {
+        if (! $category->is_active && $category->items()->withTrashed()->doesntExist()) {
+            $category->update(['is_active' => true]);
+        }
     }
 
     /**

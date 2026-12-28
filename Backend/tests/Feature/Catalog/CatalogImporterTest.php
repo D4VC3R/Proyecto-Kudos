@@ -493,6 +493,19 @@ class CatalogImporterTest extends TestCase
         $this->assertTrue($source->is_primary);
     }
 
+    public function test_el_primer_titulo_activa_una_categoria_nueva_y_no_una_desactivada_a_proposito(): void
+    {
+        $category = $this->createCategory('musica', 'Música', ['is_active' => false]);
+        $album = ['provider' => 'musicbrainz', 'categorySlug' => 'musica', 'wikidataId' => null];
+
+        $this->importer()->import($this->data([...$album, 'externalId' => 'primero']));
+        $this->assertTrue($category->fresh()->is_active);
+
+        $category->fresh()->update(['is_active' => false]);
+        $this->importer()->import($this->data([...$album, 'externalId' => 'segundo']));
+        $this->assertFalse($category->fresh()->is_active);
+    }
+
     /** @return array<string, mixed> */
     private function person(int $id, string $role, int $position, ?string $character = null, string $name = 'Persona'): array
     {
