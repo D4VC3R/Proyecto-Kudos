@@ -9,6 +9,7 @@ import CategoryShortcuts from './CategoryShortcuts.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
 import ItemRowSection from '../items/ItemRowSection.jsx';
 import HomeRowGroup from './HomeRowGroup.jsx';
+import HomeGettingStarted from './HomeGettingStarted.jsx';
 import HomeRankingBand from './HomeRankingBand.jsx';
 import HomeSignUp from './HomeSignUp.jsx';
 import HomeYours from './HomeYours.jsx';
@@ -20,6 +21,7 @@ const HomePage = () => {
   const { state } = useHomePage();
   // Solos no llevan título propio: basta el de la sección.
   const hasOnlyPopular = state.forYouRows.length === 1 && state.forYouRows[0].key === 'popular';
+  const gettingStarted = state.isAuthenticated && <HomeGettingStarted />;
 
   return (
     <div className={`flex w-full flex-col gap-12 transition-opacity duration-300 ${state.isBackgroundUpdating ? 'opacity-60' : 'opacity-100'}`}>
@@ -51,12 +53,15 @@ const HomePage = () => {
           iconColorClass="bg-danger text-canvas"
         />
       ) : state.isEmpty ? (
-        <FeedbackState
-          icon={Compass}
-          titleAs="h2"
-          title="Todavía no hay nada que mostrar"
-          description="Vuelve en unos días o explora las categorías."
-        />
+        <>
+          <FeedbackState
+            icon={Compass}
+            titleAs="h2"
+            title="Todavía no hay nada que mostrar"
+            description="Vuelve en unos días o explora las categorías."
+          />
+          {gettingStarted}
+        </>
       ) : (
         <>
           {hasOnlyPopular && (
@@ -78,6 +83,9 @@ const HomePage = () => {
               </div>
             </PageSection>
           )}
+
+          {/* Debajo de «Para ti»: carga más tarde y, más arriba, movería lo que ya se está viendo. */}
+          {gettingStarted}
 
           <HomeRankingBand ranking={state.ranking} isAuthenticated={state.isAuthenticated} />
 

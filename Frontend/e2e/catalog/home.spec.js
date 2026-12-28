@@ -120,7 +120,7 @@ test.describe('a 320 px', () => {
   test('sin sesión, la portada cuenta que sirve para encontrar gente y lleva al registro, sin pedir datos privados', async ({ page }) => {
     const privateRequests = [];
     page.on('request', (sent) => {
-      if (/\/api\/(profile|soulmates|conversations)/.test(sent.url())) privateRequests.push(sent.url());
+      if (/\/api\/(profile|soulmates|conversations|imports)/.test(sent.url())) privateRequests.push(sent.url());
     });
     await page.goto('/');
 
@@ -132,6 +132,7 @@ test.describe('a 320 px', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expectAccessible(page, '[aria-labelledby="home-sign-up"]');
 
+    await expect(signUp.getByRole('link', { name: 'Cómo funciona' })).toHaveAttribute('href', '/como-funciona');
     await signUp.getByRole('link', { name: 'Crear cuenta' }).click();
     await expect(page).toHaveURL(/\/register$/);
   });

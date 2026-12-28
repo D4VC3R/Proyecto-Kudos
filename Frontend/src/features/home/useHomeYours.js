@@ -21,6 +21,7 @@ export const useHomeYours = () => {
       isError: profile.isError || soulmates.isError,
     }),
     unreadText: getUnreadText(unreadCount),
-    isOnboardingPending,
+    // Mientras se ve «Completa tu Kudos», a cada paso se vuelve desde ella.
+    canResumeOnboarding: isOnboardingPending && (profile.isError || Boolean(profile.data?.getting_started_dismissed)),
   };
 };

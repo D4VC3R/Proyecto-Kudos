@@ -7,6 +7,7 @@ import SharingSwitch from '../profile/SharingSwitch.jsx';
 import SoulmatesSetting from '../soulmates/SoulmatesSetting.jsx';
 import { SHARING_SETTINGS } from '../profile/sharingSettings.js';
 import { useProfile } from '../profile/useUserQueries.js';
+import { useUpdateProfile } from '../profile/useUserMutations.js';
 
 const Switches = ({ settings }) => (
   <Card className="divide-y divide-line px-6 py-2 md:px-8">
@@ -21,7 +22,14 @@ const Switches = ({ settings }) => (
 // Paso de las funciones sociales: qué es cada una, qué verán los demás y su interruptor, los mismos que en Ajustes.
 const OnboardingSocialStep = ({ onNext }) => {
   const { data: profile, isLoading } = useProfile();
+  const { mutate: updateProfile } = useUpdateProfile({ successMessage: null });
   const hasActive = profile && ['soulmates_enabled', ...Object.keys(SHARING_SETTINGS)].some((setting) => profile[setting]);
+
+  // Dejarlo como está también es decidir. Los interruptores ya lo guardan al tocarlos.
+  const keepDisabled = () => {
+    if (!profile.social_settings_decided) updateProfile({ social_settings_decided: true });
+    onNext();
+  };
 
   return (
     <div className="flex flex-col gap-10">
@@ -53,11 +61,11 @@ const OnboardingSocialStep = ({ onNext }) => {
         </>
       )}
 
-      {hasActive ? (
-        <Button onClick={onNext} size="lg" isFullWidth>Continuar</Button>
-      ) : (
-        <Button onClick={onNext} variant="ghost" isFullWidth>Saltar</Button>
+      {hasActive && <Button onClick={onNext} size="lg" isFullWidth>Continuar</Button>}
+      {profile && !hasActive && (
+        <Button onClick={keepDisabled} variant="ghost" isFullWidth>Dejarlo todo desactivado</Button>
       )}
+      {!profile && <Button onClick={onNext} variant="ghost" isFullWidth>Saltar</Button>}
     </div>
   );
 };
