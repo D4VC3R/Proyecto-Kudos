@@ -141,6 +141,8 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **Diálogos.** `Modal` es un `<dialog>` con `showModal()`. Quien lo usa lo deja montado y cambia `isOpen`: desmontarlo quita la animación de salida. Con `isBusy` no se cierra. Los *toasts* quedan detrás de él, así que el error del servidor va dentro, en `error`. Para una acción de la API se usa `ConfirmModal`, también si pide datos (con `describeContent={false}`): el estado que lo abre es a la vez lo que recibe la mutación. El botón de confirmar dice el verbo concreto, nunca «Confirmar» a secas; el del dial lleva la nota («Confirmar 84»).
 - **Buscador.** Patrón *combobox* de ARIA. Enter no abre resultados antiguos.
 - **Notificaciones.** Sondeo cada 60 s con la pestaña visible; sin websockets.
+- **Aplicación instalable.** El *service worker* (`public/sw.js`) solo responde a las navegaciones, y solo para enseñar la página «Sin conexión» si fallan. No guarda nada, y lo que se le añada tiene que seguir así: ni respuestas de la API ni páginas, que serían de una sesión, ni archivos de la SPA, que dejarían versiones antiguas. Por eso la página va dentro de él, con los colores copiados de Azulejo. Se registra solo en la versión compilada. Cómo se retira: [operacion.md](../infra/operacion.md) §2.
+- **«Instalar Kudos».** Solo en «Ajustes», nunca con un aviso que salte solo. Chromium avisa una vez, al cargar, y por eso se captura en `main.jsx` (`useInstallStore`); en el iPhone y el iPad solo se puede explicar. Los iconos de `public/icons/` salen de `logo.svg`: los *maskable* y el de Apple llevan el fondo `canvas` y el logo al 80 % y al 85 %, para que el recorte del sistema no lo toque. Si cambia el logo, se rehacen.
 
 ### Formularios
 

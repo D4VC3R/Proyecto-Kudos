@@ -71,6 +71,15 @@ gh api /users/D4VC3R/packages/container/kudos-api/versions --jq '.[] | {created_
 
 **Vercel.** `git.deploymentEnabled.main: false` en `Frontend/vercel.json` impide que cada push a `main` publique producción; solo lo hace el *deploy hook*. El `ignoreCommand` también se ejecuta en sus builds, y por eso en producción construye siempre; en las vistas previas, solo si la rama cambia `Frontend/`.
 
+**Service worker.** `Frontend/public/sw.js` se sirve con `no-cache` (`headers` de `vercel.json`): cada navegador lo comprueba al navegar y cambia a la versión nueva sin cerrar pestañas. No guarda nada, así que un despliegue o una vuelta atrás no dejan páginas antiguas. **Para retirarlo no se borra el archivo**: `/sw.js` pasaría a responder con `app.html` y los navegadores que ya lo tienen lo conservarían. Se quita su registro de `main.jsx` y se publica en su lugar uno que se da de baja:
+
+```js
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.registration.unregister()));
+```
+
+Ese archivo se queda publicado: quien no haya vuelto a entrar sigue teniendo el anterior.
+
 **Configuración** (una vez):
 
 - En `~/.ssh/authorized_keys` del VPS, la clave de despliegue solo puede lanzar el script de entrada: `command="/home/<usuario>/apps/kudos/deploy/deploy-entry.sh",restrict ssh-ed25519 AAAA… kudos-deploy`.
