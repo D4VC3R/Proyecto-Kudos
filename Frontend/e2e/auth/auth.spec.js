@@ -66,20 +66,45 @@ test('el registro deja la sesión abierta y, con el código guardado, lleva al o
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
 });
 
-test('con el código sin guardar no se entra en las páginas con sesión, y al recargar sigue abierta y se conserva el destino', async ({ page }) => {
+test('con el código sin guardar solo se ven los textos legales, y al recargar la sesión sigue abierta y se conserva el destino', async ({ page }) => {
   await page.goto('/profile/settings');
   await page.getByRole('link', { name: 'No tengo cuenta' }).click();
   await sendRegisterForm(page, newUserData());
   const code = await readCode(page);
 
+  // La casilla vuelve sin marcar: se ha salido de la página del código y se ha vuelto a ella.
+  const saved = page.getByLabel('Lo he guardado');
+  await saved.check();
+  await page.getByRole('link', { name: 'Kudos, ir a la portada' }).click();
+  await expect(saved).not.toBeChecked();
+  await saved.check();
   await userPill(page).click();
-  await page.getByRole('menuitem', { name: 'Ajustes' }).click();
+  await page.getByRole('menuitem', { name: 'Wishlist' }).click();
+  await expect(saved).not.toBeChecked();
+  await page.getByRole('link', { name: 'Privacidad', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Política de privacidad', level: 1 })).toBeVisible();
+  await page.goBack();
   await expect(page).toHaveURL(/\/register$/);
   expect(await readCode(page)).toBe(code);
 
   await page.reload();
   await skipOnboarding(page);
   await expect(page).toHaveURL('/profile/settings');
+  await expect(userPill(page)).toBeVisible();
+});
+
+test('si la sesión caduca con el código en pantalla, no se pierde y al continuar se pide entrar', async ({ page }) => {
+  const user = newUserData();
+  await page.route(`${API_URL}/api/profile/minimal`, (route) => route.fulfill({ status: 401, json: {} }), { times: 1 });
+  await page.goto('/register');
+  await sendRegisterForm(page, user);
+  await expect(page.getByText('Tu sesión ha expirado.')).toBeVisible();
+  await expect(recoveryCode(page)).toBeVisible();
+
+  await page.getByLabel('Lo he guardado').check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await submitLogin(page, user);
   await expect(userPill(page)).toBeVisible();
 });
 

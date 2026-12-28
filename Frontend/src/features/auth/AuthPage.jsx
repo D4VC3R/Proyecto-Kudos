@@ -1,5 +1,5 @@
-import { useLocation } from 'react-router-dom';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 // Componentes
 import LoginForm  from './LoginForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
@@ -13,9 +13,16 @@ import LogoMark from '../../components/layout/LogoMark.jsx';
 const AuthPage = () => {
   const location = useLocation();
   const isLogin = location.pathname !== '/register';
-  const recoveryCode = useSessionStore((state) => state.recoveryCode);
-  const username = useSessionStore((state) => state.user?.username);
-  const forgetRecoveryCode = useSessionStore((state) => state.forgetRecoveryCode);
+  const navigate = useNavigate();
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
+  const newAccount = useSessionStore((state) => state.newAccount);
+  const forgetNewAccount = useSessionStore((state) => state.forgetNewAccount);
+
+  // Con la sesión abierta, RequireGuest lleva al onboarding. Si ha caducado con el código en pantalla, hay que entrar.
+  const leaveRegistration = () => {
+    forgetNewAccount();
+    if (!isAuthenticated) navigate('/login', { replace: true, state: location.state });
+  };
 
   return (
     <Card className="mx-auto flex w-full max-w-5xl overflow-hidden p-0">
@@ -30,16 +37,15 @@ const AuthPage = () => {
       </div>
 
       <div className="flex w-full flex-col justify-center p-6 sm:p-10 md:w-7/12 lg:p-14">
-        {recoveryCode ? (
+        {newAccount ? (
           <>
             <PageHeader title="Guarda tu código" subtitle="Tu cuenta ya está creada. Solo falta este paso." />
             <FadeUp className="mt-8">
               <RecoveryCode
-                code={recoveryCode}
-                username={username}
+                code={newAccount.recoveryCode}
+                username={newAccount.username}
                 continueText="Continuar"
-                // Sin el código pendiente, RequireGuest lleva al onboarding con la página de origen.
-                onContinue={forgetRecoveryCode}
+                onContinue={leaveRegistration}
               />
             </FadeUp>
           </>

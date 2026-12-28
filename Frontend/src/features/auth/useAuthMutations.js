@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import axiosClient, { closeSession, fetchCsrfCookie } from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
@@ -13,11 +14,11 @@ import { needsOnboarding, readProgress } from '../onboarding/onboarding.js';
 const useOpenSession = () => {
   const queryClient = useQueryClient();
 
-  return ({ user, recoveryCode }) => {
+  return ({ user, newAccount }) => {
     const { setOnboardingPending, setSession } = useSessionStore.getState();
     // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el usuario.
     setOnboardingPending(needsOnboarding(user, readProgress(user.id)));
-    setSession({ user, recoveryCode });
+    setSession({ user, newAccount });
     queryClient.clear();
   };
 };
@@ -62,13 +63,17 @@ export const useLogout = () => {
  * Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
  */
 export const useRegister = ({ setError }) => {
+  const from = useLocation().state?.from;
   const openSession = useOpenSession();
 
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/register', data),
     setError,
     successMessage: 'Cuenta creada.',
-    onSuccessExtra: ({ data }) => openSession({ user: data.user, recoveryCode: data.recovery_code }),
+    onSuccessExtra: ({ data: { user, recovery_code: recoveryCode } }) => openSession({
+      user,
+      newAccount: { username: user.username, recoveryCode, from },
+    }),
   });
 };
 

@@ -11,7 +11,7 @@ const useDailyRewardCheck = () => {
 
   const user = useSessionStore((state) => state.user);
   // El modal taparía el código de recuperación que tiene que guardar quien acaba de registrarse.
-  const hasUnsavedCode = useSessionStore((state) => state.recoveryCode !== null);
+  const hasUnsavedCode = useSessionStore((state) => state.newAccount !== null);
   const { mutateAsync: claimDailyReward } = useClaimDailyReward();
   // La recompensa puede traer un nivel o una insignia, y `useAchievementToast` solo celebra lo que no estaba en la
   // primera lista de avisos: se cobra cuando ya ha llegado, o ha fallado.

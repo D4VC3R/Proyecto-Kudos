@@ -13,10 +13,10 @@ import { ONBOARDING_PATH } from '../../features/onboarding/onboarding.js';
 const RequireGuest = () => {
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const onboardingPending = useSessionStore((state) => state.onboardingPending);
-  const recoveryCode = useSessionStore((state) => state.recoveryCode);
+  const newAccount = useSessionStore((state) => state.newAccount);
   const location = useLocation();
 
-  if (recoveryCode) return <Outlet />;
+  if (newAccount) return <Outlet />;
 
   if (isAuthenticated && onboardingPending) {
     return <Navigate replace to={ONBOARDING_PATH} state={{ from: location.state?.from }} />;
