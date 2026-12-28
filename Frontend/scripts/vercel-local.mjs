@@ -71,6 +71,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     '.webp': 'image/webp',
     '.json': 'application/json; charset=utf-8',
     '.txt': 'text/plain; charset=utf-8',
+    '.webmanifest': 'application/manifest+json',
     '.xml': 'application/xml; charset=utf-8',
   };
 
