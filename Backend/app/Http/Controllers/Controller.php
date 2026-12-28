@@ -143,9 +143,6 @@ abstract class Controller extends BaseController
     protected function endCurrentSession(Request $request): void
     {
         Auth::guard('web')->logoutCurrentDevice();
-        // El guard 'sanctum' guarda el usuario de la petición, y la sesión nueva saldría a su nombre:
-        // DatabaseSessionHandler rellena el user_id de la fila con el guard por defecto.
-        Auth::guard('sanctum')->forgetUser();
 
         if ($request->hasSession()) {
             $request->session()->invalidate();

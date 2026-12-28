@@ -57,6 +57,19 @@ class SessionRevocationTest extends TestCase
         $this->assertDeviceLoggedOut($this->phone);
     }
 
+    public function test_logout_all_anula_la_sesion_que_abrio_recordarme_aunque_su_fila_siga(): void
+    {
+        $laptop = [$this->recallerName() => $this->laptop[$this->recallerName()]];
+        $this->browse('GET', '/api/profile/minimal', $laptop)->assertOk();
+        // La abrió una petición que comprobó la cookie antes del cierre y guarda la fila después de que se borren.
+        $row = (array) DB::table('sessions')->where('id', $laptop[config('session.cookie')])->first();
+
+        $this->browse('POST', '/api/logout-all', $this->phone)->assertOk();
+        DB::table('sessions')->insert($row);
+
+        $this->browse('GET', '/api/profile/minimal', $laptop)->assertUnauthorized();
+    }
+
     public function test_el_admin_cierra_todas_las_sesiones_del_usuario(): void
     {
         $rememberToken = $this->user->fresh()->remember_token;
