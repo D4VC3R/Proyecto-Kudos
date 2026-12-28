@@ -24,8 +24,9 @@ El cambio se dividió en cuatro pasos, alternando la API y el frontend, para que
 
 ### Reglas que quedan
 
+- **El registro abre la sesión** de la cuenta nueva, como el login pero siempre sin "Recordarme".
 - **Suspensión:** el login la comprueba antes de abrir la sesión (`attemptWhen`), así que a una cuenta suspendida no se le pone ni la cookie de "Recordarme".
-- **Una petición que no viene del frontend** comprueba las credenciales, pero no tiene sesión ni recibe nada con lo que autenticarse: el login responde solo con `status` y `user`.
+- **Una petición que no viene del frontend** comprueba las credenciales, pero no tiene sesión ni recibe nada con lo que autenticarse: el login responde solo con `status` y `user`. El registro crea la cuenta, pero tampoco abre sesión.
 - **`POST /logout`** cierra solo el dispositivo actual (`logoutCurrentDevice()`): no rota `remember_token`, y el "Recordarme" de los otros dispositivos sigue valiendo.
 - **Cerrar todas las sesiones** es `User::revokeAllSessions()`: borra las filas de `sessions` y rota `remember_token`. `/logout-all` y el borrado de la cuenta cierran además la sesión de la propia petición, para que el navegador se quede sin sus cookies.
 - **Las peticiones a medias no reabren una sesión cerrada**, aunque se atiendan después del cierre:

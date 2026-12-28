@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import axiosClient, { closeSession, fetchCsrfCookie } from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
@@ -9,14 +10,25 @@ import { needsOnboarding, readProgress } from '../onboarding/onboarding.js';
  * Algunos hooks interactúan con el estado global de la sesión y el cliente de React Query para mantener los datos sincronizados.
  */
 
+// Tras abrir la API la sesión (login o registro): guarda el usuario y limpia el caché de consultas, que es de un invitado.
+const useOpenSession = () => {
+  const queryClient = useQueryClient();
+
+  return ({ user, newAccount }) => {
+    const { setOnboardingPending, setSession } = useSessionStore.getState();
+    // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el usuario.
+    setOnboardingPending(needsOnboarding(user, readProgress(user.id)));
+    setSession({ user, newAccount });
+    queryClient.clear();
+  };
+};
+
 /**
  * useLogin: Maneja el proceso de inicio de sesión. Envía las credenciales (y `remember`, "Recordarme") al backend, que
- * abre la sesión con su cookie; guarda el usuario en la sesión y limpia el caché de consultas para reflejar el nuevo
- * estado autenticado.
+ * abre la sesión con su cookie.
  * */
 export const useLogin = () => {
-  const setSession = useSessionStore((state) => state.setSession);
-  const queryClient = useQueryClient();
+  const openSession = useOpenSession();
 
   return useBaseMutation({
     // La cookie XSRF-TOKEN se renueva justo antes: la del arranque puede ser de una sesión que ya ha caducado.
@@ -25,13 +37,7 @@ export const useLogin = () => {
       return axiosClient.post('/login', credentials);
     },
     successMessage: 'Sesión iniciada correctamente',
-    onSuccessExtra: (response) => {
-      const { user } = response.data;
-      // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el usuario.
-      useSessionStore.getState().setOnboardingPending(needsOnboarding(user, readProgress(user.id)));
-      setSession({ user });
-      queryClient.clear();
-    }
+    onSuccessExtra: ({ data }) => openSession({ user: data.user }),
   });
 };
 
@@ -53,14 +59,21 @@ export const useLogout = () => {
   });
 };
 
-/** useRegister: Maneja el proceso de registro de nuevos usuarios.
+/** useRegister: Maneja el proceso de registro de nuevos usuarios, que deja la sesión abierta.
  * Acepta `{setError}` (el de react-hook-form) para marcar en el formulario los campos que el backend rechaza con un 422.
  */
 export const useRegister = ({ setError }) => {
+  const from = useLocation().state?.from;
+  const openSession = useOpenSession();
+
   return useBaseMutation({
     mutationFn: (data) => axiosClient.post('/register', data),
     setError,
     successMessage: 'Cuenta creada.',
+    onSuccessExtra: ({ data: { user, recovery_code: recoveryCode } }) => openSession({
+      user,
+      newAccount: { username: user.username, recoveryCode, from },
+    }),
   });
 };
 

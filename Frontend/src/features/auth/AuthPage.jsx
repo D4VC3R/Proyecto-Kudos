@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 // Componentes
 import LoginForm  from './LoginForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
@@ -12,14 +12,17 @@ import LogoMark from '../../components/layout/LogoMark.jsx';
 
 const AuthPage = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const isLogin = location.pathname !== '/register';
-  // Respuesta del registro mientras se enseña el código de recuperación.
-  const [registration, setRegistration] = useState(null);
-  // /login y /register comparten esta instancia: el código no puede seguir aquí si se vuelve a /register.
-  if (isLogin && registration) setRegistration(null);
+  const navigate = useNavigate();
+  const isAuthenticated = useSessionStore(selectIsAuthenticated);
+  const newAccount = useSessionStore((state) => state.newAccount);
+  const forgetNewAccount = useSessionStore((state) => state.forgetNewAccount);
 
-  const leaveRegistration = () => navigate('/login', { replace: true, state: location.state });
+  // Con la sesión abierta, RequireGuest lleva al onboarding. Si ha caducado con el código en pantalla, hay que entrar.
+  const leaveRegistration = () => {
+    forgetNewAccount();
+    if (!isAuthenticated) navigate('/login', { replace: true, state: location.state });
+  };
 
   return (
     <Card className="mx-auto flex w-full max-w-5xl overflow-hidden p-0">
@@ -34,13 +37,13 @@ const AuthPage = () => {
       </div>
 
       <div className="flex w-full flex-col justify-center p-6 sm:p-10 md:w-7/12 lg:p-14">
-        {registration ? (
+        {newAccount ? (
           <>
             <PageHeader title="Guarda tu código" subtitle="Tu cuenta ya está creada. Solo falta este paso." />
             <FadeUp className="mt-8">
               <RecoveryCode
-                code={registration.data.recovery_code}
-                username={registration.data.user.username}
+                code={newAccount.recoveryCode}
+                username={newAccount.username}
                 continueText="Continuar"
                 onContinue={leaveRegistration}
               />
@@ -66,7 +69,7 @@ const AuthPage = () => {
             />
 
             <FadeUp key={isLogin ? 'login' : 'register'}>
-              {isLogin ? <LoginForm /> : <RegisterForm onRegistered={setRegistration} />}
+              {isLogin ? <LoginForm /> : <RegisterForm />}
             </FadeUp>
           </>
         )}

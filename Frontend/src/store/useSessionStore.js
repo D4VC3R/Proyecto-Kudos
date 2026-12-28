@@ -22,14 +22,18 @@ export const useSessionStore = create(
       onboardingPending: false,
       // La cuenta cuya sesión ha caducado, hasta que entra alguien. Solo en memoria: `partialize` no la guarda.
       expiredUserId: null,
+      // La cuenta recién creada (`username`, `recoveryCode` y la página de origen, `from`), hasta que se marca que se ha
+      // guardado el código. También solo en memoria. Si la sesión caduca antes, se conserva: el código no se repite.
+      newAccount: null,
       setOnboardingPending: (value) => set({ onboardingPending: Boolean(value) }),
-      setSession: ({ user }) => { // Iniciar sesión.
-        set({ user: user ?? null, expiredUserId: null });
+      setSession: ({ user, newAccount = null }) => { // Iniciar sesión.
+        set({ user: user ?? null, expiredUserId: null, newAccount });
       },
+      forgetNewAccount: () => set({ newAccount: null }),
       // Fusiona campos sueltos en el usuario de la sesión; sin sesión no hace nada.
       patchUser: (partial) => set((state) => (state.user ? { user: { ...state.user, ...partial } } : {})),
       clearSession: () => { // Cerrar sesión.
-        set({ user: null, onboardingPending: false, expiredUserId: null });
+        set({ user: null, onboardingPending: false, expiredUserId: null, newAccount: null });
       },
       expireSession: () => set((state) => ({ user: null, onboardingPending: false, expiredUserId: selectUserId(state) })),
     }),

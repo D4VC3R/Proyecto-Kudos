@@ -12,8 +12,7 @@ import {useForm} from 'react-hook-form';
 import {useRegister} from './useAuthMutations';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 
-// `onRegistered` recibe la respuesta de la API, con el código de recuperación de la cuenta.
-const RegisterForm = ({onRegistered}) => {
+const RegisterForm = () => {
   const {register, handleSubmit, setError, formState: {errors, submitCount}} = useForm({
     resolver: zodResolver(registerSchema),
     defaultValues: {accept_privacy: false, age_confirmation: false}
@@ -21,7 +20,7 @@ const RegisterForm = ({onRegistered}) => {
 
   const {mutate: registerUser, isPending} = useRegister({setError});
 
-  const onSubmit = (data) => registerUser(data, {onSuccess: onRegistered});
+  const onSubmit = (data) => registerUser(data);
 
   // Igual que el login: `noValidate` (solo los mensajes de Zod) y los campos activos mientras se envía.
   return (

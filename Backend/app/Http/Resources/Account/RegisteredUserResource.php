@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Respuesta del registro: los datos básicos de la cuenta nueva y su código de recuperación, que no se puede volver
+ * Respuesta del registro: el usuario de la sesión, como en el login, y su código de recuperación, que no se puede volver
  * a consultar.
  */
 class RegisteredUserResource extends JsonResource
@@ -20,11 +20,7 @@ class RegisteredUserResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'user' => [
-                'id' => $this->id,
-                'name' => $this->username,
-                'username' => $this->username,
-            ],
+            'user' => new MeResource($this->resource),
             'recovery_code' => $this->recoveryCode,
         ];
     }

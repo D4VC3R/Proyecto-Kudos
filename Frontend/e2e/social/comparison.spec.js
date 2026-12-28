@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {
   test, expect, apiSession, content, holdResponse, login, newUserData, nextFrames, rateItems, registerUser, sendLoginForm,
-  userMenuButton,
+  sendRegisterForm, userMenuButton,
 } from '../support/fixtures.js';
 import { API_URL, APP_URL, FIXED_ITEMS } from '../support/env.js';
 
@@ -43,18 +43,10 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
   await expect(page.getByText('Ha valorado 5 títulos.')).toBeVisible();
   for (const { name } of FIXED_ITEMS) await expect(page.getByText(name)).toHaveCount(0);
 
-  const guest = newUserData();
   await page.getByRole('link', { name: 'Crear cuenta' }).click();
-  await page.getByLabel('Nombre de usuario').fill(guest.username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(guest.password);
-  await page.getByLabel('Confirmar contraseña').fill(guest.password);
-  await page.getByLabel(/acepto la política de privacidad/).check();
-  await page.getByLabel('Tengo 14 años o más').check();
-  await page.getByRole('button', { name: 'Registrarse' }).click();
+  await sendRegisterForm(page, newUserData());
   await page.getByLabel('Lo he guardado').check();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  await sendLoginForm(page, guest);
   await expect(page.getByText('Paso 1 de 2', { exact: true })).toBeVisible();
 
   // Con una sola categoría elegida salen los cinco: son los de quien invita.

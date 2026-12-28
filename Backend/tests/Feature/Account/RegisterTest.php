@@ -6,17 +6,19 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Support\RecoveryCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Tests\Concerns\BrowsesAsFrontend;
 use Tests\TestCase;
 
 /**
- * Registro de usuarios: casilla de privacidad y declaración de 14 años obligatorias.
+ * Registro de usuarios: casilla de privacidad y declaración de 14 años obligatorias, y sesión abierta al terminar.
  */
 class RegisterTest extends TestCase
 {
-    use RefreshDatabase;
+    use BrowsesAsFrontend, RefreshDatabase;
 
     private function validPayload(array $overrides = []): array
     {
@@ -55,10 +57,51 @@ class RegisterTest extends TestCase
         $response->assertExactJson([
             'message' => 'Usuario creado correctamente.',
             'data' => [
-                'user' => ['id' => $user->id, 'name' => 'usuario_nuevo', 'username' => 'usuario_nuevo'],
+                'user' => [
+                    'id' => $user->id,
+                    'name' => 'usuario_nuevo',
+                    'username' => 'usuario_nuevo',
+                    'total_kudos' => 0,
+                    'role' => 'user',
+                    'is_admin' => false,
+                    'has_recovery_code' => true,
+                    'email' => null,
+                    'creations_accepted' => 0,
+                    'login_streak_count' => 0,
+                    'last_login_streak_date' => null,
+                    'interests' => [],
+                ],
                 'recovery_code' => $code,
             ],
         ]);
+    }
+
+    public function test_el_registro_abre_la_sesion_con_otro_id_y_sin_recordarme(): void
+    {
+        $this->setUpFrontendSession();
+        $jar = [];
+        $this->browse('GET', '/sanctum/csrf-cookie', $jar)->assertNoContent();
+        $anonymous = $jar[config('session.cookie')];
+
+        $id = $this->browse('POST', '/api/register', $jar, $this->validPayload())->assertCreated()->json('data.user.id');
+
+        $this->assertNotSame($anonymous, $jar[config('session.cookie')]);
+        $this->assertFalse(DB::table('sessions')->where('id', $anonymous)->exists());
+        $this->assertArrayNotHasKey($this->recallerName(), $jar);
+        $this->browse('GET', '/api/profile/minimal', $jar)->assertOk()->assertJsonPath('data.id', $id);
+    }
+
+    public function test_un_registro_que_falla_no_abre_sesion(): void
+    {
+        $this->setUpFrontendSession();
+        config(['kudos.auth.per_minute' => 1]);
+        $jar = [];
+
+        $this->browse('POST', '/api/register', $jar, $this->validPayload(['accept_privacy' => false]))->assertStatus(422);
+        $this->browse('GET', '/api/profile/minimal', $jar)->assertUnauthorized();
+
+        $this->browse('POST', '/api/register', $jar, $this->validPayload())->assertStatus(429);
+        $this->browse('GET', '/api/profile/minimal', $jar)->assertUnauthorized();
     }
 
     public function test_el_correo_enviado_no_se_lee(): void

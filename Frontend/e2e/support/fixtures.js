@@ -143,24 +143,35 @@ export const sendLoginForm = async (page, { username, password }, { remember = f
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 };
 
+export const sendRegisterForm = async (page, { username, password }) => {
+  // El login tiene los mismos campos: al llegar desde él, se rellenarían los suyos antes de cambiar de formulario.
+  await expect(page.getByRole('heading', { name: 'Crear cuenta', level: 1 })).toBeVisible();
+  await page.getByLabel('Nombre de usuario').fill(username);
+  await page.getByLabel('Contraseña', { exact: true }).fill(password);
+  await page.getByLabel('Confirmar contraseña').fill(password);
+  await page.getByLabel(/acepto la política de privacidad/).check();
+  await page.getByLabel('Tengo 14 años o más').check();
+  await page.getByRole('button', { name: 'Registrarse' }).click();
+};
+
 // Pasa del paso `step` del onboarding sin hacer nada. En el de las funciones sociales, eso es dejarlas desactivadas.
 export const skipOnboardingStep = async (page, step) => {
   await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: step === 4 ? 'Dejarlo todo desactivado' : 'Saltar', exact: true }).click();
 };
 
-// Salta los pasos del onboarding hasta el resumen.
-const skipOnboardingSteps = async (page) => {
+// Salta los pasos del onboarding y lo termina.
+export const skipOnboarding = async (page) => {
   for (const step of [1, 2, 3, 4]) await skipOnboardingStep(page, step);
   await expect(page.getByText('Paso 5 de 5', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Terminar' }).click();
 };
 
 // Entra por el formulario de /login. Una cuenta nueva no tiene intereses y pasa por el onboarding: se salta, y al
 // terminar se vuelve a la página desde la que se fue a entrar.
 export const submitLogin = async (page, user, options) => {
   await sendLoginForm(page, user, options);
-  await skipOnboardingSteps(page);
-  await page.getByRole('button', { name: 'Terminar' }).click();
+  await skipOnboarding(page);
 };
 
 // Guarda el método y el cuerpo de las escrituras que envía la página a las rutas de la API que empiezan por `path`.
