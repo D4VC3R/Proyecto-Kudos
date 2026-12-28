@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import axiosClient, { fetchCsrfCookie } from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
-import { needsOnboarding } from '../onboarding/onboarding.js';
+import { needsOnboarding, readProgress } from '../onboarding/onboarding.js';
 /** Hooks personalizados para manejar las mutaciones relacionadas con la autenticación.
  *
  * Cada hook utiliza `useBaseMutation` para manejar la lógica común de las mutaciones, como mostrar mensajes de éxito y manejar errores.
@@ -28,7 +28,7 @@ export const useLogin = () => {
     onSuccessExtra: (response) => {
       const { user } = response.data;
       // Antes de setSession: así RequireGuest ya lo ve cuando se vuelve a pintar con el usuario.
-      useSessionStore.getState().setOnboardingPending(needsOnboarding(user));
+      useSessionStore.getState().setOnboardingPending(needsOnboarding(user, readProgress(user.id)));
       setSession({ user });
       queryClient.clear();
     }

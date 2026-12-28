@@ -9,11 +9,9 @@ import { normalizeSearchTerm } from '../../lib/search.js';
 import { formatTitles } from '../../lib/text.js';
 import {
   applyChanges, clearFilters, getChips, getFilters, getSorts, MY_PLATFORMS, readActive, readSort, toApiParams, UNRATED,
+  VIDEO_CATEGORIES,
 } from './exploreFilters.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
-
-// Categorías con el filtro «En mis plataformas».
-const VIDEO_CATEGORIES = ['peliculas', 'series'];
 
 const SEARCH_DELAY = 400;
 const MAX_SEARCH_LENGTH = 255;

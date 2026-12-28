@@ -9,10 +9,14 @@ export const isAuthPath = (pathname) => {
 };
 
 // Destino tras el login: pathname + search + hash del location de origen.
-// '/' si falta, si no es una ruta interna o si es una ruta de autenticación.
+// '/' si falta, si no es una ruta interna o si es una ruta de autenticación. Tampoco se vuelve al onboarding: pudo
+// cerrar sesión en él otra cuenta, y a quien lo tiene pendiente ya se le lleva.
 export const getReturnPath = (from) => {
   const {pathname} = from ?? {};
-  if (typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//') || isAuthPath(pathname)) {
+  if (
+    typeof pathname !== 'string' || !pathname.startsWith('/') || pathname.startsWith('//')
+    || isAuthPath(pathname) || pathname === '/onboarding'
+  ) {
     return '/';
   }
   return `${pathname}${from.search ?? ''}${from.hash ?? ''}`;

@@ -1,15 +1,191 @@
-import { test, expect, recordWrites, registerUser, sendLoginForm } from '../support/fixtures.js';
+import {
+  test, expect, expectAccessible, recordWrites, registerUser, sendLoginForm, skipDailyReward, storeMode, submitLogin,
+  userMenuButton,
+} from '../support/fixtures.js';
 
-test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page }) => {
+const startOnboarding = async (page) => {
   const user = await registerUser();
-  const votes = recordWrites(page, '/votes');
   await page.goto('/login');
   await sendLoginForm(page, user);
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expectStep(page, 1, '¿Qué te interesa?');
+  return user;
+};
+
+// El paso y su título, que recibe el foco para que se anuncie.
+const expectStep = async (page, step, title) => {
+  await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeFocused();
+};
+
+const logOut = async (page) => {
+  await userMenuButton(page).click();
+  await page.getByRole('menuitem', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByText('Sesión cerrada')).toBeVisible();
+};
+
+const logInAgain = async (page, user) => {
+  await logOut(page);
+  await page.goto('/login');
+  await sendLoginForm(page, user);
+};
+
+const resumeLink = (page) => (
+  page.getByRole('region', { name: 'Lo tuyo' }).getByRole('link', { name: 'Sigue con los primeros pasos' })
+);
+
+const clickButton = (page, name) => page.getByRole('button', { name, exact: true }).click();
+
+test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no vuelve a salir', async ({ page }) => {
+  const user = await startOnboarding(page);
+  await expect(page.getByRole('group', { name: 'Plataformas que usas' })).toHaveCount(0);
+  await clickButton(page, 'Películas');
+  await page.getByRole('group', { name: 'Plataformas que usas' }).getByLabel('Netflix').check();
+  const updates = recordWrites(page, '/profile');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  expect(updates).toEqual([['PUT', { interests: ['peliculas'], watch_provider_ids: [8] }]]);
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 3, 'Valora lo que conozcas');
+  await clickButton(page, 'Saltar');
+
+  await expectStep(page, 4, 'Decide qué compartes');
+  await expect(page.getByRole('switch')).toHaveCount(4);
+  await expect(page.getByRole('switch', { checked: true })).toHaveCount(0);
+  const soulmates = page.getByRole('region', { name: 'Almas gemelas', exact: true });
+  await expect(soulmates.getByRole('heading', { name: 'Qué verán los demás' })).toBeVisible();
+  await soulmates.getByLabel('Fecha de nacimiento').fill('1992-03-04');
+  await soulmates.getByRole('button', { name: 'Activar «Almas gemelas»' }).click();
+  await expect(soulmates.getByRole('button', { name: 'Desactivar «Almas gemelas»' })).toBeVisible();
+  await page.getByRole('switch', { name: 'Hacer público mi perfil' }).click();
+  await expect(page.getByRole('switch', { name: 'Hacer público mi perfil' })).toBeChecked();
+  await clickButton(page, 'Continuar');
+
+  await expectStep(page, 5, 'Dónde está cada cosa');
+  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link')).toHaveText(['Descubrir', 'Ranking', 'Películas']);
+  const myKudos = page.getByRole('region', { name: 'Mi Kudos' });
+  for (const name of ['Mi ADN', 'Mensajes', 'Siguiendo', 'Perfil', 'Tus kudos']) {
+    await expect(myKudos.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  await expect(myKudos.getByText(/activa «Almas gemelas»/)).toHaveCount(0);
+  await clickButton(page, 'Terminar');
+  await expect(page).toHaveURL(/\/$/);
+
+  await logInAgain(page, user);
+  await expect(userMenuButton(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/onboarding/);
+});
+
+test('todo saltado: no guarda nada, el resumen enseña todas las temáticas y no vuelve a salir', async ({ page }) => {
+  const updates = recordWrites(page, '/profile');
+  const user = await startOnboarding(page);
+  for (const step of [1, 2, 3, 4]) {
+    await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+    await clickButton(page, 'Saltar');
+  }
+  await expectStep(page, 5, 'Dónde está cada cosa');
+  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series');
+  await expect(page.getByRole('region', { name: 'Mi Kudos' }).getByText(/activa «Almas gemelas»/)).toBeVisible();
+  await clickButton(page, 'Terminar');
+  await expect(page).toHaveURL(/\/$/);
+  expect(updates.filter(([method]) => method === 'PUT')).toEqual([]);
+
+  await logInAgain(page, user);
+  await expect(userMenuButton(page)).toBeVisible();
+  await expect(page).not.toHaveURL(/onboarding/);
+});
+
+test('recargar, Atrás y volver a entrar siguen donde se dejó, con lo elegido', async ({ page }) => {
+  const user = await startOnboarding(page);
+  await clickButton(page, 'Videojuegos');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  await page.reload();
+  await expectStep(page, 2, 'Trae tus notas');
+
+  await page.goBack();
+  await expectStep(page, 1, '¿Qué te interesa?');
+  await expect(page.getByRole('button', { name: 'Videojuegos' })).toHaveAttribute('aria-pressed', 'true');
+  await clickButton(page, 'Continuar');
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 3, 'Valora lo que conozcas');
+
+  await logInAgain(page, user);
+  await expectStep(page, 3, 'Valora lo que conozcas');
+});
+
+test('a medias, la portada enlaza a donde se dejó también en otra pestaña, y al terminar ya no', async ({ page, context }) => {
+  await startOnboarding(page);
+  await clickButton(page, 'Videojuegos');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  await page.getByRole('banner').getByRole('link', { name: /Kudos/ }).click();
+  await expect(resumeLink(page)).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await skipDailyReward(otherTab);
+  await otherTab.goto('/');
+  await resumeLink(otherTab).click();
+  await expectStep(otherTab, 2, 'Trae tus notas');
+  for (const step of [2, 3, 4]) {
+    await expect(otherTab.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+    await clickButton(otherTab, 'Saltar');
+  }
+  await clickButton(otherTab, 'Terminar');
+  await expect(otherTab.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
+  await expect(resumeLink(otherTab)).toHaveCount(0);
+});
+
+test('quien ya lo hizo no lo ve al entrar después de que otra cuenta cierre sesión en él', async ({ page }) => {
+  const finished = await registerUser();
+  await page.goto('/login');
+  await submitLogin(page, finished);
+  await expect(page).toHaveURL(/\/$/);
+
+  await logOut(page);
+  await startOnboarding(page);
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 2, 'Trae tus notas');
+
+  // Entra en el formulario que deja el cierre de sesión, que recuerda la página en la que estaba la otra cuenta.
+  await logOut(page);
+  await expect(page).toHaveURL(/\/login$/);
+  await sendLoginForm(page, finished);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
+});
+
+for (const mode of ['light', 'dark']) {
+  test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, cada paso cabe en 320 px y no tiene fallos de axe`, async ({ page }) => {
+    await storeMode(page, mode);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await startOnboarding(page);
+    await clickButton(page, 'Películas');
+    await expect(page.getByRole('group', { name: 'Plataformas que usas' })).toBeVisible();
+
+    for (const [step, content] of [
+      [1, page.getByRole('group', { name: 'Temáticas' })],
+      [2, page.getByRole('link', { name: 'Importar mis notas' })],
+      [3, page.getByRole('slider', { name: 'Tu nota' })],
+      [4, page.getByRole('switch').first()],
+      [5, page.getByRole('region', { name: 'Mi Kudos' })],
+    ]) {
+      await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+      await expect(content).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expectAccessible(page, '#contenido');
+      if (step < 5) await clickButton(page, 'Saltar');
+    }
+  });
+}
+
+test('valorar con el dial en el onboarding: confirmar envía la nota y pasa al siguiente, y «No lo conozco» no envía nada', async ({ page }) => {
+  const votes = recordWrites(page, '/votes');
+  await startOnboarding(page);
 
   // Los dos únicos videojuegos.
   await page.getByRole('button', { name: 'Videojuegos' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  await clickButton(page, 'Saltar');
   await expect(page.getByText('1 de 2', { exact: true })).toBeVisible();
 
   const dial = page.getByRole('slider', { name: 'Tu nota' });

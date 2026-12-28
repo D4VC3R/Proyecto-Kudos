@@ -4,7 +4,6 @@ import {
   getImportProgress,
   getNextDoubtfulPage,
   getUniqueRows,
-  hasEnoughImported,
   IMPORT_ROWS_PER_PAGE,
   IMPORT_SERVICES,
 } from '../../src/features/imports/imports.js';
@@ -22,12 +21,6 @@ test('al buscar, lo hecho es todo lo que ya no está pendiente', () => {
 test('al guardar, solo cuentan las encontradas', () => {
   const importing = { ...counts, pending: 0, found: 4, imported: 5, not_imported: 1 };
   assert.deepEqual(getImportProgress({ status: 'importing', counts: importing }), { done: 6, total: 10 });
-});
-
-test('las valoraciones para saltarse la votación rápida se suman entre importaciones', () => {
-  assert.equal(hasEnoughImported([]), false);
-  assert.equal(hasEnoughImported([{ counts: { imported: 4 } }]), false);
-  assert.equal(hasEnoughImported([{ counts: { imported: 2 } }, { counts: { imported: 3 } }]), true);
 });
 
 const page = (from, length, extra) => ({ data: Array.from({ length }, (_, index) => ({ row: from + index, ...extra })) });

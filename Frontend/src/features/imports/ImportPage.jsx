@@ -77,7 +77,6 @@ const ImportPage = () => {
           voteImport={latest}
           onStartAgain={actions.startAgain}
           isOnboarding={state.isOnboarding}
-          onboardingLinkState={state.onboardingLinkState}
         />
       );
     }
@@ -100,7 +99,7 @@ const ImportPage = () => {
     <div className="flex min-h-loading w-full flex-col gap-8">
       <PageHeader title="Importa" highlight="tus notas" subtitle="Tráete lo que ya has valorado en otro sitio.">
         {state.isOnboarding && phase !== 'result' && (
-          <Button as={Link} to={ONBOARDING_PATH} state={state.onboardingLinkState} variant="link">Volver a mis intereses</Button>
+          <Button as={Link} to={ONBOARDING_PATH} variant="link">Volver a los primeros pasos</Button>
         )}
       </PageHeader>
       <p role="status" className="sr-only">{ANNOUNCEMENTS[phase]}</p>

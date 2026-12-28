@@ -2,9 +2,6 @@ export const IMPORT_TEMPLATE_PATH = '/plantilla-notas.csv';
 export const IMPORT_SCALES = [5, 10, 100];
 export const IMPORT_ROWS_PER_PAGE = 20;
 
-// Con estas valoraciones importadas, el onboarding no pide además la votación rápida.
-const MIN_IMPORTED_TO_SKIP_RATING = 5;
-
 const TEMPLATE_STEPS = [
   'Descarga la plantilla y ábrela con una hoja de cálculo.',
   'Escribe el título y la nota de cada uno. El año y la categoría son opcionales, pero ayudan a acertar.',
@@ -77,9 +74,6 @@ export const getImportProgress = ({ status, counts }) => {
     : [counts.found + counts.doubtful + counts.not_found + counts.already_rated, counts.pending];
   return { done, total: done + left };
 };
-
-export const hasEnoughImported = (imports) =>
-  imports.reduce((sum, { counts }) => sum + counts.imported, 0) >= MIN_IMPORTED_TO_SKIP_RATING;
 
 // Las páginas pueden repetir filas (ver getNextDoubtfulPage).
 export const getUniqueRows = (pages) => [

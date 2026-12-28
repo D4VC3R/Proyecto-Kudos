@@ -34,6 +34,10 @@ test('getReturnPath no vuelve a una ruta de autenticación', () => {
   assert.equal(getReturnPath({ pathname: '/login' }), '/');
 });
 
+test('getReturnPath no vuelve al onboarding, donde pudo cerrar sesión otra cuenta', () => {
+  assert.equal(getReturnPath({ pathname: '/onboarding', search: '?step=import' }), '/');
+});
+
 test('buildAuthLinkState usa la página actual fuera de la autenticación', () => {
   const location = { pathname: '/profile', search: '', hash: '' };
   assert.deepEqual(buildAuthLinkState(location), { from: location });

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, apiSession, login, newUserData, rateItems, registerUser, sendLoginForm, userMenuButton } from '../support/fixtures.js';
+import { test, expect, apiSession, content, login, newUserData, rateItems, registerUser, sendLoginForm, userMenuButton } from '../support/fixtures.js';
 import { APP_URL, FIXED_ITEMS } from '../support/env.js';
 
 test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, context }) => {
@@ -52,7 +52,7 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await sendLoginForm(page, guest);
-  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByText('Paso 1 de 2', { exact: true })).toBeVisible();
 
   // Con una sola categoría elegida salen los cinco: son los de quien invita.
   await page.getByRole('button', { name: 'Series' }).click();
@@ -66,6 +66,7 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
 
   // De vuelta en la comparación falta uno, y se valora allí mismo.
   await expect(page).toHaveURL(`${APP_URL}/comparar/${code}`);
+  await expect(content(page).getByRole('status').filter({ hasText: 'Hay más en Kudos' }).getByRole('link')).toHaveCount(3);
   const missing = page.getByRole('region', { name: 'Os falta 1 título en común' });
   await expect(missing.getByRole('listitem')).toHaveCount(1);
   await missing.getByRole('button', { name: /^Valorar/ }).click();

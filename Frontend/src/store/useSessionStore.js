@@ -18,7 +18,7 @@ export const useSessionStore = create(
   persist(
     (set) => ({ // Actualizar el estado. Los componentes dependientes de user se vuelven a renderizar si cambia.
       user: null,
-      // Onboarding: el aviso dura lo que la sesión. Saltar o terminar lo apaga y no vuelve hasta el siguiente login.
+      // Onboarding: si está a medias en esta sesión. Se decide al entrar y se apaga al terminarlo.
       onboardingPending: false,
       setOnboardingPending: (value) => set({ onboardingPending: Boolean(value) }),
       setSession: ({ user }) => { // Iniciar sesión.

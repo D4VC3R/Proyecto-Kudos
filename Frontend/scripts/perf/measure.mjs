@@ -168,7 +168,11 @@ async function createSession(browser) {
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.waitForURL((url) => url.pathname !== '/login');
   if (new URL(page.url()).pathname === '/onboarding') {
-    await page.getByRole('button', { name: 'Saltar' }).click();
+    for (const step of [1, 2, 3, 4]) {
+      await page.getByText(`Paso ${step} de 5`, { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Saltar' }).click();
+    }
+    await page.getByRole('button', { name: 'Terminar' }).click();
     await page.waitForURL((url) => url.pathname === '/');
   }
   await page.waitForLoadState('networkidle');
