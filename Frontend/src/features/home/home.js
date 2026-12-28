@@ -1,6 +1,6 @@
 import { formatCount } from '../../lib/formatters.js';
 import { formatMissingTitles } from '../../lib/text.js';
-import { VIDEO_CATEGORIES } from '../categories/exploreFilters.js';
+import { hasVideoCategory } from '../categories/exploreFilters.js';
 import { buildStepPath, ONBOARDING_STEPS } from '../onboarding/onboarding.js';
 import { getSettingsPath } from '../profile/profileTabs.js';
 
@@ -48,7 +48,7 @@ export const getUnreadText = (count) => {
 };
 
 // Las plataformas solo sirven para películas y series.
-export const usesPlatforms = (profile) => profile.interests.some((slug) => VIDEO_CATEGORIES.includes(slug));
+export const usesPlatforms = (profile) => hasVideoCategory(profile.interests);
 
 /**
  * Puntos de «Completa tu Kudos». Un dato sin definir es que su petición ha fallado: ese punto no sale, porque no se sabe

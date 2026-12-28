@@ -1,5 +1,4 @@
 // Componentes
-import Card from '../../components/ui/Card.jsx';
 import FadeUp from '../../components/ui/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
@@ -8,7 +7,7 @@ import InstallCard from './InstallCard.jsx';
 import PlatformsForm from './PlatformsForm.jsx';
 import PrivacySection from './PrivacySection.jsx';
 import PushSection from './PushSection.jsx';
-import SharingSwitch from './SharingSwitch.jsx';
+import SharingSwitches from './SharingSwitches.jsx';
 import { SHARING_SETTINGS } from './sharingSettings.js';
 // Hooks
 import { useInstall } from './useInstall.js';
@@ -31,13 +30,7 @@ const SettingsPage = () => {
   return (
     <FadeUp className="flex flex-col gap-10">
       <Section id="sharing" title="Qué comparto">
-        <Card className="divide-y divide-line px-6 py-2 md:px-8">
-          {Object.keys(SHARING_SETTINGS).map((setting) => (
-            <div key={setting} className="py-4">
-              <SharingSwitch setting={setting} />
-            </div>
-          ))}
-        </Card>
+        <SharingSwitches settings={Object.keys(SHARING_SETTINGS)} />
       </Section>
 
       <Section id="soulmates" title="Almas gemelas">

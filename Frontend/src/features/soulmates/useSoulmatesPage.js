@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { recoverFocus } from '../../lib/focus.js';
+import { useState } from 'react';
 import { useCategoryFilter } from '../categories/useCategoryFilter.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
+import { useRecoverFocusOnChange } from '../../hooks/useRecoverFocusOnChange.js';
 import { useRemovableList } from '../../hooks/useRemovableList.js';
 import { useSoulmates } from './useSoulmateQueries.js';
 import { useProfile } from '../profile/useUserQueries.js';
@@ -16,7 +16,6 @@ export const useSoulmatesPage = () => {
   const [page, setPage] = useState(1);
   const [personToDismiss, setPersonToDismiss] = useState(null);
   const [isConfirmingDeactivation, setIsConfirmingDeactivation] = useState(false);
-  const wasEnabledRef = useRef(undefined);
 
   const { data: profile, isError: isProfileError } = useProfile();
 
@@ -34,10 +33,7 @@ export const useSoulmatesPage = () => {
   useDocumentMeta({ title: 'Almas gemelas · Kudos', robots: 'noindex' });
 
   // El botón pulsado también desaparece al activar y al desactivar.
-  useEffect(() => {
-    if (wasEnabledRef.current !== undefined && wasEnabledRef.current !== isEnabled) recoverFocus(contentRef.current);
-    wasEnabledRef.current = isEnabled;
-  }, [isEnabled]);
+  useRecoverFocusOnChange(contentRef, isEnabled);
 
   return {
     state: {

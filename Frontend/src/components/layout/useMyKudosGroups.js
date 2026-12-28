@@ -10,6 +10,7 @@ const profileTabItem = (id) => {
 
 const myKudosGroups = [
   {
+    id: 'tastes',
     title: 'Mis gustos',
     items: [
       profileTabItem('dna'),
@@ -19,8 +20,9 @@ const myKudosGroups = [
       { label: 'Mis listas', to: '/mis-listas', icon: ListPlus },
     ],
   },
-  { title: 'Gente', items: socialTabs },
+  { id: 'social', title: 'Gente', items: socialTabs },
   {
+    id: 'account',
     title: 'Cuenta',
     items: [
       // `end`: las pestañas del perfil cuelgan de su ruta y tienen su propio enlace.
@@ -44,7 +46,8 @@ const myKudosGroups = [
 export const useMyKudosGroups = ({ isMobile = false } = {}) => {
   const isAdmin = useSessionStore(selectIsAdmin);
 
-  return myKudosGroups.map(({ title, items }) => ({
+  return myKudosGroups.map(({ id, title, items }) => ({
+    id,
     title,
     items: items.filter((item) => (!item.requiresAdmin || isAdmin) && (!item.mobileOnly || isMobile)),
   }));

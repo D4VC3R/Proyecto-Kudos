@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useCategories } from '../categories/useCategoryQueries.js';
 import { useRatingInput } from '../votes/useRatingInput.js';
 import { useCreateVote } from '../votes/useVoteMutations.js';
-import { useSessionStore } from '../../store/useSessionStore.js';
+import { useChosenCategories } from './useChosenCategories.js';
 import { useOnboardingItems } from './useOnboardingQueries.js';
 
 /**
@@ -12,14 +11,10 @@ import { useOnboardingItems } from './useOnboardingQueries.js';
 export const useOnboardingRating = ({ comparisonCode, onNext }) => {
   const [index, setIndex] = useState(0);
   const ratingInput = useRatingInput();
-  const interests = useSessionStore((s) => s.user?.interests) ?? [];
 
-  const { data: categories = [], isLoading: isLoadingCategories } = useCategories();
-  const slugs = categories.map(({ slug }) => slug);
-  const chosenSlugs = slugs.filter((slug) => interests.includes(slug));
-
+  const { categories, isLoading: isLoadingCategories } = useChosenCategories();
   const { data: items = [], isLoading: isLoadingItems } = useOnboardingItems(
-    chosenSlugs.length > 0 ? chosenSlugs : slugs,
+    categories.map(({ slug }) => slug),
     comparisonCode,
   );
   const { mutate: submitVote } = useCreateVote({ showSuccessToast: false });

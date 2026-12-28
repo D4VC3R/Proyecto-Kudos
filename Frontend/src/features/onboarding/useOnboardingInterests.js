@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useCategories } from '../categories/useCategoryQueries.js';
-import { VIDEO_CATEGORIES } from '../categories/exploreFilters.js';
+import { hasVideoCategory } from '../categories/exploreFilters.js';
 import { useProfileDna } from '../profile/useUserQueries.js';
 import { useUpdateProfile } from '../profile/useUserMutations.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
@@ -42,7 +42,7 @@ export const useOnboardingInterests = ({ isComparing, onNext, onLeave }) => {
     state: {
       categories,
       selectedSlugs,
-      hasVideo: selectedSlugs.some((slug) => VIDEO_CATEGORIES.includes(slug)),
+      hasVideo: hasVideoCategory(selectedSlugs),
       isLoading,
       isSaving,
     },

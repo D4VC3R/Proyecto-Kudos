@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { focusContent } from '../../lib/focus.js';
 import { useUpdateProfile } from '../profile/useUserMutations.js';
 import { useProfile } from '../profile/useUserQueries.js';
 import { useActivatePush, usePushPublicKey, usePushStatus } from './usePush.js';
@@ -20,8 +21,6 @@ export const usePushOffer = () => {
   });
 
   // La oferta desaparece con el botón pulsado: el foco pasa al contenido.
-  const focusContent = () => document.getElementById('contenido').focus({ preventScroll: true });
-
   return {
     isPending: [profile, publicKey, status].some((query) => query.isPending),
     isOffered: profile.data?.push_offer_dismissed === false && Boolean(publicKey.data) && status.data === 'inactive',
