@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useUpdateProfile } from '../profile/useUserMutations.js';
 import { useProfile } from '../profile/useUserQueries.js';
 import { useActivatePush, usePushPublicKey, usePushStatus } from './usePush.js';
@@ -27,7 +28,14 @@ export const usePushOffer = () => {
     isActivating,
     isDismissing,
     activate: () => activate(undefined, {
-      onSuccess: () => { if (Notification.permission !== 'default') focusContent(); },
+      onSuccess: () => {
+        if (Notification.permission === 'default') return;
+        focusContent();
+        // La oferta desaparece también en este caso, y sin decir nada parecería que se han activado.
+        if (Notification.permission === 'denied') {
+          toast.error('Has bloqueado las notificaciones. En «Ajustes» te explicamos cómo permitirlas.', { duration: 6000 });
+        }
+      },
     }),
     dismiss: () => updateProfile({ push_offer_dismissed: true }, { onSuccess: focusContent }),
   };

@@ -215,6 +215,16 @@ test('la wishlist lo ofrece a la vez que sus títulos, y al activarlo desaparece
   expect(await permissionRequests(page)).toBe(1);
 });
 
+test('si se deniega el permiso desde la oferta, remite a «Ajustes»', async ({ page }) => {
+  const user = await enter(page, { answer: 'denied' });
+  await (await apiSession(user)).post('/votes', { item_id: VOTE_ITEM.id, type: 'want' });
+  await page.goto('/wishlist');
+  await pushOffer(page).getByRole('button', { name: 'Activar avisos' }).press('Enter');
+  await expect(toast(page, 'Has bloqueado las notificaciones. En «Ajustes» te explicamos cómo permitirlas.')).toBeVisible();
+  await expect(pushOffer(page)).toHaveCount(0);
+  await expect(content(page)).toBeFocused();
+});
+
 test('al cerrar sesión se da de baja el dispositivo, en la API y en el navegador', async ({ page }) => {
   await enter(page, { isActive: true });
   const writes = recordWrites(page, '/logout');
