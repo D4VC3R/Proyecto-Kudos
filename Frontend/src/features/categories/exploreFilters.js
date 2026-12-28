@@ -34,6 +34,9 @@ export const UNRATED = {
 // No lleva las plataformas en la URL: son privadas, y el enlace se puede compartir.
 export const MY_PLATFORMS = { type: 'toggle', key: 'my_platforms', params: ['my_platforms'], label: 'En mis plataformas' };
 
+// Categorías con el filtro «En mis plataformas».
+export const VIDEO_CATEGORIES = ['peliculas', 'series'];
+
 // Límites de la API: con más, responde con un 422.
 const MAX_VALUES = 20;
 const MAX_VALUE_LENGTH = 255;
