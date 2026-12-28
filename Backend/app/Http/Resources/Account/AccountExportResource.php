@@ -82,6 +82,7 @@ class AccountExportResource extends JsonResource
                 'push_connections' => (bool) $this->profile->push_connections,
                 'push_messages' => (bool) $this->profile->push_messages,
                 'push_releases' => (bool) $this->profile->push_releases,
+                'push_offer_dismissed' => $this->profile->push_offer_dismissed,
                 'getting_started_dismissed' => $this->profile->getting_started_dismissed,
                 'social_settings_decided' => $this->profile->social_settings_decided,
                 'age_group_changed_at' => $this->profile->age_group_changed_at?->toIso8601String(),

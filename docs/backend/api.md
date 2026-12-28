@@ -259,7 +259,7 @@ Respuesta `200`:
 - `email` solo sale en las respuestas a su dueño (`login`, `profile` y `profile/export`) y en las de administración. `GET /api/users/{username}` nunca lo incluye.
 - `watch_provider_ids` son ids de `GET /api/watch-providers`, los mismos que admite `GET /api/items?watch_providers[]=8`. Tampoco salen en `GET /api/users/{username}`.
 - `getting_started_dismissed` cierra «Completa tu Kudos» de la portada. `social_settings_decided` se envía para dejar desactivadas las funciones sociales; cambiar cualquiera de ellas también lo pone a `true`.
-- `push_connections`, `push_messages` y `push_releases`: qué avisos llegan a los dispositivos (§13).
+- `push_connections`, `push_messages` y `push_releases`: qué avisos llegan a los dispositivos (§13). `push_offer_dismissed`: no volver a ofrecer activarlos.
 
 ## 6) Grupos de rutas
 
@@ -506,7 +506,7 @@ Las de quien tiene la sesión; ninguna otra respuesta las lleva. Además de los 
 | `POST /api/push/subscriptions` | Da de alta el navegador con lo que devuelve `PushSubscription.toJSON()`: `endpoint` y `keys` (`p256dh` y `auth`). Se puede repetir. `404` si el servidor no tiene claves |
 | `DELETE /api/push/subscriptions` | Da de baja el `endpoint` del cuerpo. Responde lo mismo si no estaba |
 
-- El alta enciende las preferencias `push_*` que la persona no haya elegido: después hay que volver a pedir el perfil.
+- El alta enciende las preferencias `push_connections`, `push_messages` y `push_releases` que la persona no haya elegido y pone `push_offer_dismissed` a `true`: después hay que volver a pedir el perfil.
 - Con más de 10 dispositivos se borra el más antiguo.
 - `POST /api/logout` admite `push_endpoint`, el de ese navegador, para que deje de recibir avisos. `POST /api/logout-all` da de baja todos.
 - Una sesión que caduca no da de baja el dispositivo: tiene que anular la suscripción el navegador (`unsubscribe()`), y el servidor la borra en el siguiente envío.

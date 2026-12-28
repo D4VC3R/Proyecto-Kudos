@@ -25,9 +25,10 @@ class SubscribeToPushAction
                 ->whereIn('id', $user->pushSubscriptions()->select('id')->orderByDesc('id')->skip(config('kudos.push.max_devices')))
                 ->delete();
 
-            // Lo que ya haya elegido se respeta.
+            // Lo que ya haya elegido se respeta. Quien los activa ya los conoce: no se le ofrecen más.
             $user->profile()->update(collect(['push_connections', 'push_messages', 'push_releases'])
                 ->mapWithKeys(fn (string $preference) => [$preference => DB::raw("COALESCE({$preference}, true)")])
+                ->put('push_offer_dismissed', true)
                 ->all());
         });
     }

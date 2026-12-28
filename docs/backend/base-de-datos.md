@@ -170,6 +170,7 @@ Una importación en curso por usuario: índice parcial único `vote_imports_acti
 - `profiles.social_settings_decided`: la persona ya ha decidido sobre las funciones sociales, también si las dejó desactivadas. Tocar cualquiera de los cinco interruptores anteriores lo pone a `true`; quien ya tenía alguno activado cuando se creó la columna cuenta como decidido.
 - `profiles.getting_started_dismissed`: ha cerrado «Completa tu Kudos». Completarla no lo cambia.
 - `profiles.push_connections`, `push_messages` y `push_releases`: `null` por defecto, que es «aún no ha elegido» y cuenta como `false`. Distinguirlo permite encenderlas con el primer dispositivo sin tocar las que la persona haya apagado.
+- `profiles.push_offer_dismissed`: ha cerrado la oferta de activar los avisos o los ha activado alguna vez. Va en la cuenta, y no en el navegador, para ofrecerlos una sola vez.
 - `push_subscriptions.endpoint`: único entre todas las cuentas, porque un navegador avisa a una sola.
 - `profiles.age_group_changed_at` y `last_age_group`: cuándo se gastó el único cambio de grupo de edad y, solo mientras no hay fecha de nacimiento, el grupo de la última. Sin este, borrar la fecha y poner otra se saltaría el límite. La regla: [dominios.md](dominios.md).
 - `user_blocks`: una fila por bloqueo hecho, no por pareja: si los dos se bloquean, hay dos y cada uno quita la suya. El índice `(blocked_id)` es para la búsqueda en el otro sentido.
