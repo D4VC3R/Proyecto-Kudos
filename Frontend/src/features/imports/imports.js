@@ -2,20 +2,6 @@ export const IMPORT_TEMPLATE_PATH = '/plantilla-notas.csv';
 export const IMPORT_SCALES = [5, 10, 100];
 export const IMPORT_ROWS_PER_PAGE = 20;
 
-const TEMPLATE_STEPS = [
-  'Descarga la plantilla y ábrela con una hoja de cálculo.',
-  'Escribe el título y la nota de cada uno. El año y la categoría son opcionales, pero ayudan a acertar.',
-  'Guárdala como CSV y súbela aquí.',
-];
-
-const withoutConnection = (id, name) => ({
-  id,
-  name,
-  intro: `${name} no permite conectar tu cuenta. Sirve cualquier CSV con título y nota.`,
-  steps: TEMPLATE_STEPS,
-  hasTemplate: true,
-});
-
 // De dónde se importa: cada servicio enseña solo sus pasos.
 export const IMPORT_SERVICES = [
   {
@@ -48,15 +34,15 @@ export const IMPORT_SERVICES = [
     ],
     canConnect: true,
   },
-  withoutConnection('filmaffinity', 'Filmaffinity'),
-  withoutConnection('metacritic', 'Metacritic'),
-  withoutConnection('igdb', 'IGDB'),
-  withoutConnection('rawg', 'RAWG'),
   {
-    id: 'other',
-    name: 'Otro archivo',
-    intro: 'Sirve cualquier CSV con título y nota.',
-    steps: TEMPLATE_STEPS,
+    id: 'csv',
+    name: 'Archivo CSV',
+    intro: 'Sirve para las notas de cualquier otra web, como Filmaffinity o IGDB: basta un CSV con título y nota.',
+    steps: [
+      'Descarga la plantilla y ábrela con una hoja de cálculo.',
+      'Escribe el título y la nota de cada uno. El año y la categoría son opcionales, pero ayudan a acertar.',
+      'Guárdala como CSV y súbela aquí.',
+    ],
     hasTemplate: true,
   },
 ];
