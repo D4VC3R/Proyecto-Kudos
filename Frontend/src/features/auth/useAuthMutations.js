@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import axiosClient, { fetchCsrfCookie } from '../../core/axiosClient.js';
+import axiosClient, { closeSession, fetchCsrfCookie } from '../../core/axiosClient.js';
 import { useSessionStore } from '../../store/useSessionStore';
 import { useBaseMutation } from '../../hooks/useBaseMutation';
 import { needsOnboarding, readProgress } from '../onboarding/onboarding.js';
@@ -43,7 +43,7 @@ export const useLogout = () => {
   const clearSession = useSessionStore((state) => state.clearSession);
 
   return useBaseMutation({
-    mutationFn: () => axiosClient.post('/logout'),
+    mutationFn: closeSession,
     successMessage: 'Sesión cerrada',
     onSettledExtra: clearSession,
   });

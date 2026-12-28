@@ -1,5 +1,5 @@
-// Service worker de Kudos. Solo enseña una página propia cuando una navegación falla por falta de conexión: no guarda
-// nada, así que ni sirve versiones antiguas ni deja en el dispositivo páginas o datos de una sesión.
+// Service worker de Kudos. Enseña los avisos push y, cuando una navegación falla por falta de conexión, una página
+// propia. No guarda nada, así que ni sirve versiones antiguas ni deja en el dispositivo páginas o datos de una sesión.
 // Cómo retirarlo: docs/infra/operacion.md §2.
 
 // Va aquí dentro, y no en un archivo, para no necesitar una caché que habría que renovar en cada cambio. No puede pedir
@@ -43,4 +43,42 @@ self.addEventListener('fetch', (event) => {
     status: 503,
     headers: { 'Content-Type': 'text/html; charset=utf-8' },
   })));
+});
+
+// Lo que envía la API: docs/backend/api.md §13.
+self.addEventListener('push', (event) => {
+  const { kind, title, message, url } = event.data.json();
+
+  event.waitUntil(self.registration.showNotification(title, {
+    body: message,
+    icon: '/icons/icon-192.png',
+    lang: 'es',
+    data: { url },
+    // Los mensajes de una conversación llevan la misma `url`: el último sustituye al anterior y vuelve a avisar.
+    ...(kind === 'message' && { tag: url, renotify: true }),
+  }));
+});
+
+// La ruta de un aviso o, si no es de Kudos, la portada. Se comprueba ya interpretada: `/\otra.web` también sale de Kudos.
+const getPagePath = (url) => {
+  try {
+    const { origin, pathname, search, hash } = new URL(url ?? '/', self.location.origin);
+    if (origin === self.location.origin && /^\/(?!\/)/.test(pathname)) return `${pathname}${search}${hash}`;
+  } catch { /* No es una dirección. */ }
+  return '/';
+};
+
+const openPage = async (path) => {
+  // La primera es la última que se ha usado.
+  const [tab] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (!tab) return self.clients.openWindow(path);
+
+  // Cambia de página la propia web (main.jsx): `navigate()` la recargaría y se perderían los borradores de los mensajes.
+  tab.postMessage({ path });
+  return tab.focus();
+};
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(getPagePath(event.notification.data.url)));
 });
