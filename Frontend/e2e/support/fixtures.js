@@ -144,6 +144,8 @@ export const sendLoginForm = async (page, { username, password }, { remember = f
 };
 
 export const sendRegisterForm = async (page, { username, password }) => {
+  // El login tiene los mismos campos: al llegar desde él, se rellenarían los suyos antes de cambiar de formulario.
+  await expect(page.getByRole('heading', { name: 'Crear cuenta', level: 1 })).toBeVisible();
   await page.getByLabel('Nombre de usuario').fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByLabel('Confirmar contraseña').fill(password);
