@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Models\Vote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\Concerns\CountsQueries;
 use Tests\Concerns\CreatesItems;
 use Tests\Concerns\CreatesPeople;
@@ -364,6 +365,8 @@ class CulturalDnaTest extends TestCase
                 $this->rateMany($user, $category, $count, $rating, $batch[3] ?? []);
             }
 
+            // Los límites de popularidad guardados son de antes de crear estos títulos.
+            Cache::forget('dna:niche_limits');
             $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.archetype.key', $key);
         }
     }
@@ -395,20 +398,20 @@ class CulturalDnaTest extends TestCase
         $this->getJson('/api/profile/dna')->assertOk()->assertJsonPath('data.missing', 1);
     }
 
-    public function test_calcularlo_son_7_consultas_y_con_cache_4_sin_depender_de_los_titulos(): void
+    public function test_calcularlo_son_6_consultas_y_con_cache_4_sin_depender_de_los_titulos(): void
     {
         $user = $this->actingAsUser();
         $movies = $this->createCategory();
         $attrs = ['attributes' => ['genres' => ['Drama']], 'vote_avg' => 50, 'vote_count' => 9];
         $request = fn () => $this->getJson('/api/profile/dna')->assertOk();
-        // La primera petición con un título carga además los roles y los permisos.
+        // La primera petición con un título carga además los roles, los permisos y los límites de popularidad.
         $this->rateMany($user, $movies, 10, 90, $attrs);
         $request();
 
         foreach ([1, 20] as $more) {
             $this->rateMany($user, $movies, $more, 90, $attrs);
 
-            $this->assertSame([7, 4], [$this->countQueries($request), $this->countQueries($request)]);
+            $this->assertSame([6, 4], [$this->countQueries($request), $this->countQueries($request)]);
         }
     }
 

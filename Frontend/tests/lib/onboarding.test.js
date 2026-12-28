@@ -41,6 +41,6 @@ test('con títulos para el ADN no se pasa por la votación rápida', () => {
 });
 
 test('el resumen dice que hay que activar «Almas gemelas» solo si no lo está', () => {
-  assert.match(getGroupTexts({ soulmates_enabled: false }).Gente, /activa «Almas gemelas»/);
-  assert.doesNotMatch(getGroupTexts({ soulmates_enabled: true }).Gente, /activa/);
+  assert.match(getGroupTexts({ soulmates_enabled: false }).social, /activa «Almas gemelas»/);
+  assert.doesNotMatch(getGroupTexts({ soulmates_enabled: true }).social, /activa/);
 });

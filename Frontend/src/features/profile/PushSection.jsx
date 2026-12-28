@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { recoverFocus } from '../../lib/focus.js';
+import { useRecoverFocusOnChange } from '../../hooks/useRecoverFocusOnChange.js';
 import { useActivatePush, useDeactivatePush, usePushStatus } from '../notifications/usePush.js';
 import { getSettingsPath } from './profileTabs.js';
 import SettingSwitch from './SettingSwitch.jsx';
@@ -38,14 +38,10 @@ const PushSection = () => {
   const { mutate: activate, isPending: isActivating } = useActivatePush();
   const { mutate: deactivate, isPending: isDeactivating } = useDeactivatePush();
   const contentRef = useRef(null);
-  const previousStatusRef = useRef(status);
   const isActive = status === 'active';
 
   // Al denegar el permiso desaparece el botón pulsado.
-  useEffect(() => {
-    if (previousStatusRef.current !== status) recoverFocus(contentRef.current);
-    previousStatusRef.current = status;
-  }, [status]);
+  useRecoverFocusOnChange(contentRef, status);
 
   return (
     <div ref={contentRef} tabIndex={-1} className="focus:outline-hidden">

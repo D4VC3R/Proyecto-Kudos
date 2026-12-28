@@ -37,6 +37,8 @@ export const MY_PLATFORMS = { type: 'toggle', key: 'my_platforms', params: ['my_
 // Categorías con el filtro «En mis plataformas».
 export const VIDEO_CATEGORIES = ['peliculas', 'series'];
 
+export const hasVideoCategory = (slugs) => slugs.some((slug) => VIDEO_CATEGORIES.includes(slug));
+
 // Límites de la API: con más, responde con un 422.
 const MAX_VALUES = 20;
 const MAX_VALUE_LENGTH = 255;

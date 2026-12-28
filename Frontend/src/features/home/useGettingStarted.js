@@ -1,3 +1,4 @@
+import { focusContent } from '../../lib/focus.js';
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { useImports } from '../imports/useImportQueries.js';
 import { useWatchProviders } from '../items/useItemQueries.js';
@@ -24,9 +25,7 @@ export const useGettingStarted = () => {
     : [];
 
   // La lista desaparece con el botón pulsado: el foco pasa al contenido.
-  const dismiss = () => updateProfile({ getting_started_dismissed: true }, {
-    onSuccess: () => document.getElementById('contenido').focus({ preventScroll: true }),
-  });
+  const dismiss = () => updateProfile({ getting_started_dismissed: true }, { onSuccess: focusContent });
 
   return { points: points.some(({ isDone }) => !isDone) ? points : [], dismiss, isDismissing };
 };

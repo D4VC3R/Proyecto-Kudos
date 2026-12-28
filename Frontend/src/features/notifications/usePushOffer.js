@@ -1,4 +1,5 @@
 import toast from 'react-hot-toast';
+import { focusContent } from '../../lib/focus.js';
 import { useUpdateProfile } from '../profile/useUserMutations.js';
 import { useProfile } from '../profile/useUserQueries.js';
 import { useActivatePush, usePushPublicKey, usePushStatus } from './usePush.js';
@@ -19,9 +20,6 @@ export const usePushOffer = () => {
     successMessage: 'Puedes activar las notificaciones cuando quieras en «Ajustes».',
   });
 
-  // La oferta desaparece con el botón pulsado: el foco pasa al contenido.
-  const focusContent = () => document.getElementById('contenido').focus({ preventScroll: true });
-
   return {
     isPending: [profile, publicKey, status].some((query) => query.isPending),
     isOffered: profile.data?.push_offer_dismissed === false && Boolean(publicKey.data) && status.data === 'inactive',
@@ -30,6 +28,7 @@ export const usePushOffer = () => {
     activate: () => activate(undefined, {
       onSuccess: () => {
         if (Notification.permission === 'default') return;
+        // La oferta desaparece con el botón pulsado: el foco pasa al contenido.
         focusContent();
         // La oferta desaparece también en este caso, y sin decir nada parecería que se han activado.
         if (Notification.permission === 'denied') {

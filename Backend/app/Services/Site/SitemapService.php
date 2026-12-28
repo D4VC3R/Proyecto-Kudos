@@ -25,6 +25,9 @@ class SitemapService
 {
     private const XMLNS = 'http://www.sitemaps.org/schemas/sitemap/0.9';
 
+    /** Portada y «Cómo funciona». */
+    private const STATIC_PATHS = ['/', '/como-funciona'];
+
     /**
      * XML de la página pedida. Sin página, el sitemap entero o, si no cabe en un archivo, el índice.
      * Devuelve null si la página no existe.
@@ -60,8 +63,9 @@ class SitemapService
     {
         $base = $this->baseUrl();
 
-        yield [$base.'/', null];
-        yield [$base.'/como-funciona', null];
+        foreach (self::STATIC_PATHS as $path) {
+            yield [$base.$path, null];
+        }
 
         $slugs = [];
         $categories = Category::query()->listed()->get(['id', 'slug', 'updated_at']);
@@ -98,7 +102,7 @@ class SitemapService
 
     private function countUrls(): int
     {
-        return 2 // Portada y «Cómo funciona».
+        return count(self::STATIC_PATHS)
             + Category::query()->active()->count()
             + $this->itemsQuery()->count()
             + $this->peopleQuery()->count()

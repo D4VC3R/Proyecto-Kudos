@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { recoverFocus } from '../../lib/focus.js';
+import { useRecoverFocusOnChange } from '../../hooks/useRecoverFocusOnChange.js';
 // Componentes
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -13,13 +13,9 @@ const SoulmatesSetting = ({ profile }) => {
   const [isConfirmingDeactivation, setIsConfirmingDeactivation] = useState(false);
   const contentRef = useRef(null);
   const isEnabled = profile.soulmates_enabled;
-  const wasEnabledRef = useRef(isEnabled);
 
   // El botón pulsado desaparece al activar y al desactivar.
-  useEffect(() => {
-    if (wasEnabledRef.current !== isEnabled) recoverFocus(contentRef.current);
-    wasEnabledRef.current = isEnabled;
-  }, [isEnabled]);
+  useRecoverFocusOnChange(contentRef, isEnabled);
 
   return (
     <div ref={contentRef} tabIndex={-1} className="focus:outline-hidden">

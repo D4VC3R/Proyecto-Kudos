@@ -36,6 +36,9 @@ class Profile extends Model
         'ratings_visible_to_connections',
     ];
 
+    /** Los interruptores con los que se decide de qué avisan las push. */
+    public const PUSH_SETTINGS = ['push_connections', 'push_messages', 'push_releases'];
+
     protected $fillable = [
         'avatar',
         'biography',
