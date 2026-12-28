@@ -165,6 +165,10 @@
   /* Póster y texto de votar: el póster ocupa hasta 280 px (340 px en escritorio) y el resto es de la pregunta. */
   --grid-template-columns-vote: minmax(0, 280px) minmax(0, 1fr);
   --grid-template-columns-vote-lg: minmax(0, 340px) minmax(0, 1fr);
+  /* La votación del onboarding: el título y su imagen junto a la nota y, en escritorio, el texto entre las dos. La
+     columna de la nota es fija para que el dial no se mueva al cambiar de título. */
+  --grid-template-columns-rate: minmax(0, 1fr) 22rem;
+  --grid-template-columns-rate-lg: auto minmax(0, 1fr) 22rem;
 
   /* Distancia a la que se queda fijo el póster de la ficha al desplazarla: la cabecera (64 px) más 24 px de aire. */
   --inset-sticky-offset: 5.5rem;

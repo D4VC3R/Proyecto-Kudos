@@ -1,5 +1,8 @@
-// Categoría, año y nombre del ítem, en la ficha y en «Descubrir». `className` pone el margen de debajo.
-const ItemHeading = ({ item, className = 'mb-1.5' }) => {
+import { twMerge } from '../../lib/twMerge.js';
+
+// Categoría, año y nombre del ítem, en la ficha, en «Descubrir» y en el onboarding, donde es un `h2`. `className` pone el
+// margen de debajo y, si hace falta, otro tamaño.
+const ItemHeading = ({ item, as: Title = 'h1', className = 'mb-1.5' }) => {
   const year = item.attributes?.year ?? item.released_at?.slice(0, 4);
 
   return (
@@ -7,7 +10,7 @@ const ItemHeading = ({ item, className = 'mb-1.5' }) => {
       <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
         {item.category?.name}{year ? ` · ${year}` : ''}
       </p>
-      <h1 id="item-title" className={`mt-2 font-display text-h1 text-ink ${className}`}>{item.name}</h1>
+      <Title id="item-title" className={twMerge('mt-2 font-display text-h1 text-ink', className)}>{item.name}</Title>
     </>
   );
 };

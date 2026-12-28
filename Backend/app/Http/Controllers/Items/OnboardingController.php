@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Items;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Items\OnboardingItemsRequest;
-use App\Http\Resources\Items\ItemListResource;
+use App\Http\Resources\Items\OnboardingItemResource;
 use App\Models\User;
 use App\Services\Items\OnboardingItemsService;
 use App\Services\Social\UserBlockService;
@@ -34,6 +34,6 @@ class OnboardingController extends Controller
             ? $this->onboardingItemsService->popularItems($user, $categories)
             : $this->onboardingItemsService->invitedItems($user, $inviter, $categories);
 
-        return $this->respondData(ItemListResource::collection($items));
+        return $this->respondData(OnboardingItemResource::collection($items));
     }
 }
