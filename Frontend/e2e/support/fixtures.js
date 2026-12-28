@@ -12,8 +12,9 @@ const blockExternalRequests = (context) => context.route(
 );
 
 // La recompensa diaria se abre sola tras el primer inicio de sesión del día y no es parte de estos flujos: se da por
-// recogida. El test que la prueba registra después su propia ruta, que es la que vale.
-const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
+// recogida. El test que la prueba registra después su propia ruta, que es la que vale; el que abre otra pestaña la llama
+// también en ella.
+export const skipDailyReward = (page) => page.route(`${API_URL}/api/profile/daily-claim`, (route) => route.fulfill({
   json: { data: { status: 'already_claimed', kudos: 0, streak: 1 }, meta: { server_date: '2000-01-01' } },
 }));
 

@@ -1,5 +1,6 @@
 import {
-  test, expect, expectAccessible, recordWrites, registerUser, sendLoginForm, storeMode, submitLogin, userMenuButton,
+  test, expect, expectAccessible, recordWrites, registerUser, sendLoginForm, skipDailyReward, storeMode, submitLogin,
+  userMenuButton,
 } from '../support/fixtures.js';
 
 const startOnboarding = async (page) => {
@@ -23,6 +24,10 @@ const logInAgain = async (page, user) => {
   await page.goto('/login');
   await sendLoginForm(page, user);
 };
+
+const resumeLink = (page) => (
+  page.getByRole('region', { name: 'Lo tuyo' }).getByRole('link', { name: 'Sigue con los primeros pasos' })
+);
 
 const clickButton = (page, name) => page.getByRole('button', { name, exact: true }).click();
 
@@ -92,6 +97,28 @@ test('recargar, Atrás y volver a entrar siguen donde se dejó, con lo elegido',
 
   await logInAgain(page, user);
   await expectStep(page, 3, 'Valora lo que conozcas');
+});
+
+test('a medias, la portada enlaza a donde se dejó también en otra pestaña, y al terminar ya no', async ({ page, context }) => {
+  await startOnboarding(page);
+  await clickButton(page, 'Videojuegos');
+  await clickButton(page, 'Continuar');
+  await expectStep(page, 2, 'Trae tus notas');
+  await page.getByRole('banner').getByRole('link', { name: /Kudos/ }).click();
+  await expect(resumeLink(page)).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await skipDailyReward(otherTab);
+  await otherTab.goto('/');
+  await resumeLink(otherTab).click();
+  await expectStep(otherTab, 2, 'Trae tus notas');
+  for (const step of [2, 3, 4]) {
+    await expect(otherTab.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+    await clickButton(otherTab, 'Saltar');
+  }
+  await clickButton(otherTab, 'Terminar');
+  await expect(otherTab.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
+  await expect(resumeLink(otherTab)).toHaveCount(0);
 });
 
 for (const mode of ['light', 'dark']) {
