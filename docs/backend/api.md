@@ -562,5 +562,5 @@ De una categoría:
 | `most_commented` | `comments` | El que más comentarios tiene, con reseñas y respuestas |
 
 - `average` y `deviation` van con un decimal, en la escala de 0 a 100; el resto son enteros.
-- `user.username` es para enlazar el perfil y es `null` si hay un bloqueo entre esa persona y quien mira, como en el ranking. `user.name` viene siempre.
+- `user.username` es para enlazar el perfil y viene siempre. Si hay un bloqueo entre esa persona y quien mira, la curiosidad no viene, igual que sin datos suficientes.
 - Quién cuenta, los mínimos y los desempates: [dominios.md](dominios.md#curiosidades-del-ranking).

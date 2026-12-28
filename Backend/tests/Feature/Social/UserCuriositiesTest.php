@@ -212,19 +212,20 @@ class UserCuriositiesTest extends TestCase
     }
 
     #[DataProvider('directions')]
-    public function test_con_un_bloqueo_no_se_enlaza_el_perfil_como_en_el_ranking(bool $viewerBlocks): void
+    public function test_con_un_bloqueo_no_sale_la_curiosidad(bool $viewerBlocks): void
     {
         $ana = $this->person('ana');
         $berto = $this->person('berto', ['creations_accepted' => 4]);
+        $this->person('carla', ['max_login_streak_count' => 5]);
         // Llena la caché: el bloqueo se aplica fuera de ella.
-        $this->assertSame('berto', $this->curiosities('most_accepted_proposals')[0]['user']['username']);
+        $this->assertSame(['berto', 4], $this->winner('most_accepted_proposals'));
 
         [$blocker, $blocked] = $viewerBlocks ? [$ana, $berto] : [$berto, $ana];
         $this->actingAs($blocker, 'sanctum')->postJson("/api/profile/blocks/{$blocked->id}")->assertOk();
         $this->actingAs($ana, 'sanctum');
 
-        $user = $this->curiosities('most_accepted_proposals')[0]['user'];
-        $this->assertSame(['berto', null], [$user['name'], $user['username']]);
+        $this->assertNull($this->winner('most_accepted_proposals'));
+        $this->assertSame(['carla', 5], $this->winner('longest_streak'));
     }
 
     public function test_hace_las_mismas_consultas_con_pocas_y_con_muchas_curiosidades(): void

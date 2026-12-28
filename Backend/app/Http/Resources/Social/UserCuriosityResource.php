@@ -6,14 +6,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Curiosidad de un usuario (UserCuriositiesService::all()), con `blocked`: si hay un bloqueo entre esa persona y quien mira.
+ * Curiosidad de un usuario (UserCuriositiesService::all()).
  */
 class UserCuriosityResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $user = $this->resource['user'];
-
         return [
             /** @var string */
             'key' => $this->resource['key'],
@@ -23,14 +21,7 @@ class UserCuriosityResource extends JsonResource
             'unit' => $this->resource['unit'],
             /** @var array{id: string, name: string, slug: string, icon: string|null}|null */
             'category' => $this->resource['category']?->only(['id', 'name', 'slug', 'icon']),
-            /** @var array{id: string, name: string, username: string|null, avatar: string|null} */
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->username,
-                // Para el enlace al perfil, como en el ranking.
-                'username' => $this->resource['blocked'] ? null : $user->publicUsername(),
-                'avatar' => $user->profile?->avatar,
-            ],
+            'user' => new PersonResource($this->resource['user']),
         ];
     }
 }

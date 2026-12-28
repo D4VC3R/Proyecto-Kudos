@@ -60,10 +60,10 @@ class UserRankingController extends Controller
         $user = $request->user();
         $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id') : collect();
 
-        return $this->respondData(UserCuriosityResource::collection($curiosities->all()->map(fn (array $curiosity) => [
-            ...$curiosity,
-            'blocked' => $blockedIds->contains($curiosity['user']->id),
-        ])));
+        // Se omite entera, como si no hubiera datos: aquí todos los perfiles son públicos y uno sin enlace delataría el bloqueo.
+        return $this->respondData(UserCuriosityResource::collection(
+            $curiosities->all()->reject(fn (array $curiosity) => $blockedIds->contains($curiosity['user']->id))->values()
+        ));
     }
 
     private function pageLinks(LengthAwarePaginator $paginator): array
