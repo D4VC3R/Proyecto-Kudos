@@ -39,8 +39,8 @@ const Lead = ({ curiosity, isTall }) => (
   <div className={clsx('relative flex items-center gap-5 @md:gap-7', isTall && 'lg:flex-col lg:items-start')}>
     <Portrait
       curiosity={curiosity}
-      avatarClassName={clsx('h-28 w-28', isTall ? 'lg:h-64 lg:w-64' : '@md:h-36 @md:w-36')}
-      posterClassName={clsx('w-28 -rotate-3', isTall ? 'lg:w-56' : '@md:w-36')}
+      avatarClassName={clsx('h-28 w-28', isTall ? 'lg:h-40 lg:w-40' : '@md:h-36 @md:w-36')}
+      posterClassName={clsx('w-28 -rotate-3', isTall ? 'lg:w-40' : '@md:w-36')}
     />
     <div className="flex min-w-0 flex-col items-start gap-2">
       <p className="font-display text-h2">{curiosity.title}</p>
@@ -106,7 +106,7 @@ export const Mentions = ({ lead, others, isTall }) => (
 
 // Quien más vota en cada categoría, para cerrar la banda.
 export const Specialists = ({ curiosities }) => (
-  <ul className="mt-7 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 lg:grid-cols-4">
+  <ul className="mt-7 grid gap-4 border-t border-line pt-6 sm:grid-cols-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
     {curiosities.map((curiosity) => <Specialist key={curiosity.category.id} curiosity={curiosity} />)}
   </ul>
 );
