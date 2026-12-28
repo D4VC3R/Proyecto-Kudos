@@ -32,8 +32,11 @@ export const subscribeToPush = async (publicKey) => {
   return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
 };
 
+/** Anula la suscripción y dice si la había. */
 export const unsubscribeFromPush = async () => {
-  await (await getPushSubscription())?.unsubscribe();
+  const subscription = await getPushSubscription();
+  await subscription?.unsubscribe();
+  return Boolean(subscription);
 };
 
 const ENDPOINT_TIMEOUT_MS = 500;

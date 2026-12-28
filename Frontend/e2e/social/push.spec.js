@@ -1,7 +1,7 @@
 import { devices } from '@playwright/test';
 import {
-  test, expect, apiSession, connectPeople, content, expectAccessible, holdResponse, login, recordWrites, registerUser, storeMode,
-  toast, userMenuButton,
+  test, expect, apiSession, connectPeople, content, expectAccessible, holdResponse, login, recordWrites, registerUser, sendLoginForm,
+  storeMode, toast, userMenuButton,
 } from '../support/fixtures.js';
 import { API_URL, VOTE_ITEM } from '../support/env.js';
 
@@ -235,8 +235,9 @@ test('al cerrar sesión se da de baja el dispositivo, en la API y en el navegado
   await expect.poll(() => isSubscribed(page)).toBe(false);
 });
 
-test('si la sesión ha caducado, el navegador anula la suscripción', async ({ page }) => {
-  await enter(page, { isActive: true });
+// Una cuenta con los avisos activados a la que le caduca la sesión, ya en el login.
+const enterAndExpire = async (page) => {
+  const user = await enter(page, { isActive: true });
   expect(await isSubscribed(page)).toBe(true);
   // Con la página cerrada: la respuesta de una petición a medias volvería a dejar la cookie.
   await page.goto('about:blank');
@@ -244,6 +245,29 @@ test('si la sesión ha caducado, el navegador anula la suscripción', async ({ p
   await page.goto(SETTINGS_PATH);
   await expect(page).toHaveURL(/\/login$/);
   await expect.poll(() => isSubscribed(page)).toBe(false);
+  return user;
+};
+
+test('si la sesión ha caducado se anula la suscripción, y vuelve al entrar con la misma cuenta', async ({ page }) => {
+  const user = await enterAndExpire(page);
+  const writes = recordWrites(page, '/push');
+  // Equivocarse de contraseña también es un 401, y no debe hacer que se olvide.
+  await sendLoginForm(page, { ...user, password: 'Equivocada-1' });
+  await expect(toast(page, 'Credenciales inválidas.')).toBeVisible();
+  await sendLoginForm(page, user);
+  await expect(page).not.toHaveURL(/\/login$/);
+  await expect.poll(() => isSubscribed(page)).toBe(true);
+  await expect.poll(() => writes).toEqual([['POST', SUBSCRIPTION]]);
+  expect(await permissionRequests(page)).toBe(0);
+});
+
+test('si la sesión ha caducado y entra otra cuenta, no recibe los avisos', async ({ page }) => {
+  await enterAndExpire(page);
+  const writes = recordWrites(page, '/push');
+  await sendLoginForm(page, await registerUser());
+  await expect(page.getByText('Paso 1 de 5', { exact: true })).toBeVisible();
+  expect(await isSubscribed(page)).toBe(false);
+  expect(writes).toEqual([]);
 });
 
 test('«Cómo funciona» lo cuenta y lleva al apartado de «Ajustes»', async ({ page }) => {

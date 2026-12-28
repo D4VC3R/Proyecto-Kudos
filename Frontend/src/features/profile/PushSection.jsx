@@ -51,8 +51,9 @@ const PushSection = () => {
     <div ref={contentRef} tabIndex={-1} className="focus:outline-hidden">
       <Card className="flex flex-col gap-4 p-6 md:p-8">
         <p className="text-small text-ink-muted">
-          Te avisan en este dispositivo aunque Kudos esté cerrado. Al cerrar sesión se desactivan, y también si la sesión
-          caduca: para que no caduque, marca «Recordarme» al entrar.
+          Te avisan en este dispositivo aunque Kudos esté cerrado. Al cerrar sesión se desactivan. Si la sesión
+          caduca, suelen volver a activarse cuando entras con la misma cuenta, pero compruébalo aquí. Para que no
+          caduque, marca «Recordarme» al entrar.
         </p>
         {BLOCKED[status] ? (
           <p className="text-small text-ink">

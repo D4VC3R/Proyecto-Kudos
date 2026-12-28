@@ -104,7 +104,7 @@ const PUSH_SECTION = {
   title: 'Notificaciones',
   paragraphs: [
     'Kudos puede avisarte en tu móvil o tu ordenador, aunque esté cerrado, cuando conectas con alguien, cuando te escribe una de tus conexiones y cuando se estrena algo que tienes pendiente. De un mensaje, el aviso dice quién es, no lo que pone.',
-    'Se activan en cada dispositivo y eliges de qué te avisamos. Al cerrar sesión se desactivan, y también si la sesión caduca. En el iPhone y el iPad solo funcionan con Kudos instalado, desde iOS 16.4.',
+    'Se activan en cada dispositivo y eliges de qué te avisamos. Al cerrar sesión se desactivan. Si la sesión caduca, suelen volver a activarse cuando entras con la misma cuenta, y en «Ajustes» puedes comprobarlo. En el iPhone y el iPad solo funcionan con Kudos instalado, desde iOS 16.4.',
   ],
   links: [{ label: 'Activar las notificaciones', to: getSettingsPath('notifications') }],
 };

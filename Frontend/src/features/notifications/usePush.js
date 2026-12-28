@@ -1,19 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useBaseMutation } from '../../hooks/useBaseMutation.js';
-import { getPushStatus, getPushSubscription, subscribeToPush, unsubscribeFromPush } from '../../lib/push.js';
+import { getPushStatus, getPushSubscription, unsubscribeFromPush } from '../../lib/push.js';
+import { selectUserId, useSessionStore } from '../../store/useSessionStore.js';
 import { USER_KEYS } from '../profile/useUserQueries.js';
-
-const PUSH_KEYS = {
-  publicKey: ['push', 'public-key'],
-  status: ['push', 'status'],
-};
+import { fetchPushPublicKey, PUSH_KEYS, registerPushDevice } from './pushDevice.js';
 
 /** Clave con la que se suscribe el navegador, o `null` si el servidor no envía avisos push: entonces no se ofrecen. */
 export const usePushPublicKey = ({ enabled = true } = {}) => useQuery({
   queryKey: PUSH_KEYS.publicKey,
   enabled,
-  queryFn: () => axiosClient.get('/push'),
+  queryFn: fetchPushPublicKey,
   select: (response) => response.data.public_key,
   staleTime: Infinity,
 });
@@ -29,22 +26,10 @@ export const usePushStatus = () => useQuery({
 /** Pide el permiso del navegador y da de alta el dispositivo. Solo desde un botón. Si no se concede, no es un error. */
 export const useActivatePush = () => {
   const { data: publicKey } = usePushPublicKey();
+  const userId = useSessionStore(selectUserId);
 
   return useBaseMutation({
-    mutationFn: async () => {
-      if (await Notification.requestPermission() !== 'granted') return null;
-      const subscription = await subscribeToPush(publicKey).catch(() => {
-        // El error del navegador viene en inglés y no dice qué hacer.
-        throw new Error('El navegador no ha podido activar las notificaciones. Revisa sus ajustes e inténtalo de nuevo.');
-      });
-      try {
-        return await axiosClient.post('/push/subscriptions', subscription.toJSON());
-      } catch (error) {
-        // Sin el alta en el servidor no llegaría nada: no puede quedar como activado.
-        await unsubscribeFromPush().catch(() => undefined);
-        throw error;
-      }
-    },
+    mutationFn: async () => (await Notification.requestPermission() === 'granted' ? registerPushDevice(publicKey, userId) : null),
     invalidateKeys: [PUSH_KEYS.status, USER_KEYS.profile],
     successMessage: (response) => response?.message,
   });

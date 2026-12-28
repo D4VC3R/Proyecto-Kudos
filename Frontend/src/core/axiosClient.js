@@ -92,11 +92,11 @@ axiosClient.interceptors.response.use(
     const finalMessage = backendMessage || validationError || 'No se ha podido completar la acción. Inténtalo de nuevo.';
 
     if (error.response?.status === 401) {
-      const wasAuthenticated = !!useSessionStore.getState().user;
+      const {user, expireSession} = useSessionStore.getState();
 
-      useSessionStore.getState().clearSession();
-
-      if (wasAuthenticated) {
+      // Varias peticiones pueden recibirlo a la vez: solo cuenta la primera.
+      if (user) {
+        expireSession();
         toast.error('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
       }
     }
