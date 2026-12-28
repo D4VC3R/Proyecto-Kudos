@@ -6,6 +6,7 @@ import { compileSource, localizeDestination, resolveRewrite } from '../../script
 // Cada página con metadatos propios y la función que los da a los rastreadores.
 const CRAWLER_ROUTES = {
   '/': '/api/meta?type=home',
+  '/como-funciona': '/api/meta?type=guide',
   '/peliculas': '/api/meta?type=category&categorySlug=peliculas',
   '/series': '/api/meta?type=category&categorySlug=series',
   '/videojuegos': '/api/meta?type=category&categorySlug=videojuegos',
@@ -76,6 +77,7 @@ test('crawler_rules_share_the_same_user_agent_pattern', () => {
     crawlerRules.map((rule) => rule.source),
     [
       '/',
+      '/como-funciona',
       '/:categorySlug(peliculas|series|videojuegos|destinos)',
       '/:categorySlug/item/:itemId',
       '/listas/:slug',

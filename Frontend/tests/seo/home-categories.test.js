@@ -8,7 +8,7 @@ import {
   isCategorySlug,
   parseRoute,
 } from '../../api/_lib/seo.js';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../../src/lib/site.js';
+import { GUIDE_DESCRIPTION, GUIDE_TITLE, SITE_DESCRIPTION, SITE_TITLE } from '../../src/lib/site.js';
 import { ORIGIN, TEMPLATE, mockFetch, runMeta } from './support.js';
 
 const MOVIE_ID = '01a18c59-f943-7066-a3eb-c6abc586883b';
@@ -149,4 +149,15 @@ test('index_html_has_the_site_title_and_description', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes(`<title>${SITE_TITLE}</title>`));
   assert.ok(html.includes(`<meta name="description" content="${SITE_DESCRIPTION}" />`));
+});
+
+test('guide_returns_its_own_meta_without_asking_the_api', async () => {
+  const res = await runMeta(mockFetch({}), '/api/meta?type=guide');
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['cache-control'], CACHE_CONTROL_OK);
+  assert.match(res.body, new RegExp(`<title>${GUIDE_TITLE}</title>`));
+  assert.ok(res.body.includes(`<meta name="description" content="${GUIDE_DESCRIPTION}">`));
+  assert.ok(res.body.includes(`<link rel="canonical" href="${ORIGIN}/como-funciona">`));
+  assert.doesNotMatch(res.body, /name="robots"/);
 });

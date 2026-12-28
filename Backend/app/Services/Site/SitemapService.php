@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Cache;
 use XMLWriter;
 
 /**
- * Genera el sitemap.xml con todo lo público del sitio: portada, categorías, fichas con votos, personas con
- * biografía, listas y perfiles.
+ * Genera el sitemap.xml con todo lo público del sitio: portada, «Cómo funciona», categorías, fichas con
+ * votos, personas con biografía, listas y perfiles.
  *
  * Las URL apuntan al frontend (config app.frontend_url), no a la API. El XML se cachea porque recorrer el
  * catálogo entero es caro; las fichas se leen con lazyById para no cargar todo en memoria y sin consultas
@@ -61,6 +61,7 @@ class SitemapService
         $base = $this->baseUrl();
 
         yield [$base.'/', null];
+        yield [$base.'/como-funciona', null];
 
         $slugs = [];
         $categories = Category::query()->listed()->get(['id', 'slug', 'updated_at']);
@@ -97,7 +98,7 @@ class SitemapService
 
     private function countUrls(): int
     {
-        return 1
+        return 2 // Portada y «Cómo funciona».
             + Category::query()->active()->count()
             + $this->itemsQuery()->count()
             + $this->peopleQuery()->count()

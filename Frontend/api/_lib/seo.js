@@ -1,12 +1,12 @@
 /**
- * Meta tags, Open Graph y JSON-LD de la portada, las categorías, las fichas, las personas, las listas, los perfiles
- * públicos y los enlaces de comparación para los rastreadores.
+ * Meta tags, Open Graph y JSON-LD de la portada, «Cómo funciona», las categorías, las fichas, las personas, las listas,
+ * los perfiles públicos y los enlaces de comparación para los rastreadores.
  * La usan `api/meta.js` y `api/share-image.js`; la carpeta `_lib` no se publica como función en Vercel.
  */
 import { createHash } from 'node:crypto';
 import { LANDSCAPE } from '../../src/lib/share/shareImage.js';
 import { buildDnaContent, buildInvitationContent } from '../../src/lib/share/shareImageContent.js';
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '../../src/lib/site.js';
+import { GUIDE_DESCRIPTION, GUIDE_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from '../../src/lib/site.js';
 import { formatTitles } from '../../src/lib/text.js';
 
 /** Longitud máxima de la descripción (meta description y og:description). */
@@ -469,6 +469,17 @@ function buildHomeMeta({ origin, sections = [] }) {
   };
 }
 
+/** Metadatos de «Cómo funciona». */
+function buildGuideMeta({ origin }) {
+  return {
+    ...buildDefaultMeta({ origin }),
+    title: GUIDE_TITLE,
+    ogTitle: GUIDE_TITLE,
+    description: GUIDE_DESCRIPTION,
+    url: `${origin}/como-funciona`,
+  };
+}
+
 /** Metadatos de una categoría con su ranking (`ranking` = `[{ id, name, … }]`, ya ordenado). */
 function buildCategoryMeta(category, ranking, { origin }) {
   const name = category.name;
@@ -580,6 +591,7 @@ export function injectMeta(template, meta) {
 /** Parámetro de cada tipo de página y la ruta de la que sale si la petición llega sin la query de `vercel.json`. */
 const ROUTES = {
   home: {},
+  guide: {},
   category: { param: 'categorySlug' },
   list: { param: 'slug', path: /^\/listas\/([^/]+)\/?$/ },
   profile: { param: 'username', path: /^\/u\/([^/]+)\/?$/ },
@@ -727,6 +739,7 @@ export function createMetaHandler({ fetchImpl = (...args) => globalThis.fetch(..
 
   const resolvers = {
     home: resolveHomePage,
+    guide: (_, origin) => ({ statusCode: 200, meta: buildGuideMeta({ origin }), cacheable: true }),
     category: ({ categorySlug }, origin) => resolvePage(
       isCategorySlug(categorySlug),
       () => fetchRanking(categorySlug, CATEGORY_LINKS),

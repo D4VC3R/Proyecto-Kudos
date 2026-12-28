@@ -10,11 +10,11 @@ import useSessionSync from "../features/auth/useSessionSync.js";
 import useImportCompletion from "../features/imports/useImportCompletion.js";
 import { useRouteFocus } from "../hooks/useRouteFocus.js";
 
-// Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos legales se leen
+// Ancho del contenido según la página: la administración usa tablas anchas (panel), los textos largos se leen
 // mejor con líneas cortas (lectura) y el resto va al ancho de la maqueta (contenido).
 const pageWidthFor = (pathname) => {
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'max-w-panel';
-  if (pathname === '/privacidad' || pathname === '/aviso-legal') return 'max-w-reading';
+  if (['/como-funciona', '/privacidad', '/aviso-legal'].includes(pathname)) return 'max-w-reading';
   return 'max-w-content';
 };
 

@@ -45,6 +45,8 @@ class ProfileResource extends JsonResource
             'push_connections' => (bool) $this->push_connections,
             'push_messages' => (bool) $this->push_messages,
             'push_releases' => (bool) $this->push_releases,
+            'getting_started_dismissed' => $this->getting_started_dismissed,
+            'social_settings_decided' => $this->social_settings_decided,
         ];
     }
 }

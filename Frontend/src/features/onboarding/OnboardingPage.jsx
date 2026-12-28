@@ -33,7 +33,7 @@ const HEADERS = {
   [SOCIAL]: {
     title: 'Decide',
     highlight: 'qué compartes',
-    subtitle: 'Todo empieza desactivado. Activa solo lo que quieras; podrás cambiarlo en Ajustes.',
+    subtitle: 'Estas funciones empiezan desactivadas. Activa solo las que quieras; podrás cambiarlo en Ajustes.',
   },
   [SUMMARY]: {
     title: 'Dónde está',

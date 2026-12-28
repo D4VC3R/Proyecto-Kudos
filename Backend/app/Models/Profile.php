@@ -15,6 +15,8 @@ use Illuminate\Support\Carbon;
  * solo ante su mismo grupo de edad; `wishlist_matches_enabled`, si sus conexiones ven lo que coincide de las dos
  * wishlist cuando ambas partes lo activan; `ratings_visible_to_connections`, si ven sus notas en cada ficha.
  * Los `push_*` deciden qué avisos llegan a sus dispositivos; null es que aún no ha elegido, y cuenta como no.
+ * De «Completa tu Kudos», la lista de la portada: `getting_started_dismissed`, si la ha cerrado;
+ * `social_settings_decided`, si ya ha decidido qué comparte, aunque lo deje todo desactivado.
  */
 class Profile extends Model
 {
@@ -23,6 +25,15 @@ class Profile extends Model
     public const AGE_GROUP_MINOR = 'minor';
 
     public const AGE_GROUP_ADULT = 'adult';
+
+    /** Los interruptores con los que se decide qué ven los demás. */
+    public const SOCIAL_SETTINGS = [
+        'is_public',
+        'show_dna',
+        'soulmates_enabled',
+        'wishlist_matches_enabled',
+        'ratings_visible_to_connections',
+    ];
 
     protected $fillable = [
         'avatar',
@@ -40,6 +51,8 @@ class Profile extends Model
         'push_connections',
         'push_messages',
         'push_releases',
+        'getting_started_dismissed',
+        'social_settings_decided',
     ];
 
     // Privado por defecto: un perfil recién creado devuelve false sin recargarlo.
@@ -49,6 +62,8 @@ class Profile extends Model
         'soulmates_enabled' => false,
         'wishlist_matches_enabled' => false,
         'ratings_visible_to_connections' => false,
+        'getting_started_dismissed' => false,
+        'social_settings_decided' => false,
     ];
 
     protected $casts = [
@@ -64,6 +79,8 @@ class Profile extends Model
         'push_connections' => 'boolean',
         'push_messages' => 'boolean',
         'push_releases' => 'boolean',
+        'getting_started_dismissed' => 'boolean',
+        'social_settings_decided' => 'boolean',
         'age_group_changed_at' => 'datetime',
     ];
 

@@ -258,6 +258,7 @@ Respuesta `200`:
 - `email` es opcional y único, y se guarda en minúsculas. `null` o una cadena vacía lo borran.
 - `email` solo sale en las respuestas a su dueño (`login`, `profile` y `profile/export`) y en las de administración. `GET /api/users/{username}` nunca lo incluye.
 - `watch_provider_ids` son ids de `GET /api/watch-providers`, los mismos que admite `GET /api/items?watch_providers[]=8`. Tampoco salen en `GET /api/users/{username}`.
+- `getting_started_dismissed` cierra «Completa tu Kudos» de la portada. `social_settings_decided` se envía para dejar desactivadas las funciones sociales; cambiar cualquiera de ellas también lo pone a `true`.
 - `push_connections`, `push_messages` y `push_releases`: qué avisos llegan a los dispositivos (§13).
 
 ## 6) Grupos de rutas
