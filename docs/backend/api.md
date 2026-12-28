@@ -518,3 +518,49 @@ El *service worker* recibe este JSON:
 ```
 
 `kind` es `connected`, `message` o `wishlist_released`. `url` es siempre una ruta de la web o `null`; la de los mensajes es la misma en toda la conversación, así que sirve de `tag` para agruparlos.
+
+## 14) Curiosidades del ranking
+
+| Ruta | Qué da |
+|---|---|
+| `GET /api/users/ranking/curiosities` | Quién destaca en cada cosa entre las personas con perfil público |
+| `GET /api/categories/{category}/ranking/curiosities` | Qué título de la categoría destaca en cada cosa. `404` si está inactiva |
+
+Son públicas y `data` es una lista, ya en el orden en el que se enseña. **La que no tiene datos suficientes no viene**, así que puede estar vacía. Los textos los pone el frontend según `key`; si no conoce una clave, la ignora.
+
+```json
+{ "key": "most_ratings_in_category", "value": 214, "unit": "ratings",
+  "category": { "id": "…", "name": "Series", "slug": "series", "icon": "tv" },
+  "user": { "id": "…", "name": "ana", "username": "ana", "avatar": null } }
+
+{ "key": "best_rated_this_month", "value": 91.4, "unit": "average",
+  "category": { "id": "…", "name": "Películas", "slug": "peliculas", "icon": "clapperboard" },
+  "item": { "id": "…", "name": "Alien", "images": [], "rating_avg": 88.2, "vote_count": 120 } }
+```
+
+De los usuarios (`category` es `null` salvo en la primera, que viene una vez por categoría):
+
+| `key` | `unit` | Quién es |
+|---|---|---|
+| `most_ratings_in_category` | `ratings` | Quien más títulos ha valorado de la categoría |
+| `most_ratings_this_month` | `ratings` | Quien más ha valorado este mes |
+| `highest_average`, `lowest_average` | `average` | Quien pone las notas más altas y más bajas |
+| `most_reviews` | `reviews` | Quien más reseñas ha escrito |
+| `most_list_likes` | `likes` | Quien suma más «me gusta» en sus listas públicas |
+| `most_accepted_proposals` | `proposals` | Quien más propuestas aceptadas tiene |
+| `longest_streak` | `days` | La racha de días seguidos más larga, aunque ya haya terminado |
+
+De una categoría:
+
+| `key` | `unit` | Qué título es |
+|---|---|---|
+| `most_votes` | `ratings` | El que más votos tiene |
+| `most_votes_today` | `ratings` | El más votado hoy |
+| `best_rated_this_month`, `worst_rated_this_month` | `average` | El mejor y el peor valorado con los votos de este mes, no con los de siempre (`item.rating_avg`) |
+| `in_most_lists` | `lists` | El que está en más listas públicas |
+| `most_divisive` | `deviation` | El de notas más dispares: desviación típica, de 0 a 50 |
+| `most_commented` | `comments` | El que más comentarios tiene, con reseñas y respuestas |
+
+- `average` y `deviation` van con un decimal, en la escala de 0 a 100; el resto son enteros.
+- `user.username` es para enlazar el perfil y es `null` si hay un bloqueo entre esa persona y quien mira, como en el ranking. `user.name` viene siempre.
+- Quién cuenta, los mínimos y los desempates: [dominios.md](dominios.md#curiosidades-del-ranking).

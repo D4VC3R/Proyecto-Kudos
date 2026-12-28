@@ -84,6 +84,19 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - No dan kudos.
 - `kudos:award-badges` da las ya merecidas, sin avisar ([operacion.md](../infra/operacion.md) §5).
 
+## Curiosidades del ranking
+
+`UserCuriositiesService` y `CategoryCuriositiesService`; la respuesta está en [api.md](api.md) §14.
+
+- **Quién cuenta:** en las de usuarios, solo quien tiene el perfil público y no está suspendido. Las de una categoría son recuentos y medias de toda la comunidad, sin nombres, y no cuentan las listas privadas.
+- **Qué cuenta:** votos con nota de títulos que se pueden ver.
+- **«Hoy» y «este mes»** son en UTC y van por el último cambio del voto (`updated_at`). Lo importado no cuenta: quien se trae mil notas de golpe no es quien más ha valorado este mes.
+- **Mínimos** (`kudos.curiosities`): 20 notas para la media de una persona, 5 votos del mes para el mejor y el peor valorado y 10 votos para el que más divide. Con un solo voto, la media sería la nota de alguien.
+- La nota más baja y el peor valorado no se dan si coinciden con la más alta y el mejor: no hay con quién comparar.
+- **A igualdad**, la cuenta más antigua, como en el ranking de usuarios, o el título con mejor `bayes_score`; después, el `id`.
+- **Caché** de 15 minutos con los IDs y las cifras. Las personas y los títulos se leen en cada petición: quien oculta su perfil o el título que se desactiva dejan de salir al momento, sin sustituto hasta que caduca. Los bloqueos se aplican también fuera de la caché.
+- **Sin índice en `votes.updated_at`:** con el volumen de `VolumeSeeder` ahorra unos 5 ms en lo de hoy, pero las consultas del mes van más lentas con él, y habría que actualizarlo en cada voto.
+
 ## Similares, recomendaciones y portada
 
 - Los similares se calculan al vuelo en SQL y se cachean **como IDs**, sin invalidación; al servirlos se comprueba que sigan siendo elegibles. No hay tabla de similitudes: el cálculo programado de todo el catálogo tardaba de 4 a 15 minutos y ocupaba 74 MB, más que el Redis de producción.
@@ -175,7 +188,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - El nombre visible de una persona es su `username`: es lo que sale en el campo `name` de todas las respuestas. `username` no es asignable en masa. Su formato está en `ValidatesUsername`, común al registro y al perfil, donde se cambia pero no se vacía.
 - `User::hasPublicProfile()` decide si se enlaza a alguien. El campo `username` de las respuestas sirve para ese enlace: lleva el nombre si el perfil es público y no hay un bloqueo con quien mira, y `null` si no (la sesión propia lo lleva siempre); quien liste usuarios carga antes `username` y `profile.is_public` para no lanzar una consulta por fila. Un perfil privado da 404 a todos menos a su dueño, también a los admins.
 - **Bloqueo entre personas:** la regla está solo en `UserBlockService` y actúa en los dos sentidos. Todo lo que relacione a dos usuarios la consulta ahí: `blockedIds()` como subconsulta para filtrar listados e `isBlocked()` para una pareja.
-  - No se avisa y no se puede deducir: el perfil, las listas y la comparación dan el mismo 404 que si no existieran, y un comentario con respuestas de otros queda como el de una cuenta borrada, también en el orden (sin el puesto de las reseñas) y al responder: ni a uno ni a otro se puede. En el ranking y en el autor de una ficha la persona sigue saliendo, pero con `username` a `null`, como un perfil privado: un enlace a un 404 delataría el bloqueo.
+  - No se avisa y no se puede deducir: el perfil, las listas y la comparación dan el mismo 404 que si no existieran, y un comentario con respuestas de otros queda como el de una cuenta borrada, también en el orden (sin el puesto de las reseñas) y al responder: ni a uno ni a otro se puede. En el ranking, en sus curiosidades y en el autor de una ficha la persona sigue saliendo, pero con `username` a `null`, como un perfil privado: un enlace a un 404 delataría el bloqueo.
   - Solo cambia lo que ve quien tiene la sesión iniciada: ni los recuentos, ni las medias, ni las páginas públicas en caché, que se piden sin sesión, dependen de los bloqueos.
   - La administración no bloquea ni se puede bloquear, y lo ve todo: tiene que poder moderar.
   - Bloquear borra las notificaciones entre los dos y rompe su conexión. Desbloquear solo quita el bloqueo propio: si el otro también bloqueó, siguen sin verse.
