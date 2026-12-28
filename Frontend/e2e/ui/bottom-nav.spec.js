@@ -77,7 +77,7 @@ test.describe('en el móvil', () => {
     await trigger.click();
     await expect(group('Mis gustos').getByRole('link')).toHaveText(TASTE_LINKS);
     await expect(group('Gente').getByRole('link')).toHaveText(SOCIAL_LINKS);
-    await expect(group('Cuenta').getByRole('link')).toHaveText(['Perfil', 'Tus kudos', 'Ranking', 'Mis propuestas', 'Importar notas', 'Ajustes']);
+    await expect(group('Cuenta').getByRole('link')).toHaveText(['Perfil', 'Tus kudos', 'Ranking', 'Mis propuestas', 'Importar notas', 'Ajustes', 'Cómo funciona']);
     await group('Mis gustos').getByRole('link', { name: 'Historial de votos' }).click();
     await expect(page).toHaveURL(/\/profile\/votes$/);
     await expect(group('Mis gustos')).toBeHidden();
@@ -122,7 +122,7 @@ test.describe('en escritorio', () => {
     const group = (name) => menu.getByRole('group', { name, exact: true }).getByRole('menuitem');
     await expect(group('Mis gustos')).toHaveText(TASTE_LINKS);
     await expect(group('Gente')).toHaveText(SOCIAL_LINKS);
-    await expect(group('Cuenta')).toHaveText(['Perfil', 'Tus kudos', 'Mis propuestas', 'Importar notas', 'Ajustes']);
+    await expect(group('Cuenta')).toHaveText(['Perfil', 'Tus kudos', 'Mis propuestas', 'Importar notas', 'Ajustes', 'Cómo funciona']);
     await expect(menu.getByRole('menuitem').last()).toHaveText('Cerrar sesión');
     await menu.getByRole('menuitem', { name: 'Wishlist' }).click();
     await expect(page).toHaveURL(/\/wishlist$/);

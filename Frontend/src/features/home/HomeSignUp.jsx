@@ -13,7 +13,10 @@ const HomeSignUp = () => {
         <p className="max-w-2xl text-ink-muted">
           Kudos compara tus notas con las de los demás y te dice con quién coincides.
         </p>
-        <Button as={Link} to="/register" state={buildAuthLinkState(location)} className="shrink-0">Crear cuenta</Button>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button as={Link} to="/register" state={buildAuthLinkState(location)}>Crear cuenta</Button>
+          <Button as={Link} to="/como-funciona" variant="secondary">Cómo funciona</Button>
+        </div>
       </div>
     </PageSection>
   );
