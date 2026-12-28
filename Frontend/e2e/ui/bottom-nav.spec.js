@@ -244,7 +244,7 @@ for (const { title, viewport } of [
       await expect(palettes.getByRole('radio', { name: 'Original' })).toBeFocused();
 
       if (viewport.width >= 1024) {
-        // En el mismo paso: con la portada aún cargando, el pie se mueve entre una medida y otra.
+        // En el mismo paso: con la portada aún cargando, el pie puede moverse entre una medida y otra.
         const [paletteBox, modeBox] = await footer.getByRole('radiogroup')
           .evaluateAll((groups) => groups.map((group) => group.getBoundingClientRect().toJSON()));
         expect(Math.round(modeBox.y)).toBe(Math.round(paletteBox.y));
