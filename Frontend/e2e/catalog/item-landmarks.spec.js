@@ -79,7 +79,7 @@ test('si una foto no carga, el lugar sigue con el respaldo en la fila y en el vi
   await expect(castle.locator('svg')).toBeVisible();
 
   await castle.click();
-  await expect(viewerOf(page).locator('figure svg')).toBeVisible();
+  await expect(viewerOf(page).locator('figure .lucide-image-off')).toBeVisible();
   await expect(viewerOf(page).getByRole('link', { name: 'Wikimedia Commons' })).toBeVisible();
 });
 
