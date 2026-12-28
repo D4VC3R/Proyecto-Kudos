@@ -90,7 +90,8 @@ class PushNotificationsTest extends TestCase
         $this->getJson('/api/profile')
             ->assertJsonPath('data.push_connections', true)
             ->assertJsonPath('data.push_messages', true)
-            ->assertJsonPath('data.push_releases', false);
+            ->assertJsonPath('data.push_releases', false)
+            ->assertJsonPath('data.push_offer_dismissed', true);
     }
 
     public function test_un_dispositivo_pasa_a_la_ultima_cuenta_que_lo_da_de_alta(): void

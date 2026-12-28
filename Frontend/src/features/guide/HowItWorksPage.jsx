@@ -6,6 +6,7 @@ import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { GUIDE_DESCRIPTION, GUIDE_TITLE } from '../../lib/site.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
+import { usePushPublicKey } from '../notifications/usePush.js';
 import { getProfileTabPath, getSettingsPath } from '../profile/profileTabs.js';
 
 // Las cifras son las de `Backend/config/{kudos,dna,affinity}.php`: si cambian allí, cambian aquí.
@@ -97,10 +98,22 @@ const SECTIONS = [
   },
 ];
 
+// Solo si el servidor las envía, y eso lo dice a quien ha entrado. Va la última: llega tarde y no mueve las demás.
+const PUSH_SECTION = {
+  id: 'notificaciones',
+  title: 'Notificaciones',
+  paragraphs: [
+    'Kudos puede avisarte en tu móvil o tu ordenador, aunque esté cerrado, cuando conectas con alguien, cuando te escribe una de tus conexiones y cuando se estrena algo que tienes pendiente. De un mensaje, el aviso dice quién es, no lo que pone.',
+    'Se activan en cada dispositivo y eliges de qué te avisamos. Al cerrar sesión se desactivan. Si la sesión caduca, suelen volver a activarse cuando entras con la misma cuenta, y en «Ajustes» puedes comprobarlo. En el iPhone y el iPad solo funcionan con Kudos instalado, desde iOS 16.4.',
+  ],
+  links: [{ label: 'Activar las notificaciones', to: getSettingsPath('notifications') }],
+};
+
 // Explica Kudos a quien aún no tiene cuenta y a quien quiere saber qué hace cada función.
 const HowItWorksPage = () => {
   const location = useLocation();
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
+  const { data: publicKey } = usePushPublicKey({ enabled: isAuthenticated });
   useDocumentMeta({ title: GUIDE_TITLE, description: GUIDE_DESCRIPTION });
 
   return (
@@ -111,7 +124,7 @@ const HowItWorksPage = () => {
         subtitle="Puntúa lo que ves, juegas y visitas, encuentra qué viene después y conoce a gente con tus gustos."
       />
 
-      {SECTIONS.map(({ id, title, paragraphs, facts, closing, links }) => (
+      {(publicKey ? [...SECTIONS, PUSH_SECTION] : SECTIONS).map(({ id, title, paragraphs, facts, closing, links }) => (
         <PageSection key={id} id={id} title={title}>
           <div className="flex max-w-prose flex-col gap-3 text-body leading-relaxed text-ink">
             {paragraphs.map((text) => <p key={text}>{text}</p>)}

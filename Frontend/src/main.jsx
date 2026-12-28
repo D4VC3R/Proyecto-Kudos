@@ -8,7 +8,9 @@ import '@fontsource-variable/fraunces/opsz.css';
 import './index.css';
 import {AppProviders} from "./app/AppProviders.jsx";
 import {fetchCsrfCookie} from './core/axiosClient.js';
+import {syncPushWithSession} from './features/notifications/pushDevice.js';
 import {captureInstallPrompt} from './store/useInstallStore.js';
+import {useSessionStore} from './store/useSessionStore.js';
 
 // Al arrancar, y no solo antes del login: una sesión que ya estaba abierta también necesita la cookie XSRF-TOKEN
 // para su primera petición que escribe. No retiene el render: las lecturas no la necesitan.
@@ -25,8 +27,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   });
 }
 
+// Los avisos push de este navegador son siempre de la cuenta con la sesión abierta.
+useSessionStore.subscribe(syncPushWithSession);
+
 // Se crea antes del primer render: los *loaders* de la ruta de entrada (la ficha pide su ítem) empiezan ya.
 const router = createBrowserRouter(routes);
+
+// Al tocar un aviso push con Kudos ya abierto, el service worker manda la ruta de su página.
+navigator.serviceWorker?.addEventListener('message', ({data}) => router.navigate(data.path));
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

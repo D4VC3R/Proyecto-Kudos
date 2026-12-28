@@ -297,6 +297,7 @@ class ProfileUpdateTest extends TestCase
     #[TestWith(['wishlist_matches_enabled'])]
     #[TestWith(['ratings_visible_to_connections'])]
     #[TestWith(['soulmates_enabled'])]
+    #[TestWith(['push_offer_dismissed'])]
     #[TestWith(['getting_started_dismissed'])]
     #[TestWith(['social_settings_decided'])]
     public function test_los_ajustes_vienen_apagados_y_se_guardan(string $setting): void

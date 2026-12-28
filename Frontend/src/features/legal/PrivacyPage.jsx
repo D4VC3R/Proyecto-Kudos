@@ -3,7 +3,7 @@ import LegalSection from './LegalSection.jsx';
 import LegalLink from './LegalLink.jsx';
 import LegalContactEmail from './LegalContactEmail.jsx';
 
-// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes y YouTube, el 2026-12-24; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; las plataformas de vídeo de la §2, el 2026-12-24; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23; YouTube en la §10, el 2026-12-24).
+// Política de privacidad, texto aprobado el 2026-11-01 (la §7, el 2026-12-01 y, sus imágenes y YouTube, el 2026-12-24, y los avisos, el 2026-12-28; la cuenta, el perfil, la actividad y las importaciones de la §2, «Almas gemelas» y los mensajes privados de la §3, los mensajes de la §5 y «Almas gemelas» de la §9, el 2026-12-22; las plataformas de vídeo de la §2, el 2026-12-24; la afinidad y las notas que ven tus conexiones de la §3 y el consentimiento de la §4, el 2026-12-23; YouTube en la §10, el 2026-12-24).
 const PrivacyPage = () => {
   const email = <LegalContactEmail/>;
 
@@ -135,6 +135,10 @@ const PrivacyPage = () => {
           <LegalLink href="https://policies.google.com/privacy">política de privacidad</LegalLink>.
         </p>
         <p className="mt-2">
+          Si activas los avisos en un dispositivo, pasan por el servicio de notificaciones de tu navegador (Google,
+          Mozilla o Apple) y guardamos la dirección de ese dispositivo. Puedes desactivarlos cuando quieras.
+        </p>
+        <p className="mt-2">
           La tipografía de la web se sirve desde nuestro propio servidor: no se contacta con Google ni con otros
           proveedores de fuentes.
         </p>
@@ -187,7 +191,7 @@ const PrivacyPage = () => {
       </LegalSection>
 
       <p className="text-small text-ink-muted">
-        Última actualización: 24 de diciembre de 2026.
+        Última actualización: 28 de diciembre de 2026.
       </p>
     </LegalPageLayout>
   );

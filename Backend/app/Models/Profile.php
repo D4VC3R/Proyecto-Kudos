@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * solo ante su mismo grupo de edad; `wishlist_matches_enabled`, si sus conexiones ven lo que coincide de las dos
  * wishlist cuando ambas partes lo activan; `ratings_visible_to_connections`, si ven sus notas en cada ficha.
  * Los `push_*` deciden qué avisos llegan a sus dispositivos; null es que aún no ha elegido, y cuenta como no.
+ * `push_offer_dismissed`, si ya no hay que ofrecerle activarlos: ha cerrado la oferta o los ha activado alguna vez.
  * De «Completa tu Kudos», la lista de la portada: `getting_started_dismissed`, si la ha cerrado;
  * `social_settings_decided`, si ya ha decidido qué comparte, aunque lo deje todo desactivado.
  */
@@ -51,6 +52,7 @@ class Profile extends Model
         'push_connections',
         'push_messages',
         'push_releases',
+        'push_offer_dismissed',
         'getting_started_dismissed',
         'social_settings_decided',
     ];
@@ -62,6 +64,7 @@ class Profile extends Model
         'soulmates_enabled' => false,
         'wishlist_matches_enabled' => false,
         'ratings_visible_to_connections' => false,
+        'push_offer_dismissed' => false,
         'getting_started_dismissed' => false,
         'social_settings_decided' => false,
     ];
@@ -79,6 +82,7 @@ class Profile extends Model
         'push_connections' => 'boolean',
         'push_messages' => 'boolean',
         'push_releases' => 'boolean',
+        'push_offer_dismissed' => 'boolean',
         'getting_started_dismissed' => 'boolean',
         'social_settings_decided' => 'boolean',
         'age_group_changed_at' => 'datetime',

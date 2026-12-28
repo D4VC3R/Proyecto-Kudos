@@ -48,14 +48,19 @@ test('el service worker se sirve sin caché larga', () => {
   assert.deepEqual(headers, [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }]);
 });
 
-// Ejecuta `sw.js` con una red simulada y devuelve la respuesta que da a una petición, o `undefined` si la deja pasar.
-// No tiene `caches`: si intentara guardar algo, fallaría.
-const respond = (request, fetch) => {
+// Ejecuta `sw.js` con un navegador simulado y devuelve lo que hace con cada evento. No tiene `caches`: si intentara
+// guardar algo, fallaría.
+const runServiceWorker = (scope, globals) => {
   const listeners = {};
-  const self = { addEventListener: (type, listener) => { listeners[type] = listener; } };
-  vm.runInNewContext(read('public/sw.js', 'utf8'), { self, fetch, Response });
+  const self = { ...scope, addEventListener: (type, listener) => { listeners[type] = listener; } };
+  vm.runInNewContext(read('public/sw.js', 'utf8'), { self, ...globals });
+  return listeners;
+};
+
+// La respuesta que da a una petición con esa red, o `undefined` si la deja pasar.
+const respond = (request, fetch) => {
   let response;
-  listeners.fetch({ request, respondWith: (value) => { response = value; } });
+  runServiceWorker({}, { fetch, Response }).fetch({ request, respondWith: (value) => { response = value; } });
   return response;
 };
 
@@ -74,4 +79,57 @@ test('sin conexión, una navegación enseña una página que no pide nada a la r
   assert.equal(response.status, 503);
   assert.match(body, /<h1>Sin conexión<\/h1>/);
   assert.doesNotMatch(body, /<script|<link|<img|src=|url\(|@import/);
+});
+
+const ORIGIN = 'https://kudos.test';
+
+test('un aviso push se enseña con su icono, y los de una conversación se sustituyen', async () => {
+  const show = async (payload) => {
+    let shown;
+    const registration = { showNotification: async (title, options) => { shown = { title, ...options }; } };
+    let done;
+    runServiceWorker({ registration }).push({ data: { json: () => payload }, waitUntil: (promise) => { done = promise; } });
+    await done;
+    // Viene de otro contexto de `vm`, con sus propios prototipos.
+    return structuredClone(shown);
+  };
+
+  const url = '/mensajes/7';
+  assert.deepEqual(await show({ kind: 'message', title: 'Mensaje nuevo', message: 'ana te ha escrito.', url }), {
+    title: 'Mensaje nuevo', body: 'ana te ha escrito.', icon: '/icons/icon-192.png', lang: 'es', data: { url }, tag: url, renotify: true,
+  });
+  const release = await show({ kind: 'wishlist_released', title: 'Estreno', message: 'Ya está.', url: null });
+  assert.equal('tag' in release || 'renotify' in release, false);
+});
+
+// Lo que hace al tocar un aviso con esa `url` y esas pestañas abiertas.
+const clickNotification = async (url, tabs = []) => {
+  const calls = [];
+  const clients = {
+    matchAll: async () => tabs.map((name) => ({
+      postMessage: ({ path }) => calls.push(`${name}: ${path}`),
+      focus: async () => calls.push(`${name}: foco`),
+    })),
+    openWindow: async (path) => calls.push(`nueva: ${path}`),
+  };
+  const notification = { data: { url }, close: () => calls.push('cerrado') };
+  let done;
+  runServiceWorker({ clients, location: new URL(`${ORIGIN}/sw.js`) }, { URL })
+    .notificationclick({ notification, waitUntil: (promise) => { done = promise; } });
+  await done;
+  return calls;
+};
+
+test('al tocar un aviso se abre su página en la pestaña que ya hay o, si no hay, en una nueva', async () => {
+  assert.deepEqual(await clickNotification('/mensajes/7', ['última', 'otra']), ['cerrado', 'última: /mensajes/7', 'última: foco']);
+  assert.deepEqual(await clickNotification('/mensajes/7'), ['cerrado', 'nueva: /mensajes/7']);
+  assert.deepEqual(await clickNotification(`${ORIGIN}/wishlist?a=1#b`), ['cerrado', 'nueva: /wishlist?a=1#b']);
+});
+
+test('un aviso solo abre rutas de Kudos: con cualquier otra dirección, la portada', async () => {
+  const urls = [
+    null, 'https://otra.test/mensajes/7', '//otra.test', '/\\otra.test', '/\t/otra.test', '/.//otra.test', `${ORIGIN}.otra.test/`,
+    'javascript:alert(1)', 'data:text/html,hola', `blob:${ORIGIN}/7`, 'http://',
+  ];
+  for (const url of urls) assert.deepEqual(await clickNotification(url), ['cerrado', 'nueva: /'], String(url));
 });

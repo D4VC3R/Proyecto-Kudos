@@ -51,6 +51,7 @@ class UpdateProfileRequest extends FormRequest
             'push_connections' => ['sometimes', 'boolean'],
             'push_messages' => ['sometimes', 'boolean'],
             'push_releases' => ['sometimes', 'boolean'],
+            'push_offer_dismissed' => ['sometimes', 'boolean'],
             'getting_started_dismissed' => ['sometimes', 'boolean'],
             'social_settings_decided' => ['sometimes', 'boolean'],
         ];

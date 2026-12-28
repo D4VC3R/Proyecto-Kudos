@@ -78,7 +78,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.registration.unregister()));
 ```
 
-Ese archivo se queda publicado: quien no haya vuelto a entrar sigue teniendo el anterior.
+Ese archivo se queda publicado: quien no haya vuelto a entrar sigue teniendo el anterior. Retirarlo anula también las suscripciones a los avisos *push*: antes se quitan las claves del servidor (`VAPID_*`), para que Kudos deje de ofrecerlos.
 
 **Configuración** (una vez):
 

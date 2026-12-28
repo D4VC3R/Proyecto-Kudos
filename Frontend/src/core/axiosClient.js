@@ -3,6 +3,7 @@ import {useSessionStore} from '../store/useSessionStore.js';
 import toast from 'react-hot-toast';
 import {ApiError} from './apiError.js';
 import {csrfCookieUrl} from './csrf.js';
+import {getPushEndpoint} from '../lib/push.js';
 
 /**
  * Instancia de Axios configurada para interactuar con la API del backend.
@@ -47,6 +48,12 @@ export const fetchCsrfCookie = () => {
 };
 
 /**
+ * Cierra la sesión en la API, que da también de baja los avisos push de este dispositivo: aunque después falle anular
+ * la suscripción del navegador, no le llega ninguno más.
+ */
+export const closeSession = async () => axiosClient.post('/logout', {push_endpoint: await getPushEndpoint()});
+
+/**
  * Interceptor de respuesta para manejar errores de forma centralizada.
  * Si la respuesta es correcta, devuelve solo los datos.
  * Si la respuesta es un 419 (CSRF), renueva la cookie `XSRF-TOKEN` y repite la petición una vez.
@@ -75,7 +82,7 @@ axiosClient.interceptors.response.use(
     if (error.response?.status === 409 && error.response.data?.error?.code === 'already_authenticated'
       && config && !config.sessionClosed) {
       config.sessionClosed = true;
-      await axiosClient.post('/logout').catch(() => undefined);
+      await closeSession().catch(() => undefined);
       useSessionStore.getState().clearSession();
       return axiosClient(config);
     }
@@ -85,11 +92,11 @@ axiosClient.interceptors.response.use(
     const finalMessage = backendMessage || validationError || 'No se ha podido completar la acción. Inténtalo de nuevo.';
 
     if (error.response?.status === 401) {
-      const wasAuthenticated = !!useSessionStore.getState().user;
+      const {user, expireSession} = useSessionStore.getState();
 
-      useSessionStore.getState().clearSession();
-
-      if (wasAuthenticated) {
+      // Varias peticiones pueden recibirlo a la vez: solo cuenta la primera.
+      if (user) {
+        expireSession();
         toast.error('Tu sesión ha expirado. Por favor, vuelve a iniciar sesión.');
       }
     }

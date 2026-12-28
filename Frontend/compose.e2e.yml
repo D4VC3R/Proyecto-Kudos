@@ -41,6 +41,8 @@ services:
       TMDB_API_TOKEN: ''
       IGDB_CLIENT_ID: ''
       IGDB_CLIENT_SECRET: ''
+      VAPID_PUBLIC_KEY: ''
+      VAPID_PRIVATE_KEY: ''
       HTTPS_PROXY: http://127.0.0.1:9
       HTTP_PROXY: http://127.0.0.1:9
       https_proxy: http://127.0.0.1:9
