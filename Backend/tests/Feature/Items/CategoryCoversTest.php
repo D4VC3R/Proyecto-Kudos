@@ -25,6 +25,7 @@ class CategoryCoversTest extends TestCase
         $this->createItem($movies, ['name' => 'Primera', 'popularity' => 30]);
         $this->createItem($movies, ['popularity' => 90, 'images' => [], 'description' => str_repeat('Descripción larga. ', 40)]);
         $this->createItem($movies, ['popularity' => 90, 'status' => Item::STATUS_INACTIVE]);
+        $this->createItem($movies, ['popularity' => 90, 'description' => null]);
 
         $response = $this->getJson('/api/categories')->assertOk();
 
