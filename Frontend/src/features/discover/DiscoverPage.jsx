@@ -1,9 +1,8 @@
 import { Compass, ShieldAlert } from 'lucide-react';
 // Componentes
-import PageHeader from '../../components/ui/PageHeader.jsx';
-import ActionButton from '../categories/ActionButton.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
-import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
+import Skeleton from '../../components/ui/Skeleton.jsx';
+import CategoryPanel from './CategoryPanel.jsx';
 // Hooks
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { useCategories } from '../categories/useCategoryQueries.js';
@@ -14,34 +13,21 @@ const DiscoverPage = () => {
   // Es una página de sesión, sin nada que indexar.
   useDocumentMeta({ title: 'Descubrir · Kudos', robots: 'noindex' });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-loading">
-        <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex min-h-loading flex-col gap-7 pt-2">
-      <PageHeader
-        title="Descubrir"
-        subtitle="Elige una categoría y te enseñamos fichas que aún no has valorado."
-      />
+    <div className="flex min-h-discover flex-col" aria-busy={isLoading}>
+      <div className="mx-auto flex w-full max-w-content flex-col gap-x-5 gap-y-1 px-4 py-4 md:flex-row md:items-baseline md:px-6">
+        <h1 className="font-display text-h2">Descubrir</h1>
+        <p className="text-small text-ink-muted">Te enseñamos fichas que aún no has valorado.</p>
+      </div>
 
-      {categories.length > 0 ? (
-        <nav aria-label="Categorías">
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-            {categories.map((category) => (
-              <li key={category.id}>
-                <ActionButton
-                  title={category.name}
-                  description={`Descubre ${category.name.toLowerCase()} que no conoces.`}
-                  icon={resolveCategoryIcon(category)}
-                  to={`/${category.slug}/descubrir`}
-                />
-              </li>
-            ))}
+      {isLoading ? (
+        <div className="discover-grid">
+          {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="discover-panel rounded-none bg-line/50" />)}
+        </div>
+      ) : categories.length > 0 ? (
+        <nav aria-label="Categorías" className="flex grow flex-col">
+          <ul className="discover-grid">
+            {categories.map((category) => <CategoryPanel key={category.id} category={category} />)}
           </ul>
         </nav>
       ) : isError ? (
@@ -51,9 +37,10 @@ const DiscoverPage = () => {
           title="Error"
           description="No se han podido cargar las categorías. Inténtalo de nuevo en unos minutos."
           iconColorClass="bg-danger text-canvas"
+          customLayoutClass="grow justify-center"
         />
       ) : (
-        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" />
+        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" customLayoutClass="grow justify-center" />
       )}
     </div>
   );

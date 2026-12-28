@@ -55,6 +55,11 @@
   --text-h1--line-height: 1.04;
   --text-h1--letter-spacing: -0.02em;
   --text-h1--font-weight: 600;
+  /* El nombre de una categoría en su panel de «Descubrir». */
+  --text-panel: clamp(2rem, 1rem + 3.5vw, 5rem);
+  --text-panel--line-height: 1;
+  --text-panel--letter-spacing: -0.03em;
+  --text-panel--font-weight: 600;
   --text-h2: clamp(1.5rem, 3vw, 2rem);
   --text-h2--line-height: 1.1;
   --text-h2--letter-spacing: -0.015em;
@@ -210,6 +215,10 @@
      quede fuera de la primera pantalla y no salte al cambiar de uno a otro. También el panel de las pestañas del
      perfil. `vh` y no `dvh`, que pide Chrome 108 (docs/frontend/arquitectura.md §6). */
   --min-height-loading: 100vh;
+  /* «Descubrir» llena justo lo que dejan la cabecera (64 px y su borde) y la barra inferior. `svh`, para que los
+     paneles no cambien de tamaño cuando el móvil esconde la barra de direcciones; un navegador que no la entienda los
+     pinta con su alto mínimo. */
+  --min-height-discover: calc(100svh - 4rem - 1px - var(--mobile-nav-space));
   /* Las páginas de una sola caja centrada: recuperar la cuenta. */
   --min-height-box: 70vh;
 }

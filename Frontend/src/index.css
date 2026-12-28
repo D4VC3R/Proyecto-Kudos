@@ -5,6 +5,7 @@
 @import './styles/view-transitions.css';
 @import './styles/modal.css';
 @import './styles/ranking-band.css';
+@import './styles/discover.css';
 
 /* El modo oscuro lo activa la clase `.dark` de `<html>` (`useTheme`), no `prefers-color-scheme`. */
 @custom-variant dark (&:is(.dark *));
