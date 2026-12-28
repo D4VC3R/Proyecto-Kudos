@@ -11,10 +11,10 @@ Un archivo por flujo en `Frontend/e2e/`, en carpetas por función. El detalle es
 | `auth/` | Registro, inicio y cierre de sesión, «Recordarme», recuperar la cuenta, cookie CSRF, formularios de cuenta y onboarding |
 | `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist*, importar notas y el aviso de kudos con «Tus kudos» |
 | `catalog/` | Portada con «Completa tu Kudos», «Explorar» y sus filtros, el ranking de una categoría, elegir las plataformas propias, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
-| `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, estadísticas, «Ajustes», listas, perfil público, seguir y bloquear, el ranking de personas, y los niveles e insignias |
+| `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, estadísticas, «Ajustes», avisos *push*, listas, perfil público, seguir y bloquear, el ranking de personas, y los niveles e insignias |
 | `ui/` | Lo común a todas las páginas: navegación, scroll y foco, `Modal`, desplegables, movimiento reducido, modo oscuro y la aplicación instalable (instalación y página sin conexión), y «Cómo funciona» |
 
-Lo que buscaría en servicios externos (importar notas) y los rankings de personas y de una categoría, que cambian con las cuentas y los votos de los demás tests, se simulan con `page.route`. La API y la SPA están en `127.0.0.1` con distinto puerto: mismo *site*, como en producción, pero sin subdominios, así que `SESSION_DOMAIN` no se prueba aquí.
+Lo que buscaría en servicios externos (importar notas) y los rankings de personas y de una categoría, que cambian con las cuentas y los votos de los demás tests, se simulan con `page.route`. De los avisos *push* se simulan también el permiso y la suscripción del navegador; lo que enseña el *service worker* se comprueba en `tests/config/pwa.test.js`, porque el Chromium de los tests no permite notificaciones. La API y la SPA están en `127.0.0.1` con distinto puerto: mismo *site*, como en producción, pero sin subdominios, así que `SESSION_DOMAIN` no se prueba aquí.
 
 ## 2. Cómo se ejecutan en local
 
@@ -45,7 +45,7 @@ Los valores fijos, con su porqué, están en `Backend/scripts/e2e-api.sh`, que u
 
 - **La conexión con la base de datos.** El nombre llega de fuera a propósito: es la protección del script contra borrar otra.
 - **Un proxy que no existe,** para que falle cualquier petición a una API externa (R4). En el CI va solo en el paso que levanta la API: Composer, pnpm y la descarga de Chromium también lo usarían.
-- **Las claves de las APIs externas, vacías,** solo en local, para no leer las del `.env` de desarrollo.
+- **Las claves de las APIs externas y las de los avisos *push*, vacías,** solo en local, para no leer las del `.env` de desarrollo.
 
 ## 5. CI
 
