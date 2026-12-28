@@ -4,11 +4,13 @@ import FadeUp from '../../components/ui/FadeUp.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import SectionHead from '../../components/ui/SectionHead.jsx';
 import SoulmatesSetting from '../soulmates/SoulmatesSetting.jsx';
+import InstallCard from './InstallCard.jsx';
 import PlatformsForm from './PlatformsForm.jsx';
 import PrivacySection from './PrivacySection.jsx';
 import SharingSwitch from './SharingSwitch.jsx';
 import { SHARING_SETTINGS } from './sharingSettings.js';
 // Hooks
+import { useInstall } from './useInstall.js';
 import { useSettingsPage } from './useSettingsPage.js';
 
 const Section = ({ id, title, children }) => (
@@ -18,9 +20,10 @@ const Section = ({ id, title, children }) => (
   </section>
 );
 
-// Pestaña «Ajustes» del perfil: todo lo que se comparte y lo que se puede hacer con los datos.
+// Pestaña «Ajustes» del perfil: todo lo que se comparte, lo que se puede hacer con los datos y la instalación.
 const SettingsPage = () => {
   const { state } = useSettingsPage();
+  const { state: { method }, actions: { install } } = useInstall();
 
   if (state.isLoading) return <FeedbackState isLoading />;
 
@@ -47,6 +50,13 @@ const SettingsPage = () => {
       <Section id="privacy" title="Privacidad y datos">
         <PrivacySection />
       </Section>
+
+      {/* La última: el navegador puede ofrecerlo con la página ya pintada, y así no mueve las demás. */}
+      {method && (
+        <Section id="install" title="Instalar Kudos">
+          <InstallCard method={method} onInstall={install} />
+        </Section>
+      )}
     </FadeUp>
   );
 };
