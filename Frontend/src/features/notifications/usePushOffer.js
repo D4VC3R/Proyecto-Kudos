@@ -20,7 +20,6 @@ export const usePushOffer = () => {
     successMessage: 'Puedes activar las notificaciones cuando quieras en «Ajustes».',
   });
 
-  // La oferta desaparece con el botón pulsado: el foco pasa al contenido.
   return {
     isPending: [profile, publicKey, status].some((query) => query.isPending),
     isOffered: profile.data?.push_offer_dismissed === false && Boolean(publicKey.data) && status.data === 'inactive',
@@ -29,6 +28,7 @@ export const usePushOffer = () => {
     activate: () => activate(undefined, {
       onSuccess: () => {
         if (Notification.permission === 'default') return;
+        // La oferta desaparece con el botón pulsado: el foco pasa al contenido.
         focusContent();
         // La oferta desaparece también en este caso, y sin decir nada parecería que se han activado.
         if (Notification.permission === 'denied') {
