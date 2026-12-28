@@ -153,6 +153,19 @@ test('desde una comparación, el enlace a las funciones sociales abre el recorri
   await expect(page).toHaveURL(new RegExp(`/comparar/${code}$`));
 });
 
+test('con el recorrido completo a medias, entrar desde una comparación lleva al corto', async ({ page }) => {
+  const { code } = await (await apiSession(await registerUser())).post('/profile/comparison-link');
+  const user = await startOnboarding(page);
+  await clickButton(page, 'Saltar');
+  await expectStep(page, 2, 'Trae tus notas');
+
+  await logOut(page);
+  await page.goto(`/comparar/${code}`);
+  await page.getByRole('main').getByRole('link', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, user);
+  await expect(page.getByText('Paso 1 de 2', { exact: true })).toBeVisible();
+});
+
 test('quien ya lo hizo no lo ve al entrar después de que otra cuenta cierre sesión en él', async ({ page }) => {
   const finished = await registerUser();
   await page.goto('/login');
