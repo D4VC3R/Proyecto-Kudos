@@ -1,7 +1,8 @@
 import {
-  test, expect, expectAccessible, recordWrites, registerUser, sendLoginForm, skipDailyReward, storeMode, submitLogin,
-  userMenuButton,
+  test, expect, apiSession, expectAccessible, recordWrites, registerUser, sendLoginForm, skipDailyReward,
+  skipOnboardingStep, storeMode, submitLogin, userMenuButton,
 } from '../support/fixtures.js';
+import { API_URL } from '../support/env.js';
 
 const startOnboarding = async (page) => {
   const user = await registerUser();
@@ -32,6 +33,8 @@ const logInAgain = async (page, user) => {
 const resumeLink = (page) => (
   page.getByRole('region', { name: 'Lo tuyo' }).getByRole('link', { name: 'Sigue con los primeros pasos' })
 );
+
+const gettingStarted = (page) => page.getByRole('region', { name: 'Completa tu Kudos' });
 
 const clickButton = (page, name) => page.getByRole('button', { name, exact: true }).click();
 
@@ -75,19 +78,16 @@ test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no
   await expect(page).not.toHaveURL(/onboarding/);
 });
 
-test('todo saltado: no guarda nada, el resumen enseña todas las temáticas y no vuelve a salir', async ({ page }) => {
+test('todo saltado: solo guarda que se ha decidido no compartir nada, el resumen enseña todas las temáticas y no vuelve a salir', async ({ page }) => {
   const updates = recordWrites(page, '/profile');
   const user = await startOnboarding(page);
-  for (const step of [1, 2, 3, 4]) {
-    await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
-    await clickButton(page, 'Saltar');
-  }
+  for (const step of [1, 2, 3, 4]) await skipOnboardingStep(page, step);
   await expectStep(page, 5, 'Dónde está cada cosa');
   await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series');
   await expect(page.getByRole('region', { name: 'Mi Kudos' }).getByText(/activa «Almas gemelas»/)).toBeVisible();
   await clickButton(page, 'Terminar');
   await expect(page).toHaveURL(/\/$/);
-  expect(updates.filter(([method]) => method === 'PUT')).toEqual([]);
+  expect(updates.filter(([method]) => method === 'PUT')).toEqual([['PUT', { social_settings_decided: true }]]);
 
   await logInAgain(page, user);
   await expect(userMenuButton(page)).toBeVisible();
@@ -113,26 +113,44 @@ test('recargar, Atrás y volver a entrar siguen donde se dejó, con lo elegido',
   await expectStep(page, 3, 'Valora lo que conozcas');
 });
 
-test('a medias, la portada enlaza a donde se dejó también en otra pestaña, y al terminar ya no', async ({ page, context }) => {
+test('a medias, la portada enlaza a donde se dejó, también en otra pestaña y si falla, y al terminar sale «Completa tu Kudos»', async ({ page, context }) => {
   await startOnboarding(page);
   await clickButton(page, 'Videojuegos');
   await clickButton(page, 'Continuar');
   await expectStep(page, 2, 'Trae tus notas');
   await page.getByRole('banner').getByRole('link', { name: /Kudos/ }).click();
+  await expect(page.getByRole('region', { name: 'Para ti' })).toBeVisible();
   await expect(resumeLink(page)).toBeVisible();
+  await expect(gettingStarted(page)).toHaveCount(0);
 
   const otherTab = await context.newPage();
   await skipDailyReward(otherTab);
+  const homeUrl = `${API_URL}/api/home`;
+  await otherTab.route(homeUrl, (route) => route.fulfill({ status: 500, json: { message: 'Error' } }));
   await otherTab.goto('/');
+  await expect(otherTab.getByText('No se ha podido cargar la portada.')).toBeVisible();
+  await otherTab.unroute(homeUrl);
   await resumeLink(otherTab).click();
   await expectStep(otherTab, 2, 'Trae tus notas');
-  for (const step of [2, 3, 4]) {
-    await expect(otherTab.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
-    await clickButton(otherTab, 'Saltar');
-  }
+  for (const step of [2, 3, 4]) await skipOnboardingStep(otherTab, step);
   await clickButton(otherTab, 'Terminar');
-  await expect(otherTab.getByRole('region', { name: 'Lo tuyo' })).toBeVisible();
+  await expect(gettingStarted(otherTab)).toBeVisible();
   await expect(resumeLink(otherTab)).toHaveCount(0);
+});
+
+test('desde una comparación, el enlace a las funciones sociales abre el recorrido completo y al terminar se vuelve a ella', async ({ page }) => {
+  const { code } = await (await apiSession(await registerUser())).post('/profile/comparison-link');
+  await page.goto(`/comparar/${code}`);
+  await page.getByRole('main').getByRole('link', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, await registerUser());
+  await expect(page.getByText('Paso 1 de 2', { exact: true })).toBeVisible();
+
+  await page.goto('/onboarding?step=social');
+  await expectStep(page, 4, 'Decide qué compartes');
+  await page.goto('/onboarding');
+  await skipOnboardingStep(page, 4);
+  await clickButton(page, 'Terminar');
+  await expect(page).toHaveURL(new RegExp(`/comparar/${code}$`));
 });
 
 test('quien ya lo hizo no lo ve al entrar después de que otra cuenta cierre sesión en él', async ({ page }) => {
@@ -173,7 +191,7 @@ for (const mode of ['light', 'dark']) {
       await expect(content).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expectAccessible(page, '#contenido');
-      if (step < 5) await clickButton(page, 'Saltar');
+      if (step < 5) await skipOnboardingStep(page, step);
     }
   });
 }

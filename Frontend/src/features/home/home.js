@@ -1,5 +1,8 @@
 import { formatCount } from '../../lib/formatters.js';
 import { formatMissingTitles } from '../../lib/text.js';
+import { VIDEO_CATEGORIES } from '../categories/exploreFilters.js';
+import { buildStepPath, ONBOARDING_STEPS } from '../onboarding/onboarding.js';
+import { getSettingsPath } from '../profile/profileTabs.js';
 
 // Filas de "Para ti" de la portada.
 
@@ -43,3 +46,20 @@ export const getUnreadText = (count) => {
   if (!count) return null;
   return count === 1 ? '1 mensaje sin leer' : `${formatCount(count)} mensajes sin leer`;
 };
+
+// Las plataformas solo sirven para películas y series.
+export const usesPlatforms = (profile) => profile.interests.some((slug) => VIDEO_CATEGORIES.includes(slug));
+
+/**
+ * Puntos de «Completa tu Kudos». Un dato sin definir es que su petición ha fallado: ese punto no sale, porque no se sabe
+ * si está hecho.
+ */
+export const getGettingStartedPoints = ({ profile, dna, imports, providers }) => [
+  { label: 'Elige tus intereses', to: buildStepPath(ONBOARDING_STEPS.INTERESTS), isDone: profile.interests.length > 0 },
+  dna && { label: 'Valora títulos y consigue tu ADN', to: '/descubrir', isDone: dna.missing === 0 },
+  imports && { label: 'Importa tus notas de otra web', to: '/importar', isDone: imports.some(({ counts }) => counts.imported > 0) },
+  { label: 'Decide qué compartes', to: buildStepPath(ONBOARDING_STEPS.SOCIAL), isDone: profile.social_settings_decided },
+  usesPlatforms(profile) && providers?.length > 0 && {
+    label: 'Elige tus plataformas', to: getSettingsPath('platforms'), isDone: profile.watch_provider_ids.length > 0,
+  },
+].filter(Boolean);

@@ -69,6 +69,7 @@ export const routes = [
       {path: '/u/:username', element: <PublicProfilePage/>},
       {path: '/persona/:slug', element: <PersonPage/>},
       {path: '/comparar/:code', element: <ComparisonPage/>},
+      {path: '/como-funciona', ...lazyPage(() => import('../features/guide/HowItWorksPage.jsx'))},
       {path: '/privacidad', ...lazyPage(() => import('../features/legal/PrivacyPage.jsx'))},
       {path: '/aviso-legal', ...lazyPage(() => import('../features/legal/LegalNoticePage.jsx'))},
       {path: '/:categorySlug', element: <CategoryPage/>},

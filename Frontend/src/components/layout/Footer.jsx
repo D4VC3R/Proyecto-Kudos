@@ -32,7 +32,8 @@ const Footer = () => {
               </a>
               .
             </p>
-            <nav aria-label="Información legal" className="mt-2 flex gap-3.5 text-small text-ink-muted">
+            <nav aria-label="Sobre Kudos" className="mt-2 flex flex-wrap gap-x-3.5 gap-y-2 text-small text-ink-muted">
+              <Link to="/como-funciona" className={LINK}>Cómo funciona</Link>
               <Link to="/privacidad" className={LINK}>Privacidad</Link>
               <Link to="/aviso-legal" className={LINK}>Aviso legal</Link>
             </nav>

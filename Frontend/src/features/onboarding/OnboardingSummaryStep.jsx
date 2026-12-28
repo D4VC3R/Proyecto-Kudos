@@ -51,6 +51,11 @@ const OnboardingSummaryStep = ({ onFinish }) => {
         ))}
       </PageSection>
 
+      <p className="max-w-reading text-ink">
+        Qué hace cada cosa, qué pide y qué ven los demás está en{' '}
+        <Button as={Link} to="/como-funciona" variant="link">Cómo funciona</Button>.
+      </p>
+
       <Button onClick={onFinish} size="lg" isFullWidth>Terminar</Button>
     </div>
   );

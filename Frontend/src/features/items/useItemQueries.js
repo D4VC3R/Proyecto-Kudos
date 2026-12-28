@@ -111,9 +111,10 @@ export const useInfiniteItems = (filters = {}, options = {}) => {
 };
 
 // Plataformas de vídeo del catálogo, de más a menos títulos. El backend las cachea 1 h.
-export const useWatchProviders = () => {
+export const useWatchProviders = ({ enabled = true } = {}) => {
   return useQuery({
     queryKey: ['watch-providers'],
+    enabled,
     queryFn: () => axiosClient.get('/watch-providers'),
     select: (response) => response.data,
     staleTime: 1000 * 60 * 60,

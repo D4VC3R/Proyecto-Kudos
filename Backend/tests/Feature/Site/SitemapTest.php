@@ -63,6 +63,7 @@ class SitemapTest extends TestCase
 
         $this->assertEqualsCanonicalizing([
             self::BASE.'/',
+            self::BASE.'/como-funciona',
             self::BASE.'/peliculas',
             self::BASE.'/peliculas/item/'.$item->id,
             self::BASE.'/listas/mi-seleccion',
@@ -105,16 +106,16 @@ class SitemapTest extends TestCase
 
     public function test_las_fichas_sin_votos_no_cuentan_para_el_indice(): void
     {
-        config(['seo.sitemap.max_urls' => 3]);
+        config(['seo.sitemap.max_urls' => 4]);
         $category = $this->createCategory();
-        // Portada + categoría + 1 ficha con votos = 3 URL: cabe en un archivo aunque haya más fichas visibles.
+        // Portada + «Cómo funciona» + categoría + 1 ficha con votos = 4 URL: cabe en un archivo aunque haya más fichas visibles.
         $this->indexableItem($category, ['name' => 'Con votos']);
         foreach (range(1, 3) as $i) {
             $this->createItem($category, ['name' => "Sin votos $i"]);
         }
 
         $this->assertStringContainsString('<urlset', $this->get('/api/sitemap.xml')->getContent());
-        $this->assertCount(3, $this->locs());
+        $this->assertCount(4, $this->locs());
         $this->get('/api/sitemap.xml?page=2')->assertNotFound();
     }
 
@@ -142,7 +143,7 @@ class SitemapTest extends TestCase
 
         $this->assertContains(self::BASE.'/u/visible_1', $locs);
         $this->assertNotContains(self::BASE.'/u/privado_1', $locs);
-        $this->assertCount(2, $locs, 'Solo la portada y el perfil público');
+        $this->assertCount(3, $locs, 'Solo la portada, «Cómo funciona» y el perfil público');
     }
 
     public function test_solo_incluye_personas_con_ficha_y_biografia(): void
@@ -153,9 +154,9 @@ class SitemapTest extends TestCase
         $this->createPerson(2, $items, ['slug' => 'sin-biografia']);
         $this->createPerson(3, [$items[0]], ['slug' => 'un-solo-titulo', 'biography' => 'Actor.']);
 
-        // Los títulos no tienen votos: solo salen la portada, la categoría y la persona
+        // Los títulos no tienen votos: solo salen la portada, «Cómo funciona», la categoría y la persona
         $this->assertEqualsCanonicalizing(
-            [self::BASE.'/', self::BASE.'/peliculas', self::BASE.'/persona/con-biografia'],
+            [self::BASE.'/', self::BASE.'/como-funciona', self::BASE.'/peliculas', self::BASE.'/persona/con-biografia'],
             $this->locs()
         );
     }
@@ -200,7 +201,7 @@ class SitemapTest extends TestCase
     {
         config(['seo.sitemap.max_urls' => 3]);
         $category = $this->createCategory();
-        // Portada + categoría + 3 fichas = 5 URL
+        // Portada + «Cómo funciona» + categoría + 3 fichas = 6 URL
         foreach (range(1, 3) as $i) {
             $this->indexableItem($category, ['name' => "Ficha $i"]);
         }
@@ -212,7 +213,7 @@ class SitemapTest extends TestCase
         );
 
         $this->assertCount(3, $this->locs('?page=1'));
-        $this->assertCount(2, $this->locs('?page=2'));
+        $this->assertCount(3, $this->locs('?page=2'));
         $this->get('/api/sitemap.xml?page=3')->assertNotFound();
         $this->get('/api/sitemap.xml?page=abc')->assertNotFound();
     }
