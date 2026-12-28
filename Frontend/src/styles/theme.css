@@ -193,7 +193,7 @@
   --max-height-table: 70vh;
   /* Los mensajes privados. En el móvil, el hueco entre la cabecera (64 px) y la barra inferior o el teclado, que no
      encoge `dvh`: `--visual-height` lo pone `useVisualHeight`. En escritorio, lo que dejan
-     además las pestañas de «Gente» y el título. */
+     además las pestañas de «Social» y el título. */
   --height-chat: max(14rem, min(100dvh - 4rem - var(--mobile-nav-space), var(--visual-height, 100dvh) - 4rem));
   --height-chat-wide: max(28rem, 100dvh - 19.5rem);
   /* El `Modal`: 1 rem de aire arriba y abajo; su cuerpo se desplaza por dentro. */

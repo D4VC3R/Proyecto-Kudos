@@ -40,7 +40,7 @@ const BottomNav = () => {
         {renderLink('home', '/', 'Inicio', House)}
         {renderLink('discover', '/descubrir', 'Descubrir', Compass)}
         <li><BottomNavSearch isActive={active === 'search'} /></li>
-        {renderLink('social', socialTabs[0].to, 'Gente', Users, {
+        {renderLink('social', socialTabs[0].to, 'Social', Users, {
           badge: isAuthenticated && <UnreadMessages className="left-1/2 right-auto top-0.5 ml-1" />,
         })}
         {isAuthenticated

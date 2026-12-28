@@ -5,7 +5,7 @@ import { getActiveSocialTab, socialTabs } from './navigation.js';
 
 const items = socialTabs.map((tab) => (tab.id === 'messages' ? { ...tab, badge: <UnreadMessages /> } : tab));
 
-// Pestañas comunes de las páginas de «Gente».
+// Pestañas comunes de las páginas de «Social».
 const SocialLayout = () => {
   const { pathname } = useLocation();
   const isConversation = useMatch('/mensajes/:partnerId');
@@ -15,7 +15,7 @@ const SocialLayout = () => {
       <Tabs
         items={items}
         activeId={getActiveSocialTab(pathname)?.id}
-        label="Gente"
+        label="Social"
         // En el móvil, una conversación ocupa toda la ventana.
         className={isConversation ? 'max-md:hidden' : undefined}
       />

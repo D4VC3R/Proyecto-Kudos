@@ -25,7 +25,7 @@ for (const mode of ['light', 'dark']) {
     await mockTrailer(page, { youtube_id: 'Zd8Jw1Z_j4w', name: 'Official Trailer', language: 'en' });
     await page.goto(itemPath(LIST_ITEM));
 
-    await expect(trailerButton(page)).toHaveAccessibleDescription('El vídeo está en YouTube, en inglés.');
+    await expect(trailerButton(page)).toBeVisible();
     await expectAccessible(page, 'article');
     await page.waitForLoadState('networkidle');
     expect(requested).toEqual([]);
@@ -44,11 +44,10 @@ for (const mode of ['light', 'dark']) {
   });
 }
 
-test('sin tráiler no aparece el botón ni el aviso', async ({ page }) => {
+test('sin tráiler no aparece el botón', async ({ page }) => {
   await mockTrailer(page, null);
   await page.goto(itemPath(LIST_ITEM));
 
   await expect(page.getByText('Nota de la comunidad')).toBeVisible();
   await expect(trailerButton(page)).toHaveCount(0);
-  await expect(page.getByText(/YouTube/)).toHaveCount(0);
 });

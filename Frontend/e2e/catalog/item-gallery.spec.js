@@ -73,6 +73,49 @@ test('con el teclado, las flechas cambian de imagen, Escape cierra y el foco vue
   await expect(thumbOf(page, 2)).toBeFocused();
 });
 
+test('a pantalla completa se cambia de imagen, y se sale con su botón o con Escape sin cerrar el visor', async ({ page }) => {
+  await mockGallery(page);
+  await page.goto(ITEM_PATH);
+  await thumbOf(page, 1).click();
+  const viewer = viewerOf(page);
+  const position = viewer.getByRole('status');
+  const enter = viewer.getByRole('button', { name: 'Ver a pantalla completa' });
+  const exit = viewer.getByRole('button', { name: 'Salir de pantalla completa' });
+  const fullscreenTag = () => page.evaluate(() => document.fullscreenElement?.tagName);
+
+  await enter.click();
+  await expect(exit).toBeFocused();
+  expect(await fullscreenTag()).toBe('FIGURE');
+  await expectAccessible(page, 'figure');
+  await viewer.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(position).toHaveText('2 de 8');
+  await page.keyboard.press('ArrowLeft');
+  await expect(position).toHaveText('1 de 8');
+  // La imagen no saca los botones de la ventana.
+  await expect(viewer.getByRole('button', { name: 'Anterior' })).toBeInViewport({ ratio: 1 });
+  await exit.click();
+  await expect(enter).toBeFocused();
+  expect(await fullscreenTag()).toBeUndefined();
+
+  await enter.click();
+  await expect(exit).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(enter).toBeVisible();
+  await expect(viewer).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toBeHidden();
+});
+
+test('sin pantalla completa en el navegador no sale su botón', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Document.prototype, 'fullscreenEnabled', { value: undefined }));
+  await mockGallery(page);
+  await page.goto(ITEM_PATH);
+  await thumbOf(page, 1).click();
+
+  await expect(viewerOf(page).getByRole('button', { name: 'Siguiente' })).toBeVisible();
+  await expect(viewerOf(page).getByRole('button', { name: /pantalla completa/ })).toHaveCount(0);
+});
+
 test('una imagen que no carga desaparece de la galería y del visor', async ({ page }) => {
   await mockGallery(page, { broken: ['w780/1.jpg', 'w1280/3.jpg'] });
   await page.goto(ITEM_PATH);

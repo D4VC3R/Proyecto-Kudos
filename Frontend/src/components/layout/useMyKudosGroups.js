@@ -20,7 +20,7 @@ const myKudosGroups = [
       { label: 'Mis listas', to: '/mis-listas', icon: ListPlus },
     ],
   },
-  { id: 'social', title: 'Gente', items: socialTabs },
+  { id: 'social', title: 'Social', items: socialTabs },
   {
     id: 'account',
     title: 'Cuenta',
