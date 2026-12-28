@@ -54,8 +54,9 @@ Lo que ve el usuario está en `/privacidad`; aquí solo consta cuándo lo aprob�
 | 2026-12-22 | Datos de la cuenta y correo opcional del perfil (§2), «Almas gemelas» (§3 y §9), mensajes privados (§3) y su conservación (§5) |
 | 2026-12-23 | La afinidad con su nota media y las notas que ven las conexiones (§3), y su consentimiento (§4) |
 | 2026-12-24 | §2: plataformas de vídeo del perfil. §7: imágenes de las fichas servidas por TMDB, IGDB y Wikimedia. §7 y §10: tráileres de YouTube, que solo se cargan al pulsar |
+| 2026-12-28 | §7: los avisos *push* pasan por el servicio de notificaciones del navegador, y se guarda la dirección del dispositivo |
 
-**Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS). El de los avisos *push* entra con la pantalla que los activa: hasta entonces, producción sigue sin sus claves.
+**Hay que revisar el texto** si un cambio envía correos («No enviamos correos» lo comprueba `NoMailTest`), añade analítica (hoy no hay, y por eso no hace falta banner de cookies) o un encargado nuevo (hoy, Vercel para el frontend y OVH para el VPS).
 
 ### Qué se guarda y cuánto tiempo
 
