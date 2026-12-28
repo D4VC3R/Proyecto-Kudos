@@ -30,12 +30,12 @@ html[data-palette="taquilla"] .home-ranking {
   -webkit-mask: radial-gradient(circle 14px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
           mask: radial-gradient(circle 14px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 14px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
 }
-html[data-palette="taquilla"] .home-ranking > div:first-child {
+html[data-palette="taquilla"] .home-ranking > [data-ticket-stub] {
   padding-bottom: 22px;
   border-bottom: 2px dashed var(--color-band-line);
 }
 @media (min-width: 768px) {
-  html[data-palette="taquilla"] .home-ranking > div:first-child {
+  html[data-palette="taquilla"] .home-ranking > [data-ticket-stub] {
     padding: 0 40px 0 0;
     border-bottom: 0;
     border-right: 2px dashed var(--color-band-line);
@@ -44,10 +44,10 @@ html[data-palette="taquilla"] .home-ranking > div:first-child {
     flex-direction: column;
     justify-content: center;
   }
-  /* Con una lista larga (la de la categoría), el título va arriba; el talón conserva el filete y el troquel. */
-  html[data-palette="taquilla"] .home-ranking[data-title-top] > div:first-child {
-    justify-content: flex-start;
-  }
+}
+/* En el ranking completo, el talón son las curiosidades. */
+html[data-palette="taquilla"] .home-ranking [data-curiosities] {
+  border-style: dashed;
 }
 html[data-palette="videoclub"] .home-ranking::before {
   content: '';

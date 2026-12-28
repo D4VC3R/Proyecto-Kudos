@@ -35,7 +35,7 @@ const Podium = ({ entries, shape = 'avatar' }) => (
               <span
                 aria-hidden="true"
                 className={clsx(
-                  'absolute -bottom-2.5 left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full border-2 border-canvas text-small font-bold leading-none text-on-kudos',
+                  'absolute -bottom-2.5 left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full border-2 border-canvas text-small font-bold leading-none text-on-kudos @3xl:h-9 @3xl:w-9 @3xl:text-lg',
                   medal,
                 )}
               >
@@ -43,7 +43,7 @@ const Podium = ({ entries, shape = 'avatar' }) => (
               </span>
             </span>
             {/* Dos líneas de alto aunque el nombre ocupe una: así el peldaño no crece con un nombre largo. */}
-            <div className="mb-1 mt-3.5 flex min-h-9 w-full flex-col justify-center font-display text-small font-semibold leading-tight tracking-tight @md:min-h-12 @md:px-2 @md:text-lg @md:leading-tight">
+            <div className="mb-1 mt-3.5 flex min-h-9 w-full flex-col justify-center font-display text-small font-semibold leading-tight tracking-tight @md:min-h-12 @md:px-2 @md:text-lg @md:leading-tight @3xl:min-h-15 @3xl:text-2xl @3xl:leading-tight">
               <span className="sr-only">Puesto {rank}: </span>
               {/* El enlace ocupa todo el peldaño, también la imagen. */}
               {to ? (

@@ -6,6 +6,7 @@ export const USER_KEYS = {
   profile: ['profile'],
   minimalProfile: ['profile', 'minimal'],
   ranking: ['users', 'ranking'],
+  curiosities: (viewerId) => ['users', 'ranking', 'curiosities', viewerId ?? 'guest'],
   statistics: ['profile', 'statistics'],
   dna: ['profile', 'dna'],
   blocks: ['profile', 'blocks'],
@@ -66,6 +67,17 @@ export const useUserRanking = (page = 1) => {
     queryKey: [...USER_KEYS.ranking, page],
     queryFn: () => axiosClient.get('/users/ranking', { params: { page } }),
     placeholderData: keepPreviousData,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+// Quién destaca en cada cosa. La clave lleva el usuario: no salen las personas con las que hay un bloqueo.
+export const useUserCuriosities = () => {
+  const viewerId = useSessionStore(selectUserId);
+  return useQuery({
+    queryKey: USER_KEYS.curiosities(viewerId),
+    queryFn: () => axiosClient.get('/users/ranking/curiosities'),
+    select: (response) => response.data,
     staleTime: 1000 * 60 * 5,
   });
 };

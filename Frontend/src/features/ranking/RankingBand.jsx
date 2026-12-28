@@ -1,23 +1,12 @@
 import clsx from 'clsx';
 
-// Banda de un ranking (portada, categoría y usuarios): a un lado el título y al otro la lista. `isTitleTop` lo sube
-// arriba, para las listas largas. `aside` va debajo de la descripción.
-const RankingBand = ({ ref, id, kicker, title, description, aside, isTitleTop = false, children }) => (
+// Banda de un ranking (portada, categoría y usuarios). La nombra el título con ese `id`, que va entre sus hijos.
+const RankingBand = ({ ref, id, className, children }) => (
   <section
     ref={ref}
     aria-labelledby={id}
-    data-title-top={isTitleTop || undefined}
-    className={clsx(
-      'home-ranking relative grid scroll-mt-20 grid-cols-1 gap-6 overflow-hidden rounded-md bg-band px-5 pb-7 pt-8 text-ink md:grid-cols-band md:gap-10 md:px-10 md:pb-8 md:pt-10',
-      isTitleTop ? 'md:items-start' : 'md:items-center',
-    )}
+    className={clsx('home-ranking relative scroll-mt-20 overflow-hidden rounded-md bg-band px-5 pb-7 pt-8 text-ink md:px-10 md:pb-8 md:pt-10', className)}
   >
-    <div>
-      <p className="text-caption font-semibold uppercase tracking-widest text-kicker">{kicker}</p>
-      <h2 id={id} className="font-display text-h2">{title}</h2>
-      <p className="mt-2 max-w-md text-ink-muted">{description}</p>
-      {aside}
-    </div>
     {children}
   </section>
 );

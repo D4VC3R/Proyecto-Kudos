@@ -8,11 +8,11 @@ import LevelName from './LevelName.jsx';
 // con el nivel, bajo el nombre si no hay sitio al lado.
 const UserRankingRow = ({ user, leaderKudos }) => (
   <li className={clsx(
-    'flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0 @md:gap-3.5',
+    'flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0 @md:gap-3.5 @md:py-3.5',
     user.isMe && '-mx-2.5 rounded-md bg-line/40 px-2.5',
   )}>
     <span aria-hidden="true" className="min-w-6 text-center font-display text-lg font-semibold tabular-nums">{user.rank}</span>
-    <Avatar src={user.avatar} className="h-9 w-9 bg-line" />
+    <Avatar src={user.avatar} className="h-9 w-9 bg-line @md:h-11 @md:w-11" />
     <div className="flex min-w-0 flex-1 flex-col gap-1.5 @md:flex-row @md:items-center @md:gap-4">
       <span className="flex min-w-0 items-baseline font-display text-small font-semibold leading-tight tracking-tight @md:flex-1 @md:text-body @md:leading-tight">
         <span className="sr-only">Puesto {user.rank}: </span>

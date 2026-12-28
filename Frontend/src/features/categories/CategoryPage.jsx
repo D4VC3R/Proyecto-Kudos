@@ -51,6 +51,7 @@ const CategoryPage = () => {
           category={state.category}
           items={state.rankingItems}
           meta={state.rankingMeta}
+          curiosities={state.curiosities}
           onPageChange={actions.setRankingPage}
           isChangingPage={state.isChangingRankingPage}
         />

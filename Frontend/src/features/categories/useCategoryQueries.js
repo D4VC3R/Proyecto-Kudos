@@ -4,6 +4,7 @@ import axiosClient from '../../core/axiosClient.js';
 export const CATEGORIES_KEYS = {
   all: ['categories'],
   ranking: (slug, page, limit) => ['categories', slug, 'ranking', page, limit],
+  curiosities: (slug) => ['categories', slug, 'ranking', 'curiosities'],
   nextItem: (slug) => ['categories', slug, 'next-item'],
   filters: (slug) => ['categories', slug, 'filters'],
 };
@@ -34,6 +35,17 @@ export const useCategoryRanking = (categorySlug, page = 1, perPage = 10) => {
     enabled: !!categorySlug,
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey[1] === categorySlug ? keepPreviousData(previousData) : undefined,
+    staleTime: 1000 * 60 * 5,
+  });
+};
+
+// Qué título de la categoría destaca en cada cosa.
+export const useCategoryCuriosities = (categorySlug) => {
+  return useQuery({
+    queryKey: CATEGORIES_KEYS.curiosities(categorySlug),
+    queryFn: () => axiosClient.get(`/categories/${categorySlug}/ranking/curiosities`),
+    select: (response) => response.data,
+    enabled: !!categorySlug,
     staleTime: 1000 * 60 * 5,
   });
 };
