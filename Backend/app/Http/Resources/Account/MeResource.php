@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * El usuario de la sesión tal y como lo recibe el frontend al iniciar sesión.
+ * El usuario de la sesión tal y como lo recibe el frontend al iniciar sesión o registrarse.
  * La cabecera (MinimalProfileResource) repite los campos de identidad y el frontend los fusiona en la sesión
  * al arrancar, porque el usuario guardado en el login no se refresca solo.
  */

@@ -271,6 +271,8 @@ Respuesta `200`:
 
 `routes/api/auth.php` reúne el registro, el inicio y cierre de sesión y la recuperación de la cuenta con su código.
 
+`POST /api/register` deja abierta la sesión de la cuenta nueva, sin «Recordarme». Responde 201 con `data.user`, el mismo que en `POST /api/login`, y `data.recovery_code`, que no se vuelve a enseñar.
+
 ## 7) Ficha de un ítem
 
 ### `GET /api/items/{item}`
