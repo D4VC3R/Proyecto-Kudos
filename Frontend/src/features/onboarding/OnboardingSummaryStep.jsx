@@ -1,34 +1,40 @@
-import { Compass } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Compass, Trophy } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
-import LinkCard from '../../components/ui/LinkCard.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
 import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { useOnboardingSummary } from './useOnboardingSummary.js';
 
-const LIST_CLASS = 'grid gap-2 md:grid-cols-2';
+const Links = ({ items }) => (
+  <ul className="flex flex-wrap gap-2">
+    {items.map(({ to, icon, label }) => (
+      <li key={to}>
+        <Button as={Link} to={to} variant="secondary" icon={icon}>{label}</Button>
+      </li>
+    ))}
+  </ul>
+);
 
 // Último paso: dónde está cada cosa, con los nombres y los grupos de la navegación.
 const OnboardingSummaryStep = ({ onFinish }) => {
-  const { chosenCategories, groups } = useOnboardingSummary();
+  const { categories, groups } = useOnboardingSummary();
 
   return (
     <div className="flex flex-col gap-10">
       <PageSection id="onboarding-catalog" title="Títulos">
-        <ul className={LIST_CLASS}>
-          <li>
-            <LinkCard to="/descubrir" icon={Compass} title="Descubrir" text="Valora de uno en uno los que aún no has valorado" />
-          </li>
-          {chosenCategories.map((category) => (
-            <li key={category.id}>
-              <LinkCard
-                to={`/${category.slug}`}
-                icon={resolveCategoryIcon(category)}
-                title={category.name}
-                text="Los destacados, el ranking y todo el catálogo"
-              />
-            </li>
-          ))}
-        </ul>
+        <p className="max-w-reading text-ink">
+          En la portada están todas las temáticas, cada una con sus destacados y su catálogo. En «Descubrir» valoras títulos
+          de uno en uno, y en «Ranking» ves quién suma más kudos.
+        </p>
+        <Links
+          items={[
+            { to: '/descubrir', icon: Compass, label: 'Descubrir' },
+            { to: '/ranking', icon: Trophy, label: 'Ranking' },
+            ...categories.map((category) => ({
+              to: `/${category.slug}`, icon: resolveCategoryIcon(category), label: category.name,
+            })),
+          ]}
+        />
       </PageSection>
 
       <PageSection id="onboarding-my-kudos" title="Mi Kudos">
@@ -36,16 +42,11 @@ const OnboardingSummaryStep = ({ onFinish }) => {
           Lo demás está en este menú: en el ordenador, al pulsar tu nombre, arriba a la derecha; en el móvil, en la barra de
           abajo.
         </p>
-        {groups.map(({ title, items }) => (
-          <div key={title} className="flex flex-col gap-2">
+        {groups.map(({ title, text, items }) => (
+          <div key={title} className="mt-2 flex flex-col gap-2">
             <h3 className="font-display text-h3 text-ink">{title}</h3>
-            <ul className={LIST_CLASS}>
-              {items.map(({ to, icon, label, text }) => (
-                <li key={to}>
-                  <LinkCard to={to} icon={icon} title={label} text={text} />
-                </li>
-              ))}
-            </ul>
+            <p className="max-w-reading text-ink-muted">{text}</p>
+            <Links items={items} />
           </div>
         ))}
       </PageSection>

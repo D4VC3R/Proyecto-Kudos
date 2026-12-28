@@ -61,8 +61,12 @@ test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no
   await clickButton(page, 'Continuar');
 
   await expectStep(page, 5, 'Dónde está cada cosa');
-  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link', { name: 'Películas' })).toHaveAttribute('href', '/peliculas');
-  await expect(page.getByRole('region', { name: 'Mi Kudos' }).getByRole('link', { name: /^Almas gemelas/ })).toContainText('más coinciden contigo');
+  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link')).toHaveText(['Descubrir', 'Ranking', 'Películas']);
+  const myKudos = page.getByRole('region', { name: 'Mi Kudos' });
+  for (const name of ['Mi ADN', 'Mensajes', 'Siguiendo', 'Perfil', 'Tus kudos']) {
+    await expect(myKudos.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+  await expect(myKudos.getByText(/activa «Almas gemelas»/)).toHaveCount(0);
   await clickButton(page, 'Terminar');
   await expect(page).toHaveURL(/\/$/);
 
@@ -71,11 +75,17 @@ test('recorrido completo: plataformas, notas, funciones sociales y resumen, y no
   await expect(page).not.toHaveURL(/onboarding/);
 });
 
-test('todo saltado: no guarda nada y no vuelve a salir', async ({ page }) => {
+test('todo saltado: no guarda nada, el resumen enseña todas las temáticas y no vuelve a salir', async ({ page }) => {
   const updates = recordWrites(page, '/profile');
-  const user = await registerUser();
-  await page.goto('/login');
-  await submitLogin(page, user);
+  const user = await startOnboarding(page);
+  for (const step of [1, 2, 3, 4]) {
+    await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
+    await clickButton(page, 'Saltar');
+  }
+  await expectStep(page, 5, 'Dónde está cada cosa');
+  await expect(page.getByRole('region', { name: 'Títulos' }).getByRole('link', { name: 'Series' })).toHaveAttribute('href', '/series');
+  await expect(page.getByRole('region', { name: 'Mi Kudos' }).getByText(/activa «Almas gemelas»/)).toBeVisible();
+  await clickButton(page, 'Terminar');
   await expect(page).toHaveURL(/\/$/);
   expect(updates.filter(([method]) => method === 'PUT')).toEqual([]);
 

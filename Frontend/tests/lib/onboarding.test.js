@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getNextStep, getSteps, needsOnboarding } from '../../src/features/onboarding/onboarding.js';
-import { getSummaryTexts } from '../../src/features/onboarding/onboardingSummary.js';
+import { getGroupTexts } from '../../src/features/onboarding/onboardingSummary.js';
 
 test('se muestra a una cuenta sin intereses', () => {
   assert.equal(needsOnboarding({ interests: [] }), true);
@@ -35,8 +35,7 @@ test('con títulos para el ADN no se pasa por la votación rápida', () => {
   assert.equal(getNextStep(getSteps(true), 'interests', true), null);
 });
 
-test('el resumen habla de «Almas gemelas» según se haya activado', () => {
-  const textFor = (profile) => getSummaryTexts({ dnaText: null, profile })['/almas-gemelas'];
-  assert.equal(textFor({ soulmates_enabled: true }), 'Las personas que más coinciden contigo');
-  assert.match(textFor({ soulmates_enabled: false }), /Se activa/);
+test('el resumen dice que hay que activar «Almas gemelas» solo si no lo está', () => {
+  assert.match(getGroupTexts({ soulmates_enabled: false }).Gente, /activa «Almas gemelas»/);
+  assert.doesNotMatch(getGroupTexts({ soulmates_enabled: true }).Gente, /activa/);
 });
