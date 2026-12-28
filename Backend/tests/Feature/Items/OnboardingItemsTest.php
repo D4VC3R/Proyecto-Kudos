@@ -174,6 +174,23 @@ class OnboardingItemsTest extends TestCase
             ->assertJsonPath('data.0.category.slug', 'peliculas');
     }
 
+    public function test_lleva_la_galeria_de_cada_item(): void
+    {
+        $this->actingAsUser();
+        $peliculas = $this->createCategory('peliculas', 'Películas');
+        $thumb = 'https://image.tmdb.org/t/p/w780/a.jpg';
+        $this->createItem($peliculas, [
+            'popularity' => 2,
+            'gallery' => [['thumb' => $thumb, 'large' => 'https://image.tmdb.org/t/p/w1280/a.jpg']],
+        ]);
+        $this->createItem($peliculas, ['popularity' => 1, 'gallery' => null]);
+
+        $this->getJson('/api/onboarding/items?categories=peliculas')
+            ->assertOk()
+            ->assertJsonPath('data.0.gallery.0.thumb', $thumb)
+            ->assertJsonPath('data.1.gallery', []);
+    }
+
     public function test_respeta_el_limite_configurado(): void
     {
         $this->actingAsUser();
