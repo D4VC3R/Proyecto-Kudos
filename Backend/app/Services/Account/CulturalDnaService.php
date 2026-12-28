@@ -423,13 +423,13 @@ class CulturalDnaService
     /**
      * Popularidad por debajo de la cual un título es minoritario, por categoría: cada fuente la mide en una escala
      * distinta. Un 0 es que no hay dato. Los destinos no tienen límite porque su popularidad es la población, que no dice
-     * si un sitio es conocido: Venecia saldría como una rareza.
+     * si un sitio es conocido: Venecia saldría como una rareza. Recorre el catálogo entero y es igual para todos: va en caché.
      *
      * @return Collection<string, float>
      */
     private function nicheLimits(): Collection
     {
-        return Item::query()
+        return collect(Cache::remember('dna:niche_limits', now()->addMinutes(config('dna.cache_minutes')), fn () => Item::query()
             ->active()
             ->whereHas('category', fn ($category) => $category->active()->where('slug', '!=', WikidataPlaceProvider::CATEGORY_SLUG))
             ->where('popularity', '>', 0)
@@ -437,7 +437,8 @@ class CulturalDnaService
             ->select('category_id')
             ->selectRaw('percentile_cont(?) WITHIN GROUP (ORDER BY popularity) AS niche_limit', [config('dna.popularity.niche_quantile')])
             ->toBase()
-            ->pluck('niche_limit', 'category_id');
+            ->pluck('niche_limit', 'category_id')
+            ->all()));
     }
 
     /** @return array{niche_percentage: int, titles: int, verdict: string}|null */
