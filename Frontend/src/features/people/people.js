@@ -4,9 +4,9 @@ import { formatAttributeDate } from '../items/attributes.js';
 // Papel en `people` de cada atributo de la ficha que lleva nombres de personas.
 const ATTRIBUTE_ROLES = { directors: 'director', creators: 'creator' };
 
-/** Slug de la persona a la que nombra un atributo de la ficha, si tiene página. */
-export const findPersonSlug = (people, attributeKey, name) => (
-  people?.find((person) => person.role === ATTRIBUTE_ROLES[attributeKey] && person.name === name)?.slug
+/** La persona a la que nombra un atributo de la ficha, si tiene página. */
+export const findLinkedPerson = (people, attributeKey, name) => (
+  people?.find((person) => person.slug && person.role === ATTRIBUTE_ROLES[attributeKey] && person.name === name)
 );
 
 /** Datos de la página de una persona para `ItemFacts`, sin los que faltan. */

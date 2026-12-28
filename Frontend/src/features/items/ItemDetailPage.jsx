@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import clsx from 'clsx';
 import {AlertTriangle} from 'lucide-react';
 // Componentes
@@ -13,15 +12,15 @@ import { FOCUS_RING } from '../../components/ui/styles.js';
 import {hasAttribution} from './attribution.js';
 import {getRelatedRows} from './relations.js';
 // Hooks
-import {useParams, useNavigate, useLocation, useViewTransitionState, Link} from 'react-router-dom';
+import {useParams, useNavigate, Link} from 'react-router-dom';
 import {useItem, useItemRelations, useSimilarItems} from './useItemQueries';
+import {useArrivalTransition} from '../../hooks/useArrivalTransition.js';
 
 const CRUMB_LINK = 'rounded-sm underline-offset-3 hover:text-ink hover:underline';
 
 const ItemDetailPage = () => {
   const {itemId} = useParams();
   const navigate = useNavigate();
-  const {pathname} = useLocation();
 
   // Desde una tarjeta, `item` es primero el del listado (`isPlaceholderData`): el póster y el nombre salen ya.
   const {data: item, isLoading, isError, error, isPlaceholderData} = useItem(itemId, {preview: true});
@@ -31,12 +30,11 @@ const ItemDetailPage = () => {
   const isNotFound = error?.status === 404;
   // Si se llega con la transición del póster (la de una tarjeta, que abre el router), la entrada ya está animada: el
   // fundido de la página la retrasaría.
-  const arrivedWithTransition = useViewTransitionState(pathname);
-  const [fadeIn] = useState(!arrivedWithTransition);
+  const {arrivedWithTransition} = useArrivalTransition();
 
   // Toda la ventana en cualquier estado (carga, error o ficha): el pie no entra en la primera pantalla al cambiar.
   return (
-    <div className={fadeIn ? 'animate-fade-in min-h-loading pb-6' : 'min-h-loading pb-6'}>
+    <div className={arrivedWithTransition ? 'min-h-loading pb-6' : 'animate-fade-in min-h-loading pb-6'}>
       {item && (
         <nav aria-label="Migas de pan" className="mb-5 text-small text-ink-muted">
           <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">

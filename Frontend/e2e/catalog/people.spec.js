@@ -1,4 +1,4 @@
-import { test, expect, actionBar, expectAccessible, login, mockImages, patchJson, registerUser, storeMode } from '../support/fixtures.js';
+import { test, expect, actionBar, countViewTransitions, expectAccessible, holdResponse, login, mockImages, patchJson, registerUser, storeMode } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, VOTE_ITEM, itemPath } from '../support/env.js';
 
 const CDN = 'https://image.tmdb.org/t/p';
@@ -69,6 +69,66 @@ for (const mode of ['light', 'dark']) {
     await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
   });
 }
+
+// Las transiciones de vista abiertas hasta ahora, ya terminadas: `true` si en ella ha viajado una imagen.
+const expectTransitions = async (page, shared) => {
+  await expect.poll(() => page.evaluate(() => window.__viewTransitionsDone)).toBe(shared.length);
+  expect(await page.evaluate(() => window.__viewTransitionsReady)).toEqual(shared.map(() => 'ready'));
+  expect(await page.evaluate(() => window.__viewTransitionsShared)).toEqual(shared);
+};
+
+test('desde el reparto, la foto viaja a la página de la persona, que ya enseña su nombre, y de ahí el póster a la ficha', async ({ page }) => {
+  await mockPeople(page);
+  await countViewTransitions(page);
+  const release = await holdResponse(page, `${API_URL}/api/people/${PERSON.slug}`);
+  await page.goto(itemPath(LIST_ITEM));
+  await page.getByRole('region', { name: 'Reparto' }).getByRole('link', { name: 'Ana Directora' }).click();
+
+  // Todavía sin la respuesta de la API.
+  const main = page.getByRole('main');
+  const name = main.getByRole('heading', { level: 1, name: 'Ana Directora' });
+  const picture = main.locator(`img[src="${PERSON.photo.large}"]`);
+  await expect(page).toHaveURL('/persona/ana-directora');
+  await expect(main.locator('[aria-busy="true"]')).toBeVisible();
+  await expectTransitions(page, [true]);
+  const before = [await name.boundingBox(), await picture.boundingBox()];
+
+  release();
+  await expect(main.getByRole('region', { name: 'Biografía' })).toBeVisible();
+  await expect(main.locator('[aria-busy="true"]')).toHaveCount(0);
+  expect([await name.boundingBox(), await picture.boundingBox()]).toEqual(before);
+
+  await main.getByRole('region', { name: 'Interpretación' }).getByRole('link', { name: VOTE_ITEM.name }).click();
+  await expect(page).toHaveURL(itemPath(VOTE_ITEM));
+  await expectTransitions(page, [true, true]);
+});
+
+test('desde «Dirección», que no tiene foto, la página de la persona se abre y se deja con un fundido', async ({ page }) => {
+  await mockPeople(page);
+  await countViewTransitions(page);
+  await page.goto(itemPath(LIST_ITEM));
+  await page.getByRole('definition').getByRole('link', { name: 'Ana Directora' }).click();
+  await expect(page).toHaveURL('/persona/ana-directora');
+  await expectTransitions(page, [false]);
+
+  await page.goBack();
+  await expect(page).toHaveURL(itemPath(LIST_ITEM));
+  await expectTransitions(page, [false, false]);
+});
+
+test.describe('con prefers-reduced-motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('el reparto abre la página de la persona sin transición', async ({ page }) => {
+    await mockPeople(page);
+    await countViewTransitions(page);
+    await page.goto(itemPath(LIST_ITEM));
+    await page.getByRole('region', { name: 'Reparto' }).getByRole('link', { name: 'Ana Directora' }).click();
+
+    await expect(page.getByRole('region', { name: 'Biografía' })).toBeVisible();
+    expect(await page.evaluate(() => window.__viewTransitions)).toBe(0);
+  });
+});
 
 test('al votar un título y volver, su tarjeta enseña la nota nueva', async ({ page }) => {
   await mockPeople(page);

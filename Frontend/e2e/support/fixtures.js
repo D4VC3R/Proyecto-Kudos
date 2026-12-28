@@ -210,10 +210,12 @@ export const nextFrames = (page) => page.evaluate(() => new Promise((resolve) =>
 }));
 
 // Cuenta las transiciones de vista que se abren, sin cambiar lo que hacen, y guarda cómo empieza cada una: `ready`
-// se rechaza (`InvalidStateError`) si, por ejemplo, dos elementos llevan el mismo `view-transition-name`.
+// se rechaza (`InvalidStateError`) si, por ejemplo, dos elementos llevan el mismo `view-transition-name`. En
+// `__viewTransitionsShared`, si una imagen ha viajado de una página a la otra.
 export const countViewTransitions = (page) => page.addInitScript(() => {
   window.__viewTransitions = 0;
   window.__viewTransitionsReady = [];
+  window.__viewTransitionsShared = [];
   window.__viewTransitionsDone = 0;
   const start = document.startViewTransition?.bind(document);
   if (!start) return;
@@ -221,7 +223,11 @@ export const countViewTransitions = (page) => page.addInitScript(() => {
     window.__viewTransitions += 1;
     const transition = start(...args);
     transition.ready.then(
-      () => { window.__viewTransitionsReady.push('ready'); },
+      () => {
+        window.__viewTransitionsReady.push('ready');
+        const animated = document.getAnimations().map(({ effect }) => effect.pseudoElement);
+        window.__viewTransitionsShared.push(['old', 'new'].every((side) => animated.includes(`::view-transition-${side}(poster)`)));
+      },
       (error) => { window.__viewTransitionsReady.push(error.name); },
     );
     transition.finished.finally(() => { window.__viewTransitionsDone += 1; });

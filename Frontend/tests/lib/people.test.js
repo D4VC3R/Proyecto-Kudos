@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPersonSlug, getPersonFacts } from '../../src/features/people/people.js';
+import { findLinkedPerson, getPersonFacts } from '../../src/features/people/people.js';
 
 const PEOPLE = [
   { name: 'Ana', role: 'director', slug: 'ana' },
@@ -8,13 +8,13 @@ const PEOPLE = [
   { name: 'Eva', role: 'cast', slug: 'eva' },
 ];
 
-test('find_person_slug_only_links_people_with_a_page_in_that_role', () => {
-  assert.equal(findPersonSlug(PEOPLE, 'directors', 'Ana'), 'ana');
-  assert.ok(!findPersonSlug(PEOPLE, 'directors', 'Luis'));
-  assert.ok(!findPersonSlug(PEOPLE, 'directors', 'Eva'));
-  assert.ok(!findPersonSlug(PEOPLE, 'creators', 'Ana'));
-  assert.ok(!findPersonSlug(PEOPLE, 'genres', 'Ana'));
-  assert.ok(!findPersonSlug(undefined, 'directors', 'Ana'));
+test('find_linked_person_only_finds_people_with_a_page_in_that_role', () => {
+  assert.equal(findLinkedPerson(PEOPLE, 'directors', 'Ana')?.slug, 'ana');
+  assert.ok(!findLinkedPerson(PEOPLE, 'directors', 'Luis'));
+  assert.ok(!findLinkedPerson(PEOPLE, 'directors', 'Eva'));
+  assert.ok(!findLinkedPerson(PEOPLE, 'creators', 'Ana'));
+  assert.ok(!findLinkedPerson(PEOPLE, 'genres', 'Ana'));
+  assert.ok(!findLinkedPerson(undefined, 'directors', 'Ana'));
 });
 
 test('get_person_facts_skips_missing_data', () => {

@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { Link, useViewTransitionState } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from './ItemPlaceholder.jsx';
 import ScoreStamp from './ScoreStamp.jsx';
 import AttributeChips from './AttributeChips.jsx';
 import AddToListButton from '../lists/AddToListButton.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
-import { useReducedMotion } from '../../hooks/useReducedMotion.js';
+import { useTransitionLink } from '../../hooks/useTransitionLink.js';
 import { useRememberItemPreview } from './useItemQueries.js';
 import { useItemPrefetchIntent } from './useItemPrefetchIntent.js';
 import { buildItemUrl } from '../../lib/search.js';
@@ -15,8 +14,8 @@ import { formatScore } from '../../lib/formatters.js';
 // A partir de la octava, las tarjetas suben a la vez para no hacer esperar.
 const MAX_CASCADE_STEP = 7;
 
-/** El póster y el título de la tarjeta. `posterName` es el `view-transition-name` del póster (ver `ItemCardLink`). */
-const ItemCardBody = ({ item, imagePriority, posterName }) => {
+/** El póster y el título de la tarjeta. */
+const ItemCardBody = ({ item, imagePriority, posterStyle }) => {
   // Solo la miniatura, sin `srcset`: en un móvil de alta densidad la tarjeta pide entre 410 y 480 px y `thumb` mide
   // 400, así que el navegador bajaría una variante mayor. Incluso con una de 800 px, la portada en móvil pasaría de 568
   // a 1.818 kB de imágenes, y `thumb` ya da más del 80 % de la densidad que pide.
@@ -27,7 +26,7 @@ const ItemCardBody = ({ item, imagePriority, posterName }) => {
       <span
         data-card-poster
         className="block aspect-poster overflow-hidden rounded-md border border-line bg-surface transition duration-250 ease-soft motion-safe:group-hover:-translate-y-1 group-hover:shadow-glow"
-        style={posterName ? { viewTransitionName: posterName } : undefined}
+        style={posterStyle}
       >
         <StorageImage
           src={imagePath}
@@ -55,38 +54,21 @@ const ItemCardBody = ({ item, imagePriority, posterName }) => {
   );
 };
 
-const isPlainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-
-/**
- * Enlace de la tarjeta a su ficha. Es un enlace real para el teclado, la pestaña nueva y los buscadores. Con
- * `viewTransition`, el router abre una transición de vista al cambiar de página (sin soporte, navega sin ella; con
- * movimiento reducido no se pide), y el póster pulsado viaja hasta el de la ficha (`[data-detail-poster]`, que se
- * llama igual). Solo lo lleva el de la tarjeta pulsada (`opening`) mientras dura la transición: dos elementos con el
- * mismo nombre anulan la transición, y el mismo ítem puede tener otra tarjeta en la página.
- */
+/** Enlace de la tarjeta a su ficha. Es un enlace real para el teclado, la pestaña nueva y los buscadores. */
 const ItemCardLink = ({ item, url, imagePriority }) => {
-  const reduceMotion = useReducedMotion();
   const rememberItemPreview = useRememberItemPreview();
+  // La ficha arranca con lo que ya tiene la tarjeta (póster y nombre) mientras llega el resto.
+  const { linkProps, imageStyle } = useTransitionLink(url, () => rememberItemPreview(item));
   // Con intención de abrirla, la ficha y su imagen grande se piden antes del clic.
   const prefetchHandlers = useItemPrefetchIntent(item);
-  const [opening, setOpening] = useState(false);
-  const isTransitioning = useViewTransitionState(url);
-
-  // La ficha arranca con lo que ya tiene la tarjeta (póster y nombre) mientras llega el resto.
-  const openItem = (event) => {
-    rememberItemPreview(item);
-    if (isPlainClick(event)) setOpening(true);
-  };
 
   return (
     <Link
-      to={url}
-      viewTransition={!reduceMotion}
-      onClick={openItem}
+      {...linkProps}
       {...prefetchHandlers}
       className={`group block rounded-md ${FOCUS_RING}`}
     >
-      <ItemCardBody item={item} imagePriority={imagePriority} posterName={opening && isTransitioning ? 'poster' : undefined} />
+      <ItemCardBody item={item} imagePriority={imagePriority} posterStyle={imageStyle} />
     </Link>
   );
 };
