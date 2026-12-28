@@ -157,7 +157,8 @@ export const sendRegisterForm = async (page, { username, password }) => {
 // Pasa del paso `step` del onboarding sin hacer nada. En el de las funciones sociales, eso es dejarlas desactivadas.
 export const skipOnboardingStep = async (page, step) => {
   await expect(page.getByText(`Paso ${step} de 5`, { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: step === 4 ? 'Dejarlo todo desactivado' : 'Saltar', exact: true }).click();
+  const name = { 3: 'Saltar este paso', 4: 'Dejarlo todo desactivado' }[step] ?? 'Saltar';
+  await page.getByRole('button', { name, exact: true }).click();
 };
 
 // Salta los pasos del onboarding y lo termina.
