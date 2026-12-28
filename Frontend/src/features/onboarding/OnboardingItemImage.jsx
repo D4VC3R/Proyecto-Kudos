@@ -17,8 +17,8 @@ const OnboardingItemImage = ({ item }) => {
       <StorageImage
         src={banner || thumb}
         srcSet={buildItemSrcSet(image, getStorageUrl)}
-        // El ancho sin recortar: el alto (360 px y, en el móvil, 208) por la proporción.
-        sizes={`(min-width: 768px) ${Math.round(360 * aspectRatio)}px, ${Math.round(208 * aspectRatio)}px`}
+        // El ancho sin recortar: el alto (360 px y, en el móvil, 160) por la proporción.
+        sizes={`(min-width: 768px) ${Math.round(360 * aspectRatio)}px, ${Math.round(160 * aspectRatio)}px`}
         alt={item.name}
         loading="eager"
         fetchPriority="high"
