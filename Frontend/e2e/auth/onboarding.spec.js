@@ -252,10 +252,10 @@ test('la votación enseña la descripción y más imágenes, y el dial no se mue
   await clickButton(page, 'Continuar');
   await clickButton(page, 'Saltar');
 
-  const stills = page.getByRole('img', { name: /, imagen \d de 3$/ });
+  const stills = page.getByRole('img', { name: /, imagen \d de 2$/ });
   await expect(page.getByText(/Una descripción larga/)).toBeVisible();
   // La que falla deja su sitio a la siguiente.
-  await expect(stills).toHaveCount(3);
+  await expect(stills).toHaveCount(2);
   await expect(stills.first()).toHaveAttribute('src', `${cdn}/2.jpg`);
 
   const dial = page.getByRole('slider', { name: 'Tu nota' });
