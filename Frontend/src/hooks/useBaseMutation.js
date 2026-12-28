@@ -25,7 +25,11 @@ export const useBaseMutation = ({
     mutationFn,
     onMutate: () => setIsSending(true),
     onSuccess: (data, variables, context) => {
-      invalidateKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
+      invalidateKeys.forEach((queryKey) => {
+        // Invalidar no repite una primera carga en curso, que puede llegar sin el cambio: se cancela para que la pida otra vez.
+        queryClient.cancelQueries({ queryKey, predicate: ({ state }) => state.data === undefined });
+        queryClient.invalidateQueries({ queryKey });
+      });
       const message = typeof successMessage === 'function' ? successMessage(data) : successMessage;
       if (message) toast.success(message);
       onSuccessExtra?.(data, variables, context);

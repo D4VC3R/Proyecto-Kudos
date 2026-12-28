@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, apiSession, content, login, newUserData, rateItems, registerUser, sendLoginForm, userMenuButton } from '../support/fixtures.js';
-import { APP_URL, FIXED_ITEMS } from '../support/env.js';
+import {
+  test, expect, apiSession, content, holdResponse, login, newUserData, nextFrames, rateItems, registerUser, sendLoginForm,
+  userMenuButton,
+} from '../support/fixtures.js';
+import { API_URL, APP_URL, FIXED_ITEMS } from '../support/env.js';
 
 test('crear el enlace desde Mi Kudos, copiarlo y anularlo', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -85,4 +88,31 @@ test('quien recibe el enlace se registra, valora los títulos de quien invita y 
   expect(download.suggestedFilename()).toBe('kudos-afinidad.png');
   const png = await readFile(await download.path());
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+});
+
+test('el último voto del onboarding cuenta en la comparación aunque se guarde mientras carga', async ({ page }) => {
+  const api = await apiSession(await registerUser());
+  await rateItems(api, FIXED_ITEMS.slice(0, 1), 80);
+  const { code } = await api.post('/profile/comparison-link');
+  await page.goto(`/comparar/${code}`);
+  await page.getByRole('main').getByRole('link', { name: 'Iniciar sesión' }).click();
+  await sendLoginForm(page, await registerUser());
+  await page.getByRole('button', { name: 'Series' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  // La primera respuesta de la comparación sale antes de guardar el voto y llega después.
+  const votesUrl = `${API_URL}/api/votes`;
+  const sendVote = await holdResponse(page, votesUrl);
+  await page.route(`${API_URL}/api/comparisons/${code}`, async (route) => {
+    const response = await route.fetch();
+    const voted = page.waitForResponse(votesUrl);
+    sendVote();
+    await voted;
+    await nextFrames(page);
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await page.getByRole('slider', { name: 'Tu nota' }).fill('80');
+  await page.getByRole('button', { name: 'Confirmar 80' }).click();
+
+  await expect(page.getByRole('region', { name: 'Os faltan 4 títulos en común' })).toBeVisible();
 });

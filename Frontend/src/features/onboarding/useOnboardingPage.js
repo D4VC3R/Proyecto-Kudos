@@ -24,10 +24,12 @@ export const useOnboardingPage = () => {
 
   // Al volver de TMDB se ha perdido, y si la sesión caducó a medias es el propio onboarding: vale el guardado.
   const linkFrom = location.state?.from;
-  const from = linkFrom && linkFrom.pathname !== ONBOARDING_PATH ? linkFrom : progress?.from;
+  const isResuming = !linkFrom || linkFrom.pathname === ONBOARDING_PATH;
+  const from = isResuming ? progress?.from : linkFrom;
   const comparisonCode = getComparisonCode(from);
 
-  const steps = getSteps(comparisonCode !== null, searchParams.get('step') ?? progress?.step);
+  // El paso guardado es del recorrido de entonces: si se llega desde otra página, no decide el de ahora.
+  const steps = getSteps(comparisonCode !== null, searchParams.get('step') ?? (isResuming ? progress?.step : null));
   const step = steps.find((candidate) => candidate === searchParams.get('step')) ?? null;
   const startStep = isPending && steps.includes(progress?.step) ? progress.step : steps[0];
 
