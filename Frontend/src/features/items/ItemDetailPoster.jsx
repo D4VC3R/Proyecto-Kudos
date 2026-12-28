@@ -6,7 +6,7 @@ import { getCommonsImageCredit } from './attribution.js';
 import { getStorageUrl } from '../../lib/formatters.js';
 import { buildItemSrcSet, POSTER_IMAGE_SIZES } from './imageSources.js';
 import { isImagePreloaded } from './imagePreload.js';
-import { useLocation, useViewTransitionState } from 'react-router-dom';
+import { useArrivalTransition } from '../../hooks/useArrivalTransition.js';
 
 const IMAGE_CLASS = 'h-full w-full object-cover';
 
@@ -20,17 +20,7 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   const main = variants.banner || variants.thumb || null;
   const srcSet = buildItemSrcSet(image, getStorageUrl);
 
-  // La transición del póster la abre el router al ir desde una tarjeta (`<Link viewTransition>`). Un póster que se
-  // monta durante ella es el de la ficha nueva, y el que ya estaba es el de la anterior: desde Similares habría dos
-  // `poster` y no habría transición, así que el que se va pierde el nombre.
-  const { pathname } = useLocation();
-  const isTransitioning = useViewTransitionState(pathname);
-  // Al montarse: decide la miniatura de debajo y su decodificación, que no cambian después.
-  const [arrivedWithTransition] = useState(isTransitioning);
-  // Solo mientras dura la transición con la que llegó: en la siguiente (a otra ficha desde Similares), es el que se va.
-  const [inArrivalTransition, setInArrivalTransition] = useState(isTransitioning);
-  if (inArrivalTransition && !isTransitioning) setInArrivalTransition(false);
-  const leaving = isTransitioning && !inArrivalTransition;
+  const { arrivedWithTransition, imageStyle } = useArrivalTransition();
 
   // Si el póster se monta con el ítem de la tarjeta (o con la transición del póster, que lo captura al montarse), lo
   // que pintaba la tarjeta ya está descargado: se queda debajo y la imagen de la ficha se pinta encima cuando carga,
@@ -64,9 +54,8 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   return (
     <figure className="mx-auto w-full max-w-64 lg:max-w-none">
       <div
-        data-detail-poster
         className="relative mx-auto overflow-hidden rounded-md border border-line bg-surface"
-        style={{ aspectRatio, maxWidth, viewTransitionName: leaving ? 'none' : undefined }}
+        style={{ aspectRatio, maxWidth, ...imageStyle }}
       >
         {showPlaceholder ? (
           <ItemPlaceholder

@@ -6,8 +6,8 @@ html[data-vt="theme"]::view-transition-old(root), html[data-vt="theme"]::view-tr
 html[data-vt="palette"]::view-transition-old(root), html[data-vt="palette"]::view-transition-new(root) { animation-duration: .35s; }
 html[data-theme-switch] *, html[data-theme-switch] *::before, html[data-theme-switch] *::after { transition: none !important; }
 
-/* Del póster de una tarjeta al de la ficha: se mueve y se agranda como un solo elemento, y el resto de la pantalla se desvanece. */
-[data-detail-poster] { view-transition-name: poster; }
+/* De la imagen pulsada (el póster de una tarjeta, la foto del reparto) a la de su página: se mueve y se agranda como un
+   solo elemento, y el resto de la pantalla se desvanece. El nombre lo ponen `useTransitionLink` y `useArrivalTransition`. */
 ::view-transition-group(poster) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .7, .2, 1); }
 /* Las dos capturas llenan el grupo aunque la imagen de la ficha no sea 2:3: si no, cada una conserva su proporción y
    en un póster apaisado la nueva ocupa solo la parte de arriba. */
