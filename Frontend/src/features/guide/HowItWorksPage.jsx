@@ -85,8 +85,10 @@ const SECTIONS = [
     id: 'privacidad',
     title: 'Qué ven los demás de ti',
     paragraphs: [
-      'Al registrarte, solo tu nombre de usuario donde participas: en el ranking, en tus reseñas y comentarios y en los títulos que propongas.',
-      'El resto lo decides tú, y empieza desactivado: el perfil público (con tu foto, tu biografía, tus mejores notas, tus reseñas y tus listas públicas), tu ADN dentro de él y que tus conexiones vean tus notas. En «Almas gemelas» se ven tu foto, vuestra afinidad y algunos títulos en los que coincidís. Tu correo, tu ciudad y tu fecha de nacimiento no se enseñan nunca.',
+      'Donde participas se ve siempre tu nombre de usuario y, si la has puesto, tu foto: en el ranking, con tus kudos y tu nivel; en tus comentarios, y en tus reseñas, con tu nota. En los títulos que propongas sale tu nombre.',
+      'El resto lo decides tú, y empieza desactivado: el perfil público (con tu biografía, tus insignias, tus mejores notas, tus reseñas y tus listas públicas; quien te siga verá también tus valoraciones nuevas), tu ADN dentro de él y que tus conexiones vean tus notas. En «Almas gemelas» se ven tu foto, vuestra afinidad y algunos títulos en los que coincidís.',
+      'Si creas un enlace para comparar gustos, quien lo abra verá tu nombre, tu foto y cuántos títulos has valorado. Con su cuenta verá también vuestra afinidad y algunos títulos que has valorado, con tu nota en los que coincidís o discrepáis.',
+      'Tu correo, tu ciudad y tu fecha de nacimiento no se enseñan nunca.',
     ],
     links: [
       { label: 'Elegir qué compartes', to: getSettingsPath('sharing') },

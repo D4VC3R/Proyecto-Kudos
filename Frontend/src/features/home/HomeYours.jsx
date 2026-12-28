@@ -22,9 +22,9 @@ const YoursLink = ({ to, icon: Icon, title, text }) => (
 );
 
 // Con sesión: el ADN, las almas gemelas y los mensajes sin leer, cada uno con el enlace a su página. Con el onboarding a
-// medias y la lista «Completa tu Kudos» cerrada, también cómo seguirlo.
+// medias, también cómo seguirlo.
 const HomeYours = () => {
-  const { dnaText, soulmatesText, unreadText, canResumeOnboarding } = useHomeYours();
+  const { dnaText, soulmatesText, unreadText, isOnboardingPending } = useHomeYours();
 
   return (
     <PageSection
@@ -32,7 +32,7 @@ const HomeYours = () => {
       title="Lo tuyo"
       tools={unreadText && <Button as={Link} to="/mensajes" variant="link">{unreadText}</Button>}
     >
-      {canResumeOnboarding && (
+      {isOnboardingPending && (
         <Button as={Link} to={ONBOARDING_PATH} variant="secondary" icon={ListChecks} className="self-start">
           Sigue con los primeros pasos
         </Button>
