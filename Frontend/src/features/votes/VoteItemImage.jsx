@@ -7,7 +7,7 @@ const DEFAULT_RATIO = 2 / 3;
 
 // Imagen del título que se valora. Manda el alto, que pone quien la usa, y el ancho sale de su proporción hasta el máximo:
 // una vertical se ve entera, y una apaisada pierde los lados en lugar de dejar un hueco debajo.
-const OnboardingItemImage = ({ item }) => {
+const VoteItemImage = ({ item }) => {
   const image = item.images?.[0];
   const { banner, thumb } = image?.variants ?? {};
   const aspectRatio = image?.meta?.aspect_ratio || DEFAULT_RATIO;
@@ -29,4 +29,4 @@ const OnboardingItemImage = ({ item }) => {
   );
 };
 
-export default OnboardingItemImage;
+export default VoteItemImage;

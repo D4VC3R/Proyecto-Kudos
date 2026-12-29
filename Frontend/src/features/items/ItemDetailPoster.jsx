@@ -12,7 +12,7 @@ const IMAGE_CLASS = 'h-full w-full object-cover';
 
 // Póster de la ficha: nunca se amplía por encima de su tamaño natural.
 // `preview` indica que el ítem es todavía el de la tarjeta, mientras llega la ficha completa.
-const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
+const ItemDetailPoster = ({ item, preview = false }) => {
   const image = item.images?.[0];
   const variants = image?.variants ?? {};
   // La imagen de la ficha y, si no hay `banner`, la miniatura. Con `srcset`, el navegador elige entre las dos según el
@@ -25,14 +25,12 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
   // Si el póster se monta con el ítem de la tarjeta (o con la transición del póster, que lo captura al montarse), lo
   // que pintaba la tarjeta ya está descargado: se queda debajo y la imagen de la ficha se pinta encima cuando carga,
   // porque quitarla antes dejaría el póster vacío un instante. No hace falta si la imagen de la ficha ya está
-  // precargada, y en una ficha a la que no se llega desde una tarjeta costaría una descarga más. Solo vale para ese
-  // ítem: en /votar el póster no se vuelve a montar al pasar al siguiente.
-  const [mounted] = useState(() => {
+  // precargada, y en una ficha a la que no se llega desde una tarjeta costaría una descarga más.
+  const [underlay] = useState(() => {
     const fromCard = preview || arrivedWithTransition;
     const mainPending = !variants.banner || (fromCard && !isImagePreloaded(getStorageUrl(variants.banner)));
-    return { id: item.id, thumb: mainPending ? variants.thumb ?? null : null };
+    return mainPending ? variants.thumb ?? null : null;
   });
-  const underlay = mounted.id === item.id ? mounted.thumb : null;
   const [loaded, setLoaded] = useState(() => new Set());
   const [failed, setFailed] = useState(() => new Set());
   const markLoaded = (src) => setLoaded((prev) => new Set(prev).add(src));
@@ -44,7 +42,7 @@ const ItemDetailPoster = ({ item, showCredit = true, preview = false }) => {
     main && { src: main, srcSet, sizes: POSTER_IMAGE_SIZES },
   ].filter((layer, index, all) => layer && !failed.has(layer.src) && all.findIndex((other) => other?.src === layer.src) === index);
   const showPlaceholder = layers.length === 0;
-  const credit = showCredit && !showPlaceholder ? getCommonsImageCredit(image) : null;
+  const credit = showPlaceholder ? null : getCommonsImageCredit(image);
 
   // La proporción de la imagen (2/3 si no se conoce) hace que se vea entera; el ancho natural evita ampliarla.
   const aspectRatio = image?.meta?.aspect_ratio || '2 / 3';

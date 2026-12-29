@@ -55,7 +55,6 @@ test('descubrir un ítem en la cola y ver la nota en su ficha', async ({ page })
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
   await expect(page.getByRole('heading', { level: 1, name: VOTE_ITEM.name })).toBeVisible();
 
-  await page.getByRole('button', { name: /^Sí/ }).click();
   await page.getByRole('slider', { name: 'Tu nota' }).press('End');
   await page.getByRole('button', { name: 'Confirmar 100' }).click();
 
@@ -218,7 +217,7 @@ test('marcar y desmarcar «La quiero», y pasar a una nota con el mismo voto', a
 test('un ítem descartado en «Descubrir» lo dice en su ficha, y «Deshacer» borra el voto sin perder el foco', async ({ page }) => {
   await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
-  await page.getByRole('button', { name: /^No(?!tif)/ }).click();
+  await page.getByRole('button', { name: /^No lo conozco/ }).click();
   await page.getByRole('button', { name: /^No me interesa/ }).click();
   await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
 

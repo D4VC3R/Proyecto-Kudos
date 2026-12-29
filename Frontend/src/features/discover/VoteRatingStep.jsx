@@ -1,46 +1,31 @@
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Kbd from '../../components/ui/Kbd.jsx';
 import RatingInput from '../votes/RatingInput.jsx';
-import VoteStepTitle from './VoteStepTitle.jsx';
+import VoteStepHeader from '../votes/VoteStepHeader.jsx';
 
-// Paso 2a de la votación: la nota de 0 a 100. `onRemove` solo llega si el ítem ya tenía nota.
-const VoteRatingStep = ({ input, onConfirm, onBack, onRemove, isPending, autoFocus = false }) => {
-  const ref = useRef(null);
+// Primer paso de la votación: la nota de 0 a 100. `onRemove` solo llega si el ítem ya tenía nota.
+const VoteRatingStep = ({ counter, input, onConfirm, onUnknown, onRemove, isPending, autoFocus }) => (
+  // Entra sin desplazarse: el dial aparece ya en su sitio con cada título.
+  <div className="animate-fade-short">
+    <VoteStepHeader counter={counter} autoFocus={autoFocus}>¿Qué te ha parecido?</VoteStepHeader>
 
-  // En el móvil el póster ocupa casi toda la pantalla: la caja entera se trae a la vista para no tener que desplazarse
-  // con el dial ya en la mano.
-  useEffect(() => {
-    ref.current.closest('[data-vote-question]').scrollIntoView({ block: 'nearest' });
-  }, []);
-
-  return (
-    <div ref={ref} className="motion-safe:animate-rise motion-reduce:animate-fade-short">
-      <VoteStepTitle autoFocus={autoFocus}>¿Qué te ha parecido?</VoteStepTitle>
-
-      {/* La caja anuncia cada paso, pero la nota ya la lee el dial: sin esto se oiría también el botón en cada cambio. */}
-      <div aria-live="off">
-        <RatingInput input={input} onConfirm={onConfirm} isPending={isPending} />
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <Button onClick={onBack} variant="ghost" icon={ArrowLeft}>
-          Volver
-          <Kbd>Esc</Kbd>
+    {/* La caja anuncia cada paso, pero la nota ya la lee el dial: sin esto se oiría también el botón en cada cambio. */}
+    <div aria-live="off">
+      <RatingInput input={input} onConfirm={onConfirm} isPending={isPending} />
+      <div className="mt-3 flex gap-2.5">
+        <Button onClick={onUnknown} disabled={isPending} variant="secondary" isFullWidth className="px-2">
+          No lo conozco
+          <Kbd>N</Kbd>
         </Button>
         {onRemove && (
-          <Button onClick={onRemove} disabled={isPending} variant="ghost" icon={Trash2} className="text-danger">
+          <Button onClick={onRemove} disabled={isPending} variant="ghost" icon={Trash2} isFullWidth className="px-2 text-danger">
             Quitar nota
           </Button>
         )}
       </div>
-
-      <p className="mt-3 hidden text-caption text-ink-muted sm:block">
-        Atajos: escribe la nota con los números, ajústala con las flechas y confírmala con Intro
-      </p>
     </div>
-  );
-};
+  </div>
+);
 
 export default VoteRatingStep;
