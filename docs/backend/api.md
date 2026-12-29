@@ -231,6 +231,7 @@ Respuesta `200`:
 - Requiere autenticación.
 - Excluye los ítems con los que el usuario ya ha interactuado (cualquier tipo: `vote`, `want` o `not_interested`).
 - Los ítems salen de un lote cacheado por usuario y categoría, ordenado por popularidad, novedad, calidad de la ficha y algo de azar.
+- Mientras el usuario no vote el ítem servido, las peticiones siguientes devuelven el mismo.
 - Si no quedan candidatos, responde `204`.
 - `meta.remaining` es lo que queda del lote cacheado tras servir este ítem (máximo 49), no lo que le queda al usuario.
 - `meta.remaining_total` es el total real que le queda por votar en la categoría, **incluido el ítem servido** (activos, descubribles, sin borrar y sin voto suyo, de cualquier tipo). No se cachea: se cuenta en cada petición.

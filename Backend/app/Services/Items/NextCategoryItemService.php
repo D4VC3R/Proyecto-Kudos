@@ -23,7 +23,7 @@ class NextCategoryItemService
     /**
      * Null si ya ha votado todos los ítems de la categoría.
      *
-     * @return array{item: Item, remaining: int, remaining_total: int}|null `remaining` es lo que queda del lote;
+     * @return array{item: Item, remaining: int, remaining_total: int}|null `remaining` es lo que queda del lote, sin este ítem;
      *                                                                      `remaining_total`, todo lo que queda por votar, con este ítem.
      */
     public function getNextItem(User $user, Category $category): ?array
@@ -47,14 +47,10 @@ class NextCategoryItemService
                 return null;
             }
         }
-        // Extrae el primer ítem de la cola
-        $nextItemId = array_shift($queue);
-
-        if (empty($queue)) {
-            Cache::forget($cacheKey);
-        } else {
-            Cache::put($cacheKey, $queue, now()->addSeconds(self::CACHE_TTL_SECONDS));
-        }
+        // El primero no sale del lote al servirlo, sino al dejar de ser elegible: hasta que se vote, vuelve a salir el
+        // mismo (p. ej. al volver de su ficha o al recargar).
+        $nextItemId = $queue[0];
+        Cache::put($cacheKey, $queue, now()->addSeconds(self::CACHE_TTL_SECONDS));
 
         $item = Item::query()
             ->with(['category', 'creator.profile:id,user_id,is_public'])
@@ -67,7 +63,7 @@ class NextCategoryItemService
 
         return [
             'item' => $item,
-            'remaining' => count($queue),
+            'remaining' => count($queue) - 1,
             'remaining_total' => $this->countRemaining($user, $category),
         ];
     }
