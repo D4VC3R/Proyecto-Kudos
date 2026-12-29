@@ -1,6 +1,17 @@
 import { hasText } from '../../lib/text.js';
 import { formatAttributeDate } from '../items/attributes.js';
 
+// Papeles de una persona, en el orden de las secciones de su página.
+export const ROLE_LABELS = { director: 'Dirección', creator: 'Creación', cast: 'Interpretación' };
+
+/** A qué se dedica: «Interpretación · Dirección». */
+export const formatRoles = (roles) => roles.map((role) => ROLE_LABELS[role]).join(' · ');
+
+/** Por qué sale un título al buscar a una persona: «Con Robert De Niro», o «De …» si lo dirige o lo ha creado. */
+export const formatSearchedPerson = ({ name, role }) => `${role === 'cast' ? 'Con' : 'De'} ${name}`;
+
+export const buildPersonUrl = ({ slug }) => `/persona/${slug}`;
+
 // Papel en `people` de cada atributo de la ficha que lleva nombres de personas.
 const ATTRIBUTE_ROLES = { directors: 'director', creators: 'creator' };
 

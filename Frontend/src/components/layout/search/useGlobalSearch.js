@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useFilters } from '../../../hooks/useFilters.js';
 import { useItems } from '../../../features/items/useItemQueries.js';
-import { MIN_SEARCH_LENGTH, buildItemUrl, buildSearchUrl, normalizeSearchTerm } from '../../../lib/search.js';
+import { MIN_SEARCH_LENGTH, buildSearchUrl, normalizeSearchTerm } from '../../../lib/search.js';
+import { buildSearchOptions } from './searchOptions.js';
 import {
   NO_ACTIVE_OPTION,
   areOptionsCurrent,
@@ -50,7 +51,7 @@ export const useGlobalSearch = ({ onNavigate, inputRef: externalInputRef } = {})
     { search: debouncedSearch, per_page: PREVIEW_SIZE },
     {
       enabled: !!debouncedSearch,
-      select: (response) => response.data || [],
+      select: (response) => buildSearchOptions(response, PREVIEW_SIZE),
       placeholderData: keepPreviousData,
       staleTime: 1000 * 60,
     }
@@ -145,8 +146,7 @@ export const useGlobalSearch = ({ onNavigate, inputRef: externalInputRef } = {})
     onNavigate?.();
   };
 
-  const handleResultClick = (item) => {
-    const url = buildItemUrl(item);
+  const handleResultClick = ({ url }) => {
     if (!url) return;
     close();
     setSearchInput('');

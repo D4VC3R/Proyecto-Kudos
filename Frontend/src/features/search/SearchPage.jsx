@@ -3,6 +3,7 @@ import { Search, SearchX, Telescope } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import ItemGrid, { ITEM_GRID_CLASSES } from '../items/ItemGrid.jsx';
+import PeopleResults from '../people/PeopleResults.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import CatalogImportPanel from './CatalogImportPanel.jsx';
 // Hooks
@@ -47,7 +48,10 @@ const SearchPage = () => {
           description={`No hemos encontrado nada para «${state.term}».`}
         />
       ) : (
-        <ItemGrid items={state.items} priority />
+        <>
+          {state.people.length > 0 && <PeopleResults people={state.people} />}
+          <ItemGrid items={state.items} priority />
+        </>
       )}
 
       {state.catalog.isVisible && <CatalogImportPanel catalog={state.catalog} term={state.term} actions={actions} />}
