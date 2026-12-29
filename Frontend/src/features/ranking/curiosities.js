@@ -48,12 +48,16 @@ const FIGURES = {
  * @param {{ key: string, value: number, unit: string, category: ?object }[]} curiosities
  */
 export const arrangeCuriosities = (curiosities) => {
-  const known = curiosities.filter((curiosity) => getTexts(curiosity)).map((curiosity) => {
-    const [title, one, many] = getTexts(curiosity);
+  const known = curiosities.flatMap((curiosity) => {
+    const texts = getTexts(curiosity);
+    if (!texts) return [];
+    const [title, one, many] = texts;
     const { value, unit } = curiosity;
     return { ...curiosity, title, figure: (FIGURES[unit] ?? formatCount)(value), caption: value === 1 ? one : many };
   });
-  const [lead = null, ...others] = [...known.filter((c) => !isSpecialist(c)), ...known.filter(isSpecialist)];
+  const others = known.filter((curiosity) => !isSpecialist(curiosity));
+  const specialists = known.filter(isSpecialist);
+  const lead = others.shift() ?? specialists.shift() ?? null;
 
-  return { lead, others: others.filter((c) => !isSpecialist(c)), specialists: others.filter(isSpecialist) };
+  return { lead, others, specialists };
 };

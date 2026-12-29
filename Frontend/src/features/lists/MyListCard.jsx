@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Edit2, Eye, Heart, ShieldAlert, Trash2 } from 'lucide-react';
+import { Edit2, Eye, ShieldAlert, Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Chip from '../../components/ui/Chip.jsx';
 import ListCollage from './ListCollage.jsx';
-import { ListItemCount } from './ListMeta.jsx';
+import { ListItemCount, ListLikes } from './ListMeta.jsx';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from './lists.js';
 
@@ -21,10 +21,7 @@ const MyListCard = ({ list, onDelete }) => {
         <span>
           <ListItemCount count={list.items_count} />
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Heart size={14} className="shrink-0" aria-hidden="true" />
-          <span className="tabular-nums">{list.likes_count}</span> me gusta
-        </span>
+        <ListLikes count={list.likes_count} />
       </p>
 
       {hasText(list.description) && <p className="line-clamp-2 text-small text-ink-muted">{list.description}</p>}
