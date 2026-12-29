@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Catalog\Providers\AbstractTmdbProvider;
 use App\Catalog\Support\Sources;
+use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Person extends Model
 {
-    use HasUniqueSlug;
+    use HasSearchText, HasUniqueSlug;
+
+    private const SEARCHABLE = ['name'];
 
     protected $fillable = [
         'name',

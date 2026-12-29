@@ -414,6 +414,13 @@ Todos los parámetros son opcionales y se combinan entre sí. La lista completa,
 - Erratas: una letra cambiada o que falta en palabras de seis letras o más («avater»). En las más cortas, en general no. Dos letras intercambiadas se toleran al final de la palabra («naruot») y, en las de once letras o más, en cualquier posición («intesrtellar»); en el interior de las más cortas, no («barcelnoa»). Con todas las palabras de menos de cuatro letras no se buscan parecidos.
 - Sin `sort_by`, ordena por exactitud: título idéntico, empieza por el texto, contiene la frase, contiene todas las palabras y parecido. A igual exactitud, el más popular.
 
+**Personas en la búsqueda** (solo en este listado; ni en los votos ni en la administración): si el texto es el nombre de alguien, salen también los títulos en los que participa.
+
+- Hace falta una coincidencia clara: el nombre o el apellido completos («robert de niro», «de niro»), de alguien al menos tan popular como la película o serie más popular con esas mismas palabras. Los destinos y los videojuegos no cuentan, porque su popularidad está en otra escala. Un nombre de pila suelto no basta. Los nombres a medias o con erratas («rovert de niro») solo cuentan si no hay ningún título. Como mucho, 3 personas (`discovery.people_search`).
+- `meta.people` (solo con `search`): las que tienen página, de la más exacta a la menos: `id` (el UUID), `name`, `slug`, `photo` (`thumb` y `large`, o `null`) y `roles` (`director`, `creator` o `cast`, primero el más frecuente). De quien no tiene página salen solo sus títulos.
+- `searched_person` (`name`, `role`): por quién sale el ítem. No está en los que solo coinciden por el título.
+- Los títulos de una persona van detrás de los que contienen todas las palabras y delante de los parecidos: primero aquellos en los que dirige, crea o es de los 5 primeros del reparto, y después por popularidad. Los filtros y `sort_by` valen también para ellos.
+
 **Orden** (`sort_by`, con `sort_order=asc|desc`; por defecto, `vote_avg` y `desc`, o la exactitud si hay `search`):
 
 | `sort_by` | Ordena por |

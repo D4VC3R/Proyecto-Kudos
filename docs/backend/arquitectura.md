@@ -44,7 +44,7 @@ En [dominios.md](dominios.md).
 |---|---|
 | `$table->enum()` en PostgreSQL crea un `varchar` + CHECK (`votes_type_check`) | Para añadir valores se borra y se recrea la restricción con SQL (`extend_votes_type_check`) |
 | SQLite no puede ejecutar las migraciones, que usan SQL de PostgreSQL | Los tests van contra la base `testing` (R3) |
-| La búsqueda de ítems compara `items.search_text`, no los títulos: sin tildes ni signos y con los números en cifras | Lo que escriba `name` u `original_title` sin pasar por el modelo llama después a `Item::fillMissingSearchText()`. Si cambia la normalización de `SearchText`, una migración vacía la columna y la rellena otra vez |
+| La búsqueda de ítems y de personas compara `search_text`, no los títulos ni los nombres: sin tildes ni signos y con los números en cifras | Lo que escriba `name` u `original_title` sin pasar por el modelo escribe también `search_text`, o llama después a `fillMissingSearchText()` (`HasSearchText`). Si cambia la normalización de `SearchText`, una migración vacía la columna y la rellena otra vez |
 | La búsqueda depende de un índice GIN trigram por columna | Un campo de búsqueda nuevo necesita su índice. Para tolerar tildes y erratas y ordenar por exactitud, una columna escrita con `SearchText::index()` y `TextMatch`, que cuenta con el umbral de `<<%` que fija la conexión (`server_options`); si basta con `ilike '%…%'`, el texto se escapa con `Like::contains()` |
 | La columna `attributes` de `items` choca con `Model::$attributes` | Dentro del modelo se lee con `getAttribute('attributes')` |
 | El operador `?|` de jsonb choca con los parámetros de PDO | `jsonb_exists_any` |

@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\ItemCredit;
 use App\Models\ItemSource;
 use App\Models\Person;
+use App\Support\SearchText;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -310,8 +311,13 @@ final class CatalogImporter
             ->lock('for update of people')
             ->pluck('people.id', 'external_id');
 
-        $known = $ids->map(fn (int $id, int|string $externalId) => ['id' => $id, ...$people[$externalId]]);
-        Person::query()->upsert($known->values()->all(), ['id'], ['name', 'photo_path', 'last_synced_at']);
+        // upsert() no pasa por los eventos del modelo, que son los que escriben search_text.
+        $known = $ids->map(fn (int $id, int|string $externalId) => [
+            'id' => $id,
+            ...$people[$externalId],
+            'search_text' => SearchText::index($people[$externalId]['name']),
+        ]);
+        Person::query()->upsert($known->values()->all(), ['id'], ['name', 'photo_path', 'last_synced_at', 'search_text']);
 
         foreach ($people->diffKeys($ids) as $externalId => $attributes) {
             $person = Person::query()->create($attributes);

@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSearchText;
 use App\Models\Concerns\HasUniqueSlug;
 use App\Services\Items\ItemQualityScorer;
 use App\Support\Like;
-use App\Support\SearchText;
 use App\Support\TextMatch;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -15,15 +15,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class Item extends Model
 {
-    use HasFactory, HasUniqueSlug, HasUuids, SoftDeletes;
+    use HasFactory, HasSearchText, HasUniqueSlug, HasUuids, SoftDeletes;
 
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_INACTIVE = 'inactive';
+
+    private const SEARCHABLE = ['name', 'original_title'];
 
     protected $attributes = [
         'status' => self::STATUS_ACTIVE,
@@ -83,8 +85,7 @@ class Item extends Model
     /*
      * Al crear genera el slug si no viene informado; WithoutModelEvents impide que se ejecute en los seeders.
      * Recalcula quality_score al guardar si cambian los campos que lo determinan:
-     * imágenes, descripción, released_at o attributes. search_text, si cambian los títulos o si está vacío: así se
-     * rellena el de un ítem creado por una versión anterior de la aplicación.
+     * imágenes, descripción, released_at o attributes.
      */
     protected static function booted(): void
     {
@@ -97,11 +98,6 @@ class Item extends Model
         static::saving(function (Item $item) {
             if ($item->isDirty(['images', 'description', 'released_at', 'attributes'])) {
                 $item->quality_score = app(ItemQualityScorer::class)->score($item);
-            }
-
-            $hasNoSearchText = array_key_exists('search_text', $item->getAttributes()) && $item->search_text === null;
-            if ($hasNoSearchText || $item->isDirty(['name', 'original_title'])) {
-                $item->search_text = SearchText::index($item->name, $item->original_title);
             }
         });
     }
@@ -134,18 +130,6 @@ class Item extends Model
         $year = is_array($attrs) ? ($attrs['year'] ?? null) : null;
 
         return is_numeric($year) ? (int) $year : null;
-    }
-
-    /** Rellena por lotes el search_text de los ítems escritos sin pasar por el modelo. No toca updated_at. */
-    public static function fillMissingSearchText(): void
-    {
-        DB::table('items')->whereNull('search_text')->select(['id', 'name', 'original_title'])
-            ->chunkById(1000, function ($items) {
-                $bindings = $items->flatMap(fn ($item) => [$item->id, SearchText::index($item->name, $item->original_title)])->all();
-                $values = implode(', ', array_fill(0, count($items), '(?::uuid, ?)'));
-
-                DB::update("UPDATE items i SET search_text = v.search_text FROM (VALUES {$values}) AS v(id, search_text) WHERE i.id = v.id", $bindings);
-            });
     }
 
     /** Carpeta de las imágenes del ítem en el disco público. */
@@ -187,7 +171,7 @@ class Item extends Model
             // El slug se resuelve antes a su id: con whereHas el planificador no conoce category_id y no puede
             // recorrer el índice (category_id, status, bayes_score) ya ordenado; un slug inexistente no devuelve nada.
             ->when(! empty($filters['category_slug']), fn ($q) => $q->whereIn('category_id', Category::where('slug', $filters['category_slug'])->pluck('id')))
-            ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search']))
+            ->when(! empty($filters['search']), fn ($q) => $q->search($filters['search'], $filters['search_credits'] ?? null))
             ->when(! empty($filters['attributes']), fn ($q) => $q->matchingAttributes($filters['attributes']))
             // La tarjeta redondea la nota: un 79,5 se lee como 80.
             ->when(isset($filters['min_score']), fn ($q) => $q->where('vote_count', '>', 0)->where('vote_avg', '>=', $filters['min_score'] - 0.5))
@@ -324,8 +308,10 @@ class Item extends Model
     /**
      * Por el nombre o el título original: sin tildes ni signos, con los números en cifras o en letras y con erratas.
      * Un texto que solo tiene signos se busca tal cual.
+     *
+     * @param  ?Collection<int, ItemCredit>  $credits  Los de las personas que busca el texto: sus ítems también valen.
      */
-    public function scopeSearch($query, string $text)
+    public function scopeSearch($query, string $text, ?Collection $credits = null)
     {
         $match = new TextMatch('items.search_text', $text);
 
@@ -335,18 +321,41 @@ class Item extends Model
             return $query->where(fn ($item) => $item->where('name', 'ilike', $pattern)->orWhere('original_title', 'ilike', $pattern));
         }
 
-        return $query->whereRaw(...$match->condition());
+        return $query->where(fn ($item) => $item->whereRaw(...$match->condition())
+            ->when($credits?->isNotEmpty(), fn ($q) => $q->orWhereRaw('items.id = ANY(?)', [self::idArray($credits)])));
     }
 
-    /** Del título más exacto al menos; a igual exactitud, el más popular. */
-    public function scopeOrderByExactness($query, string $text)
+    /**
+     * Del título más exacto al menos; a igual exactitud, el más popular. Los que salen por una persona van detrás de los
+     * que contienen todas las palabras y delante de los parecidos: primero aquellos en los que tiene un papel principal.
+     *
+     * @param  ?Collection<int, ItemCredit>  $credits
+     */
+    public function scopeOrderByExactness($query, string $text, ?Collection $credits = null)
     {
         $match = new TextMatch('items.search_text', $text);
 
         return $query
-            ->when(! $match->isEmpty(), fn ($q) => $q->orderByRaw(...$match->rank()))
+            ->when(! $match->isEmpty(), function ($q) use ($match, $credits) {
+                [$rank, $bindings] = $match->rank();
+                if ($credits?->isNotEmpty()) {
+                    $rank = "LEAST({$rank}, CASE WHEN items.id = ANY(?) THEN 3.5 WHEN items.id = ANY(?) THEN 3.6 END)";
+                    array_push($bindings, self::idArray($credits->filter->isMain()), self::idArray($credits));
+                }
+                $q->orderByRaw($rank, $bindings);
+            })
             ->orderByDesc('items.popularity')
             ->orderBy('items.id');
+    }
+
+    /**
+     * Los ítems de unos papeles como un array de PostgreSQL: un solo parámetro, sean los que sean.
+     *
+     * @param  Collection<int, ItemCredit>  $credits
+     */
+    private static function idArray(Collection $credits): string
+    {
+        return '{'.$credits->pluck('item_id')->unique()->implode(',').'}';
     }
 
     public function scopeActive($query)

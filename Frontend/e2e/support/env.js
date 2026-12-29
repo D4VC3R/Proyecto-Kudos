@@ -13,6 +13,8 @@ export const PLACE_ITEM = { id: '0e2e0000-0000-4000-8000-000000000005', category
 export const FIXED_ITEMS = [VOTE_ITEM, LIST_ITEM, FILTER_ITEM, OTHER_FILTER_ITEM, PLACE_ITEM];
 // Dramas de los 90. Con los cinco anteriores son diez títulos: los que hay que valorar para tener ADN cultural.
 export const DRAMA_ITEMS = ['06', '07', '08', '09', '10'].map((n) => ({ id: `0e2e0000-0000-4000-8000-0000000000${n}`, category: 'peliculas' }));
+// Persona con página, sin foto: actúa en los dramas 3 y 4, y dirige el 4.
+export const PERSON = { name: 'Sofía Intérprete', slug: 'sofia-interprete' };
 export const itemPath = ({ category, id }) => `/${category}/item/${id}`;
 // Cuenta anterior al registro sin correo. La comparten los tests: que ninguno la modifique.
 export const EMAIL_USER = { username: 'cuenta_con_correo', email: 'cuenta@kudos.test', password: 'contrasena-e2e-1234' };
