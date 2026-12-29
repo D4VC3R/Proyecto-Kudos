@@ -74,13 +74,14 @@ class VoteImportController extends Controller
     }
 
     /**
-     * GET /api/imports/{voteImport}/rows: las filas en un estado (las dudosas, con sus candidatas). Vacío cuando la
-     * importación ha terminado: las filas se borran.
+     * GET /api/imports/{voteImport}/rows: las filas en uno o varios estados (las dudosas, con sus candidatas), por
+     * categoría y por título. Vacío cuando la importación ha terminado: las filas se borran.
      */
     public function rows(ListVoteImportRowsRequest $request, VoteImport $voteImport): JsonResponse
     {
         $rows = $voteImport->rows()
-            ->where('status', $request->validated('status'))
+            ->whereIn('status', $request->validated('status'))
+            ->filter($request->validated('category'), $request->validated('search'))
             ->orderBy('position')
             ->paginate($request->integer('per_page', 20));
 
@@ -88,7 +89,8 @@ class VoteImportController extends Controller
     }
 
     /**
-     * PATCH /api/imports/{voteImport}: cambia la escala de un archivo genérico o elige los títulos de las filas dudosas.
+     * PATCH /api/imports/{voteImport}: cambia la escala de un archivo genérico, elige los títulos de las filas dudosas o
+     * marca y desmarca las encontradas.
      */
     public function update(UpdateVoteImportRequest $request, VoteImport $voteImport): JsonResponse
     {
@@ -98,8 +100,8 @@ class VoteImportController extends Controller
     }
 
     /**
-     * POST /api/imports/{voteImport}/confirm: guarda los votos de las filas encontradas. Las dudosas sin elegir se
-     * quedan fuera y nunca cambia un voto que ya existe.
+     * POST /api/imports/{voteImport}/confirm: guarda los votos de las filas encontradas. Las desmarcadas y las dudosas
+     * sin elegir se quedan fuera y nunca cambia un voto que ya existe.
      */
     public function confirm(VoteImport $voteImport): JsonResponse
     {

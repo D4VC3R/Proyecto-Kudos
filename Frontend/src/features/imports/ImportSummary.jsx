@@ -11,10 +11,11 @@ const COUNTS = [
   { id: 'already_rated', label: 'Ya las tenías' },
 ];
 
-// Resultado de la búsqueda, con un solo botón para importar lo encontrado.
-const ImportSummary = ({ headingRef, voteImport, onChangeScale, onConfirm, isConfirming, onCancel }) => {
+const ImportSummary = ({ headingRef, voteImport, onChangeScale }) => {
   const scaleId = useId();
-  const { counts, scale } = voteImport;
+  const { scale } = voteImport;
+  // Las desmarcadas también se han encontrado.
+  const counts = { ...voteImport.counts, found: voteImport.counts.found + voteImport.counts.discarded };
   const newItemsLeftOut = voteImport.new_items - voteImport.max_new_items;
 
   return (
@@ -56,15 +57,6 @@ const ImportSummary = ({ headingRef, voteImport, onChangeScale, onConfirm, isCon
             {formatCount(newItemsLeftOut)} se quedarán fuera. Repite la importación después para seguir con ellos.
           </p>
         )}
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        {counts.found > 0 && (
-          <Button size="lg" onClick={onConfirm} isLoading={isConfirming}>
-            {counts.found === 1 ? 'Importar 1 encontrada' : `Importar ${formatCount(counts.found)} encontradas`}
-          </Button>
-        )}
-        <Button size="lg" variant="ghost" onClick={onCancel} disabled={isConfirming}>Cancelar importación</Button>
       </div>
     </section>
   );

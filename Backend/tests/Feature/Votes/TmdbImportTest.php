@@ -144,6 +144,11 @@ class TmdbImportTest extends TestCase
             ->assertJsonPath('data.status', 'ready')
             ->assertJsonPath('data.new_items', 1)
             ->assertJson(['data' => ['counts' => ['total' => 3, 'found' => 3, 'doubtful' => 0]]]);
+        $this->getJson("/api/imports/{$id}/rows?status=found")->assertJson(['data' => [
+            ['saved_rating' => 85, 'match' => ['name' => 'Matrix', 'year' => 1999, 'thumb' => 'https://image.tmdb.org/t/p/w185/poster.jpg']],
+            ['saved_rating' => 90, 'match' => ['name' => 'Dark']],
+            ['saved_rating' => null, 'match' => ['name' => 'Alien']],
+        ]]);
         $this->assertSame(0, Vote::query()->count());
         Http::assertSent(fn (Request $request) => str_contains($request->url(), '/4/account/') && $request->hasHeader('Authorization', 'Bearer '.self::ACCESS_TOKEN));
         $this->assertRevoked();

@@ -6,7 +6,7 @@ import { ONBOARDING_PATH } from '../onboarding/onboarding.js';
 import { getProfileTabPath } from '../profile/profileTabs.js';
 
 const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding }) => {
-  const { imported, not_imported: notImported } = voteImport.counts;
+  const { imported, discarded, not_imported: notImported } = voteImport.counts;
   const isFailed = voteImport.status === 'failed';
   const importedText = imported === 1 ? '1 título importado' : `${formatCount(imported)} títulos importados`;
 
@@ -21,6 +21,10 @@ const ImportResult = ({ headingRef, voteImport, onStartAgain, isOnboarding }) =>
       )}
       {!isFailed && notImported > 0 && (
         <p className="text-body text-ink-muted">Encontradas que no se han podido importar: {formatCount(notImported)}.</p>
+      )}
+
+      {!isFailed && discarded > 0 && (
+        <p className="text-body text-ink-muted">Las que has dejado sin marcar: {formatCount(discarded)}.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">

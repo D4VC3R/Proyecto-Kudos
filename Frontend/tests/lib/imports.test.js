@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  getImportGroups,
   getImportProgress,
   getNextDoubtfulPage,
   getUniqueRows,
@@ -21,6 +22,11 @@ test('al buscar, lo hecho es todo lo que ya no está pendiente', () => {
 test('al guardar, solo cuentan las encontradas', () => {
   const importing = { ...counts, pending: 0, found: 4, imported: 5, not_imported: 1 };
   assert.deepEqual(getImportProgress({ status: 'importing', counts: importing }), { done: 6, total: 10 });
+});
+
+test('las desmarcadas siguen en la lista de las encontradas, y un grupo vacío no sale', () => {
+  const groups = getImportGroups({ ...counts, found: 0, discarded: 3, not_found: 0 });
+  assert.deepEqual(groups.map(({ id, count }) => [id, count]), [['found', 3], ['already_rated', 1]]);
 });
 
 const page = (from, length, extra) => ({ data: Array.from({ length }, (_, index) => ({ row: from + index, ...extra })) });

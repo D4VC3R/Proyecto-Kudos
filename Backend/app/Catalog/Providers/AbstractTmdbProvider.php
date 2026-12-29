@@ -34,6 +34,9 @@ abstract class AbstractTmdbProvider implements CatalogProvider
 
     public const POSTER_SIZE = 'w780';
 
+    /** Las carátulas pequeñas de títulos que no están en Kudos. */
+    public const POSTER_THUMB_SIZE = 'w185';
+
     public const BANNER_SIZE = 'w1280';
 
     public const GALLERY_THUMB_SIZE = 'w780';

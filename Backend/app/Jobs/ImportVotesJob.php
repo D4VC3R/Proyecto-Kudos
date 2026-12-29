@@ -110,7 +110,7 @@ class ImportVotesJob implements ShouldQueue
                         ? ['type' => Vote::TYPE_WANT, 'imported_at' => now()]
                         : [
                             'type' => Vote::TYPE_VOTE,
-                            'rating' => (int) round($row->rating * 100 / $import->scale),
+                            'rating' => $row->savedRating(),
                             'imported_at' => now(),
                         ])->save();
                     $votes->put($row->item_id, $vote);

@@ -11,13 +11,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Cambia la escala de una importación sin confirmar o guarda las candidatas elegidas en sus filas dudosas.
- * Una elección se puede cambiar hasta que se confirma.
+ * Cambia la escala de una importación sin confirmar, guarda las candidatas elegidas en sus filas dudosas o marca y
+ * desmarca las encontradas. Todo se puede volver a cambiar hasta que se confirma.
  */
 class UpdateVoteImportAction
 {
     /**
-     * @param  array{scale?: int, choices?: list<array{row: int, candidate: ?int}>}  $data
+     * @param  array{scale?: int, choices?: list<array{row: int, candidate: ?int}>, selection?: array{selected: bool, rows?: list<int>, category?: ?string, search?: ?string}}  $data
      */
     public function execute(VoteImport $import, array $data): VoteImport
     {
@@ -34,6 +34,10 @@ class UpdateVoteImportAction
             }
 
             $this->choose($import, $data['choices'] ?? []);
+
+            if (isset($data['selection'])) {
+                $this->select($import, $data['selection']);
+            }
 
             return $import;
         });
@@ -68,8 +72,20 @@ class UpdateVoteImportAction
             $gone = $candidate === null || ($candidate['item_id'] !== null && $item === null);
 
             $rows[$position]->update($gone
-                ? ['status' => VoteImportRow::STATUS_NOT_FOUND, 'item_id' => null, 'external_id' => null]
+                ? ['status' => VoteImportRow::STATUS_NOT_FOUND, 'item_id' => null, 'external_id' => null, 'match' => null]
                 : VoteImportMatcher::attributesFor($candidate, (bool) $item?->is_rated));
         }
+    }
+
+    /**
+     * @param  array{selected: bool, rows?: list<int>, category?: ?string, search?: ?string}  $selection
+     */
+    private function select(VoteImport $import, array $selection): void
+    {
+        $import->rows()
+            ->whereIn('status', VoteImportRow::SELECTABLE_STATUSES)
+            ->when(isset($selection['rows']), fn ($rows) => $rows->whereIn('position', $selection['rows']))
+            ->filter($selection['category'] ?? null, $selection['search'] ?? null)
+            ->update(['status' => $selection['selected'] ? VoteImportRow::STATUS_FOUND : VoteImportRow::STATUS_DISCARDED]);
     }
 }

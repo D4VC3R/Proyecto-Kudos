@@ -75,6 +75,7 @@ class VoteImportMatcher
             'category' => $candidate['category'],
             'item_id' => $candidate['item_id'],
             'external_id' => $candidate['external_id'],
+            'match' => ['name' => $candidate['name'], 'year' => $candidate['year'], 'thumb' => $candidate['thumb']],
         ];
     }
 
@@ -94,9 +95,18 @@ class VoteImportMatcher
             ->where('external_id', $row->external_id)
             ->value('item_id');
 
-        return $itemId === null || Item::query()->visible()->whereKey($itemId)->exists()
-            ? [['category' => $row->category, 'external_id' => $row->external_id, 'item_id' => $itemId]]
-            : [];
+        if ($itemId === null) {
+            return [[
+                'category' => $row->category,
+                'external_id' => $row->external_id,
+                'item_id' => null,
+                ...($row->match ?? ['name' => $row->title, 'year' => $row->year, 'thumb' => null]),
+            ]];
+        }
+
+        $item = Item::query()->visible()->with('category:id,slug')->find($itemId);
+
+        return $item === null ? [] : [['external_id' => $row->external_id] + $this->itemCandidate($item, null)];
     }
 
     /** @return list<array<string, mixed>> */
@@ -320,10 +330,10 @@ class VoteImportMatcher
             ->pluck('slug')->all();
     }
 
-    /** La lista de dudosas muestra muchas carátulas pequeñas: no hace falta el tamaño que se guarda en Kudos. */
+    /** Las listas de la importación muestran muchas carátulas pequeñas: no hace falta el tamaño que se guarda en Kudos. */
     private function smallImage(string $url): string
     {
-        return str_replace(['/'.AbstractTmdbProvider::POSTER_SIZE.'/', '/t_1080p/'], ['/w185/', '/t_cover_big/'], $url);
+        return str_replace(['/'.AbstractTmdbProvider::POSTER_SIZE.'/', '/t_1080p/'], ['/'.AbstractTmdbProvider::POSTER_THUMB_SIZE.'/', '/t_cover_big/'], $url);
     }
 
     /** Un título sin letras latinas que transliterar se compara tal cual. */

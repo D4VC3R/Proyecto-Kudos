@@ -70,7 +70,7 @@ class VoteImport extends Model
 
     public function rows(): HasMany
     {
-        return $this->hasMany(VoteImportRow::class);
+        return $this->hasMany(VoteImportRow::class)->chaperone('voteImport');
     }
 
     public function isActive(): bool
