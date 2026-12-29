@@ -65,6 +65,7 @@ Route::prefix('profile')->whereUuid('user')->group(function () {
     Route::prefix('lists')->whereUuid(['list', 'itemId'])->group(function () {
         Route::get('/', [OwnListController::class, 'index']);
         Route::post('/', [OwnListController::class, 'store']);
+        Route::get('/liked', [ListLikeController::class, 'index']);
         Route::middleware('can:manage,list')->group(function () {
             Route::get('/{list}', [OwnListController::class, 'show']);
             Route::put('/{list}', [OwnListController::class, 'update']);

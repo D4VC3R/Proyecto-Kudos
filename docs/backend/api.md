@@ -569,3 +569,13 @@ De una categoría:
 - `average` y `deviation` van con un decimal, en la escala de 0 a 100; el resto son enteros.
 - `user.username` es para enlazar el perfil y viene siempre. Si hay un bloqueo entre esa persona y quien mira, la curiosidad no viene, igual que sin datos suficientes.
 - Quién cuenta, los mínimos y los desempates: [dominios.md](dominios.md#curiosidades-del-ranking).
+
+## 15) Listas que me gustan
+
+### `GET /api/profile/lists/liked`
+
+Las listas a las que ha dado «me gusta» quien pregunta, de la más reciente a la más antigua y paginadas (`?page=`, `kudos.lists.liked_per_page` por página). Cada una lleva su autor, sus portadas, `items_count` y `likes_count`.
+
+- Incluye las editoriales, que van sin autor.
+- No salen las que ya no puede abrir: las privadas, las borradas y las de alguien con quien hay un bloqueo, en cualquiera de los dos sentidos. Tampoco cuentan en `meta.total`.
+- Una lista no listada sí sale: quien le dio «me gusta» ya tenía su enlace.

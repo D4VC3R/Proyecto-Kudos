@@ -12,12 +12,11 @@ import { ITEM_GRID_CLASSES } from '../items/ItemGrid.jsx';
 import { getCardImagePriority } from '../items/imagePriority.js';
 import Button from '../../components/ui/Button.jsx';
 import ReportMenu from '../moderation/ReportMenu.jsx';
-import { ListCategories, ListItemCount } from './ListMeta.jsx';
+import { ListByline, ListCategories } from './ListMeta.jsx';
 // Hooks
 import { useListPage } from './useListPage.js';
 import { hasText } from '../../lib/text.js';
 import { LIST_VISIBILITY_LABELS } from './lists.js';
-import { FOCUS_RING } from '../../components/ui/styles.js';
 
 const ListPage = () => {
   const { state, actions } = useListPage();
@@ -74,21 +73,7 @@ const ListPage = () => {
 
       <p data-list-meta className="flex flex-wrap items-center gap-2 text-small text-ink-muted">
         <span>
-          {list.author ? (
-            <>
-              Lista de{' '}
-              <Link
-                to={`/u/${list.author.username}`}
-                className={`text-accent underline decoration-1 underline-offset-3 hover:decoration-2 ${FOCUS_RING}`}
-              >
-                @{list.author.username}
-              </Link>
-            </>
-          ) : (
-            list.is_editorial && 'Lista editorial'
-          )}
-          {(list.author || list.is_editorial) && ' · '}
-          <ListItemCount count={entries.length} />
+          <ListByline list={list} count={entries.length} />
         </span>
         <ListCategories entries={entries} />
         {state.isOwner && <Chip>{LIST_VISIBILITY_LABELS[list.visibility]}</Chip>}

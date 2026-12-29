@@ -1,3 +1,6 @@
+/** La pestaña «Me gustan» de «Mis listas». */
+export const LIKED_LISTS_PATH = '/mis-listas/me-gustan';
+
 // Listas de usuario. Los límites de longitud coinciden con los del backend.
 // El máximo de listas llega en el `meta` del listado; este vale mientras carga.
 export const DEFAULT_MAX_LISTS = 50;

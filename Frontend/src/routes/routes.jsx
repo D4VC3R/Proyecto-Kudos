@@ -20,6 +20,7 @@ import ItemDetailPage from "../features/items/ItemDetailPage.jsx";
 import ErrorPage from "../components/ui/ErrorPage.jsx";
 import FeedbackState from '../components/ui/FeedbackState.jsx';
 import {socialTabs} from '../components/layout/navigation.js';
+import {LIKED_LISTS_PATH} from '../features/lists/lists.js';
 
 const RouteFallback = () => <FeedbackState isLoading titleAs="p" title="Cargando…" customLayoutClass="min-h-loading"/>;
 
@@ -92,7 +93,13 @@ export const routes = [
         children: [
           {path: '/profile/:tab?', ...lazyPage(() => import('../features/profile/ProfilePage.jsx'))},
           {path: '/wishlist', ...lazyPage(() => import('../features/wishlist/WishlistPage.jsx'))},
-          {path: '/mis-listas', ...lazyPage(() => import('../features/lists/MyListsPage.jsx'))},
+          {
+            ...lazyPage(() => import('../features/lists/MyListsLayout.jsx')),
+            children: [
+              {path: '/mis-listas', ...lazyPage(() => import('../features/lists/MyListsPage.jsx'))},
+              {path: LIKED_LISTS_PATH, ...lazyPage(() => import('../features/lists/LikedListsPage.jsx'))},
+            ],
+          },
           {path: '/mis-listas/:listId', ...lazyPage(() => import('../features/lists/MyListEditPage.jsx'))},
           {path: '/onboarding', ...lazyPage(() => import('../features/onboarding/OnboardingPage.jsx'))},
           {path: '/importar', ...lazyPage(() => import('../features/imports/ImportPage.jsx'))},
