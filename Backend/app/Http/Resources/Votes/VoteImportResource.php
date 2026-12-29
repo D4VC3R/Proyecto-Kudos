@@ -22,7 +22,7 @@ class VoteImportResource extends JsonResource
             'scale' => $this->scale,
             'max_rating' => $this->max_rating,
             'can_change_scale' => $this->source === VoteImport::SOURCE_GENERIC,
-            /** @var array{total: int, episodes: int, invalid: int, pending: int, found: int, doubtful: int, not_found: int, already_rated: int, imported: int, not_imported: int} */
+            /** @var array{total: int, episodes: int, invalid: int, pending: int, found: int, discarded: int, doubtful: int, not_found: int, already_rated: int, imported: int, not_imported: int} */
             'counts' => $this->counts(),
             // Títulos encontrados que no están en Kudos: por encima del máximo no se importan.
             'new_items' => $this->newItemsCount(),

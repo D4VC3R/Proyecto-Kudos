@@ -133,7 +133,7 @@ La nota se guarda en `rating` (0–100, con la restricción `votes_rating_check`
 
 `vote_imports.summary` empieza con lo que se sabe al leer el archivo o las listas de TMDB (`total`, `episodes`, `invalid`) y, al cerrarse la importación, añade las filas de cada estado. Mientras está en curso, ese recuento sale de `vote_import_rows`. El flujo: [dominios.md](dominios.md).
 
-Una importación en curso por usuario: índice parcial único `vote_imports_active_unique`. En `vote_import_rows`, `rating` está en la escala del archivo (`vote_imports.scale`) y, si es nulo, el título va a la *wishlist*; `candidates` solo se rellena si hubo dudas.
+Una importación en curso por usuario: índice parcial único `vote_imports_active_unique`. En `vote_import_rows`, `rating` está en la escala del archivo (`vote_imports.scale`) y, si es nulo, el título va a la *wishlist*; `candidates` solo se rellena si hubo dudas; `match` es el título encontrado, y `search_text`, los dos títulos (el del archivo y el encontrado) para filtrar la lista.
 
 ### Listas
 
