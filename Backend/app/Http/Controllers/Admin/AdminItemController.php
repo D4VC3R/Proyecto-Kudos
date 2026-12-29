@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Admin\DiscardItemPhotoAction;
 use App\Actions\Admin\ModerateItemAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdminUpdateItemRequest;
+use App\Http\Requests\Admin\DiscardItemPhotoRequest;
 use App\Http\Requests\Admin\ListAdminItemsRequest;
 use App\Http\Requests\Admin\ModerateItemRequest;
 use App\Http\Requests\Admin\StoreItemRequest;
@@ -67,6 +69,13 @@ class AdminItemController extends Controller
         $moderated = $action->execute($item, $request->user(), $request->validated('status'), $request->validated('reason'));
 
         return $this->respondMutation('Estado del item actualizado por administración.', new ItemDetailResource($moderated));
+    }
+
+    public function discardPhoto(DiscardItemPhotoRequest $request, Item $item, DiscardItemPhotoAction $action): JsonResponse
+    {
+        $updated = $action->execute($item, $request->user(), $request->validated('source_url'));
+
+        return $this->respondMutation('Foto descartada. En unos minutos se buscará otra.', new ItemDetailResource($updated));
     }
 
     public function destroy(Request $request, Item $item): JsonResponse

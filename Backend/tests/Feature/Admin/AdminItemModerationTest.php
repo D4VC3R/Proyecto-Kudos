@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Jobs\Catalog\SyncPlacePhotosJob;
 use App\Models\Item;
 use App\Services\Admin\ModerationAuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
@@ -131,5 +133,49 @@ class AdminItemModerationTest extends TestCase
         $this->deleteJson("/api/items/{$target->id}")->assertOk();
 
         $this->assertSoftDeleted($target);
+    }
+
+    public function test_un_admin_descarta_una_foto_de_un_destino_y_se_busca_otra(): void
+    {
+        Queue::fake();
+        $this->actingAsAdmin();
+        $item = $this->createItem($this->createCategory('destinos', 'Destinos'), ['gallery' => [$this->commonsPhoto('A.jpg'), $this->commonsPhoto('B.jpg')]]);
+        $url = $item->gallery[0]['source_url'];
+
+        $this->deleteJson("/api/admin/items/{$item->id}/photos", ['source_url' => $url])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.gallery')
+            ->assertJsonPath('data.gallery.0.source_url', $item->gallery[1]['source_url']);
+
+        $this->assertSame([$url], $item->fresh()->discarded_photos);
+        Queue::assertPushed(SyncPlacePhotosJob::class, fn (SyncPlacePhotosJob $job) => $job->itemId === $item->id);
+
+        $this->deleteJson("/api/admin/items/{$item->id}/photos", ['source_url' => $url])
+            ->assertStatus(422)
+            ->assertJsonPath('error.details.source_url.0', 'Esa foto ya no está en la ficha.');
+    }
+
+    public function test_solo_un_admin_descarta_fotos(): void
+    {
+        Queue::fake();
+        $this->actingAsUser();
+        $item = $this->createItem($this->createCategory(), ['gallery' => [$this->commonsPhoto('A.jpg')]]);
+
+        $this->deleteJson("/api/admin/items/{$item->id}/photos", ['source_url' => $item->gallery[0]['source_url']])->assertForbidden();
+
+        $this->assertCount(1, $item->fresh()->gallery);
+        Queue::assertNothingPushed();
+    }
+
+    /** @return array<string, string> */
+    private function commonsPhoto(string $file): array
+    {
+        return [
+            'thumb' => "https://upload.wikimedia.org/500px-{$file}",
+            'large' => "https://upload.wikimedia.org/1280px-{$file}",
+            'license' => 'CC BY 4.0',
+            'author' => 'Ana Autora',
+            'source_url' => "https://commons.wikimedia.org/wiki/File:{$file}",
+        ];
     }
 }
