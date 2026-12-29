@@ -347,6 +347,35 @@ test('al desmarcar varias seguidas, una respuesta anterior no vuelve a marcarlas
   await expect(dune).not.toBeChecked();
 });
 
+test('al desmarcar una mientras se guarda la dudosa elegida, no vuelve a marcarse', async ({ page }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 1, doubtful: 1 } }));
+  api.rows = [DOUBTFUL_ROW, listRow(1, 'Alien')];
+  await login(page, await registerUser());
+  await page.goto('/importar');
+  const alien = page.getByRole('checkbox', { name: /Alien/ });
+  await expect(alien).toBeChecked();
+
+  // Cada cambio espera a que el test lo suelte.
+  const releases = [];
+  await page.route(`${API_URL}/api/imports/import-e2e`, async (route) => {
+    if (route.request().method() === 'PATCH') await new Promise((resolve) => { releases.push(resolve); });
+    return route.fallback();
+  });
+  await page.getByRole('group', { name: 'Solaris' }).getByRole('button', { name: /1972/ }).click();
+  await alien.click();
+  await expect(alien).not.toBeChecked();
+  await expect.poll(() => releases.length).toBe(1);
+
+  releases[0]();
+  await expect.poll(() => releases.length).toBe(2);
+  await page.waitForTimeout(200);
+  expect(await alien.isChecked()).toBe(false);
+
+  releases[1]();
+  await expect.poll(() => api.sent.length).toBe(2);
+  await expect(alien).not.toBeChecked();
+});
+
 test('si no se guarda la dudosa elegida, confirmar no importa nada', async ({ page }) => {
   const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 1, doubtful: 1 } }));
   await login(page, await registerUser());

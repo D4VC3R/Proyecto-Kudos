@@ -69,20 +69,30 @@ export const useCompleteTmdbImport = () => useStartMutation(() => axiosClient.po
 // Los cambios de una importación se guardan de uno en uno y en su orden, y confirmar espera a que acaben.
 const CHANGES_SCOPE = { id: 'import-changes' };
 
+const SELECTION_KEY = ['import-selection'];
+
+// Tras un cambio se piden otra vez las filas, salvo con casillas aún sin guardar: llegarían como estaban antes. Las pide
+// `useSelectRows` al guardar la última.
+const useRowKeysToRefresh = () => {
+  const queryClient = useQueryClient();
+  return () => (queryClient.isMutating({ mutationKey: SELECTION_KEY }) > 0 ? [] : [IMPORT_KEYS.allRows]);
+};
+
 // La escala cambia la nota de todas las filas.
 export const useUpdateImportScale = () => useImportMutation(
   ({ id, scale }) => axiosClient.patch(`/imports/${id}`, { scale }),
-  { scope: CHANGES_SCOPE, invalidateKeys: [IMPORT_KEYS.allRows] },
+  { scope: CHANGES_SCOPE, invalidateKeys: useRowKeysToRefresh() },
 );
 
 export const useChooseCandidate = () => {
   const queryClient = useQueryClient();
+  const invalidateKeys = useRowKeysToRefresh();
 
   return useImportMutation(
     ({ id, row, candidate }) => axiosClient.patch(`/imports/${id}`, { choices: [{ row, candidate }] }),
     {
       scope: CHANGES_SCOPE,
-      invalidateKeys: [IMPORT_KEYS.allRows],
+      invalidateKeys,
       onSuccessExtra: (_response, { id, row, candidate }) => queryClient.setQueryData(IMPORT_KEYS.doubtfulRows(id), (old) => old && ({
         ...old,
         pages: old.pages.map((page) => ({
@@ -93,8 +103,6 @@ export const useChooseCandidate = () => {
     },
   );
 };
-
-const SELECTION_KEY = ['import-selection'];
 
 /**
  * Marca o desmarca las filas de `rows` o, sin él, todas las que cumplen los filtros. No usa `useBaseMutation` porque una
