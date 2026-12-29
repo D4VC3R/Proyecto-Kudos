@@ -29,17 +29,13 @@ class VoteController extends Controller
             ->where('user_id', $request->user()->id)
             ->with(['item:id,name,images,category_id,status,released_at', 'item.category:id,name,slug'])
             ->applyFilters($request->validated())
-            ->when(
-                $request->boolean('random'),
+            ->tap(fn ($query) => match (true) {
                 // Cada petición baraja de nuevo: sirve para sacar una muestra de la primera página, no para paginar
-                fn ($query) => $query->inRandomOrder(),
-                fn ($query) => $query->when(
-                    $search !== null,
-                    fn ($votes) => $votes->orderByItemExactness($search),
-                    // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
-                    fn ($votes) => $votes->latest()->orderByDesc('id'),
-                ),
-            )
+                $request->boolean('random') => $query->inRandomOrder(),
+                $search !== null => $query->orderByItemExactness($search),
+                // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
+                default => $query->latest()->orderByDesc('id'),
+            })
             ->paginate($request->integer('per_page', 15));
 
         return $this->respondList(VoteResource::collection($votes), $this->paginationMeta($votes));

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Lists;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Lists\UserListResource;
-use App\Models\User;
 use App\Models\UserList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,7 +30,7 @@ class ListController extends Controller
             $list->loadExists(['likes as liked_by_me' => fn ($q) => $q->where('users.id', $viewer->id)]);
         }
 
-        $list->loadMissing(['user:id,username', 'user.'.User::PUBLIC_CARD]);
+        $list->loadMissing(UserList::AUTHOR_RELATIONS);
 
         return $this->respondData(new UserListResource($list));
     }

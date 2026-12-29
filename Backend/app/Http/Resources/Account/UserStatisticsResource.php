@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Account;
 
 use App\Http\Resources\Items\ItemListResource;
+use App\Models\Category;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -44,7 +45,7 @@ class UserStatisticsResource extends JsonResource
             /** @var array<int, array{category: array{id: string, name: string, slug: string, icon: string|null}, ratings: array{titles: int, average: float|null, distribution: array<int, array{min: int, max: int, count: int}>}, top_100: array{rated: int, total: int}}> */
             'by_category' => $this->resource['by_category']->map(fn (array $entry) => [
                 ...$entry,
-                'category' => $entry['category']->only(['id', 'name', 'slug', 'icon']),
+                'category' => $entry['category']->only(Category::SUMMARY),
             ])->all(),
             /** @var array<int, array{month: string, rated: int, imported: int}> */
             'monthly_activity' => $this->resource['monthly_activity'],

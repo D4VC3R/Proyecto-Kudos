@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Social;
 
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,7 +21,7 @@ class UserCuriosityResource extends JsonResource
             /** @var string */
             'unit' => $this->resource['unit'],
             /** @var array{id: string, name: string, slug: string, icon: string|null}|null */
-            'category' => $this->resource['category']?->only(['id', 'name', 'slug', 'icon']),
+            'category' => $this->resource['category']?->only(Category::SUMMARY),
             'user' => new PersonResource($this->resource['user']),
         ];
     }

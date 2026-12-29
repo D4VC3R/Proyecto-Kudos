@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Lists;
 use App\Actions\Lists\LikeListAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Lists\UserListResource;
-use App\Models\User;
 use App\Models\UserList;
 use App\Services\Social\UserBlockService;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +30,7 @@ class ListLikeController extends Controller
             ->where(fn ($query) => $query->where('is_editorial', true)
                 ->orWhereNotIn('lists.user_id', $blocks->blockedIds($user)))
             ->withPreviewItems()
-            ->with(['user:id,username', 'user.'.User::PUBLIC_CARD])
+            ->with(UserList::AUTHOR_RELATIONS)
             ->orderByDesc('list_likes.created_at')
             ->orderBy('lists.id')
             ->paginate(config('kudos.lists.liked_per_page'));
