@@ -130,7 +130,7 @@ test('una imagen que no carga desaparece de la galería y del visor', async ({ p
 });
 
 test('un admin descarta una foto de Commons desde el visor, que sigue en la siguiente sin perder el foco', async ({ page }) => {
-  const photos = [1, 2].map((id) => ({
+  const photos = [1, 2, 3].map((id) => ({
     ...COMMONS_CREDIT,
     title: undefined,
     thumb: `${CDN}/w780/${id}.jpg`,
@@ -143,23 +143,24 @@ test('un admin descarta una foto de Commons desde el visor, que sigue en la sigu
   await page.route(`${API_URL}/api/admin/items/${LIST_ITEM.id}/photos`, async (route) => {
     if (route.request().method() !== 'DELETE') return route.fallback();
     discarded.push(route.request().postDataJSON());
-    photos.shift();
+    photos.splice(1, 1);
     return route.fulfill({
       headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' },
-      json: { message: 'Foto descartada. En unos minutos se buscará otra.', data: {} },
+      json: { message: 'Foto descartada. Se buscará otra para su sitio.', data: {} },
     });
   });
   await login(page, ADMIN_USER);
   await page.goto(ITEM_PATH);
-  await thumbOf(page, 1, 2).click();
+  await thumbOf(page, 2, 3).click();
   const viewer = viewerOf(page);
 
   await expectAccessible(page, 'dialog[open]');
   await viewer.getByRole('button', { name: 'Descartar foto' }).click();
 
-  await expect(viewer.getByRole('img')).toHaveAttribute('src', `${CDN}/w1280/2.jpg`);
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', `${CDN}/w1280/3.jpg`);
+  await expect(viewer.getByRole('status')).toHaveText('2 de 2');
   await expect(viewer.getByRole('button', { name: 'Descartar foto' })).toBeFocused();
-  expect(discarded).toEqual([{ source_url: 'https://commons.wikimedia.org/wiki/File:Foto_1.jpg' }]);
+  expect(discarded).toEqual([{ source_url: 'https://commons.wikimedia.org/wiki/File:Foto_2.jpg' }]);
 });
 
 test('sin imágenes no hay galería', async ({ page }) => {

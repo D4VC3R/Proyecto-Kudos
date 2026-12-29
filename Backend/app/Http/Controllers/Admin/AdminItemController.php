@@ -75,7 +75,7 @@ class AdminItemController extends Controller
     {
         $updated = $action->execute($item, $request->user(), $request->validated('source_url'));
 
-        return $this->respondMutation('Foto descartada. En unos minutos se buscará otra.', new ItemDetailResource($updated));
+        return $this->respondMutation('Foto descartada. Se buscará otra para su sitio.', new ItemDetailResource($updated));
     }
 
     public function destroy(Request $request, Item $item): JsonResponse

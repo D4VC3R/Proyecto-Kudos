@@ -20,7 +20,8 @@ const ItemGallery = ({ item, preview = false }) => {
   if (preview ? !item.has_gallery : images.length === 0) return null;
 
   const currentIndex = Math.max(0, images.findIndex(({ thumb }) => thumb === current));
-  const move = (step) => setCurrent(images[(currentIndex + step + images.length) % images.length].thumb);
+  const thumbAt = (step) => images[(currentIndex + step + images.length) % images.length].thumb;
+  const move = (step) => setCurrent(thumbAt(step));
 
   const handleOpen = (thumb) => {
     setCurrent(thumb);
@@ -30,6 +31,9 @@ const ItemGallery = ({ item, preview = false }) => {
     if (thumb === current) move(1);
     setFailed((prev) => new Set(prev).add(thumb));
   };
+
+  // La respuesta puede llegar cuando ya se ve otra: entonces no se mueve.
+  const handleDiscard = () => setCurrent((shown) => (shown === current ? thumbAt(1) : shown));
 
   return (
     <section aria-labelledby="item-gallery" className="min-w-0">
@@ -68,7 +72,7 @@ const ItemGallery = ({ item, preview = false }) => {
           total={images.length}
           onMove={move}
           onError={handleError}
-          actions={<DiscardPhotoButton itemId={item.id} photo={images[currentIndex]} />}
+          actions={<DiscardPhotoButton itemId={item.id} photo={images[currentIndex]} onDiscard={handleDiscard} />}
         />
       )}
     </section>
