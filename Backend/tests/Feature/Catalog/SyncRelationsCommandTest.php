@@ -95,6 +95,29 @@ class SyncRelationsCommandTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_no_guarda_las_relaciones_excluidas_en_la_configuracion_y_borra_las_que_habia(): void
+    {
+        config(['discovery.relations.excluded_targets' => ['Q1'], 'discovery.relations.excluded_pairs' => ['Q100' => ['Q2']]]);
+        $film = $this->item('Q100');
+        $other = $this->item('Q200');
+        ItemRelation::query()->insert([
+            ['item_id' => $film->id, 'type' => 'saga', 'target_wikidata_id' => 'Q1'],
+            ['item_id' => $film->id, 'type' => 'based_on', 'target_wikidata_id' => 'Q2'],
+        ]);
+        $this->fakeWikidata([
+            ['Q100', 'P179', 'Q1'],
+            ['Q100', 'P144', 'Q2'],
+            ['Q100', 'P144', 'Q3'],
+            ['Q200', 'P179', 'Q1'],
+            ['Q200', 'P144', 'Q2'],
+        ]);
+
+        $this->artisan('catalog:sync-relations')->assertSuccessful();
+
+        // El par excluido es solo el de esa ficha; el destino excluido, el de todas.
+        $this->assertSame([[$other->id, 'based_on', 'Q2'], [$film->id, 'based_on', 'Q3']], $this->relations());
+    }
+
     public function test_borra_las_relaciones_que_ya_no_estan_en_wikidata_solo_de_los_items_del_lote(): void
     {
         $item = $this->item('Q100');

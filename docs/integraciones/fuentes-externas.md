@@ -138,6 +138,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 **Relaciones entre ítems (P840, P144 y P179):** por SPARQL, 50 ítems por consulta. `wbgetentities` no sabe devolver solo unas propiedades: el mismo lote ocupa 7 MB en lugar de 40 KB. Si WDQS agota su tiempo a mitad de la respuesta, ya ha enviado un 200: un JSON cortado es un error, no una lista vacía.
 - **P941 (inspirado en) no se usa:** suele ser una influencia («Logan» y «El precio del poder»), y que la declaración tenga referencia no separa las buenas. Las versiones de verdad están en P144 (basado en).
 - **No se exige referencia:** en P144 y P840, las declaraciones que no la tienen son igual de fiables, y en P179 solo la tiene una de cada cinco.
+- **P179 a veces no es una saga,** sino el catálogo de un estudio, una lista o una franja de televisión. Ni su tipo (P31) ni su tamaño las distinguen de las buenas, así que se excluyen una a una en `discovery.relations.excluded_targets`.
 
 **Destinos (Wikidata y Commons):**
 - Alcance: estados soberanos, ciudades de más de 300.000 habitantes y capitales de provincia españolas, todos con *sitelink* `eswiki` y foto (P18).
