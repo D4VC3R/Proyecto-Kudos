@@ -231,7 +231,7 @@ for (const { title, viewport } of [
     test('está con sesión y sin ella, y se elige con el ratón y con las flechas', async ({ page }) => {
       await page.goto('/');
       const footer = page.getByRole('contentinfo');
-      const palettes = footer.getByRole('radiogroup', { name: 'Cambiar tema' });
+      const palettes = footer.getByRole('radiogroup', { name: 'Tema' });
       const modes = footer.getByRole('radiogroup', { name: 'Modo' });
       await expect(palettes).toBeVisible();
 
