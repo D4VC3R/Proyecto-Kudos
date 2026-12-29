@@ -58,7 +58,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 - Búsqueda: `/search/movie` y `/search/tv`, con `?query=…&language=es-ES`.
 - Por ID de IMDb: `/find/{imdb_id}?external_source=imdb_id&language=es-ES` (importación de valoraciones).
 - La misma búsqueda con `language=en-US`, solo en esa importación y solo para comparar títulos: los archivos suelen traer el título en inglés y es-ES responde con el español y el original. Nada de esa respuesta se guarda.
-- Personas: `GET /person/{id}`, con `?language=es-ES&append_to_response=combined_credits,external_ids`.
+- Personas: `GET /person/{id}`, con el ID de `person_sources` y `?language=es-ES&append_to_response=combined_credits,external_ids`.
   - Biografía: la de TMDB en español; si está vacía, el resumen de Wikipedia ES del QID de `external_ids`, con su atribución (CC BY-SA); si tampoco, ninguna. **Nunca** en inglés.
   - De los créditos de una serie no cuenta la dirección, que es de episodios.
   - Fotos: enlazadas desde el CDN, en `w185` y `h632`.

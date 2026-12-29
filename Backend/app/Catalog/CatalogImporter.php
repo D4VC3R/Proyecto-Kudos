@@ -11,6 +11,7 @@ use App\Models\ItemSource;
 use App\Models\Person;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -274,25 +275,52 @@ final class CatalogImporter
     {
         $item->credits()->update(['position' => null, 'character' => null]);
 
-        // Por id: dos importaciones a la vez con personas en común se bloquearían entre sí si las guardan en otro orden.
-        $people = collect($data->people)->unique('id')->sortBy('id')->map(fn (array $person) => [
-            'id' => $person['id'],
-            'name' => $person['name'],
-            'photo_path' => $person['photo_path'],
-            'last_synced_at' => now(),
-        ]);
-
-        Person::query()->upsert($people->all(), ['id'], ['name', 'photo_path', 'last_synced_at']);
+        $ids = $this->savePeople($data);
 
         $credits = collect($data->people)->map(fn (array $person) => [
             'item_id' => $item->id,
-            'person_id' => $person['id'],
+            'person_id' => $ids[$person['id']],
             'role' => $person['role'],
             'character' => $person['character'],
             'position' => $person['position'],
         ]);
 
         ItemCredit::query()->upsert($credits->all(), ['item_id', 'person_id', 'role'], ['character', 'position']);
+    }
+
+    /**
+     * Crea a las personas del DTO que faltan y actualiza a las demás, a las que reconoce por su id en la fuente.
+     *
+     * @return Collection<int|string, int> id de cada persona por su id en la fuente
+     */
+    private function savePeople(CatalogItemData $data): Collection
+    {
+        // En orden: dos importaciones a la vez con personas en común se bloquearían entre sí si las guardan en otro.
+        $people = collect($data->people)->sortBy('id')->keyBy('id')->map(fn (array $person) => [
+            'name' => $person['name'],
+            'photo_path' => $person['photo_path'],
+            'last_synced_at' => now(),
+        ]);
+
+        $ids = Person::query()
+            ->join('person_sources', 'person_sources.person_id', '=', 'people.id')
+            ->where('provider', $data->provider)
+            ->whereIn('external_id', $people->keys())
+            ->orderBy('people.id')
+            ->lock('for update of people')
+            ->pluck('people.id', 'external_id');
+
+        $known = $ids->map(fn (int $id, int|string $externalId) => ['id' => $id, ...$people[$externalId]]);
+        Person::query()->upsert($known->values()->all(), ['id'], ['name', 'photo_path', 'last_synced_at']);
+
+        foreach ($people->diffKeys($ids) as $externalId => $attributes) {
+            $person = Person::query()->create($attributes);
+            // Si otro proceso acaba de crear a la misma persona, salta el índice único e import() repite.
+            $person->sources()->create(['provider' => $data->provider, 'external_id' => $externalId]);
+            $ids[$externalId] = $person->id;
+        }
+
+        return $ids;
     }
 
     /**

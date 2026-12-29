@@ -46,7 +46,7 @@ class ItemCredit extends Model
     public function scopeForItemDetail(Builder $query): Builder
     {
         return $query->whereNotNull('position')
-            ->with(['person:id,name,photo_path', 'personWithProfile:id,slug'])
+            ->with(['person:id,uuid,name,photo_path', 'personWithProfile:id,slug'])
             ->orderByDesc('role')
             ->orderBy('position');
     }

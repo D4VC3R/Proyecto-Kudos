@@ -8,8 +8,11 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Models\ItemCredit;
 use App\Models\ItemSource;
+use App\Models\Person;
+use App\Models\PersonSource;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -517,10 +520,39 @@ class CatalogImporterTest extends TestCase
             [9, 'director', 0, null],
             [5, 'cast', 0, 'Thomas Anderson'],
             [9, 'cast', null, null],
-        ], $item->credits()->orderByDesc('role')->orderBy('position')->get()
-            ->map(fn (ItemCredit $credit) => [$credit->person_id, $credit->role, $credit->position, $credit->character])
+        ], $item->credits()->orderByDesc('role')->orderBy('position')->with('person.sources')->get()
+            ->map(fn (ItemCredit $credit) => [$credit->person->tmdbId(), $credit->role, $credit->position, $credit->character])
             ->all());
         $this->assertDatabaseCount('people', 2);
-        $this->assertDatabaseHas('people', ['id' => 5, 'name' => 'Keanu Reeves', 'photo_path' => '/foto.jpg', 'slug' => null, 'profile_synced_at' => null]);
+        $this->assertDatabaseHas('people', ['name' => 'Keanu Reeves', 'photo_path' => '/foto.jpg', 'slug' => null, 'profile_synced_at' => null]);
+    }
+
+    public function test_reconoce_por_su_fuente_a_quien_ya_esta_en_otro_titulo(): void
+    {
+        $people = ['people' => [$this->person(5, 'cast', 0, name: 'Keanu Reeves')]];
+        $this->importer()->import($this->data($people));
+        $person = Person::query()->sole();
+        $person->update(['slug' => 'keanu-reeves', 'profile_synced_at' => now()]);
+
+        $other = $this->importer()->import($this->data([...$people, 'externalId' => 'movie:604', 'wikidataId' => null]));
+
+        $this->assertSame($person->fresh()->uuid, $other->credits()->sole()->person->uuid);
+        $this->assertSame('keanu-reeves', Person::query()->sole()->slug);
+    }
+
+    public function test_si_otro_proceso_crea_a_la_misma_persona_a_la_vez_se_repite_sin_duplicarla(): void
+    {
+        $attempts = 0;
+        Person::created(function (Person $person) use (&$attempts): void {
+            if (++$attempts === 1) {
+                $rivalId = DB::table('people')->insertGetId(['name' => 'Rival', 'last_synced_at' => now()]);
+                PersonSource::query()->create(['person_id' => $rivalId, 'provider' => 'tmdb', 'external_id' => '5']);
+            }
+        });
+
+        $item = $this->importer()->import($this->data(['people' => [$this->person(5, 'cast', 0)]]));
+
+        $this->assertSame(2, $attempts);
+        $this->assertSame(Person::query()->sole()->id, $item->credits()->sole()->person_id);
     }
 }
