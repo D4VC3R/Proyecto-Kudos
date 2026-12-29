@@ -2,6 +2,7 @@ import { useState } from 'react';
 import clsx from 'clsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import GalleryViewer from './GalleryViewer.jsx';
+import DiscardPhotoButton from './DiscardPhotoButton.jsx';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 import { GALLERY_TRACK } from './galleryStyles.js';
 
@@ -67,6 +68,7 @@ const ItemGallery = ({ item, preview = false }) => {
           total={images.length}
           onMove={move}
           onError={handleError}
+          actions={<DiscardPhotoButton itemId={item.id} photo={images[currentIndex]} />}
         />
       )}
     </section>

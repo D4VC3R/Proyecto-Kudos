@@ -1,5 +1,5 @@
-import { test, expect, expectAccessible, holdResponse, mockImages, nextFrames, patchJson, storeMode } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
+import { test, expect, expectAccessible, holdResponse, login, mockImages, nextFrames, patchJson, storeMode } from '../support/fixtures.js';
+import { ADMIN_USER, API_URL, LIST_ITEM, MOBILE, itemPath } from '../support/env.js';
 
 const ITEM_PATH = itemPath(LIST_ITEM);
 const ITEM_URL = `${API_URL}/api/items/${LIST_ITEM.id}`;
@@ -47,6 +47,7 @@ for (const mode of ['light', 'dark']) {
     await expect(viewer.getByRole('img', { name: `${LIST_ITEM.name}, imagen 2 de 8` })).toBeVisible();
     await expect(viewer.getByText('Escena del rodaje')).toBeVisible();
     await expect(viewer.getByText('Foto: Ana Autora, CC BY-SA 4.0, vía Wikimedia Commons')).toBeVisible();
+    await expect(viewer.getByRole('button', { name: 'Descartar foto' })).toHaveCount(0);
     await expectAccessible(page, 'dialog[open]');
 
     await viewer.getByRole('button', { name: 'Anterior' }).click();
@@ -126,6 +127,39 @@ test('una imagen que no carga desaparece de la galería y del visor', async ({ p
   // La tercera falla en grande: se pasa a la siguiente y ya solo quedan seis.
   await expect(viewerOf(page).getByRole('status')).toHaveText('2 de 6');
   await expect(viewerOf(page).getByRole('img')).toHaveAttribute('src', GALLERY[3].large);
+});
+
+test('un admin descarta una foto de Commons desde el visor, que sigue en la siguiente sin perder el foco', async ({ page }) => {
+  const photos = [1, 2].map((id) => ({
+    ...COMMONS_CREDIT,
+    title: undefined,
+    thumb: `${CDN}/w780/${id}.jpg`,
+    large: `${CDN}/w1280/${id}.jpg`,
+    source_url: `https://commons.wikimedia.org/wiki/File:Foto_${id}.jpg`,
+  }));
+  await mockImages(page, CDN, { width: 1280, height: 720 });
+  await patchJson(page, ITEM_URL, (item) => Object.assign(item, { gallery: photos, has_gallery: true }));
+  const discarded = [];
+  await page.route(`${API_URL}/api/admin/items/${LIST_ITEM.id}/photos`, async (route) => {
+    if (route.request().method() !== 'DELETE') return route.fallback();
+    discarded.push(route.request().postDataJSON());
+    photos.shift();
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': new URL(page.url()).origin, 'Access-Control-Allow-Credentials': 'true' },
+      json: { message: 'Foto descartada. En unos minutos se buscará otra.', data: {} },
+    });
+  });
+  await login(page, ADMIN_USER);
+  await page.goto(ITEM_PATH);
+  await thumbOf(page, 1, 2).click();
+  const viewer = viewerOf(page);
+
+  await expectAccessible(page, 'dialog[open]');
+  await viewer.getByRole('button', { name: 'Descartar foto' }).click();
+
+  await expect(viewer.getByRole('img')).toHaveAttribute('src', `${CDN}/w1280/2.jpg`);
+  await expect(viewer.getByRole('button', { name: 'Descartar foto' })).toBeFocused();
+  expect(discarded).toEqual([{ source_url: 'https://commons.wikimedia.org/wiki/File:Foto_1.jpg' }]);
 });
 
 test('sin imágenes no hay galería', async ({ page }) => {

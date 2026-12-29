@@ -17,10 +17,10 @@ const subscribeToFullscreen = (onChange) => {
 
 // Visor de la galería. Da la vuelta al llegar al final: un botón que se desactivara en el extremo perdería el foco.
 // El pie sale si la imagen trae `title` o el crédito de Commons, con los mismos campos que las de `images`; los lugares
-// de interés pueden traer además su artículo de Wikipedia.
+// de interés pueden traer además su artículo de Wikipedia. `actions` son botones sobre la imagen, junto a su crédito.
 // A pantalla completa va el `figure` y no el diálogo, que la API no admite: por eso los botones están dentro de él y no
 // en el `footer` del `Modal`.
-const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, onMove, onError }) => {
+const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, onMove, onError, actions }) => {
   const credit = getCommonsImageCredit(image);
   const hasSeveral = total > 1;
   const figureRef = useRef(null);
@@ -78,6 +78,7 @@ const GalleryViewer = ({ isOpen, onClose, title, image, alt, position, total, on
           <figcaption>
             {image.title && <p className="text-small font-semibold text-ink">{image.title}</p>}
             {credit && <ItemImageCredit credit={credit} />}
+            {actions}
             {image.wikipedia_url && (
               <p className="mt-1 text-small"><SourceLink href={image.wikipedia_url}>Leer más en Wikipedia</SourceLink></p>
             )}

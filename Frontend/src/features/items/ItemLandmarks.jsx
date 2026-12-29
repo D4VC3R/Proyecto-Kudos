@@ -9,8 +9,8 @@ import { useScrollRow } from '../../hooks/useScrollRow.js';
 import { GALLERY_TRACK } from './galleryStyles.js';
 import { isCountry } from './places.js';
 
-// La galería de los destinos. Al contrario que en `ItemGallery`, el lugar cuya foto no carga sigue en la fila y en el
-// visor, con el respaldo: su nombre y sus enlaces valen sin ella.
+// Los lugares de interés de un destino, con el visor de la galería. Al contrario que en `ItemGallery`, el lugar cuya foto
+// no carga sigue en la fila y en el visor, con el respaldo: su nombre y sus enlaces valen sin ella.
 const ItemLandmarks = ({ item }) => {
   const { name: itemName, attributes, landmarks } = item;
   const { ref, ...arrows } = useScrollRow(landmarks.length);
