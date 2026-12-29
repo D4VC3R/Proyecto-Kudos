@@ -7,17 +7,17 @@ use App\Models\Person;
 
 trait CreatesPeople
 {
-    /** Persona con ficha al día y en el reparto de cada ítem. */
-    protected function createPerson(int $id, array $items = [], array $attrs = []): Person
+    /** Persona de TMDB con ficha al día y en el reparto de cada ítem. */
+    protected function createPerson(int $tmdbId, array $items = [], array $attrs = []): Person
     {
         $person = Person::query()->create([
-            'id' => $id,
-            'name' => "Persona {$id}",
-            'slug' => "persona-{$id}",
+            'name' => "Persona {$tmdbId}",
+            'slug' => "persona-{$tmdbId}",
             'last_synced_at' => now(),
             'profile_synced_at' => now(),
             ...$attrs,
         ]);
+        $person->sources()->create(['provider' => 'tmdb', 'external_id' => $tmdbId]);
 
         foreach ($items as $item) {
             $this->addCredit($item, $person);

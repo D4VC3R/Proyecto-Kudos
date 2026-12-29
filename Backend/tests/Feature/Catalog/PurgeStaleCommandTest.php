@@ -6,6 +6,7 @@ use App\Jobs\Catalog\PurgeStaleCatalogItemsJob;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Person;
+use App\Models\PersonSource;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -231,7 +232,8 @@ class PurgeStaleCommandTest extends TestCase
 
         $this->artisan('catalog:purge-stale')->assertSuccessful();
 
-        $this->assertSame([1], Person::query()->pluck('id')->all());
+        $this->assertSame([$kept->id], Person::query()->pluck('id')->all());
+        $this->assertSame([$kept->id], PersonSource::query()->pluck('person_id')->all());
         $this->assertSame([$recent->id], $kept->credits()->pluck('item_id')->all());
     }
 

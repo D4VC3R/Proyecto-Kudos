@@ -16,7 +16,7 @@ class ItemCreditResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id' => $this->person_id,
+            'id' => $this->person->uuid,
             'name' => $this->person->name,
             // null si no tiene ficha: es lo que permite enlazarla.
             'slug' => $this->personWithProfile?->slug,

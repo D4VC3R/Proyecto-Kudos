@@ -66,10 +66,10 @@ class UniqueSlugRaceTest extends TestCase
             'ítem' => [fn () => Item::factory()->create(['name' => 'Mismo nombre'])],
             'persona' => [function () {
                 $person = Person::query()->create([
-                    'id' => fake()->unique()->randomNumber(),
                     'name' => 'Mismo nombre',
                     'last_synced_at' => now(),
                 ]);
+                $person->sources()->create(['provider' => 'tmdb', 'external_id' => fake()->unique()->randomNumber()]);
                 app(PersonSynchronizer::class)->sync($person);
 
                 return $person;
