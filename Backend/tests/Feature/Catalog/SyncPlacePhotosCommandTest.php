@@ -66,8 +66,9 @@ class SyncPlacePhotosCommandTest extends TestCase
      * Commons con esas fotos en cada búsqueda y, como portada actual, $cover (null: ya no existe).
      *
      * @param  Closure(string): list<array<string, mixed>>  $search
+     * @param  array<string, mixed>|(Closure(): array<string, mixed>)|null  $cover
      */
-    private function fakeCommons(Closure $search, ?array $cover = null): void
+    private function fakeCommons(Closure $search, array|Closure|null $cover = null): void
     {
         $jpeg = $this->jpeg();
 
@@ -75,9 +76,9 @@ class SyncPlacePhotosCommandTest extends TestCase
             'www.wikidata.org/*' => $this->wikidataEntities(['Q2807' => 'Q2807-madrid', 'Q29' => 'Q29-espana']),
             'commons.wikimedia.org/w/api.php*' => fn (Request $request) => Http::response(['query' => ['pages' => isset($request['gsrsearch'])
                 ? collect($search($request['gsrsearch']))->map(fn (array $photo, int $index) => [...$photo, 'index' => $index + 1])->all()
-                : array_filter([$cover]),
+                : array_filter([value($cover)]),
             ]]),
-            'commons.wikimedia.org/wiki/Special:FilePath/*' => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg']),
+            'commons.wikimedia.org/wiki/Special:FilePath/*' => fn () => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg']),
         ]);
     }
 
@@ -339,6 +340,34 @@ class SyncPlacePhotosCommandTest extends TestCase
         SyncPlacePhotosJob::dispatchSync($item->id);
 
         $this->assertEquals($item->images, $item->fresh()->images);
+    }
+
+    /** El descarte llega durante la consulta de la portada: de una foto de la galería, de la portada o de su sustituta. */
+    #[TestWith(['Cibeles.jpg', 'Madrid', 'Portada.jpg', ['Retiro.jpg']])]
+    #[TestWith(['Portada.jpg', 'Madrid', 'Cibeles.jpg', ['Retiro.jpg']])]
+    #[TestWith(['Cibeles.jpg', 'Satellite pictures of Spain', 'Retiro.jpg', []])]
+    public function test_una_foto_descartada_con_el_job_a_medias_no_vuelve(string $discarded, string $coverCategories, string $cover, array $gallery): void
+    {
+        $item = $this->place();
+        $this->fakeCommons(fn () => [$this->photo('Cibeles.jpg'), $this->photo('Retiro.jpg')], function () use ($item, $discarded, $coverCategories) {
+            $fresh = $item->fresh();
+            $fresh->update(['discarded_photos' => array_values(array_unique([...$fresh->discarded_photos ?? [], self::FILE_PAGE.$discarded]))]);
+
+            return $this->photo('Portada.jpg', meta: ['Categories' => $coverCategories]);
+        });
+
+        $job = (new SyncPlacePhotosJob($item->id))->withFakeQueueInteractions();
+        $this->app->call([$job, 'handle']);
+
+        $job->assertReleased(60);
+        $this->assertNull($item->fresh()->gallery_synced_at);
+        $this->assertNotContains($discarded, $this->galleryOf($item));
+
+        SyncPlacePhotosJob::dispatchSync($item->id);
+
+        $this->assertSame(self::FILE_PAGE.$cover, $item->fresh()->images[0]['source_url']);
+        $this->assertSame($gallery, $this->galleryOf($item));
+        $this->assertNotNull($item->fresh()->gallery_synced_at);
     }
 
     public function test_una_portada_descartada_sin_otra_que_poner_se_quita(): void

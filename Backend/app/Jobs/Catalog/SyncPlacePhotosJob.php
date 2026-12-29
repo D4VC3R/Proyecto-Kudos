@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -52,11 +53,9 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $max = config('catalog.places.photos.max');
-
         try {
             // Una más, por si hace falta para la portada.
-            $photos = $finder->find($item, $max + 1);
+            $photos = $finder->find($item, config('catalog.places.photos.max') + 1);
         } catch (WikimediaBusyException|RequestException $e) {
             if ($e instanceof RequestException && $e->response->status() !== 429) {
                 throw $e;
@@ -69,7 +68,8 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
 
         // Un admin puede haber descartado una foto durante la búsqueda.
         $item->refresh();
-        $photos = collect($photos)->whereNotIn('source_url', $item->discarded_photos ?? [])->values()->all();
+        $discarded = $item->discarded_photos ?? [];
+        $photos = collect($photos)->whereNotIn('source_url', $discarded)->values()->all();
 
         $cover = $item->images[0]['source_url'] ?? null;
         $newCover = $this->newCover($item, $photos, $commons);
@@ -82,21 +82,48 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
             }
 
             $photos = array_values(array_filter($photos, fn (array $photo) => $photo !== $newCover));
-        } elseif (in_array($cover, $item->discarded_photos ?? [], true)) {
+        } elseif (in_array($cover, $discarded, true)) {
             DownloadItemImagesJob::dispatchSync($item->id, []); // descartada y sin otra que poner
         }
 
-        // Sin tocar updated_at, como en SyncClimateJob.
-        Item::withoutTimestamps(fn () => $item->update([
-            'gallery' => array_map(
-                fn (array $photo) => ['thumb' => $photo['thumb'], 'large' => $photo['large'], ...CommonsClient::publishableCredit($photo)],
-                array_slice($photos, 0, $max),
-            ),
-            'gallery_synced_at' => now(),
-            'discarded_photos' => $newCover !== null && $cover !== null
-                ? array_values(array_unique([...$item->discarded_photos ?? [], $cover]))
-                : $item->discarded_photos,
-        ]));
+        if (! $this->save($photos, $discarded, $newCover !== null ? $cover : null)) {
+            $this->retryLater();
+        }
+    }
+
+    /**
+     * Guarda la galería. false si un admin ha descartado otra foto desde que se leyó $discarded: el job que encola se pierde,
+     * porque este es único, así que hay que repetirlo para poner otra en su lugar.
+     *
+     * @param  list<Photo>  $photos
+     * @param  list<string>  $discarded
+     */
+    private function save(array $photos, array $discarded, ?string $oldCover): bool
+    {
+        return DB::transaction(function () use ($photos, $discarded, $oldCover) {
+            $item = Item::query()->lockForUpdate()->find($this->itemId);
+
+            if ($item === null) {
+                return true;
+            }
+
+            $current = $item->discarded_photos ?? [];
+            $isUpToDate = $current === $discarded;
+
+            // Sin tocar updated_at, como en SyncClimateJob.
+            Item::withoutTimestamps(fn () => $item->update([
+                'gallery' => collect($photos)
+                    ->whereNotIn('source_url', $current)
+                    ->take(config('catalog.places.photos.max'))
+                    ->map(fn (array $photo) => ['thumb' => $photo['thumb'], 'large' => $photo['large'], ...CommonsClient::publishableCredit($photo)])
+                    ->values()
+                    ->all(),
+                'gallery_synced_at' => $isUpToDate ? now() : null,
+                'discarded_photos' => $oldCover !== null ? array_values(array_unique([...$current, $oldCover])) : $item->discarded_photos,
+            ]));
+
+            return $isUpToDate;
+        });
     }
 
     /** Cada vez más tarde, hasta cinco minutos: insistir satura más el buscador. */
