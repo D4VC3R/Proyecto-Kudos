@@ -26,12 +26,6 @@ final class TextMatch
      */
     private const MIN_TEXT_SIMILARITY = 0.7;
 
-    /**
-     * Parecido mínimo del texto completo con el nombre de una persona. Con menos, entre cien mil nombres siempre hay uno:
-     * «matrix» encontraría a alguien apellidado «Matrita».
-     */
-    private const MIN_NAME_SIMILARITY = 0.55;
-
     private const MIN_SIMILAR_LENGTH = 4;
 
     /** @var list<string> */
@@ -118,7 +112,7 @@ final class TextMatch
      */
     public function similarName(): array
     {
-        return $this->similar($this->variants[0], self::MIN_NAME_SIMILARITY);
+        return $this->similar($this->variants[0], self::MIN_WORD_SIMILARITY);
     }
 
     /** @return array{string, list<string|float>} */

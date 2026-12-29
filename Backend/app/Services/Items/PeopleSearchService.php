@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Las personas a las que se refiere el texto de una búsqueda de ítems. Casi todas las palabras de un título son también
- * el nombre de alguien, así que hace falta una coincidencia clara: el nombre o el apellido completos de una persona más
- * popular que cualquier título con esas palabras. Los nombres a medias o con erratas solo cuentan si no hay ningún título.
+ * el nombre de alguien, así que hace falta una coincidencia clara: el nombre o el apellido completos de una persona al
+ * menos tan popular como cualquier película o serie con esas palabras. Los nombres a medias o con erratas solo cuentan si
+ * no hay ningún título.
  */
 class PeopleSearchService
 {
@@ -27,7 +28,8 @@ class PeopleSearchService
             return new Collection;
         }
 
-        $titlePopularity = (float) Item::query()->visible()
+        // Solo los títulos con personas: en un destino la popularidad son sus habitantes, y en un videojuego, sus valoraciones
+        $titlePopularity = (float) Item::query()->visible()->whereHas('credits')
             ->whereRaw(...(new TextMatch('items.search_text', $text))->completeWords())
             ->max('popularity');
 

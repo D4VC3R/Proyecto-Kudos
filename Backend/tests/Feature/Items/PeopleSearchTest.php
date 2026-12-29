@@ -80,6 +80,7 @@ class PeopleSearchTest extends TestCase
     #[TestWith(['de niro robert'])]
     #[TestWith(['robert de nir'])]
     #[TestWith(['rovert de niro'])]
+    #[TestWith(['deniro'])]
     #[TestWith(['rober'])]
     public function test_encuentra_a_la_persona_escrita_de_otra_forma(string $text): void
     {
@@ -98,11 +99,20 @@ class PeopleSearchTest extends TestCase
         $this->assertFinds('zendaya', ['Zendaya'], ['Dune', 'Euphoria']);
     }
 
+    public function test_un_apellido_con_una_errata(): void
+    {
+        $this->createPerson(1032, [$this->createTitle('Casino', 2), $this->createTitle('Taxi Driver')], ['name' => 'Martin Scorsese']);
+
+        $this->assertFinds('scorcese', ['Martin Scorsese'], ['Casino', 'Taxi Driver']);
+    }
+
     public function test_la_busqueda_de_un_titulo_no_se_llena_de_personas(): void
     {
-        $this->createTitle('Harry Potter', 50);
-        $this->createTitle('La casa de papel', 40);
-        $this->createTitle('Robert el conquistador');
+        $this->createPerson(9, [
+            $this->createTitle('Harry Potter', 50),
+            $this->createTitle('La casa de papel', 40),
+            $this->createTitle('Robert el conquistador'),
+        ]);
         $others = [$this->createTitle('Matrix', 10), $this->createTitle('Speed', 10)];
         foreach (['Harry Potter', 'Robert Casa', 'Robert De Niro', 'Papel La'] as $position => $name) {
             $this->createPerson($position + 1, $others, ['name' => $name]);
@@ -115,9 +125,17 @@ class PeopleSearchTest extends TestCase
         $this->assertFinds('matri', [], ['Matrix']);
     }
 
+    public function test_un_destino_con_el_mismo_nombre_no_oculta_a_la_persona(): void
+    {
+        $this->createTitle('Washington', 689545);
+        $this->createPerson(5292, [$this->createTitle('Training Day', 60), $this->createTitle('Fences', 30)], ['name' => 'Denzel Washington']);
+
+        $this->assertFinds('washington', ['Denzel Washington'], ['Washington', 'Training Day', 'Fences']);
+    }
+
     public function test_un_titulo_que_no_esta_no_encuentra_un_nombre_que_solo_se_le_parece(): void
     {
-        $this->createPerson(1, [$this->createTitle('Speed')], ['name' => 'Sanwa Matrita']);
+        $this->createPerson(1, [$this->createTitle('Speed')], ['name' => 'Anna Matray']);
 
         $this->assertFinds('matrix', [], []);
     }
