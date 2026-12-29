@@ -89,6 +89,40 @@ test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({
   await expect(page.getByText(/^Descubrir · /)).toBeVisible();
 });
 
+test('desde la ficha, «Volver a Descubrir» lleva al mismo título o, si se ha valorado allí, al siguiente', async ({ page }) => {
+  await login(page, await registerUser());
+  const votePath = `/${FILTER_ITEM.category}/descubrir`;
+  await page.goto(votePath);
+  const title = page.getByRole('heading', { level: 1 });
+  const backLink = page.getByRole('link', { name: 'Volver a Descubrir' });
+  const openDetail = async () => {
+    await page.getByRole('link', { name: 'Ver ficha completa' }).click();
+    await expect(actionBar(page)).toBeVisible();
+  };
+  await expect(page.getByRole('link', { name: 'Ver ficha completa' })).toBeVisible();
+  const name = await title.textContent();
+
+  await openDetail();
+  await expect(backLink).toBeInViewport();
+  // Recargar vacía la caché del navegador: el título que vuelve es el que guarda la cola.
+  await page.reload();
+  await backLink.click();
+  await expect(page).toHaveURL(votePath);
+  await expect(title).toHaveText(name);
+
+  await openDetail();
+  await wantButton(page).click();
+  await expect(wantButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await backLink.click();
+  await expect(page).toHaveURL(votePath);
+  await expect(page.getByRole('link', { name: 'Ver ficha completa' })).toBeVisible();
+  await expect(title).not.toHaveText(name);
+
+  await page.goto(itemPath(FILTER_ITEM));
+  await expect(actionBar(page)).toBeVisible();
+  await expect(backLink).toHaveCount(0);
+});
+
 test('«/:categorySlug/vote» redirige a la cola nueva sin dejar la ruta vieja en el historial', async ({ page }) => {
   await login(page, await registerUser());
   await page.goto('/');

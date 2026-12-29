@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 const VoteActionButtons = ({ itemUrl, showComments, onToggleComments, commentsId }) => {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <Button as={Link} to={itemUrl} variant="link">
+      <Button as={Link} to={itemUrl} state={{ isFromDiscover: true }} variant="link">
         Ver ficha completa
       </Button>
       <Button
