@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 
 const THEME_STORAGE_KEY = 'kudos.theme';
 export const PALETTES = ['azulejo', 'original', 'taquilla', 'videoclub'];
-export const MODES = ['light', 'dark', 'system'];
+export const MODES = ['light', 'dark'];
 
+// `system` no se puede elegir: es el modo de quien aún no ha elegido ninguno.
 const DEFAULTS = { palette: 'azulejo', mode: 'system' };
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
@@ -107,7 +108,7 @@ const subscribe = (listener) => {
 const getSnapshot = () => current;
 
 /**
- * Tema de la interfaz: paleta y modo (claro, oscuro o el del sistema).
+ * Tema de la interfaz: paleta y modo (claro, oscuro o, hasta que se elige uno, el del sistema).
  *
  * El estado vive a nivel de módulo, así que todas las instancias del hook comparten el mismo valor.
  * Se guarda en `localStorage` (`kudos.theme`) y se aplica en `<html>` con `data-palette` y la clase `dark`.

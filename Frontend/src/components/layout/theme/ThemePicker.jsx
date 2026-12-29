@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
 import { useTheme } from './useTheme.js';
 import { centerOf, runThemeTransition } from './themeTransition.js';
@@ -17,7 +17,6 @@ const PALETTE_OPTIONS = [
 const MODE_OPTIONS = [
   { value: 'light', label: 'Claro', icon: Sun },
   { value: 'dark', label: 'Oscuro', icon: Moon },
-  { value: 'system', label: 'Sistema', icon: Monitor },
 ];
 
 const OPTION = `inline-flex min-h-11 items-center gap-2 rounded-sm border border-line px-3 text-small text-ink aria-checked:border-ink ${FOCUS_RING}`;
@@ -33,7 +32,9 @@ const Swatch = ({ canvas, accent }) => (
 // Selector de paleta y de modo, en el pie: dos grupos de radios que se manejan con las flechas del teclado. En
 // escritorio va todo en una línea.
 const ThemePicker = ({ className }) => {
-  const { palette, mode, setPalette, setMode } = useTheme();
+  const { palette, mode, isDark, setPalette, setMode } = useTheme();
+  // Quien no ha elegido modo ve el de su dispositivo: se marca ese.
+  const shownMode = isDark ? 'dark' : 'light';
   const titleId = useId();
 
   const choosePalette = (value) => {
@@ -90,7 +91,7 @@ const ThemePicker = ({ className }) => {
 
       <div {...groupProps} aria-label="Modo" className="flex flex-wrap gap-2 lg:ml-auto">
         {MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
-          <button key={value} {...optionProps(mode === value)} onClick={(e) => chooseMode(value, e)}>
+          <button key={value} {...optionProps(shownMode === value)} onClick={(e) => chooseMode(value, e)}>
             <Icon size={16} aria-hidden="true" />
             <span>{label}</span>
           </button>
