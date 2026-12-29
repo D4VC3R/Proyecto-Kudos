@@ -14,8 +14,7 @@ const LegalNoticePage = () => {
 
       <LegalSection title="2. Qué es Kudos">
         <p>
-          Proyecto sin ánimo de lucro, Proyecto Final del ciclo de Desarrollo de Aplicaciones Web (IES Paco Mollà). No
-          hay publicidad, afiliados ni funciones de pago.
+          Proyecto sin ánimo de lucro. No hay publicidad, afiliados ni funciones de pago.
         </p>
       </LegalSection>
 
