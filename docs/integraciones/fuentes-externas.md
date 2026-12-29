@@ -63,6 +63,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
   - De los créditos de una serie no cuenta la dirección, que es de episodios.
   - Fotos: enlazadas desde el CDN, en `w185` y `h632`.
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
+- Países de una película (`production_countries`): se guarda el nombre que `intl` da a su código, no el código. Su destino se busca al revés, del nombre al código y de este al QID (`Country`), sin pedir nada a TMDB. Se reconocen los nombres en español y en inglés, porque la imagen de producción no traía los datos de ICU en español. Una película guardada en inglés pasa al español al refrescarse.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Galería: `include_image_language=null` deja solo los fondos sin texto. Se enlazan en `w780` y `w1280`.
 - Tráiler: el de tipo `Trailer` en español o, si no hay, en el idioma original o en inglés; dentro del mismo idioma, el oficial. `include_video_language` lleva una lista fija de idiomas (`AbstractTmdbProvider::VIDEO_LANGUAGES`) porque el original aún no se conoce al pedir el detalle. No admite todos: con los 187 de TMDB responde 200 sin ningún vídeo.

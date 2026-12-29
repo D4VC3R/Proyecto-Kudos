@@ -23,9 +23,10 @@ FROM php:${PHP_VERSION}-fpm-alpine${ALPINE_VERSION} AS base
 ARG PHPREDIS_VERSION
 
 # Las librerías de ejecución se quedan; las de compilación (.build-deps) se borran en la misma capa
-# para que no ocupen espacio en la imagen final.
+# para que no ocupen espacio en la imagen final. icu-libs solo trae los datos en inglés: sin icu-data-full,
+# los países y los idiomas del catálogo se guardarían en inglés.
 RUN set -eux; \
-    apk add --no-cache freetype icu-libs libjpeg-turbo libpng libpq libwebp libzip; \
+    apk add --no-cache freetype icu-data-full icu-libs libjpeg-turbo libpng libpq libwebp libzip; \
     apk add --no-cache --virtual .build-deps $PHPIZE_DEPS freetype-dev icu-dev libjpeg-turbo-dev \
         libpng-dev libpq-dev libwebp-dev libzip-dev; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
