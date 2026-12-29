@@ -9,6 +9,7 @@ import { useTransitionLink } from '../../hooks/useTransitionLink.js';
 import { useRememberItemPreview } from './useItemQueries.js';
 import { useItemPrefetchIntent } from './useItemPrefetchIntent.js';
 import { buildItemUrl } from '../../lib/search.js';
+import { formatSearchedPerson } from '../people/people.js';
 import { formatScore } from '../../lib/formatters.js';
 
 // A partir de la octava, las tarjetas suben a la vez para no hacer esperar.
@@ -84,6 +85,9 @@ const ItemCard = ({ item, index = 0, imagePriority = 'lazy' }) => {
         <ItemCardLink item={item} url={url} imagePriority={imagePriority} />
       ) : (
         <div><ItemCardBody item={item} imagePriority={imagePriority} /></div>
+      )}
+      {item.searched_person && (
+        <p className="mb-1 wrap-break-word text-caption text-ink-muted">{formatSearchedPerson(item.searched_person)}</p>
       )}
       <AttributeChips variant="card" category={item.category} schema={item.category?.attribute_schema} attributes={item.attributes} />
       <div className="mt-2 flex items-center justify-between gap-2">

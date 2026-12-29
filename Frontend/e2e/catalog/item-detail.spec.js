@@ -1,5 +1,5 @@
-import { test, expect, countViewTransitions, holdResponse, login, registerUser, submitLogin } from '../support/fixtures.js';
-import { API_URL, LIST_ITEM, itemPath } from '../support/env.js';
+import { test, expect, countViewTransitions, holdResponse, login, patchJson, registerUser, submitLogin } from '../support/fixtures.js';
+import { API_URL, LIST_ITEM, PLACE_ITEM, itemPath } from '../support/env.js';
 
 const ITEM_PATH = itemPath(LIST_ITEM);
 
@@ -133,4 +133,20 @@ test('un doble clic publica un solo comentario y una sola respuesta', async ({ p
   await comment.getByRole('button', { name: 'Enviar respuesta' }).dblclick();
   await expect(comment.getByText('Una respuesta E2E')).toBeVisible();
   expect(posts).toBe(2);
+});
+
+test('en «Países» solo lleva enlace el que tiene destino, y abre su ficha', async ({ page }) => {
+  await patchJson(page, `${API_URL}/api/items/${LIST_ITEM.id}`, (item) => {
+    item.attributes = { ...item.attributes, countries: ['Estados Unidos', 'Italia'] };
+    item.production_places = [{ country: 'Estados Unidos', id: PLACE_ITEM.id, category: { slug: PLACE_ITEM.category } }];
+  });
+  await page.goto(ITEM_PATH);
+
+  const countries = page.getByRole('definition').filter({ hasText: 'Estados Unidos' });
+  await expect(countries).toHaveText('Estados Unidos, Italia');
+  await expect(countries.getByRole('link')).toHaveText(['Estados Unidos']);
+  await countries.getByRole('link').click();
+
+  await expect(page).toHaveURL(itemPath(PLACE_ITEM));
+  await expect(page.getByRole('heading', { level: 1, name: PLACE_ITEM.name })).toBeVisible();
 });

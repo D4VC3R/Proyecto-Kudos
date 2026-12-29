@@ -4,6 +4,7 @@ namespace App\Catalog\Providers;
 
 use App\Catalog\CatalogItemData;
 use App\Catalog\Clients\TmdbClient;
+use App\Catalog\Support\Country;
 use App\Catalog\Support\Qid;
 use App\Catalog\Support\Sources;
 use Illuminate\Support\Facades\Cache;
@@ -469,14 +470,10 @@ abstract class AbstractTmdbProvider implements CatalogProvider
         foreach (is_array($countries) ? $countries : [] as $country) {
             $code = is_array($country) ? ($country['iso_3166_1'] ?? null) : null;
 
-            if (! is_string($code) || preg_match('/^[A-Za-z]{2}$/', $code) !== 1) {
-                continue;
-            }
+            $name = is_string($code) && preg_match('/^[A-Za-z]{2}$/', $code) === 1 ? Country::name($code) : null;
 
-            $display = Locale::getDisplayRegion('-'.strtoupper($code), 'es');
-
-            if ($display !== '' && $display !== strtoupper($code) && ! in_array($display, $names, true)) {
-                $names[] = $display;
+            if ($name !== null && ! in_array($name, $names, true)) {
+                $names[] = $name;
             }
         }
 

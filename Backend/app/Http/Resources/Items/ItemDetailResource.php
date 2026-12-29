@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\User;
 use App\Services\Items\ItemAttribution;
 use App\Services\Items\ItemStatsService;
+use App\Services\Items\ProductionPlacesService;
 use App\Services\Social\ConnectionService;
 use App\Services\Social\UserBlockService;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class ItemDetailResource extends ItemListResource
             // Media de cada mes, de enero a diciembre: °C y mm al mes. La versión y la fecha son para citar a NASA POWER.
             /** @var array{temperatures: list<float>, precipitation: list<float>, period: string, version: string, accessed_on: string}|null */
             'climate' => $item->climate,
+            'production_places' => app(ProductionPlacesService::class)->for($item),
             'people' => ItemCreditResource::collection($this->whenLoaded('credits')),
             'rating_distribution' => app(ItemStatsService::class)->ratingDistribution($item->id),
             'attribution' => [

@@ -3,16 +3,19 @@
 namespace Database\Seeders;
 
 use App\Actions\Account\RegisterUserAction;
+use App\Catalog\Support\Sources;
 use App\Models\Category;
 use App\Models\Item;
+use App\Models\ItemCredit;
 use App\Models\ItemRelation;
+use App\Models\Person;
 use App\Notifications\UsernameAssignedNotification;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
  * Datos de los tests E2E de Playwright (Frontend/e2e): categorías, roles, diez ítems con ID fijo, una
- * cuenta con correo y una administradora, que no se pueden crear por la API. Los demás tests registran su
+ * persona, una cuenta con correo y una administradora, que no se pueden crear por la API. Los demás tests registran su
  * propia cuenta, así no comparten votos ni listas y un reintento empieza de cero. Ver docs/frontend/e2e.md.
  */
 class E2eSeeder extends Seeder
@@ -42,6 +45,9 @@ class E2eSeeder extends Seeder
         '0e2e0000-0000-4000-8000-000000000009',
         '0e2e0000-0000-4000-8000-000000000010',
     ];
+
+    /** Persona con página: actúa en los dramas 3 y 4, y dirige el 4. */
+    public const PERSON = ['name' => 'Sofía Intérprete', 'slug' => 'sofia-interprete'];
 
     /** Cuenta con correo, que el registro no pide, con el aviso de su nombre de usuario. */
     public const EMAIL_USER = ['username' => 'cuenta_con_correo', 'email' => 'cuenta@kudos.test', 'password' => 'contrasena-e2e-1234'];
@@ -84,6 +90,8 @@ class E2eSeeder extends Seeder
             });
         }
 
+        $this->createPerson();
+
         Item::query()->whereKey(self::PLACE_ITEM_ID)->update(['wikidata_id' => 'Q1']);
         ItemRelation::query()->insert(['item_id' => self::LIST_ITEM_ID, 'type' => ItemRelation::TYPE_SET_IN, 'target_wikidata_id' => 'Q1']);
 
@@ -94,6 +102,15 @@ class E2eSeeder extends Seeder
 
         [$admin] = app(RegisterUserAction::class)->execute(self::ADMIN_USER);
         $admin->syncRoles('admin');
+    }
+
+    private function createPerson(): void
+    {
+        $person = Person::query()->create([...self::PERSON, 'last_synced_at' => now(), 'profile_synced_at' => now()]);
+        $person->sources()->create(['provider' => Sources::TMDB, 'external_id' => '1']);
+        foreach ([[2, ItemCredit::ROLE_CAST], [3, ItemCredit::ROLE_CAST], [3, ItemCredit::ROLE_DIRECTOR]] as [$drama, $role]) {
+            ItemCredit::query()->insert(['item_id' => self::DRAMA_ITEM_IDS[$drama], 'person_id' => $person->id, 'role' => $role, 'position' => 0]);
+        }
     }
 
     /**

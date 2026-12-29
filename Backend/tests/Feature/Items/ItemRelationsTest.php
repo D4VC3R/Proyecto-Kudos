@@ -42,7 +42,7 @@ class ItemRelationsTest extends TestCase
     private function relatedIds(Item $item): array
     {
         $data = $this->getJson("/api/items/{$item->id}/relations")->assertOk()->json('data');
-        $this->assertSame(['set_in', 'based_on', 'inspired_by', 'adaptations', 'saga', 'set_here'], array_keys($data));
+        $this->assertSame(['set_in', 'based_on', 'adaptations', 'saga', 'set_here'], array_keys($data));
 
         return array_filter(array_map(fn (array $items) => array_column($items, 'id'), $data));
     }
@@ -51,21 +51,25 @@ class ItemRelationsTest extends TestCase
     {
         $paris = $this->createItem($this->destinos, ['wikidata_id' => 'Q90']);
         $original = $this->film('Q1');
-        $inspiration = $this->film('Q2');
-        $film = $this->film('Q3');
+        $film = $this->film('Q2');
         // Q999 no está en el catálogo: un barrio o un libro.
         $this->relate($film, 'set_in', 'Q90', 'Q999');
         $this->relate($film, 'based_on', 'Q1', 'Q999');
-        $this->relate($film, 'inspired_by', 'Q2', 'Q1');
 
-        $this->assertEqualsCanonicalizing(['set_in', 'based_on', 'inspired_by'], array_keys($groups = $this->relatedIds($film)));
-        $this->assertSame([$paris->id], $groups['set_in']);
-        $this->assertSame([$original->id], $groups['based_on']);
-        $this->assertEqualsCanonicalizing([$original->id, $inspiration->id], $groups['inspired_by']);
+        $this->assertSame(['set_in' => [$paris->id], 'based_on' => [$original->id]], $this->relatedIds($film));
         $this->assertSame(['set_here' => [$film->id]], $this->relatedIds($paris));
-        // Basada e inspirada en la misma obra: una sola vez.
         $this->assertSame(['adaptations' => [$film->id]], $this->relatedIds($original));
-        $this->assertSame(['adaptations' => [$film->id]], $this->relatedIds($inspiration));
+    }
+
+    public function test_una_obra_que_solo_se_inspira_en_otra_no_sale_en_ninguna_de_las_dos_fichas(): void
+    {
+        $scarface = $this->film('Q47075');
+        $logan = $this->film('Q24053263');
+        // Como las filas que guardaban las sincronizaciones anteriores.
+        $this->relate($logan, 'inspired_by', 'Q47075');
+
+        $this->assertSame([], $this->relatedIds($scarface));
+        $this->assertSame([], $this->relatedIds($logan));
     }
 
     public function test_la_saga_son_los_demas_items_con_el_mismo_qid_por_orden_de_estreno(): void

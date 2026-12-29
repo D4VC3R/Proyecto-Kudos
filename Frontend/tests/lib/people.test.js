@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findLinkedPerson, getPersonFacts } from '../../src/features/people/people.js';
+import { findLinkedPerson, formatSearchedPerson, getPersonFacts } from '../../src/features/people/people.js';
 
 const PEOPLE = [
   { name: 'Ana', role: 'director', slug: 'ana' },
@@ -23,4 +23,10 @@ test('get_person_facts_skips_missing_data', () => {
     [['birthday', '2 de mayo de 1980'], ['place_of_birth', 'Madrid, España']],
   );
   assert.deepEqual(getPersonFacts({ birthday: null, place_of_birth: null, deathday: null }), []);
+});
+
+test('format_searched_person_tells_acting_from_making', () => {
+  assert.equal(formatSearchedPerson({ name: 'Ana', role: 'cast' }), 'Con Ana');
+  assert.equal(formatSearchedPerson({ name: 'Ana', role: 'director' }), 'De Ana');
+  assert.equal(formatSearchedPerson({ name: 'Ana', role: 'creator' }), 'De Ana');
 });

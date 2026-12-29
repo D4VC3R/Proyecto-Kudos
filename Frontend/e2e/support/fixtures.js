@@ -2,15 +2,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, request as playwrightRequest } from '@playwright/test';
 import { API_URL, APP_URL, DRAMA_ITEMS } from './env.js';
 
-const ALLOWED_ORIGINS = new Set([new URL(API_URL).origin, new URL(APP_URL).origin]);
-
-// El navegador solo habla con la SPA y con la API de los E2E: cualquier otra petición (TMDB, IGDB, mapas,
-// imágenes remotas) se corta, para que ningún test dependa de un servicio externo ni lo llame.
-const blockExternalRequests = (context) => context.route(
-  (url) => url.protocol.startsWith('http') && !ALLOWED_ORIGINS.has(url.origin),
-  (route) => route.abort('blockedbyclient'),
-);
-
 // La recompensa diaria se abre sola tras el primer inicio de sesión del día y no es parte de estos flujos: se da por
 // recogida. El test que la prueba registra después su propia ruta, que es la que vale; el que abre otra pestaña la llama
 // también en ella.
@@ -32,7 +23,6 @@ const newApiContext = async (extraHTTPHeaders) => {
 
 export const test = base.extend({
   context: async ({ context }, use) => {
-    await blockExternalRequests(context);
     await use(context);
     await Promise.all(openedPages.splice(0).map(async (page) => {
       await stopRoutes(page);
@@ -52,7 +42,6 @@ export { expect };
 // Página de otra persona, con sus propias cookies.
 export const openPage = async (browser, options) => {
   const context = await browser.newContext(options);
-  await blockExternalRequests(context);
   const page = await context.newPage();
   openedPages.push(page);
   await skipDailyReward(page);

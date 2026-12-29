@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { twMerge } from '../../../lib/twMerge.js';
+import Avatar from '../../ui/Avatar.jsx';
 import ItemThumb from '../../../features/items/ItemThumb.jsx';
 import { useGlobalSearch } from './useGlobalSearch.js';
 import { getOptionId } from './combobox.js';
@@ -52,26 +53,26 @@ const GlobalSearch = ({ className = '', onNavigate, inputRef, inline = false }) 
             <p className="px-2.5 py-2 text-small text-ink-muted">No hay resultados para «{state.term}».</p>
           ) : (
             <ul id={state.listboxId} role="listbox" aria-label="Resultados de la búsqueda" className="grid grid-cols-1 gap-0.5">
-              {state.results.map((item, index) => {
+              {state.results.map((option, index) => {
                 const isActive = index === state.activeIndex;
                 return (
                   <li
-                    key={item.id}
+                    key={option.id}
                     id={getOptionId(state.listboxId, index)}
                     role="option"
                     aria-selected={isActive}
-                    onClick={() => actions.handleResultClick(item)}
+                    onClick={() => actions.handleResultClick(option)}
                     className={twMerge(
                       'flex w-full cursor-pointer items-center gap-3 rounded-sm px-2.5 py-2 text-left hover:bg-line/60',
                       isActive && 'bg-line/60 ring-2 ring-inset ring-accent'
                     )}
                   >
-                    <ItemThumb item={item} className="h-12 w-8 rounded-sm" />
+                    {option.person
+                      ? <Avatar src={option.person.photo?.thumb} className="h-8 w-8 bg-line" />
+                      : <ItemThumb item={option.item} className="h-12 w-8 rounded-sm" />}
                     <div className="min-w-0">
-                      <p className="truncate text-small font-semibold text-ink">{item.name}</p>
-                      {item.category?.name && (
-                        <p className="truncate text-caption text-ink-muted">{item.category.name}</p>
-                      )}
+                      <p className="truncate text-small font-semibold text-ink">{option.name}</p>
+                      {option.detail && <p className="truncate text-caption text-ink-muted">{option.detail}</p>}
                     </div>
                   </li>
                 );

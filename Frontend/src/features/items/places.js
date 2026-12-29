@@ -15,6 +15,11 @@ export const getPlaceCoordinates = (attributes) => {
   return { lat, lng };
 };
 
+/** El destino de un país de producción que nombra un atributo de la ficha, si está en Kudos. */
+export const findCountryPlace = (places, attributeKey, name) => (
+  attributeKey === 'countries' ? places?.find((place) => place.country === name) : undefined
+);
+
 // Un destino sin `kind` se trata como una ciudad.
 export const isCountry = (attributes) => attributes?.kind === 'país';
 

@@ -8,9 +8,9 @@ import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionSt
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
 import { getImportedItemId, normalizeSearchTerm } from '../../lib/search.js';
 
-// Resultados de `/buscar?q=…`, en el orden de exactitud de la API y sin agrupar por categoría para no romperlo. Tras el
-// último va la importación desde la fuente externa (`state.catalog`), haya los que haya: pueden ser solo parecidos.
-// `term` es `undefined` si no llega al mínimo de letras.
+// Resultados de `/buscar?q=…`: las personas y debajo los títulos, en el orden de exactitud de la API y sin agrupar por
+// categoría para no romperlo. Tras el último va la importación desde la fuente externa (`state.catalog`), haya los que
+// haya: pueden ser solo parecidos. `term` es `undefined` si no llega al mínimo de letras.
 export const useSearchPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -34,6 +34,8 @@ export const useSearchPage = () => {
   const observerRef = useInfiniteScroll({ isFetchingNextPage, hasNextPage, fetchNextPage });
 
   const items = useMemo(() => data?.pages.flatMap((page) => page.data) || [], [data]);
+  // La versión anterior de la API no envía `people`.
+  const people = data?.pages[0].meta?.people ?? [];
 
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const { data: categories = [] } = useCategories();
@@ -82,6 +84,7 @@ export const useSearchPage = () => {
       term,
       isLoading: !!term && isLoading && !data,
       isError,
+      people,
       items,
       isFetchingNextPage,
       catalog: {

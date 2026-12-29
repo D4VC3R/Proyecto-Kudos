@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPlaceCoordinates, getPlaceMapZoom } from '../../src/features/items/places.js';
+import { findCountryPlace, getPlaceCoordinates, getPlaceMapZoom } from '../../src/features/items/places.js';
 
 test('getPlaceCoordinates convierte las coordenadas a número', () => {
   assert.deepEqual(getPlaceCoordinates({ coordinates: { lat: 40.4, lng: '-3.7' } }), { lat: 40.4, lng: -3.7 });
@@ -29,4 +29,12 @@ test('getPlaceMapZoom enseña un país entero', () => {
 test('getPlaceMapZoom se acerca en una ciudad o sin kind', () => {
   assert.equal(getPlaceMapZoom({ kind: 'ciudad' }), 11);
   assert.equal(getPlaceMapZoom({}), 11);
+});
+
+test('findCountryPlace solo encuentra los países de producción que tienen destino', () => {
+  const places = [{ country: 'Japón', id: '1', category: { slug: 'destinos' } }];
+  assert.equal(findCountryPlace(places, 'countries', 'Japón')?.id, '1');
+  assert.ok(!findCountryPlace(places, 'countries', 'Italia'));
+  assert.ok(!findCountryPlace(places, 'place_of_birth', 'Japón'));
+  assert.ok(!findCountryPlace(undefined, 'countries', 'Japón'));
 });

@@ -72,6 +72,9 @@ for (const mode of ['light', 'dark']) {
     await filterBar(page).getByLabel('Desde').fill('2020');
     await filterBar(page).getByLabel('Hasta').fill('2022');
     await filterBar(page).getByLabel('Hasta').press('Enter');
+    // Abierto, el desplegable tapa «Sin valorar».
+    await page.keyboard.press('Escape');
+    await expect(filterBar(page).getByLabel('Hasta')).toBeHidden();
     await filterBar(page).getByRole('checkbox', { name: 'Sin valorar' }).click();
 
     await expect(page).toHaveURL(

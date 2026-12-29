@@ -63,6 +63,7 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
   - De los créditos de una serie no cuenta la dirección, que es de episodios.
   - Fotos: enlazadas desde el CDN, en `w185` y `h632`.
 - Géneros: `/genre/movie/list` y `/genre/tv/list`, con `?language=es-ES`.
+- Países de una película (`production_countries`): se guarda el nombre que `intl` da a su código, no el código. Su destino se busca al revés, del nombre al código y de este al QID (`Country`), sin pedir nada a TMDB. Se reconocen los nombres en español y en inglés, porque la imagen de producción no traía los datos de ICU en español. Una película guardada en inglés pasa al español al refrescarse.
 - Imágenes: `https://image.tmdb.org/t/p/w780{poster_path}` y `/w1280{backdrop_path}`.
 - Galería: `include_image_language=null` deja solo los fondos sin texto. Se enlazan en `w780` y `w1280`.
 - Tráiler: el de tipo `Trailer` en español o, si no hay, en el idioma original o en inglés; dentro del mismo idioma, el oficial. `include_video_language` lleva una lista fija de idiomas (`AbstractTmdbProvider::VIDEO_LANGUAGES`) porque el original aún no se conoce al pedir el detalle. No admite todos: con los 187 de TMDB responde 200 sin ningún vídeo.
@@ -127,7 +128,6 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P31 | Instancia de |
 | P131 | Situado en |
 | P144 | Basado en |
-| P941 | Inspirado en |
 | P840 | Ambientado en |
 | P179 | Saga (parte de la serie) |
 | P1435 | Protección patrimonial (Q9259: Patrimonio de la Humanidad) |
@@ -136,7 +136,10 @@ Verificado el 26-10-2026 con la documentación y los términos oficiales (IGDB, 
 | P175 | Intérprete |
 | P27 / P495 | Nacionalidad / país de origen (de un artista o de un grupo) |
 
-**Relaciones entre ítems (P840, P144, P941 y P179):** por SPARQL, 50 ítems por consulta. `wbgetentities` no sabe devolver solo unas propiedades: el mismo lote ocupa 7 MB en lugar de 40 KB. Si WDQS agota su tiempo a mitad de la respuesta, ya ha enviado un 200: un JSON cortado es un error, no una lista vacía.
+**Relaciones entre ítems (P840, P144 y P179):** por SPARQL, 50 ítems por consulta. `wbgetentities` no sabe devolver solo unas propiedades: el mismo lote ocupa 7 MB en lugar de 40 KB. Si WDQS agota su tiempo a mitad de la respuesta, ya ha enviado un 200: un JSON cortado es un error, no una lista vacía.
+- **P941 (inspirado en) no se usa:** suele ser una influencia («Logan» y «El precio del poder»), y que la declaración tenga referencia no separa las buenas. Las versiones de verdad están en P144 (basado en).
+- **No se exige referencia:** en P144 y P840, las declaraciones que no la tienen son igual de fiables, y en P179 solo la tiene una de cada cinco.
+- **P179 a veces no es una saga,** sino el catálogo de un estudio, una lista o una franja de televisión. Ni su tipo (P31) ni su tamaño las distinguen de las buenas, así que se excluyen una a una en `discovery.relations.excluded_targets`.
 
 **Destinos (Wikidata y Commons):**
 - Alcance: estados soberanos, ciudades de más de 300.000 habitantes y capitales de provincia españolas, todos con *sitelink* `eswiki` y foto (P18).

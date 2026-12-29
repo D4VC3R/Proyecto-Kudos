@@ -12,16 +12,16 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Sustituye las relaciones de un lote de ítems por las que tienen ahora en Wikidata, con una sola petición. Si falla, se
- * quedan las que había. Lo encola catalog:sync-relations. Cola 'catalog'.
+ * quedan las que había. No guarda las que excluye discovery.relations. Lo encola catalog:sync-relations. Cola 'catalog'.
  */
 class SyncItemRelationsJob implements ShouldQueue
 {
     use Queueable;
 
+    /** Sin P941 (inspirado en), que casi siempre es una influencia: relacionaba «Logan» con «El precio del poder». */
     private const TYPES = [
         'P840' => ItemRelation::TYPE_SET_IN,
         'P144' => ItemRelation::TYPE_BASED_ON,
-        'P941' => ItemRelation::TYPE_INSPIRED_BY,
         'P179' => ItemRelation::TYPE_SAGA,
     ];
 
@@ -48,15 +48,17 @@ class SyncItemRelationsJob implements ShouldQueue
             return;
         }
 
+        ['excluded_targets' => $excludedTargets, 'excluded_pairs' => $excludedPairs] = config('discovery.relations');
         $relations = [];
 
         foreach ($wikidata->sparql($this->query($itemIds->keys()->all()), self::SPARQL_TIMEOUT_SECONDS) as $binding) {
+            $source = Qid::fromEntityUri($binding['item']['value']);
             $target = Qid::fromEntityUri($binding['value']['value']);
 
             // Un valor desconocido («algún valor») no es una entidad.
-            if ($target !== null) {
+            if ($target !== null && ! in_array($target, [...$excludedTargets, ...$excludedPairs[$source] ?? []], true)) {
                 $relations[] = [
-                    'item_id' => $itemIds[Qid::fromEntityUri($binding['item']['value'])],
+                    'item_id' => $itemIds[$source],
                     'type' => self::TYPES[basename($binding['property']['value'])],
                     'target_wikidata_id' => $target,
                 ];

@@ -14,15 +14,9 @@ import ItemGrid from '../items/ItemGrid.jsx';
 import { useArrivalTransition } from '../../hooks/useArrivalTransition.js';
 import { useDocumentMeta } from '../../hooks/useDocumentMeta.js';
 import { usePerson } from './usePersonQueries.js';
-import { getPersonFacts } from './people.js';
+import { ROLE_LABELS, getPersonFacts } from './people.js';
 import { hasText } from '../../lib/text.js';
 import { SITE_NAME } from '../../lib/site.js';
-
-const FILMOGRAPHY = [
-  { role: 'director', title: 'Dirección' },
-  { role: 'creator', title: 'Creación' },
-  { role: 'cast', title: 'Interpretación' },
-];
 
 const PersonPage = () => {
   const { slug } = useParams();
@@ -82,7 +76,7 @@ const PersonPage = () => {
             </PageSection>
           )}
 
-          {FILMOGRAPHY.filter(({ role }) => person.filmography[role].length > 0).map(({ role, title }) => (
+          {Object.entries(ROLE_LABELS).filter(([role]) => person.filmography[role].length > 0).map(([role, title]) => (
             <PageSection key={role} id={`person-${role}`} title={title}>
               <ItemGrid items={person.filmography[role]} />
             </PageSection>

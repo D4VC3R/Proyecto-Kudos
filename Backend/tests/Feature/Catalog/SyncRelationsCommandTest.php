@@ -74,15 +74,14 @@ class SyncRelationsCommandTest extends TestCase
         $this->assertNotContains($without->id, $batches->flatten());
     }
 
-    public function test_guarda_las_cuatro_propiedades_de_un_lote_con_una_sola_peticion(): void
+    public function test_guarda_las_tres_propiedades_de_un_lote_con_una_sola_peticion(): void
     {
         $film = $this->item('Q100');
         $game = $this->item('Q200');
         $this->fakeWikidata([
             ['Q100', 'P840', 'Q1'],
             ['Q100', 'P144', 'Q2'],
-            ['Q200', 'P941', 'Q3'],
-            ['Q200', 'P179', 'Q4'],
+            ['Q200', 'P179', 'Q3'],
             ['Q200', 'P840', 't1234'],
         ]);
 
@@ -91,10 +90,32 @@ class SyncRelationsCommandTest extends TestCase
         $this->assertSame([
             [$film->id, 'set_in', 'Q1'],
             [$film->id, 'based_on', 'Q2'],
-            [$game->id, 'inspired_by', 'Q3'],
-            [$game->id, 'saga', 'Q4'],
+            [$game->id, 'saga', 'Q3'],
         ], $this->relations());
         Http::assertSentCount(1);
+    }
+
+    public function test_no_guarda_las_relaciones_excluidas_en_la_configuracion_y_borra_las_que_habia(): void
+    {
+        config(['discovery.relations.excluded_targets' => ['Q1'], 'discovery.relations.excluded_pairs' => ['Q100' => ['Q2']]]);
+        $film = $this->item('Q100');
+        $other = $this->item('Q200');
+        ItemRelation::query()->insert([
+            ['item_id' => $film->id, 'type' => 'saga', 'target_wikidata_id' => 'Q1'],
+            ['item_id' => $film->id, 'type' => 'based_on', 'target_wikidata_id' => 'Q2'],
+        ]);
+        $this->fakeWikidata([
+            ['Q100', 'P179', 'Q1'],
+            ['Q100', 'P144', 'Q2'],
+            ['Q100', 'P144', 'Q3'],
+            ['Q200', 'P179', 'Q1'],
+            ['Q200', 'P144', 'Q2'],
+        ]);
+
+        $this->artisan('catalog:sync-relations')->assertSuccessful();
+
+        // El par excluido es solo el de esa ficha; el destino excluido, el de todas.
+        $this->assertSame([[$other->id, 'based_on', 'Q2'], [$film->id, 'based_on', 'Q3']], $this->relations());
     }
 
     public function test_borra_las_relaciones_que_ya_no_estan_en_wikidata_solo_de_los_items_del_lote(): void

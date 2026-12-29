@@ -85,6 +85,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `person_sources` tiene el ID de la persona en cada fuente (hoy, solo TMDB), y por él se la reconoce al importar. `(provider, external_id)` es único, y cada persona tiene uno por fuente.
 - El disparador `people_add_tmdb_source` solo sirve a la versión de la aplicación anterior a `person_sources`, que guarda a las personas con su ID de TMDB. Se quita, con su función, cuando ya no haya que volver a ella.
 - `slug`: se pone con la primera ficha y ya no cambia, aunque la ficha se vacíe, para no romper los enlaces. Que haya `slug` no significa que haya ficha: eso lo dice `Person::withProfile()` (ficha pedida y `catalog.people.min_titles` títulos visibles).
+- `search_text`: el `name` normalizado, como en `items`, con su índice de trigramas. Admite `null` porque la versión anterior de la aplicación guarda a las personas sin él: a esas no se las encuentra hasta que se vuelven a guardar o importar.
 - `last_synced_at` es la última vez que TMDB dio el nombre y la foto, y `profile_synced_at`, la última vez que dio la ficha. La purga mira las dos por separado.
 - `biography_source`: `tmdb` o `wikipedia_es`. Nunca se guarda en inglés.
 - `photo_path`: la ruta en la CDN de TMDB. No se descarga ninguna foto.
@@ -94,8 +95,8 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 ### Relaciones (`item_relations`)
 
 - `target_wikidata_id` es el QID de destino, no un ítem, y puede no estar en el catálogo. El cruce con `items.wikidata_id` se hace al consultar: la misma fila sirve en los dos sentidos, y la relación aparece sola cuando el otro ítem se importa.
-- `type`: `set_in` (ambientada en), `based_on` (basada en), `inspired_by` (inspirada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
-- La única fuente es Wikidata: `catalog:sync-relations` sustituye las filas de cada ítem, así que cualquier otra se perdería.
+- `type`: `set_in` (ambientada en), `based_on` (basada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
+- La única fuente es Wikidata: `catalog:sync-relations` sustituye las filas de cada ítem, así que cualquier otra se perdería, y una que se borre a mano vuelve. Para quitar una que está mal: [pipeline-catalogo.md](../integraciones/pipeline-catalogo.md).
 
 ### Propuestas
 

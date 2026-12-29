@@ -8,24 +8,30 @@ use App\Http\Resources\Items\CircleRatingsResource;
 use App\Http\Resources\Items\ItemDetailResource;
 use App\Http\Resources\Items\ItemListResource;
 use App\Http\Resources\Items\ItemRelationsResource;
+use App\Http\Resources\Items\PersonListResource;
 use App\Models\Item;
+use App\Models\Person;
 use App\Services\Items\CircleRatingsService;
 use App\Services\Items\ItemRelationsService;
+use App\Services\Items\PeopleSearchService;
 use App\Services\Items\SimilarItemsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    public function index(ListItemsRequest $request): JsonResponse
+    public function index(ListItemsRequest $request, PeopleSearchService $peopleSearch): JsonResponse
     {
         $validated = $request->validated();
         $user = $request->user();
+        $people = isset($validated['search']) ? $peopleSearch->search($validated['search']) : null;
+        $credits = $people?->flatMap->credits;
 
         $filters = [
             'category_id' => $validated['category_id'] ?? null,
             'category_slug' => $validated['category_slug'] ?? null,
             'search' => $validated['search'] ?? null,
+            'search_credits' => $credits,
             'attributes' => $request->attributeFilters(),
             'watch_providers' => $validated['watch_providers'] ?? [],
             'discoverable' => (bool) ($validated['discoverable'] ?? false),
@@ -44,10 +50,14 @@ class ItemController extends Controller
             ->applyFilters($filters)
             ->when(
                 isset($validated['search']) && ! isset($validated['sort_by']),
-                fn ($query) => $query->orderByExactness($validated['search']),
+                fn ($query) => $query->orderByExactness($validated['search'], $credits),
                 fn ($query) => $query->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc'),
             )
             ->simplePaginate((int) ($validated['per_page'] ?? 15));
+
+        // Si alguien tiene varios papeles en un ítem, vienen en orden: dirección, creación y reparto.
+        $creditsByItem = $credits?->unique('item_id')->keyBy('item_id');
+        $items->each(fn (Item $item) => $creditsByItem?->has($item->id) && $item->setRelation('searchedCredit', $creditsByItem[$item->id]));
 
         return $this->respondList(
             data: ItemListResource::collection($items),
@@ -55,6 +65,9 @@ class ItemController extends Controller
                 'current_page' => $items->currentPage(),
                 'per_page' => $items->perPage(),
                 'has_more' => $items->hasMorePages(),
+                ...($people === null ? [] : [
+                    'people' => PersonListResource::collection($people->intersect(Person::query()->withProfile()->findMany($people->modelKeys()))),
+                ]),
             ],
             links: [
                 'first' => $items->url(1),
