@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Models\Concerns\HasUniqueSlug;
 use App\Services\Items\ItemQualityScorer;
 use App\Support\Like;
+use App\Support\SearchText;
+use App\Support\TextMatch;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Item extends Model
 {
@@ -80,7 +83,8 @@ class Item extends Model
     /*
      * Al crear genera el slug si no viene informado; WithoutModelEvents impide que se ejecute en los seeders.
      * Recalcula quality_score al guardar si cambian los campos que lo determinan:
-     * imágenes, descripción, released_at o attributes.
+     * imágenes, descripción, released_at o attributes. search_text, si cambian los títulos o si está vacío: así se
+     * rellena el de un ítem creado por una versión anterior de la aplicación.
      */
     protected static function booted(): void
     {
@@ -93,6 +97,11 @@ class Item extends Model
         static::saving(function (Item $item) {
             if ($item->isDirty(['images', 'description', 'released_at', 'attributes'])) {
                 $item->quality_score = app(ItemQualityScorer::class)->score($item);
+            }
+
+            $hasNoSearchText = array_key_exists('search_text', $item->getAttributes()) && $item->search_text === null;
+            if ($hasNoSearchText || $item->isDirty(['name', 'original_title'])) {
+                $item->search_text = SearchText::index($item->name, $item->original_title);
             }
         });
     }
@@ -125,6 +134,18 @@ class Item extends Model
         $year = is_array($attrs) ? ($attrs['year'] ?? null) : null;
 
         return is_numeric($year) ? (int) $year : null;
+    }
+
+    /** Rellena por lotes el search_text de los ítems escritos sin pasar por el modelo. No toca updated_at. */
+    public static function fillMissingSearchText(): void
+    {
+        DB::table('items')->whereNull('search_text')->select(['id', 'name', 'original_title'])
+            ->chunkById(1000, function ($items) {
+                $bindings = $items->flatMap(fn ($item) => [$item->id, SearchText::index($item->name, $item->original_title)])->all();
+                $values = implode(', ', array_fill(0, count($items), '(?::uuid, ?)'));
+
+                DB::update("UPDATE items i SET search_text = v.search_text FROM (VALUES {$values}) AS v(id, search_text) WHERE i.id = v.id", $bindings);
+            });
     }
 
     /** Carpeta de las imágenes del ítem en el disco público. */
@@ -300,12 +321,32 @@ class Item extends Model
         return $query->when($viewer, fn ($items) => $items->with(['userVote' => fn ($vote) => $vote->where('user_id', $viewer->id)]));
     }
 
-    /** Por el nombre o el título original. */
+    /**
+     * Por el nombre o el título original: sin tildes ni signos, con los números en cifras o en letras y con erratas.
+     * Un texto que solo tiene signos se busca tal cual.
+     */
     public function scopeSearch($query, string $text)
     {
-        $pattern = Like::contains($text);
+        $match = new TextMatch('items.search_text', $text);
 
-        return $query->where(fn ($item) => $item->where('name', 'ilike', $pattern)->orWhere('original_title', 'ilike', $pattern));
+        if ($match->isEmpty()) {
+            $pattern = Like::contains($text);
+
+            return $query->where(fn ($item) => $item->where('name', 'ilike', $pattern)->orWhere('original_title', 'ilike', $pattern));
+        }
+
+        return $query->whereRaw(...$match->condition());
+    }
+
+    /** Del título más exacto al menos; a igual exactitud, el más popular. */
+    public function scopeOrderByExactness($query, string $text)
+    {
+        $match = new TextMatch('items.search_text', $text);
+
+        return $query
+            ->when(! $match->isEmpty(), fn ($q) => $q->orderByRaw(...$match->rank()))
+            ->orderByDesc('items.popularity')
+            ->orderBy('items.id');
     }
 
     public function scopeActive($query)

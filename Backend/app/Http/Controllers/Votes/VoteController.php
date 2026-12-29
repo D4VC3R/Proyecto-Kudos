@@ -23,6 +23,8 @@ class VoteController extends Controller
 
     public function myVotes(ListMyVotesRequest $request): JsonResponse
     {
+        $search = $request->validated('search');
+
         $votes = Vote::query()
             ->where('user_id', $request->user()->id)
             ->with(['item:id,name,images,category_id,status,released_at', 'item.category:id,name,slug'])
@@ -31,8 +33,12 @@ class VoteController extends Controller
                 $request->boolean('random'),
                 // Cada petición baraja de nuevo: sirve para sacar una muestra de la primera página, no para paginar
                 fn ($query) => $query->inRandomOrder(),
-                // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
-                fn ($query) => $query->latest()->orderByDesc('id'),
+                fn ($query) => $query->when(
+                    $search !== null,
+                    fn ($votes) => $votes->orderByItemExactness($search),
+                    // Desempate estable: created_at tiene precisión de segundos y la paginación no debe repetir ni saltar filas
+                    fn ($votes) => $votes->latest()->orderByDesc('id'),
+                ),
             )
             ->paginate($request->integer('per_page', 15));
 

@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Compara el texto de una búsqueda con una columna escrita por SearchText::index() y con índice GIN de trigramas.
+ * Da el SQL y los valores de dos expresiones: la condición y el rango por exactitud.
+ */
+final class TextMatch
+{
+    /**
+     * Parecido mínimo del texto completo cuando alguna palabra no se parece a ninguna del título. Con menos, una
+     * palabra larga en común basta: «toy story» encontraría «Love Story».
+     */
+    private const MIN_TEXT_SIMILARITY = 0.7;
+
+    private const MIN_SIMILAR_LENGTH = 4;
+
+    /** @var list<string> */
+    private readonly array $variants;
+
+    public function __construct(private readonly string $column, string $text)
+    {
+        $this->variants = SearchText::variants($text);
+    }
+
+    /** El texto no tiene letras ni números. */
+    public function isEmpty(): bool
+    {
+        return $this->variants === [];
+    }
+
+    /**
+     * Todas las palabras, en cualquier orden, o un texto parecido.
+     *
+     * @return array{string, list<string|float>}
+     */
+    public function condition(): array
+    {
+        [$allWords, $bindings] = $this->allWords();
+
+        // En una palabra corta no se distingue una errata de otra palabra, y son las que más filas recorren
+        $words = $this->wordsOf($this->variants[0]);
+        if (max(array_map('mb_strlen', $words)) < self::MIN_SIMILAR_LENGTH) {
+            return [$allWords, $bindings];
+        }
+
+        // <<% usa el índice y exige un parecido de 0,5 (pg_trgm.strict_word_similarity_threshold por defecto)
+        $similarWords = implode(' AND ', array_fill(0, count($words), "? <<% {$this->column}"));
+
+        return [
+            "({$allWords} OR ({$similarWords}) OR (? <<% {$this->column} AND strict_word_similarity(?, {$this->column}) >= ?))",
+            [...$bindings, ...$words, $this->variants[0], $this->variants[0], self::MIN_TEXT_SIMILARITY],
+        ];
+    }
+
+    /**
+     * De más a menos exacto: 0, título idéntico; 1, empieza por el texto; 2, contiene la frase; 3, contiene todas las
+     * palabras; de 4 a 5, parecido.
+     *
+     * @return array{string, list<string>}
+     */
+    public function rank(): array
+    {
+        [$identical, $identicalBindings] = $this->anyVariant(fn (string $variant) => "%\n {$variant} \n%");
+        [$starts, $startsBindings] = $this->anyVariant(fn (string $variant) => "%\n {$variant}".$this->closing($variant).'%');
+        [$phrase, $phraseBindings] = $this->anyVariant(fn (string $variant) => "% {$variant}".$this->closing($variant).'%');
+        [$allWords, $wordsBindings] = $this->allWords();
+
+        return [
+            "CASE WHEN {$identical} THEN 0 WHEN {$starts} THEN 1 WHEN {$phrase} THEN 2 WHEN {$allWords} THEN 3
+                ELSE 5 - strict_word_similarity(?, {$this->column}) END",
+            [...$identicalBindings, ...$startsBindings, ...$phraseBindings, ...$wordsBindings, $this->variants[0]],
+        ];
+    }
+
+    /**
+     * @param  callable(string): string  $pattern
+     * @return array{string, list<string>}
+     */
+    private function anyVariant(callable $pattern): array
+    {
+        return [
+            '('.implode(' OR ', array_fill(0, count($this->variants), "{$this->column} LIKE ?")).')',
+            array_map($pattern, $this->variants),
+        ];
+    }
+
+    /** @return array{string, list<string>} */
+    private function allWords(): array
+    {
+        $conditions = [];
+        $bindings = [];
+        foreach ($this->variants as $variant) {
+            $words = $this->wordsOf($variant);
+            $conditions[] = implode(' AND ', array_fill(0, count($words), "{$this->column} LIKE ?"));
+            array_push($bindings, ...array_map($this->wordPattern(...), $words));
+        }
+
+        return ['(('.implode(') OR (', $conditions).'))', $bindings];
+    }
+
+    private function wordPattern(string $word): string
+    {
+        if ($this->isConvertedNumber($word)) {
+            return "% {$word} %";
+        }
+
+        // Con una o dos letras el índice solo sirve al principio de palabra, y en medio aparecen en cualquier título
+        return strlen($word) < 3 ? "% {$word}%" : "%{$word}%";
+    }
+
+    /** Lo último que se escribe puede estar a medias, salvo un número que venía en letras: «dos» no es «2001». */
+    private function closing(string $variant): string
+    {
+        $words = $this->wordsOf($variant);
+
+        return $this->isConvertedNumber(end($words)) ? ' ' : '';
+    }
+
+    private function isConvertedNumber(string $word): bool
+    {
+        return ctype_digit($word) && ! in_array($word, $this->wordsOf($this->variants[0]), true);
+    }
+
+    /** @return list<string> */
+    private function wordsOf(string $variant): array
+    {
+        return array_values(array_unique(explode(' ', $variant)));
+    }
+}

@@ -80,6 +80,14 @@ class Vote extends Model
             ->when(! empty($filters['exclude_item_id']), fn ($q) => $q->where('item_id', '!=', $filters['exclude_item_id']));
     }
 
+    /** El orden de Item::orderByExactness(), con el ítem de cada voto. */
+    public function scopeOrderByItemExactness($query, string $text)
+    {
+        return $query->select('votes.*')
+            ->join('items', 'items.id', '=', 'votes.item_id')
+            ->tap(fn ($votes) => (new Item)->scopeOrderByExactness($votes, $text));
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
