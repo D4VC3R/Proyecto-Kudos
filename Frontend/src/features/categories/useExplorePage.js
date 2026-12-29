@@ -42,7 +42,8 @@ export const useExplorePage = () => {
     };
   }, [schema, isAuthenticated, canUsePlatforms]);
   const active = useMemo(() => readActive(filters, searchParams), [filters, searchParams]);
-  const sorts = getSorts(schema);
+  const search = toSearchTerm(searchParams.get('search'));
+  const sorts = getSorts(schema, search !== '');
   const sort = readSort(sorts, searchParams);
 
   // `replace`: cambiar de filtro no llena el historial, y «atrás» vuelve a la ficha de la que se venía.
@@ -52,7 +53,6 @@ export const useExplorePage = () => {
     setSearchParams((previous) => applyChanges(previous, changes), { replace: true, preventScrollReset: true, flushSync: true });
   }, [setSearchParams]);
 
-  const search = toSearchTerm(searchParams.get('search'));
   const [searchInput, setSearchInput] = useState(search);
   // Lo último que se pasó de una a otro: distingue lo que cambia al escribir de lo que cambia con un enlace o «atrás».
   const syncedSearchRef = useRef(search);

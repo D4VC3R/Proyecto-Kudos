@@ -43,10 +43,16 @@ export const hasVideoCategory = (slugs) => slugs.some((slug) => VIDEO_CATEGORIES
 const MAX_VALUES = 20;
 const MAX_VALUE_LENGTH = 255;
 
-/** Los órdenes de una categoría. */
-export const getSorts = (schema) => SORTS.filter(({ attribute }) => (
-  !attribute || schema?.some((field) => field.key === attribute && field.filterable)
-));
+/** Los órdenes de una categoría. Con texto, el de por defecto es la exactitud: el de la API cuando no se le pide otro. */
+export const getSorts = (schema, isSearching = false) => {
+  const sorts = SORTS.filter(({ attribute }) => (
+    !attribute || schema?.some((field) => field.key === attribute && field.filterable)
+  ));
+  if (!isSearching) return sorts;
+
+  const [topRated, ...others] = sorts;
+  return [{ value: '', label: 'Más parecidos' }, { ...topRated, value: 'rated' }, ...others];
+};
 
 /** El orden de la URL; uno desconocido, o que esta categoría no tiene, es el de por defecto. */
 export const readSort = (sorts, searchParams) => (
