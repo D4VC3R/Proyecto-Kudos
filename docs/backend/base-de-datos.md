@@ -83,7 +83,6 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 
 - `uuid` es el id que sale de la aplicación. `id` es interno, solo para las relaciones: en las personas más antiguas coincide con el de TMDB, pero nunca se usa como tal.
 - `person_sources` tiene el ID de la persona en cada fuente (hoy, solo TMDB), y por él se la reconoce al importar. `(provider, external_id)` es único, y cada persona tiene uno por fuente.
-- El disparador `people_add_tmdb_source` solo sirve a la versión de la aplicación anterior a `person_sources`, que guarda a las personas con su ID de TMDB. Se quita, con su función, cuando ya no haya que volver a ella.
 - `slug`: se pone con la primera ficha y ya no cambia, aunque la ficha se vacíe, para no romper los enlaces. Que haya `slug` no significa que haya ficha: eso lo dice `Person::withProfile()` (ficha pedida y `catalog.people.min_titles` títulos visibles).
 - `search_text`: el `name` normalizado, como en `items`, con su índice de trigramas. Admite `null` porque la versión anterior de la aplicación guarda a las personas sin él: a esas no se las encuentra hasta que se vuelven a guardar o importar.
 - `last_synced_at` es la última vez que TMDB dio el nombre y la foto, y `profile_synced_at`, la última vez que dio la ficha. La purga mira las dos por separado.
