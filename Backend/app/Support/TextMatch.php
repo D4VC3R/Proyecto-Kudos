@@ -28,6 +28,11 @@ final class TextMatch
 
     private const MIN_SIMILAR_LENGTH = 4;
 
+    /** Rangos de rank() entre los que se pueden intercalar otros resultados. */
+    public const RANK_ALL_WORDS = 3;
+
+    private const RANK_SIMILAR = 4;
+
     /** @var list<string> */
     private readonly array $variants;
 
@@ -124,8 +129,8 @@ final class TextMatch
     }
 
     /**
-     * De más a menos exacto: 0, título idéntico; 1, empieza por el texto; 2, contiene la frase; 3, contiene todas las
-     * palabras; de 4 a 5, parecido.
+     * De más a menos exacto: 0, título idéntico; 1, empieza por el texto; 2, contiene la frase; RANK_ALL_WORDS, contiene
+     * todas las palabras; desde RANK_SIMILAR, parecido.
      *
      * @return array{string, list<string>}
      */
@@ -137,8 +142,8 @@ final class TextMatch
         [$allWords, $wordsBindings] = $this->allWords($this->wordPattern(...));
 
         return [
-            "CASE WHEN {$identical} THEN 0 WHEN {$starts} THEN 1 WHEN {$phrase} THEN 2 WHEN {$allWords} THEN 3
-                ELSE 5 - strict_word_similarity(?, {$this->column}) END",
+            "CASE WHEN {$identical} THEN 0 WHEN {$starts} THEN 1 WHEN {$phrase} THEN 2 WHEN {$allWords} THEN ".self::RANK_ALL_WORDS.'
+                ELSE '.(self::RANK_SIMILAR + 1)." - strict_word_similarity(?, {$this->column}) END",
             [...$identicalBindings, ...$startsBindings, ...$phraseBindings, ...$wordsBindings, $this->variants[0]],
         ];
     }

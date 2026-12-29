@@ -100,7 +100,7 @@ class VoteImportRow extends Model
             ->when($search !== null, function ($rows) use ($search) {
                 $match = new TextMatch('search_text', $search);
 
-                // Las filas que se insertan en bloque no tienen search_text hasta que se busca su título.
+                // Las filas se insertan en bloque sin search_text, y las que nacen `not_found` no lo tienen nunca.
                 $rows->where(fn ($row) => $row->where('title', 'ilike', Like::contains($search))
                     ->when(! $match->isEmpty(), fn ($q) => $q->orWhereRaw(...$match->condition())));
             });

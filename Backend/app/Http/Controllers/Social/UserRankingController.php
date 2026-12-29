@@ -35,7 +35,7 @@ class UserRankingController extends Controller
             data: new UserRankingDataResource([
                 'top_paginator' => $topPaginator,
                 'my_page_paginator' => $myPagePaginator,
-                'blocked_ids' => $user ? $userBlockService->blockedIds($user)->pluck('user_id')->all() : [],
+                'blocked_ids' => $userBlockService->blockedIdList($user),
             ]),
             meta: [
                 'top_pagination' => $this->paginationMeta($topPaginator),
@@ -57,12 +57,11 @@ class UserRankingController extends Controller
 
     public function curiosities(Request $request, UserCuriositiesService $curiosities, UserBlockService $userBlockService): JsonResponse
     {
-        $user = $request->user();
-        $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id') : collect();
+        $blockedIds = $userBlockService->blockedIdList($request->user());
 
         // Se omite entera, como si no hubiera datos: aquí todos los perfiles son públicos y uno sin enlace delataría el bloqueo.
         return $this->respondData(UserCuriosityResource::collection(
-            $curiosities->all()->reject(fn (array $curiosity) => $blockedIds->contains($curiosity['user']->id))->values()
+            $curiosities->all()->reject(fn (array $curiosity) => in_array($curiosity['user']->id, $blockedIds, true))->values()
         ));
     }
 

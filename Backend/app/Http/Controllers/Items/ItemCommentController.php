@@ -21,7 +21,7 @@ class ItemCommentController extends Controller
         $includeHidden = $user?->hasRole('admin') ?? false;
 
         // Una sola consulta por petición, haya los comentarios que haya.
-        $blockedIds = $user ? $userBlockService->blockedIds($user)->pluck('user_id')->all() : [];
+        $blockedIds = $userBlockService->blockedIdList($user);
 
         // Los ocultos solo los ven el admin y su autor (en los dos niveles).
         $visible = function ($query) use ($includeHidden, $user) {

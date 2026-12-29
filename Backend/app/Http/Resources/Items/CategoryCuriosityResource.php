@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Items;
 
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,7 +21,7 @@ class CategoryCuriosityResource extends JsonResource
             /** @var string */
             'unit' => $this->resource['unit'],
             /** @var array{id: string, name: string, slug: string, icon: string|null} */
-            'category' => $this->resource['category']->only(['id', 'name', 'slug', 'icon']),
+            'category' => $this->resource['category']->only(Category::SUMMARY),
             'item' => new ItemMinimalResource($this->resource['item']),
         ];
     }

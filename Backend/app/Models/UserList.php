@@ -29,6 +29,9 @@ class UserList extends Model
 
     public const VISIBILITIES = [self::VISIBILITY_PUBLIC, self::VISIBILITY_UNLISTED, self::VISIBILITY_PRIVATE];
 
+    /** Relaciones que necesita `UserListResource` para mostrar al autor. */
+    public const AUTHOR_RELATIONS = ['user:id,username', 'user.'.User::PUBLIC_CARD];
+
     protected $table = 'lists';
 
     protected $attributes = [

@@ -10,7 +10,7 @@ export const useLikedListsPage = () => {
   const setPage = (next, options) => setSearchParams(next > 1 ? { page: next } : {}, options);
 
   const { data: response, isPending, isPlaceholderData, isError } = useLikedLists(page);
-  const { contentRef, markRemoved } = useRemovableList({
+  const { contentRef, isPageGone, markRemoved } = useRemovableList({
     response,
     isPlaceholderData,
     page,
@@ -22,10 +22,8 @@ export const useLikedListsPage = () => {
 
   return {
     state: {
-      isLoading: isPending,
+      isLoading: isPending || isPageGone,
       isError,
-      // Por el total: una página que ha dejado de existir llega sin listas y no significa que no haya ninguna.
-      isEmpty: response?.meta.total === 0,
       lists: response?.data ?? [],
       meta: response?.meta,
     },

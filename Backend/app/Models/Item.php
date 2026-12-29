@@ -343,7 +343,8 @@ class Item extends Model
             ->when(! $match->isEmpty(), function ($q) use ($match, $credits) {
                 [$rank, $bindings] = $match->rank();
                 if ($credits?->isNotEmpty()) {
-                    $rank = "LEAST({$rank}, CASE WHEN items.id = ANY(?) THEN 3.5 WHEN items.id = ANY(?) THEN 3.6 END)";
+                    [$main, $other] = [TextMatch::RANK_ALL_WORDS + 0.5, TextMatch::RANK_ALL_WORDS + 0.6];
+                    $rank = "LEAST({$rank}, CASE WHEN items.id = ANY(?) THEN {$main} WHEN items.id = ANY(?) THEN {$other} END)";
                     array_push($bindings, self::idArray($credits->filter->isMain()), self::idArray($credits));
                 }
                 $q->orderByRaw($rank, $bindings);

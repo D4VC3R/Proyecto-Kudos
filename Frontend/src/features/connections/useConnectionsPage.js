@@ -12,13 +12,13 @@ export const useConnectionsPage = () => {
   const [page, setPage] = useState(1);
   const [personToBreak, setPersonToBreak] = useState(null);
   const { data: response, isPending, isPlaceholderData, isError } = useConnections(page);
-  const { contentRef, markRemoved } = useRemovableList({ response, isPlaceholderData, page, setPage });
+  const { contentRef, isPageGone, markRemoved } = useRemovableList({ response, isPlaceholderData, page, setPage });
 
   useDocumentMeta({ title: 'Conexiones · Kudos', robots: 'noindex' });
 
   return {
     state: {
-      isLoading: isPending,
+      isLoading: isPending || isPageGone,
       isError,
       connections: response?.data ?? [],
       meta: response?.meta,

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Heart } from 'lucide-react';
 import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
 import { FOCUS_RING } from '../../components/ui/styles.js';
 
@@ -8,6 +9,13 @@ export const ListItemCount = ({ count }) => (
   <>
     <span className="tabular-nums">{count}</span> {count === 1 ? 'elemento' : 'elementos'}
   </>
+);
+
+export const ListLikes = ({ count }) => (
+  <span className="inline-flex items-center gap-1">
+    <Heart size={14} className="shrink-0" aria-hidden="true" />
+    <span className="tabular-nums">{count}</span> me gusta
+  </span>
 );
 
 // De quién es y cuántos elementos tiene. Sin autor ni ser editorial es de alguien con el perfil privado, y no se dice.

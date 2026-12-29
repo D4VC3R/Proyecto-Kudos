@@ -18,7 +18,40 @@ const CategoryPanel = ({ category }) => {
   const scene = SCENES[slug] ?? 'hand';
   const Icon = resolveCategoryIcon(category);
   const icon = <Icon className="discover-icon" strokeWidth={0.75} aria-hidden="true" />;
-  const photo = covers[0]?.images[0];
+
+  const renderScene = () => {
+    if (covers.length === 0) return icon;
+    if (scene === 'postcard') {
+      const photo = covers[0].images[0];
+      return (
+        <>
+          <StorageImage
+            src={photo?.variants?.banner}
+            srcSet={buildItemSrcSet(photo, getStorageUrl)}
+            sizes="(min-width: 75rem) 42rem, (min-width: 48rem) 60vw, 100vw"
+            alt=""
+            // Es la imagen más grande de la página: que no espere a las carátulas.
+            loading="eager"
+            fetchPriority="high"
+            className="discover-photo absolute inset-0 h-full w-full"
+            fallback={icon}
+          />
+          <span aria-hidden="true" className="discover-stamp font-display text-h3 md:text-h2">
+            {covers[0].name}
+          </span>
+        </>
+      );
+    }
+    return (
+      <span className="discover-covers">
+        {covers.map((item, index) => (
+          <span key={item.id} style={{ '--i': index }} className="discover-cover motion-safe:animate-rise">
+            <ItemThumb item={{ ...item, category }} className="" />
+          </span>
+        ))}
+      </span>
+    );
+  };
 
   return (
     <li className="discover-panel">
@@ -29,32 +62,7 @@ const CategoryPanel = ({ category }) => {
             {itemsCount === 1 ? '1 ficha' : `${formatCount(itemsCount)} fichas`}
           </span>
         </span>
-        {covers.length === 0 ? icon : scene === 'postcard' ? (
-          <>
-            <StorageImage
-              src={photo?.variants?.banner}
-              srcSet={buildItemSrcSet(photo, getStorageUrl)}
-              sizes="(min-width: 75rem) 42rem, (min-width: 48rem) 60vw, 100vw"
-              alt=""
-              // Es la imagen más grande de la página: que no espere a las carátulas.
-              loading="eager"
-              fetchPriority="high"
-              className="discover-photo absolute inset-0 h-full w-full"
-              fallback={icon}
-            />
-            <span aria-hidden="true" className="discover-stamp font-display text-h3 md:text-h2">
-              {covers[0].name}
-            </span>
-          </>
-        ) : (
-          <span className="discover-covers">
-            {covers.map((item, index) => (
-              <span key={item.id} style={{ '--i': index }} className="discover-cover motion-safe:animate-rise">
-                <ItemThumb item={{ ...item, category }} className="" />
-              </span>
-            ))}
-          </span>
-        )}
+        {renderScene()}
       </Link>
     </li>
   );

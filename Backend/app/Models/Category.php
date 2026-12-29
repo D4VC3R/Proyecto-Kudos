@@ -20,6 +20,9 @@ class Category extends Model
     /** Tipos del attribute_schema por los que se puede filtrar el catálogo con un valor exacto. */
     private const FILTER_TYPES = ['tags', 'string'];
 
+    /** Lo que se enseña de una categoría dentro de otra cosa. */
+    public const SUMMARY = ['id', 'name', 'slug', 'icon'];
+
     protected $fillable = [
         'name',
         'description',

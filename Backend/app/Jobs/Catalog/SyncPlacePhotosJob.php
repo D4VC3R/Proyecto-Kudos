@@ -3,6 +3,7 @@
 namespace App\Jobs\Catalog;
 
 use App\Catalog\Clients\CommonsClient;
+use App\Catalog\Clients\RetryPolicy;
 use App\Catalog\Clients\WikimediaBusyException;
 use App\Catalog\PlacePhotoFinder;
 use App\Models\Item;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -23,21 +25,42 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    /** El buscador de Commons se satura a menudo, y cada vez cuenta como un intento. */
-    public int $tries = 40;
+    /** Hasta cuándo (timestamp) ningún destino consulta Wikimedia. La comparten todos: si no, cada uno insistiría por su cuenta. */
+    private const PAUSED_UNTIL = 'catalog:place-photos-paused-until';
+
+    private const PAUSE_SECONDS = 300;
+
+    /** Tras la pausa, los aplazados vuelven repartidos en este tiempo. */
+    private const SPREAD_SECONDS = 900;
+
+    /** Más que las 4 horas en las que el comando reparte su tanda, y menos que el día que falta para la siguiente. */
+    private const DEADLINE_HOURS = 10;
+
+    /** Sin límite: cada aplazamiento cuenta como un intento. Lo que se limita es el tiempo ($deadline). */
+    public int $tries = 0;
 
     public int $maxExceptions = 3;
+
+    /** Sin límite de intentos, un job que mata al worker (memoria, SIGKILL) se repetiría siempre: cuenta como un fallo. */
+    public bool $countCrashesAsExceptions = true;
 
     public array $backoff = [30, 120];
 
     public int $timeout = 120;
 
-    /** Más que la espera con la que lo encola el comando y todos los intentos con las suyas. */
+    /** Más que DEADLINE_HOURS. */
     public int $uniqueFor = 43200;
+
+    /**
+     * Desde aquí (timestamp) ya no se aplaza: el destino sigue pendiente para la pasada del día siguiente. No es
+     * retryUntil() porque, al vencer, Laravel lo daría por fallido, y quedarse sin turno no es un error.
+     */
+    public int $deadline = 0;
 
     public function __construct(public string $itemId)
     {
         $this->onQueue('catalog');
+        $this->deadline = now()->addHours(self::DEADLINE_HOURS)->getTimestamp();
     }
 
     public function uniqueId(): string
@@ -47,24 +70,43 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(PlacePhotoFinder $finder, CommonsClient $commons): void
     {
+        $pause = Cache::get(self::PAUSED_UNTIL, 0) - now()->getTimestamp();
+
+        if ($pause > 0) {
+            $this->postpone($pause + random_int(0, self::SPREAD_SECONDS));
+
+            return;
+        }
+
+        try {
+            $this->sync($finder, $commons);
+        } catch (WikimediaBusyException) {
+            $this->pause(self::PAUSE_SECONDS);
+        } catch (RequestException $e) {
+            if ($e->response->status() !== 429) {
+                throw $e;
+            }
+
+            $this->pause(max(self::PAUSE_SECONDS, RetryPolicy::retryAfterSeconds($e->response) ?? 0));
+        }
+    }
+
+    private function pause(int $seconds): void
+    {
+        Cache::put(self::PAUSED_UNTIL, now()->getTimestamp() + $seconds, $seconds);
+        $this->postpone($seconds + random_int(0, self::SPREAD_SECONDS));
+    }
+
+    private function sync(PlacePhotoFinder $finder, CommonsClient $commons): void
+    {
         $item = Item::query()->find($this->itemId);
 
         if ($item === null) {
             return;
         }
 
-        try {
-            // Una más, por si hace falta para la portada.
-            $photos = $finder->find($item, config('catalog.places.photos.max') + 1);
-        } catch (WikimediaBusyException|RequestException $e) {
-            if ($e instanceof RequestException && $e->response->status() !== 429) {
-                throw $e;
-            }
-
-            $this->retryLater();
-
-            return;
-        }
+        // Una más, por si hace falta para la portada.
+        $photos = $finder->find($item, config('catalog.places.photos.max') + 1);
 
         // Un admin puede haber descartado una foto durante la búsqueda.
         $item->refresh();
@@ -126,10 +168,17 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
         });
     }
 
-    /** Cada vez más tarde, hasta cinco minutos: insistir satura más el buscador. */
+    /** Cada vez más tarde, hasta cinco minutos. */
     private function retryLater(): void
     {
-        $this->release(60 * min($this->attempts(), 5));
+        $this->postpone(60 * min($this->attempts(), 5));
+    }
+
+    private function postpone(int $seconds): void
+    {
+        if (now()->getTimestamp() + $seconds < $this->deadline) {
+            $this->release($seconds);
+        }
     }
 
     /**

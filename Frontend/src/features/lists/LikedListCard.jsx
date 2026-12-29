@@ -4,7 +4,7 @@ import { Heart } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import ListCollage from './ListCollage.jsx';
-import { ListByline } from './ListMeta.jsx';
+import { ListByline, ListLikes } from './ListMeta.jsx';
 import { useUnlikeList } from './useListMutations.js';
 import { hasText } from '../../lib/text.js';
 import { FOCUS_RING } from '../../components/ui/styles.js';
@@ -30,10 +30,7 @@ const LikedListCard = ({ list, onUnliked }) => {
         <span>
           <ListByline list={list} count={list.items_count} />
         </span>
-        <span className="inline-flex items-center gap-1">
-          <Heart size={14} className="shrink-0" aria-hidden="true" />
-          <span className="tabular-nums">{list.likes_count}</span> me gusta
-        </span>
+        <ListLikes count={list.likes_count} />
       </p>
 
       {hasText(list.description) && <p className="line-clamp-2 text-small text-ink-muted">{list.description}</p>}

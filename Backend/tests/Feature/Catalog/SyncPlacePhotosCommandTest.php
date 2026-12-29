@@ -9,6 +9,7 @@ use App\Services\Media\MediaStorage;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -394,17 +395,78 @@ class SyncPlacePhotosCommandTest extends TestCase
         ]);
         $item = $this->place();
         $job = (new SyncPlacePhotosJob($item->id))->withFakeQueueInteractions();
+        $otherJob = (new SyncPlacePhotosJob($this->place(['wikidata_id' => 'Q29'])->id))->withFakeQueueInteractions();
 
         app()->call([$job, 'handle']);
 
-        $job->assertReleased(60);
+        $job->assertReleased();
         $this->assertNull($item->fresh()->gallery_synced_at);
 
+        // La pausa es de todos: otro destino se aplaza sin preguntar, aunque el buscador ya responda.
         $busy = false;
+        $requests = Http::recorded()->count();
+        app()->call([$otherJob, 'handle']);
+
+        $otherJob->assertReleased();
+        Http::assertSentCount($requests);
+
+        $this->travel(5)->minutes();
         SyncPlacePhotosJob::dispatchSync($item->id);
 
         $this->assertSame(['Cibeles.jpg'], $this->galleryOf($item));
         $this->assertCount(1, Http::recorded(fn (Request $request) => str_contains($request['gsrsearch'] ?? '', 'nearcoord:10km,40.4169,-3.7033 skyline')));
         $this->assertCount(1, Http::recorded(fn (Request $request) => str_contains($request->url(), 'wikidata.org')));
+    }
+
+    public function test_un_429_deja_en_pausa_a_todos_los_destinos_lo_que_pide_wikimedia(): void
+    {
+        $limited = true;
+        Http::fake(['commons.wikimedia.org/w/api.php*' => function (Request $request) use (&$limited) {
+            return $limited && isset($request['titles']) ? Http::response('', 429, ['Retry-After' => '600']) : null;
+        }]);
+        $this->fakeCommons(fn () => [$this->photo('Cibeles.jpg')], $this->photo('Portada.jpg'));
+        $limitedJob = (new SyncPlacePhotosJob($this->place()->id))->withFakeQueueInteractions();
+        $other = $this->place(['wikidata_id' => 'Q29']);
+        $otherJob = (new SyncPlacePhotosJob($other->id))->withFakeQueueInteractions();
+
+        $this->app->call([$limitedJob, 'handle']);
+        $limited = false;
+        $requests = Http::recorded()->count();
+        $this->app->call([$otherJob, 'handle']);
+
+        $limitedJob->assertReleased();
+        $otherJob->assertReleased();
+        $this->assertGreaterThanOrEqual(600, min($limitedJob->job->releaseDelay, $otherJob->job->releaseDelay));
+        Http::assertSentCount($requests);
+
+        $this->travel(10)->minutes();
+        SyncPlacePhotosJob::dispatchSync($other->id);
+
+        $this->assertSame(['Cibeles.jpg'], $this->galleryOf($other));
+    }
+
+    public function test_un_job_que_mata_al_worker_no_se_repite_sin_limite(): void
+    {
+        Queue::connection('database')->push(new SyncPlacePhotosJob($this->place()->id));
+
+        $payload = json_decode(DB::table('jobs')->value('payload'), true);
+
+        $this->assertSame(3, $payload['maxExceptions']);
+        $this->assertTrue($payload['countCrashesAsExceptions']);
+    }
+
+    public function test_sin_tiempo_para_otro_turno_el_destino_queda_pendiente_sin_error(): void
+    {
+        Http::fake(['commons.wikimedia.org/*' => Http::response('', 429)]);
+        $this->fakeCommons(fn () => []);
+        $item = $this->place();
+        $job = (new SyncPlacePhotosJob($item->id))->withFakeQueueInteractions();
+        $this->travel(10)->hours();
+
+        $this->app->call([$job, 'handle']);
+
+        $job->assertNotReleased();
+        $job->assertNotFailed();
+        $this->assertNull($item->fresh()->gallery_synced_at);
     }
 }

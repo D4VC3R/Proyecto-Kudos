@@ -25,6 +25,16 @@ class UserBlockService
     }
 
     /**
+     * Los mismos IDs, ya consultados, para usarlos varias veces en una petición. Sin sesión no hay ninguno.
+     *
+     * @return list<string>
+     */
+    public function blockedIdList(?User $user): array
+    {
+        return $user !== null ? $this->blockedIds($user)->pluck('user_id')->all() : [];
+    }
+
+    /**
      * Indica si hay un bloqueo entre quien mira y otra persona. Sin sesión no lo hay.
      */
     public function isBlocked(?User $viewer, ?User $other): bool

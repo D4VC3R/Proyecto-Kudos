@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { arrangeCuriosities } from './curiosities.js';
 import { Mentions, Specialists } from './RankingCuriosities.jsx';
 import RankingCuriositiesSkeleton from './RankingCuriositiesSkeleton.jsx';
+import { CURIOSITIES_COLUMN } from './rankingStyles.js';
 
 // Bajo el podio, la lista (`children`) y, a su lado o debajo si no cabe, las curiosidades. `curiosities` es `null`
 // mientras cargan: su columna ya ocupa el sitio. Sin ninguna, la lista se queda con todo el ancho; sin lista (hasta tres
@@ -18,7 +19,7 @@ const RankingColumns = ({ curiosities, hasList, children }) => {
         {hasMentions && (
           <div
             data-curiosities
-            className={clsx('@container mt-7 min-w-0 border-line', hasList && 'border-t pt-7 lg:ml-10 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0')}
+            className={clsx('@container mt-7 min-w-0', hasList && CURIOSITIES_COLUMN)}
           >
             {isLoading ? <RankingCuriositiesSkeleton /> : <Mentions lead={lead} others={others} isTall={hasList && others.length <= 3} />}
           </div>

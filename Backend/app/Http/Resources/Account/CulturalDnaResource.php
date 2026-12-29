@@ -43,6 +43,6 @@ class CulturalDnaResource extends JsonResource
     /** @return array{id: string, name: string, slug: string, icon: string|null} */
     protected function category(Category $category): array
     {
-        return $category->only(['id', 'name', 'slug', 'icon']);
+        return $category->only(Category::SUMMARY);
     }
 }

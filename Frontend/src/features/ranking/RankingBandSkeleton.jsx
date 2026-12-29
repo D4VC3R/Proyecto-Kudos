@@ -2,13 +2,14 @@ import clsx from 'clsx';
 import Skeleton from '../../components/ui/Skeleton';
 import PodiumSkeleton from './PodiumSkeleton.jsx';
 import RankingCuriositiesSkeleton from './RankingCuriositiesSkeleton.jsx';
+import { BAND_PADDING, CURIOSITIES_COLUMN } from './rankingStyles.js';
 
 // Hueco de la primera página de un ranking: `RankingBand` con el podio, `rows` filas, la paginación y las curiosidades,
 // con los mismos altos para que nada salte al cargar. `rowClassName`, `thumbClassName` y `figureClassName` son el margen,
 // la imagen y la cifra de cada fila; `children`, lo que vaya sobre el podio. El filete es un `inset-ring` porque un borde
 // le quitaría ancho y cambiaría de composición antes que el contenido.
 const RankingBandSkeleton = ({ shape, rows, rowClassName, thumbClassName, figureClassName, children }) => (
-  <div aria-hidden="true" className="rounded-md inset-ring inset-ring-line px-5 pb-7 pt-8 md:px-10 md:pb-8 md:pt-10">
+  <div aria-hidden="true" className={clsx('rounded-md inset-ring inset-ring-line', BAND_PADDING)}>
     {children}
     <div className="@container"><PodiumSkeleton shape={shape} /></div>
     <div className="grid grid-cols-1 lg:grid-cols-ranking">
@@ -32,7 +33,7 @@ const RankingBandSkeleton = ({ shape, rows, rowClassName, thumbClassName, figure
           </div>
         </div>
       </div>
-      <div className="@container mt-7 border-t border-line pt-7 lg:ml-10 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+      <div className={clsx('@container mt-7', CURIOSITIES_COLUMN)}>
         <RankingCuriositiesSkeleton />
       </div>
     </div>
