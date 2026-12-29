@@ -9,6 +9,7 @@ use App\Services\Media\MediaStorage;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -394,13 +395,21 @@ class SyncPlacePhotosCommandTest extends TestCase
         ]);
         $item = $this->place();
         $job = (new SyncPlacePhotosJob($item->id))->withFakeQueueInteractions();
+        $otherJob = (new SyncPlacePhotosJob($this->place(['wikidata_id' => 'Q29'])->id))->withFakeQueueInteractions();
 
         app()->call([$job, 'handle']);
 
         $job->assertReleased();
         $this->assertNull($item->fresh()->gallery_synced_at);
 
+        // La pausa es de todos: otro destino se aplaza sin preguntar, aunque el buscador ya responda.
         $busy = false;
+        $requests = Http::recorded()->count();
+        app()->call([$otherJob, 'handle']);
+
+        $otherJob->assertReleased();
+        Http::assertSentCount($requests);
+
         $this->travel(5)->minutes();
         SyncPlacePhotosJob::dispatchSync($item->id);
 
@@ -434,6 +443,16 @@ class SyncPlacePhotosCommandTest extends TestCase
         SyncPlacePhotosJob::dispatchSync($other->id);
 
         $this->assertSame(['Cibeles.jpg'], $this->galleryOf($other));
+    }
+
+    public function test_un_job_que_mata_al_worker_no_se_repite_sin_limite(): void
+    {
+        Queue::connection('database')->push(new SyncPlacePhotosJob($this->place()->id));
+
+        $payload = json_decode(DB::table('jobs')->value('payload'), true);
+
+        $this->assertSame(3, $payload['maxExceptions']);
+        $this->assertTrue($payload['countCrashesAsExceptions']);
     }
 
     public function test_sin_tiempo_para_otro_turno_el_destino_queda_pendiente_sin_error(): void

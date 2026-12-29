@@ -41,6 +41,9 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
 
     public int $maxExceptions = 3;
 
+    /** Sin límite de intentos, un job que mata al worker (memoria, SIGKILL) se repetiría siempre: cuenta como un fallo. */
+    public bool $countCrashesAsExceptions = true;
+
     public array $backoff = [30, 120];
 
     public int $timeout = 120;
