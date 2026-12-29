@@ -106,15 +106,16 @@ class PersonProfileTest extends TestCase
         $linked = $this->createPerson(1, [$other], ['photo_path' => '/uno.jpg']);
         $this->addCredit($item, $linked, position: 1, character: 'Neo');
         $this->addCredit($item, $linked, 'director');
-        $this->addCredit($item, $this->createPerson(2), character: 'Trinity');
+        $this->addCredit($item, $unlinked = $this->createPerson(2), character: 'Trinity');
         // Sale de los créditos de la persona, no del reparto del ítem.
         $this->addCredit($item, $this->createPerson(3), position: null);
+        [$linkedId, $unlinkedId] = [$linked->fresh()->uuid, $unlinked->fresh()->uuid];
         $photo = ['thumb' => 'https://image.tmdb.org/t/p/w185/uno.jpg', 'large' => 'https://image.tmdb.org/t/p/h632/uno.jpg'];
 
         $this->getJson("/api/items/{$item->id}")->assertOk()->assertJsonPath('data.people', [
-            ['id' => 1, 'name' => 'Persona 1', 'slug' => 'persona-1', 'role' => 'director', 'character' => null, 'photo' => $photo],
-            ['id' => 2, 'name' => 'Persona 2', 'slug' => null, 'role' => 'cast', 'character' => 'Trinity', 'photo' => null],
-            ['id' => 1, 'name' => 'Persona 1', 'slug' => 'persona-1', 'role' => 'cast', 'character' => 'Neo', 'photo' => $photo],
+            ['id' => $linkedId, 'name' => 'Persona 1', 'slug' => 'persona-1', 'role' => 'director', 'character' => null, 'photo' => $photo],
+            ['id' => $unlinkedId, 'name' => 'Persona 2', 'slug' => null, 'role' => 'cast', 'character' => 'Trinity', 'photo' => null],
+            ['id' => $linkedId, 'name' => 'Persona 1', 'slug' => 'persona-1', 'role' => 'cast', 'character' => 'Neo', 'photo' => $photo],
         ]);
         $this->getJson('/api/items')->assertOk()->assertJsonMissingPath('data.0.people');
     }
@@ -128,8 +129,8 @@ class PersonProfileTest extends TestCase
             $queries = $this->countColdQueries(
                 fn () => $this->getJson("/api/people/persona-{$id}")->assertOk()->assertJsonCount($titles, 'data.filmography.cast')
             );
-            // Persona, créditos, ítems y categorías.
-            $this->assertSame(4, $queries);
+            // Persona, su fuente, créditos, ítems y categorías.
+            $this->assertSame(5, $queries);
         }
     }
 

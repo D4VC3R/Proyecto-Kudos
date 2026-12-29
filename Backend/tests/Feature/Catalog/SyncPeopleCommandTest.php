@@ -72,8 +72,8 @@ class SyncPeopleCommandTest extends TestCase
     {
         [$a, $b] = [$this->tmdbItem('movie:1'), $this->tmdbItem('movie:2')];
         $hidden = $this->tmdbItem('movie:3', ['status' => Item::STATUS_INACTIVE]);
-        $this->createPerson(1, [$a, $b], ['profile_synced_at' => null]);
-        $this->createPerson(2, [$a, $b], ['profile_synced_at' => now()->subDays(151)]);
+        $missing = $this->createPerson(1, [$a, $b], ['profile_synced_at' => null]);
+        $expired = $this->createPerson(2, [$a, $b], ['profile_synced_at' => now()->subDays(151)]);
         $this->createPerson(3, [$a, $b], ['profile_synced_at' => now()->subDays(149)]);
         $this->createPerson(4, [$a, $hidden], ['profile_synced_at' => null]);
         // Dos papeles en un solo título no son dos títulos.
@@ -84,7 +84,7 @@ class SyncPeopleCommandTest extends TestCase
 
         Queue::assertPushedOn('catalog', SyncPersonJob::class);
         // Primero la que caduca.
-        $this->assertSame([2, 1], Queue::pushed(SyncPersonJob::class)->pluck('personId')->all());
+        $this->assertSame([$expired->id, $missing->id], Queue::pushed(SyncPersonJob::class)->pluck('personId')->all());
     }
 
     public function test_guarda_la_ficha_en_espanol_con_una_sola_peticion(): void

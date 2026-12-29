@@ -27,7 +27,7 @@ final class PersonSynchronizer
 
     public function sync(Person $person): void
     {
-        $response = $this->tmdb->get("person/{$person->id}", ['append_to_response' => 'combined_credits,external_ids']);
+        $response = $this->tmdb->get("person/{$person->tmdbId()}", ['append_to_response' => 'combined_credits,external_ids']);
 
         if ($response->notFound()) {
             // TMDB la ha borrado o la ha unido a otra: el próximo refresco de sus ítems trae la buena.
@@ -41,7 +41,7 @@ final class PersonSynchronizer
         $name = $this->text($payload['name'] ?? null);
 
         if ($name === null) {
-            throw new UnexpectedValueException("TMDB devolvió una persona sin nombre para '{$person->id}'.");
+            throw new UnexpectedValueException("TMDB devolvió una persona sin nombre para '{$person->tmdbId()}'.");
         }
 
         $person->fill([

@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use App\Catalog\Providers\AbstractTmdbProvider;
+use App\Catalog\Support\Sources;
 use App\Models\Concerns\HasUniqueSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Alguien que dirige, crea o actúa en ítems del catálogo. Su id es el de TMDB, la única fuente de personas.
+ * Alguien que dirige, crea o actúa en ítems del catálogo. `id` es interno; el de la API es `uuid`, que pone la base de
+ * datos. Todas vienen de TMDB, y su id allí está en `sources`.
  *
  * El nombre y la foto llegan con cada ítem (`last_synced_at`); el resto es su ficha (`profile_synced_at`), que pide
  * catalog:sync-people a partir de catalog.people.min_titles títulos.
@@ -18,10 +20,7 @@ class Person extends Model
 {
     use HasUniqueSlug;
 
-    public $incrementing = false;
-
     protected $fillable = [
-        'id',
         'name',
         'photo_path',
         'slug',
@@ -62,6 +61,11 @@ class Person extends Model
         return $this->hasMany(ItemCredit::class);
     }
 
+    public function sources(): HasMany
+    {
+        return $this->hasMany(PersonSource::class);
+    }
+
     /** Con títulos suficientes para tener ficha, sin contar los que no se muestran. */
     public function scopeWithEnoughTitles(Builder $query): Builder
     {
@@ -79,10 +83,15 @@ class Person extends Model
         return $query->whereNotNull('profile_synced_at')->withEnoughTitles();
     }
 
+    public function tmdbId(): string
+    {
+        return $this->sources->firstWhere('provider', Sources::TMDB)->external_id;
+    }
+
     /** Su página en TMDB: atribución de sus datos y de su biografía. */
     public function tmdbUrl(): string
     {
-        return AbstractTmdbProvider::SITE_URL."/person/{$this->id}";
+        return AbstractTmdbProvider::SITE_URL."/person/{$this->tmdbId()}";
     }
 
     /** @return array{thumb: string, large: string}|null */
