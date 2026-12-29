@@ -7,6 +7,10 @@
         "es": {
           "language": "es",
           "value": "España"
+        },
+        "en": {
+          "language": "en",
+          "value": "Spain"
         }
       },
       "descriptions": {

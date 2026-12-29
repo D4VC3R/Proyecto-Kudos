@@ -186,6 +186,25 @@ return [
             // ImportCatalogItemJob, para que un WDQS lento no impida guardar el destino.
             'timeout_seconds' => 20,
         ],
+        // Galería y portadas malas (PlacePhotoFinder, SyncPlacePhotosJob).
+        'photos' => [
+            // Fotos de la galería, sin contar la portada.
+            'max' => 5,
+            // Si con este tope no se llega a 'max', se completa con más del mismo autor.
+            'max_per_author' => 2,
+            // Distancia de una foto al centro de la ciudad. En un país depende de su superficie.
+            'city_radius_km' => 10,
+            // Píxeles del original y proporción entre ancho y alto.
+            'min_width' => 1600,
+            'min_ratio' => 1.2,
+            'max_ratio' => 2.4,
+            // Una portada con el lado mayor por debajo de estos píxeles se cambia si hay una foto con distintivo de calidad.
+            'min_cover_size' => 1000,
+            // Las fotos se enlazan: de vez en cuando se vuelven a buscar, porque en Commons se borran y se renombran.
+            'refresh_days' => 180,
+            // Destinos que encola cada catalog:sync-place-photos: a uno cada 30 s, unas 4 horas.
+            'batch' => 500,
+        ],
     ],
 
     // Álbumes (MusicBrainzAlbumProvider).

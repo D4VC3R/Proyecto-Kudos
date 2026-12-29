@@ -64,9 +64,14 @@ Schedule::command('catalog:sync-watch-providers')->dailyAt('06:30')->withoutOver
 Schedule::command('catalog:sync-climate')->dailyAt('07:00')->withoutOverlapping();
 
 /**
+ * Galería y portada de los destinos: los que no tienen y los de hace catalog.places.photos.refresh_days días.
+ */
+Schedule::command('catalog:sync-place-photos')->dailyAt('07:30')->withoutOverlapping();
+
+/**
  * Purga diaria de las notificaciones con los plazos de config/kudos.php (notifications), que nunca bajan
  * de la ventana de la wishlist. DELETE directos en el scheduler. A las 02:40 UTC, antes de las tareas del
- * catálogo (03:00–07:00) y de las copias del host (03:30 y 03:45).
+ * catálogo (03:00–07:30) y de las copias del host (03:30 y 03:45).
  */
 Schedule::command('notifications:prune')->dailyAt('02:40')->withoutOverlapping();
 

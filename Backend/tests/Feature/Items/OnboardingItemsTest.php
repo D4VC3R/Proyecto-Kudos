@@ -184,11 +184,14 @@ class OnboardingItemsTest extends TestCase
             'gallery' => [['thumb' => $thumb, 'large' => 'https://image.tmdb.org/t/p/w1280/a.jpg']],
         ]);
         $this->createItem($peliculas, ['popularity' => 1, 'gallery' => null]);
+        // Esta pantalla no enseña créditos: sin las fotos que lo exigen.
+        $this->createItem($peliculas, ['popularity' => 0, 'gallery' => [['thumb' => $thumb, 'large' => $thumb, 'license' => 'CC BY 4.0']]]);
 
         $this->getJson('/api/onboarding/items?categories=peliculas')
             ->assertOk()
             ->assertJsonPath('data.0.gallery.0.thumb', $thumb)
-            ->assertJsonPath('data.1.gallery', []);
+            ->assertJsonPath('data.1.gallery', [])
+            ->assertJsonPath('data.2.gallery', []);
     }
 
     public function test_respeta_el_limite_configurado(): void

@@ -27,13 +27,15 @@ trait UsesWikimediaQuota
 
     /**
      * Petición a la API de MediaWiki: el JSON de la respuesta, o null si lo que se pide no existe.
-     * MediaWiki responde algunos errores (`maxlag`, `ratelimited`…) con HTTP 200 y la clave `error`.
+     * MediaWiki responde algunos errores (`maxlag`, `ratelimited`…) con HTTP 200 y la clave `error`. El de un buscador
+     * saturado tiene su propia excepción: es muy frecuente y no indica un problema de la consulta.
      *
      * @param  array<string, mixed>  $query
      * @return array<string, mixed>|null
      *
      * @throws RequestException ante un 429/5xx persistente
-     * @throws RuntimeException si la API devuelve un error
+     * @throws WikimediaBusyException si el buscador está saturado
+     * @throws RuntimeException si la API devuelve otro error
      */
     private function mediaWiki(string $url, array $query): ?array
     {
@@ -45,8 +47,14 @@ trait UsesWikimediaQuota
 
         $response->throw();
 
+        $error = $response->json('error.code');
+
+        if ($error === 'cirrussearch-too-busy-error') {
+            throw new WikimediaBusyException("El buscador de {$url} está saturado.");
+        }
+
         if ($response->json('error') !== null) {
-            throw new RuntimeException("{$url} devolvió un error: ".$response->json('error.code'));
+            throw new RuntimeException("{$url} devolvió un error: {$error}");
         }
 
         return (array) $response->json();

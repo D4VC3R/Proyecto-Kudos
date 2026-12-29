@@ -62,6 +62,16 @@ export const useAdminDeleteItem = () => {
   });
 };
 
+// La foto llega a cambiar en segundo plano: el mensaje del servidor lo explica.
+export const useAdminDiscardPhoto = () => {
+  return useBaseMutation({
+    mutationFn: ({ itemId, sourceUrl }) =>
+      axiosClient.delete(`/admin/items/${itemId}/photos`, { data: { source_url: sourceUrl } }),
+    invalidateKeys: [ITEM_KEYS.all],
+    successMessage: (res) => res?.message ?? 'Foto descartada',
+  });
+};
+
 // --- REPORTES ---
 // Ocultar o borrar cambia el contenido: se refrescan fichas, listas y portada además de la cola.
 export const useResolveReport = () => {

@@ -94,6 +94,22 @@ class WikidataPlaceImportTest extends TestCase
         $this->assertTrue(ItemSource::query()->firstOrFail()->is_primary);
     }
 
+    public function test_reimportar_no_deshace_la_galeria_ni_el_cambio_de_portada(): void
+    {
+        $this->fakeAll();
+        $this->import();
+        $gallery = [['thumb' => 'https://upload.wikimedia.org/a/500px-a.jpg', 'large' => 'https://upload.wikimedia.org/a/1280px-a.jpg']];
+        Item::query()->firstOrFail()->update([
+            'gallery' => $gallery,
+            'discarded_photos' => ['https://commons.wikimedia.org/wiki/File:Madrid_-_Palacio_Real.jpg'],
+        ]);
+
+        $this->import();
+
+        $this->assertEquals($gallery, Item::query()->firstOrFail()->gallery);
+        Bus::assertDispatchedTimes(DownloadItemImagesJob::class, 1); // solo la de la primera importación
+    }
+
     public function test_si_la_entidad_ya_no_existe_se_desactiva(): void
     {
         $item = $this->createItem(Category::query()->where('slug', 'destinos')->firstOrFail());

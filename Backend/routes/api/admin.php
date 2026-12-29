@@ -29,6 +29,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/', [AdminItemController::class, 'index'])->can('viewAny', Item::class);
         Route::put('/{item}', [AdminItemController::class, 'update'])->can('update', 'item');
         Route::patch('/{item}/moderate', [AdminItemController::class, 'moderate'])->can('update', 'item');
+        Route::delete('/{item}/photos', [AdminItemController::class, 'discardPhoto'])->can('update', 'item');
     });
 
     Route::prefix('users')->middleware('can:manage,'.User::class)->group(function () {

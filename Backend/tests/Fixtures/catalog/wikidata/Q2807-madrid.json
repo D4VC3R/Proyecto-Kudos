@@ -23,6 +23,21 @@
         }
       },
       "claims": {
+        "P373": [
+          {
+            "mainsnak": {
+              "snaktype": "value",
+              "property": "P373",
+              "datavalue": {
+                "value": "Madrid",
+                "type": "string"
+              },
+              "datatype": "string"
+            },
+            "type": "statement",
+            "rank": "normal"
+          }
+        ],
         "P31": [
           {
             "mainsnak": {

@@ -27,13 +27,21 @@ use Illuminate\Support\Facades\Log;
  */
 final class CatalogImporter
 {
-    /** Como import(), y encola la descarga de imágenes: siempre, porque el job solo descarga lo que cambia o falta. */
+    /** Como import(), y encola la descarga de imágenes aunque no hayan cambiado: el job solo descarga lo que cambia o falta. */
     public function importAndQueueImages(CatalogItemData $data): Item
     {
         $item = $this->import($data);
 
-        if (! $item->trashed()) {
-            DownloadItemImagesJob::dispatch($item->id, $data->images);
+        // Refrescar un destino no deshace el cambio de portada de SyncPlacePhotosJob: la descartada no vuelve, y si no queda
+        // ninguna se conserva la que tiene.
+        $images = array_values(array_filter(
+            $data->images,
+            fn (array $image) => ! in_array($image['source_url'], $item->discarded_photos ?? [], true),
+        ));
+        $keepsItsCover = $images === [] && $data->gallery === null;
+
+        if (! $item->trashed() && ! $keepsItsCover) {
+            DownloadItemImagesJob::dispatch($item->id, $images);
         }
 
         return $item;
@@ -192,12 +200,15 @@ final class CatalogImporter
             'released_at' => $data->releasedAt,
             'attributes' => $data->attributes,
             'popularity' => $data->popularity,
-            'gallery' => $data->gallery,
             'trailer' => $data->trailer,
             'wikidata_id' => $wikidataId ?? $item->wikidata_id,
             'last_synced_at' => now(),
             // Sin 'status': un ítem desactivado a mano (o por un 404) sigue inactivo al refrescar.
         ];
+
+        if ($data->gallery !== null) {
+            $attributes['gallery'] = $data->gallery;
+        }
 
         if ($data->landmarks !== null) {
             $attributes['landmarks'] = $data->landmarks;

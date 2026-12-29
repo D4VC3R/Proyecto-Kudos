@@ -40,6 +40,8 @@ class Item extends Model
         'description',
         'images',
         'gallery',
+        'gallery_synced_at',
+        'discarded_photos',
         'trailer',
         'landmarks',
         'watch_providers',
@@ -66,6 +68,8 @@ class Item extends Model
     protected $casts = [
         'images' => 'array',
         'gallery' => 'array',
+        'gallery_synced_at' => 'datetime',
+        'discarded_photos' => 'array',
         'trailer' => 'array',
         'landmarks' => 'array',
         'watch_providers' => 'array',

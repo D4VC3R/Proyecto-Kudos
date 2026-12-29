@@ -8,7 +8,7 @@ namespace App\Catalog;
  *
  * @param  array<string, mixed>  $attributes
  * @param  list<array{url: string, role: 'poster'|'banner', license: ?string, author: ?string, source_url: ?string}>  $images
- * @param  list<array{thumb: string, large: string}>  $gallery  se enlaza desde el CDN de la fuente, nunca se descarga
+ * @param  list<array{thumb: string, large: string}>|null  $gallery  se enlaza desde el CDN de la fuente, nunca se descarga; null si va aparte (SyncPlacePhotosJob): el ítem conserva la que tenía
  * @param  array{youtube_id: string, name: ?string, language: ?string}|null  $trailer
  * @param  list<array{name: string, is_world_heritage: bool, wikipedia_url: ?string, image_url: string, license: string, author: ?string, source_url: string}>|null  $landmarks  null si no se sabe: el ítem conserva los que tenía
  * @param  array{}|array{link: string, subscription: list<array{id: int, name: string, logo_url: ?string}>, free: list<array{id: int, name: string, logo_url: ?string}>, rent: list<array{id: int, name: string, logo_url: ?string}>, buy: list<array{id: int, name: string, logo_url: ?string}>}|null  $watchProviders  vacío si no hay plataformas; null si no se sabe: el ítem conserva las que tenía
@@ -34,7 +34,7 @@ final readonly class CatalogItemData
         public ?string $wikidataId = null,
         public ?string $sourceUrl = null, // ficha pública en la fuente
         public array $images = [], // [['url', 'role' => 'poster'|'banner', 'license', 'author', 'source_url']]
-        public array $gallery = [],
+        public ?array $gallery = [],
         public ?array $trailer = null,
         public ?array $landmarks = null,
         public ?array $watchProviders = null,

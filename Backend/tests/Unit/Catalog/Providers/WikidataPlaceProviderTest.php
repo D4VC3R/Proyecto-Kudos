@@ -97,6 +97,14 @@ class WikidataPlaceProviderTest extends TestCase
         ]], $data->images);
     }
 
+    public function test_commons_name_es_la_categoria_de_commons_o_la_etiqueta_en_ingles(): void
+    {
+        $this->fakeMadrid();
+
+        $this->assertSame('Madrid', $this->provider()->commonsName('Q2807'));
+        $this->assertSame('Spain', $this->provider()->commonsName('Q29')); // sin P373
+    }
+
     public function test_fetch_elige_la_poblacion_preferida_y_si_no_la_mas_reciente(): void
     {
         $this->fakeMadrid();

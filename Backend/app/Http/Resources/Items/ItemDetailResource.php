@@ -36,8 +36,14 @@ class ItemDetailResource extends ItemListResource
                     'author' => $image['author'] ?? null,
                     'source_url' => $image['source_url'] ?? null,
                 ])->toArray(),
-            /** @var list<array{thumb: string, large: string}> */
-            'gallery' => $item->gallery ?? [],
+            // Las fotos de los destinos son de Commons y llevan su crédito, como las de `landmarks`.
+            /** @var list<array{thumb: string, large: string, license?: string, license_url?: string|null, author?: string|null, source_url?: string}> */
+            'gallery' => array_map(
+                fn (array $image) => isset($image['license'])
+                    ? [...$image, 'license_url' => ItemAttribution::imageLicenseUrl($image['license'])]
+                    : $image,
+                $item->gallery ?? [],
+            ),
             /** @var array{youtube_id: string, name: string|null, language: string|null}|null */
             'trailer' => $item->trailer,
             /** @var list<array{name: string, is_world_heritage: bool, wikipedia_url: string|null, image_url: string, license: string, license_url: string|null, author: string|null, source_url: string}> */

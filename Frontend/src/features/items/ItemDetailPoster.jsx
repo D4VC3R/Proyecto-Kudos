@@ -2,6 +2,7 @@ import { useState } from 'react';
 import StorageImage from '../../components/ui/StorageImage.jsx';
 import ItemPlaceholder from './ItemPlaceholder.jsx';
 import ItemImageCredit from './ItemImageCredit.jsx';
+import DiscardPhotoButton from './DiscardPhotoButton.jsx';
 import { getCommonsImageCredit } from './attribution.js';
 import { getStorageUrl } from '../../lib/formatters.js';
 import { buildItemSrcSet, POSTER_IMAGE_SIZES } from './imageSources.js';
@@ -94,6 +95,7 @@ const ItemDetailPoster = ({ item, preview = false }) => {
       {credit && (
         <figcaption className="mt-2">
           <ItemImageCredit credit={credit} />
+          {!preview && <DiscardPhotoButton itemId={item.id} photo={image} />}
         </figcaption>
       )}
     </figure>

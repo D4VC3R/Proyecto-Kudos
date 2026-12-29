@@ -48,6 +48,22 @@ class ItemDetailTest extends TestCase
             ->assertJsonMissingPath('data.0.trailer');
     }
 
+    public function test_las_fotos_de_commons_de_la_galeria_llevan_su_credito(): void
+    {
+        $photo = [
+            'thumb' => 'https://upload.wikimedia.org/a/500px-a.jpg',
+            'large' => 'https://upload.wikimedia.org/a/1280px-a.jpg',
+            'license' => 'CC BY-SA 4.0',
+            'author' => 'Ana Autora',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File:A.jpg',
+        ];
+        $item = $this->createItem($this->createCategory(), ['gallery' => [$photo]]);
+
+        $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
+
+        $this->assertEquals([[...$photo, 'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/deed.es']], $data['gallery']);
+    }
+
     public function test_sin_galeria_ni_trailer_el_detalle_lleva_una_lista_vacia_y_null(): void
     {
         $item = $this->createItem($this->createCategory());
