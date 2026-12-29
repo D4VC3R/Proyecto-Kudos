@@ -9,7 +9,8 @@ test.describe('color-scheme', () => {
   test.use({ colorScheme: 'dark' });
 
   const CASES = [
-    { stored: null, expected: 'dark', title: 'con el modo del sistema, el del sistema operativo' },
+    { stored: null, expected: 'dark', title: 'sin haber elegido modo, el del sistema operativo' },
+    { stored: 'system', expected: 'dark', title: 'con «Sistema» guardado de cuando se podía elegir, el del sistema operativo' },
     { stored: 'light', expected: 'light', title: 'con el modo claro guardado, aunque el sistema esté en oscuro' },
   ];
 
@@ -37,5 +38,22 @@ test.describe('color-scheme', () => {
     await page.getByRole('button', { name: 'Cambiar a modo oscuro' }).click();
     await expect(colorSchemeMeta(page)).toHaveAttribute('content', 'dark');
     expect(await rootColorScheme(page)).toBe('dark');
+  });
+
+  test('el pie marca el modo del dispositivo y lo sigue hasta que se elige uno', async ({ page }) => {
+    await page.goto('/');
+    const modes = page.getByRole('contentinfo').getByRole('radiogroup', { name: 'Modo' });
+    await expect(modes.getByRole('radio')).toHaveCount(2);
+    await expect(modes.getByRole('radio', { name: 'Oscuro' })).toBeChecked();
+
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(modes.getByRole('radio', { name: 'Claro' })).toBeChecked();
+
+    // Pulsar el que ya está marcado también es elegirlo.
+    await modes.getByRole('radio', { name: 'Claro' }).click();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload();
+    await expect(modes.getByRole('radio', { name: 'Claro' })).toBeChecked();
+    await expect(colorSchemeMeta(page)).toHaveAttribute('content', 'light');
   });
 });
