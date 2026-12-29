@@ -286,7 +286,7 @@ Con sesión, `can_recommend` dice si se puede recomendar por el chat: la ficha e
 
 `rating_distribution` es el reparto de los votos con nota en diez tramos de la escala de 0 a 100: entradas `{min, max, count}` en orden ascendente (0–9, 10–19 … 90–100), con los tramos sin votos a 0.
 
-`gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay), y `trailer`, `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos, solo `has_gallery`: la ficha arranca con el ítem de la tarjeta y así guarda el sitio de las miniaturas. La excepción es `GET /api/onboarding/items`, que añade `gallery` para que el título se reconozca sin abrir su ficha.
+`gallery` es una lista de hasta 10 imágenes `{thumb, large}` con las URL del CDN de la fuente (vacía si no hay). En un destino son fotos de Commons y cada una lleva además su crédito, `{license, license_url, author, source_url}`, que hay que mostrar ([cumplimiento](../legal/cumplimiento.md) §1). `trailer` es `{youtube_id, name, language}` o `null`. Los listados no llevan ninguno de los dos, solo `has_gallery`: la ficha arranca con el ítem de la tarjeta y así guarda el sitio de las miniaturas. La excepción es `GET /api/onboarding/items`, que añade `gallery` para que el título se reconozca sin abrir su ficha; sin las fotos que exigen crédito, porque esa pantalla no lo enseña.
 
 `landmarks` es una lista de hasta 12 lugares de interés de un destino, `{name, is_world_heritage, wikipedia_url, image_url, license, license_url, author, source_url}`, vacía si no hay. `wikipedia_url`, `license_url` y `author` pueden ser `null`, y `source_url` es la página de la foto en Commons. Los listados no la llevan.
 

@@ -57,7 +57,9 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 | `attributes` | Según `categories.attribute_schema` |
 | `popularity` | Popularidad **externa** (TMDB `popularity`, IGDB `max(hypes, total_rating_count)`) |
 | `wikidata_id` | QID, único. El importador solo cruza por él dentro de la misma categoría |
-| `gallery` | jsonb: hasta 10 imágenes sin el banner, `{thumb, large}`. Son URL del CDN de la fuente, nunca archivos nuestros |
+| `gallery` | jsonb: hasta 10 imágenes sin el banner, `{thumb, large}`. Son URL del CDN de la fuente, nunca archivos nuestros. En un destino son hasta 5 fotos de Commons, con `license`, `author` y `source_url` |
+| `gallery_synced_at` | Búsqueda de las fotos de un destino, también si no había. Con `null` se repite en la siguiente pasada de `catalog:sync-place-photos` |
+| `discarded_photos` | jsonb: páginas de Commons de las fotos de un destino que no deben volver, porque las ha descartado un admin o se ha cambiado la portada |
 | `trailer` | jsonb: `{youtube_id, name, language}` o `null`. Siempre de YouTube; `language` es `null` en los videojuegos (IGDB no lo dice) |
 | `landmarks` | jsonb: hasta 12 lugares de interés de un destino, los más conocidos primero, `{name, is_world_heritage, wikipedia_url, image_url, license, author, source_url}`. `image_url` es de la CDN de Wikimedia. `null` si no es un destino o aún no se han pedido. Sin tabla propia: no tienen ficha ni votos |
 | `watch_providers` | jsonb: dónde ver una película o serie en España, `{link, subscription, free, rent, buy}`, con listas de `{id, name, logo_url}`. Vacío (`[]`) si no está en ninguna plataforma y `null` si no se ha consultado; la API devuelve `null` en los dos casos. Sin tabla propia ni índice: el filtro de `GET /api/items` recorre el índice del orden elegido hasta llenar la página, y un GIN hacía más lento el caso habitual, el de las plataformas con muchos títulos |
