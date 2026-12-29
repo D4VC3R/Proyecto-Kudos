@@ -42,7 +42,10 @@ class VoteImportMatcherTest extends TestCase
         $this->fakeSources(find: ['tt0944947' => ['tv_results' => [$this->show(1399, 'Juego de tronos', 'Game of Thrones', 2011)]]]);
 
         $this->assertSame(
-            ['status' => 'found', 'category' => 'series', 'item_id' => null, 'external_id' => 'tv:1399'],
+            [
+                'status' => 'found', 'category' => 'series', 'item_id' => null, 'external_id' => 'tv:1399',
+                'match' => ['name' => 'Juego de tronos', 'year' => 2011, 'thumb' => 'https://image.tmdb.org/t/p/w185/poster.jpg'],
+            ],
             $this->match(['title' => 'Game of Thrones', 'imdb_id' => 'tt0944947'])
         );
         $this->assertSame(['status' => 'not_found'], $this->match(['title' => 'Otra', 'imdb_id' => 'tt0000001']));
@@ -146,7 +149,10 @@ class VoteImportMatcherTest extends TestCase
         $this->fakeSources(games: [$this->game(113112, 'Hades', 2020)]);
 
         $this->assertSame(
-            ['status' => 'found', 'category' => 'videojuegos', 'item_id' => null, 'external_id' => '113112'],
+            [
+                'status' => 'found', 'category' => 'videojuegos', 'item_id' => null, 'external_id' => '113112',
+                'match' => ['name' => 'Hades', 'year' => 2020, 'thumb' => null],
+            ],
             $this->match(['title' => 'Hades', 'year' => 2020, 'category' => 'videojuegos'])
         );
     }

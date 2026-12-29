@@ -68,7 +68,7 @@ const SECTIONS = [
     id: 'importar',
     title: 'Importar tus notas',
     paragraphs: [
-      'Si ya puntúas en IMDb, Letterboxd o TMDB, trae tus notas en vez de empezar de cero. También vale un archivo CSV de otra web, con hasta 10.000 filas.',
+      'Si ya puntúas en IMDb, Letterboxd o TMDB, trae tus notas en vez de empezar de cero. También vale un archivo CSV de otra web, con hasta 10.000 filas. Antes de guardar nada ves lo que hemos encontrado y desmarcas lo que no quieras.',
       'Importar no cambia las notas que ya tengas en Kudos, y lo que venga sin nota va a tu wishlist. Los títulos importados no dan kudos uno a uno: la recompensa es la de tu primera importación.',
     ],
     links: [{ label: 'Importar notas', to: '/importar' }],

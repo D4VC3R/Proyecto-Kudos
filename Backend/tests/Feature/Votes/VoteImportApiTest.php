@@ -202,9 +202,11 @@ class VoteImportApiTest extends TestCase
             ['row' => $rows[0]['row'], 'candidate' => $position],
             ['row' => $rows[1]['row'], 'candidate' => null],
         ]])->assertOk()->assertJson(['data' => ['counts' => ['found' => 1, 'doubtful' => 0, 'not_found' => 1]]]);
+        $this->getJson("/api/imports/{$import->id}/rows?status=found")->assertJsonPath('data.0.match.year', 1992);
 
         // Se puede cambiar de opinión, pero no elegir lo que no se ha ofrecido.
         $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 2, 'candidate' => 5]]])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 99999999, 'candidate' => 0]]])->assertUnprocessable();
         $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 2, 'candidate' => 1 - $position]]])->assertOk();
 
         $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
@@ -224,6 +226,92 @@ class VoteImportApiTest extends TestCase
             ['row' => 1, 'candidate' => array_search($rated->id, $candidates, true)],
             ['row' => 2, 'candidate' => array_search($retired->id, $candidates, true)],
         ]])->assertOk()->assertJson(['data' => ['counts' => ['already_rated' => 1, 'not_found' => 1]]]);
+    }
+
+    public function test_lista_las_encontradas_con_el_titulo_de_kudos_y_la_nota_que_se_guardara(): void
+    {
+        $item = $this->item('Amélie', [
+            'original_title' => 'Le Fabuleux Destin d\'Amélie Poulain', 'released_at' => '2001-04-25',
+            'images' => [['variants' => ['thumb' => 'items/amelie-thumb.webp']]],
+        ]);
+        $import = $this->readyImport("Le Fabuleux Destin d'Amelie Poulain,3.5\nNo existe,2\n");
+        $this->patchJson("/api/imports/{$import->id}", ['scale' => 5])->assertOk();
+
+        $this->getJson("/api/imports/{$import->id}/rows?status=found,discarded")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJson(['data' => [[
+                'row' => 1, 'title' => "Le Fabuleux Destin d'Amelie Poulain", 'category' => 'peliculas', 'rating' => 3.5,
+                'saved_rating' => 70, 'status' => 'found', 'item_id' => $item->id,
+                'match' => ['name' => 'Amélie', 'year' => 2001, 'thumb' => 'items/amelie-thumb.webp'],
+            ]]]);
+        $this->getJson("/api/imports/{$import->id}/rows?status=not_found")->assertJsonPath('data.0.match', null);
+        $this->getJson("/api/imports/{$import->id}/rows?status=found,otro")->assertUnprocessable();
+    }
+
+    public function test_las_filas_se_filtran_por_categoria_y_por_los_dos_titulos(): void
+    {
+        $this->item('Amélie', ['original_title' => 'Le Fabuleux Destin']);
+        $this->createItem($this->categories['series'], ['name' => 'Dark']);
+        $import = $this->readyImport("Le Fabuleux Destin,9\nDark,8\n");
+        $rows = fn (string $filters) => $this->getJson("/api/imports/{$import->id}/rows?status=found&{$filters}")->assertOk()->json('data.*.row');
+
+        $this->assertSame([1, 2], $rows('category=&search='));
+        $this->assertSame([2], $rows('category=series'));
+        $this->assertSame([1], $rows('search=amelie'));
+        $this->assertSame([1], $rows('search=fabuleux'));
+        $this->assertSame([], $rows('category=series&search=amelie'));
+
+        // Sin search_text, como las filas anteriores a la columna.
+        $import->rows()->update(['search_text' => null]);
+        $this->assertSame([1], $rows('search=fabuleux'));
+    }
+
+    public function test_lo_desmarcado_no_se_importa_ni_crea_titulos_ni_cuenta_para_el_maximo(): void
+    {
+        config(['kudos.imports.max_new_items' => 1]);
+        $this->fakeSources(find: [
+            'tt0000001' => ['movie_results' => [$this->movie(1, 'Uno', 'One', 1999)]],
+            'tt0000002' => ['movie_results' => [$this->movie(2, 'Dos', 'Two', 1999)]],
+        ]);
+        $import = $this->uploadedImport("Const,Your Rating,Title,Title Type\ntt0000001,9,One,Movie\ntt0000002,8,Two,Movie\n");
+
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => ['selected' => false, 'rows' => [1]]])
+            ->assertOk()
+            ->assertJsonPath('data.new_items', 1)
+            ->assertJson(['data' => ['counts' => ['found' => 1, 'discarded' => 1]]]);
+        $this->assertSame(['discarded', 'found'], $this->getJson("/api/imports/{$import->id}/rows?status=found,discarded")->json('data.*.status'));
+
+        $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
+
+        $this->getJson("/api/imports/{$import->id}")
+            ->assertJson(['data' => ['status' => 'completed', 'counts' => ['imported' => 1, 'discarded' => 1, 'not_imported' => 0]]]);
+        $this->assertSame(['Dos'], Item::query()->pluck('name')->all());
+        $this->assertSame([80], Vote::query()->pluck('rating')->all());
+    }
+
+    public function test_marcar_y_desmarcar_todas_respeta_los_filtros_y_solo_toca_las_encontradas(): void
+    {
+        $this->item('Alien');
+        $this->item('Matrix');
+        $this->createItem($this->categories['series'], ['name' => 'Dark']);
+        $import = $this->readyImport("Alien,9\nMatrix,8\nDark,7\nNo existe,6\n");
+        $select = function (array $selection) use ($import) {
+            $this->patchJson("/api/imports/{$import->id}", ['selection' => $selection])->assertOk();
+
+            return $import->rows()->orderBy('position')->pluck('status')->all();
+        };
+
+        $this->assertSame(['discarded', 'discarded', 'discarded', 'not_found'], $select(['selected' => false]));
+        $this->assertSame(['found', 'found', 'discarded', 'not_found'], $select(['selected' => true, 'category' => 'peliculas']));
+        $this->assertSame(['found', 'discarded', 'discarded', 'not_found'], $select(['selected' => false, 'search' => 'matrix']));
+        $this->assertSame(['found', 'discarded', 'discarded', 'not_found'], $select(['selected' => true, 'rows' => [4]]));
+
+        // Una lista vacía no significa «todas».
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => ['selected' => false, 'rows' => []]])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => []])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => ['rows' => [1]]])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => ['selected' => false, 'rows' => [99999999]]])->assertUnprocessable();
     }
 
     public function test_la_escala_solo_se_cambia_en_un_archivo_generico_y_si_caben_sus_notas(): void

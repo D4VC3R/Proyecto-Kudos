@@ -148,8 +148,8 @@ test.describe('en el móvil', () => {
     const edges = () => page.evaluate(() => {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();
       return {
-        barTop: box('[data-my-position]').top,
-        barBottom: box('[data-my-position]').bottom,
+        barTop: box('[data-bottom-bar]').top,
+        barBottom: box('[data-bottom-bar]').bottom,
         navTop: box('[data-bottom-nav]').top,
         scrollTopBottom: box('button[aria-label="Volver arriba"]').bottom,
         focusBottom: document.activeElement.getBoundingClientRect().bottom,

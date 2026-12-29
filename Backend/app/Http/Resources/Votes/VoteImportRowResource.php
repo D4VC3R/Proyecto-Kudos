@@ -22,8 +22,16 @@ class VoteImportRowResource extends JsonResource
             'category' => $this->category,
             // En la escala del archivo; null en los títulos pendientes, que entran en la wishlist
             'rating' => $this->rating,
+            // La nota con la que se guardará el voto, sobre 100
+            'saved_rating' => $this->savedRating(),
             'status' => $this->status,
             'item_id' => $this->item_id,
+            /**
+             * El título encontrado. null si no hay ninguno o la búsqueda es anterior a que se guardara.
+             *
+             * @var array{name: string, year: int|null, thumb: string|null}|null
+             */
+            'match' => $this->match,
             /**
              * `thumb` es una ruta de Kudos o la URL completa de la fuente externa.
              *

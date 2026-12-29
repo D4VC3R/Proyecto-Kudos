@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Catalog\Clients\TmdbClient;
+use App\Catalog\Providers\AbstractTmdbProvider;
 use App\Models\VoteImport;
 use App\Models\VoteImportRow;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -86,6 +87,7 @@ class ReadTmdbAccountJob implements ShouldBeEncrypted, ShouldQueue
             'category' => $category,
             'external_id' => "{$mediaType}:{$result['id']}",
             'rating' => $result['account_rating']['value'] ?? null,
+            'match' => json_encode($this->match($result)),
             // Kudos no tiene títulos para adultos.
             'status' => ($result['adult'] ?? false) ? VoteImportRow::STATUS_NOT_FOUND : VoteImportRow::STATUS_PENDING,
         ]]);
@@ -104,6 +106,22 @@ class ReadTmdbAccountJob implements ShouldBeEncrypted, ShouldQueue
         }
 
         return $this->read < $maxRows && isset(self::LISTS[$this->list]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     * @return array{name: string, year: ?int, thumb: ?string}
+     */
+    private function match(array $result): array
+    {
+        $poster = $result['poster_path'] ?? null;
+
+        return [
+            'name' => $result['title'] ?? $result['name'],
+            // TMDB devuelve una fecha vacía si no la sabe
+            'year' => ((int) ($result['release_date'] ?? $result['first_air_date'] ?? null)) ?: null,
+            'thumb' => $poster === null ? null : AbstractTmdbProvider::IMAGE_BASE_URL.'/'.AbstractTmdbProvider::POSTER_THUMB_SIZE.$poster,
+        ];
     }
 
     /**

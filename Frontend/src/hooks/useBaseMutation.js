@@ -6,7 +6,7 @@ import { applyFieldErrors } from '../core/apiError.js';
 /**
  * Mutación con lo común a todas: invalidar consultas (`invalidateKeys`) y avisar del resultado con un toast.
  * `successMessage` puede ser una función que lo construye a partir de la respuesta. Con `setError` (el de
- * react-hook-form), un 422 marca cada campo de `details` en el formulario.
+ * react-hook-form), un 422 marca cada campo de `details` en el formulario. `scope` es el de React Query.
  */
 export const useBaseMutation = ({
   mutationFn,
@@ -15,6 +15,7 @@ export const useBaseMutation = ({
   onSuccessExtra,
   onErrorExtra,
   setError,
+  scope,
 }) => {
   const queryClient = useQueryClient();
   // El `isPending` de React Query llega en un `setTimeout`: antes daría tiempo a un doble clic, que enviaría dos veces, o a
@@ -23,6 +24,7 @@ export const useBaseMutation = ({
 
   const mutation = useMutation({
     mutationFn,
+    scope,
     onMutate: () => setIsSending(true),
     onSuccess: (data, variables, context) => {
       invalidateKeys.forEach((queryKey) => {

@@ -35,7 +35,7 @@ export const useImportPage = () => {
   const { mutate: connect, isPending: isConnecting } = useConnectTmdb();
   const { mutate: updateScale, isPending: isUpdatingScale } = useUpdateImportScale();
   const { mutate: choose, isPending: isChoosing } = useChooseCandidate();
-  const { mutate: confirmImport, isPending: isConfirming } = useConfirmImport();
+  const { confirm: confirmImport, isPending: isConfirming } = useConfirmImport();
   const cancelImport = useCancelImport();
 
   const isFinished = ['completed', 'failed'].includes(latest?.status);

@@ -16,13 +16,16 @@ export const useFilters = ({ initialFilters = {}, debounceDelay = 400, minSearch
   const [filters, setFilters] = useState(initialFilters);
 
   useEffect(() => {
+    // Sin nada nuevo que buscar, volvería a la página 1 a quien acaba de cambiarla.
+    if (searchInput === debouncedSearch) return undefined;
+
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput);
       setPage(1);
     }, debounceDelay);
 
     return () => clearTimeout(timer);
-  }, [searchInput, debounceDelay]);
+  }, [searchInput, debouncedSearch, debounceDelay]);
 
   const handleSearchChange = (e) => setSearchInput(e.target.value);
 

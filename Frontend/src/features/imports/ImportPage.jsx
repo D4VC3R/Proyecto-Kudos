@@ -6,12 +6,15 @@ import LoadError from '../../components/ui/LoadError.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import ImportColumnsForm from './ImportColumnsForm.jsx';
+import ImportConfirmBar from './ImportConfirmBar.jsx';
 import ImportDoubtfulList from './ImportDoubtfulList.jsx';
+import ImportList from './ImportList.jsx';
 import ImportProgress from './ImportProgress.jsx';
 import ImportResult from './ImportResult.jsx';
 import ImportStart from './ImportStart.jsx';
 import ImportSummary from './ImportSummary.jsx';
 // Hooks
+import { getImportGroups } from './imports.js';
 import { useImportPage } from './useImportPage.js';
 import { ONBOARDING_PATH } from '../onboarding/onboarding.js';
 
@@ -47,14 +50,7 @@ const ImportPage = () => {
     if (phase === 'ready') {
       return (
         <>
-          <ImportSummary
-            headingRef={headingRef}
-            voteImport={latest}
-            onChangeScale={actions.changeScale}
-            onConfirm={actions.confirm}
-            isConfirming={state.isConfirming}
-            onCancel={actions.openCancel}
-          />
+          <ImportSummary headingRef={headingRef} voteImport={latest} onChangeScale={actions.changeScale} />
           {(latest.counts.doubtful > 0 || state.doubtfulRows.length > 0) && (
             <ImportDoubtfulList
               rows={state.doubtfulRows}
@@ -67,6 +63,13 @@ const ImportPage = () => {
               isFetchingMore={state.isFetchingMoreDoubtful}
             />
           )}
+          {getImportGroups(latest.counts).length > 0 && <ImportList voteImport={latest} />}
+          <ImportConfirmBar
+            counts={latest.counts}
+            onConfirm={actions.confirm}
+            isConfirming={state.isConfirming}
+            onCancel={actions.openCancel}
+          />
         </>
       );
     }
