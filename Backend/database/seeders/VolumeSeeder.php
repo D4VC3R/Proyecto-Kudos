@@ -93,6 +93,7 @@ class VolumeSeeder extends Seeder
             DB::select('SELECT setseed(?)', [self::RANDOM_SEED]);
 
             $this->cloneItems();
+            Item::fillMissingSearchText();
             $this->createUsers();
             $this->createVotes();
             $this->createKudos();

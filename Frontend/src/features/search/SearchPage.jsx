@@ -1,7 +1,6 @@
 import { Search, SearchX, Telescope } from 'lucide-react';
 // Componentes
 import PageHeader from '../../components/ui/PageHeader.jsx';
-import SectionHead from '../../components/ui/SectionHead.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import ItemGrid, { ITEM_GRID_CLASSES } from '../items/ItemGrid.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
@@ -27,16 +26,9 @@ const SearchPage = () => {
           description="Escribe al menos 2 caracteres en el buscador."
         />
       ) : state.isLoading ? (
-        <div className="flex flex-col gap-8">
-          {[0, 1].map((block) => (
-            <div key={block} className="flex flex-col gap-4">
-              <Skeleton className="h-7 w-48 rounded-sm" />
-              <div className={ITEM_GRID_CLASSES}>
-                {[0, 1, 2, 3, 4, 5].map((card) => (
-                  <Skeleton key={card} className="w-full aspect-poster rounded-md border border-line" />
-                ))}
-              </div>
-            </div>
+        <div className={ITEM_GRID_CLASSES}>
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((card) => (
+            <Skeleton key={card} className="w-full aspect-poster rounded-md border border-line" />
           ))}
         </div>
       ) : state.isError ? (
@@ -47,7 +39,7 @@ const SearchPage = () => {
           description="No se han podido cargar los resultados. Inténtalo más tarde."
           iconColorClass="bg-danger text-canvas"
         />
-      ) : state.groups.length === 0 ? (
+      ) : state.items.length === 0 ? (
         <FeedbackState
           icon={SearchX}
           titleAs="h2"
@@ -55,12 +47,7 @@ const SearchPage = () => {
           description={`No hemos encontrado nada para «${state.term}».`}
         />
       ) : (
-        state.groups.map((group, index) => (
-          <section key={group.key} aria-labelledby={`search-group-${index}`} className="flex flex-col gap-4">
-            <SectionHead id={`search-group-${index}`} title={group.category?.name ?? 'Sin categoría'} />
-            <ItemGrid items={group.items} priority={index === 0} />
-          </section>
-        ))
+        <ItemGrid items={state.items} priority />
       )}
 
       {state.catalog.isVisible && <CatalogImportPanel catalog={state.catalog} term={state.term} actions={actions} />}

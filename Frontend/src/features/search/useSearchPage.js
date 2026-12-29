@@ -6,15 +6,11 @@ import { useCategories } from '../categories/useCategoryQueries.js';
 import { useCatalogSearch, useImportCatalogItem } from './useCatalog.js';
 import { selectIsAuthenticated, useSessionStore } from '../../store/useSessionStore.js';
 import { buildAuthLinkState } from '../../lib/authRedirect.js';
-import {
-  getImportedItemId,
-  groupItemsByCategory,
-  MIN_LOCAL_RESULTS_FOR_CATALOG,
-  normalizeSearchTerm
-} from '../../lib/search.js';
+import { getImportedItemId, normalizeSearchTerm } from '../../lib/search.js';
 
-// Resultados de `/buscar?q=…` por categoría y, si hay pocos, la importación de un título desde la fuente externa
-// (`state.catalog`). `term` es `undefined` si no llega al mínimo de letras.
+// Resultados de `/buscar?q=…`, en el orden de exactitud de la API y sin agrupar por categoría para no romperlo. Tras el
+// último va la importación desde la fuente externa (`state.catalog`), haya los que haya: pueden ser solo parecidos.
+// `term` es `undefined` si no llega al mínimo de letras.
 export const useSearchPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -38,7 +34,6 @@ export const useSearchPage = () => {
   const observerRef = useInfiniteScroll({ isFetchingNextPage, hasNextPage, fetchNextPage });
 
   const items = useMemo(() => data?.pages.flatMap((page) => page.data) || [], [data]);
-  const groups = useMemo(() => groupItemsByCategory(items), [items]);
 
   const isAuthenticated = useSessionStore(selectIsAuthenticated);
   const { data: categories = [] } = useCategories();
@@ -55,7 +50,7 @@ export const useSearchPage = () => {
   const importMutation = useImportCatalogItem();
 
   const isCatalogVisible = !!term && !isLoading && !isPlaceholderData && !isError && !hasNextPage
-    && items.length < MIN_LOCAL_RESULTS_FOR_CATALOG && catalogCategories.length > 0;
+    && catalogCategories.length > 0;
 
   const handleCatalogCategoryChange = (event) => {
     setSelectedCategory(event.target.value);
@@ -87,7 +82,7 @@ export const useSearchPage = () => {
       term,
       isLoading: !!term && isLoading && !data,
       isError,
-      groups,
+      items,
       isFetchingNextPage,
       catalog: {
         isVisible: isCatalogVisible,

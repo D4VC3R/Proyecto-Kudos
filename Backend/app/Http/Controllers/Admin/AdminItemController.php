@@ -28,7 +28,11 @@ class AdminItemController extends Controller
         $items = Item::query()
             ->with(['category:id,name,slug', 'creator:id,username,email'])
             ->adminApplyFilters($validated)
-            ->adminApplySorting($validated['sort_by'] ?? 'created_at', $validated['sort_direction'] ?? 'desc')
+            ->when(
+                isset($validated['search']) && ! isset($validated['sort_by']),
+                fn ($query) => $query->orderByExactness($validated['search']),
+                fn ($query) => $query->adminApplySorting($validated['sort_by'] ?? 'created_at', $validated['sort_direction'] ?? 'desc'),
+            )
             ->paginate($request->integer('per_page', 20));
 
         return $this->respondList(ItemListResource::collection($items), $this->paginationMeta($items));

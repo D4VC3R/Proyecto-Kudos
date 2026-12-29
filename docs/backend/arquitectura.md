@@ -44,10 +44,11 @@ En [dominios.md](dominios.md).
 |---|---|
 | `$table->enum()` en PostgreSQL crea un `varchar` + CHECK (`votes_type_check`) | Para añadir valores se borra y se recrea la restricción con SQL (`extend_votes_type_check`) |
 | SQLite no puede ejecutar las migraciones, que usan SQL de PostgreSQL | Los tests van contra la base `testing` (R3) |
-| La búsqueda (`ilike '%…%'`) depende de un índice GIN trigram por columna | Un campo de búsqueda nuevo necesita su índice, y el texto se escapa siempre con `Like::contains()` |
+| La búsqueda de ítems compara `items.search_text`, no los títulos: sin tildes ni signos y con los números en cifras | Lo que escriba `name` u `original_title` sin pasar por el modelo llama después a `Item::fillMissingSearchText()`. Si cambia la normalización de `SearchText`, una migración vacía la columna y la rellena otra vez |
+| La búsqueda depende de un índice GIN trigram por columna | Un campo de búsqueda nuevo necesita su índice. Para tolerar tildes y erratas y ordenar por exactitud, una columna escrita con `SearchText::index()` y `TextMatch`, que cuenta con el umbral de `<<%` que fija la conexión (`server_options`); si basta con `ilike '%…%'`, el texto se escapa con `Like::contains()` |
 | La columna `attributes` de `items` choca con `Model::$attributes` | Dentro del modelo se lee con `getAttribute('attributes')` |
 | El operador `?|` de jsonb choca con los parámetros de PDO | `jsonb_exists_any` |
-| `DatabaseSeeder` usa `WithoutModelEvents`: los hooks de `Item` no se ejecutan al sembrar | Los seeders no crean ítems. Uno que lo haga calcula `slug`, `quality_score` y `bayes_score` por su cuenta, como `VolumeSeeder` |
+| `DatabaseSeeder` usa `WithoutModelEvents`: los hooks de `Item` no se ejecutan al sembrar | Los seeders no crean ítems. Uno que lo haga calcula `slug`, `quality_score`, `bayes_score` y `search_text` por su cuenta, como `VolumeSeeder` |
 | La caché no deserializa objetos (`serializable_classes => false`): se leen como `__PHP_Incomplete_Class` | Se cachean solo arrays, cadenas y números; IDs en vez de modelos. Lo comprueba `CacheSerializationTest` |
 | Filtrar por el slug de la categoría con `whereHas` impide usar los índices que empiezan por `category_id` | El slug se resuelve antes a su id |
 | Scramble (OpenAPI) no entiende los `respond*` del controlador base ni el formato de error | Lo resuelven `RespondHelpersReturnType` y `KudosErrorResponses`, en `app/OpenApi/`: si cambia un *helper* o el formato, se cambian también. `config/scramble.php` no puede usar clases del paquete, que no existe en producción |

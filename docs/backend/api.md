@@ -186,7 +186,7 @@ Ejemplo `200` idempotente (un `not_interested` repetido):
 - Lista las interacciones del usuario autenticado con paginación.
 - Filtros soportados: `type` (`vote`, `want` o `not_interested`), `category_slug`, `search`, `available_on`, `exclude_item_id` y `per_page` (de 1 a 100, 15 por defecto).
 - `available_on` (`AAAA-MM-DD`) deja solo los ítems que se pueden abrir y ya han salido en esa fecha; los que no tienen fecha de lanzamiento cuentan como disponibles.
-- Orden: `created_at` descendente y, en empate, `id` descendente. Con `random=1` se baraja en cada petición: sirve para sacar una muestra de la primera página, no para paginar.
+- Orden: `created_at` descendente y, en empate, `id` descendente. Con `search`, por exactitud (§10). Con `random=1` se baraja en cada petición: sirve para sacar una muestra de la primera página, no para paginar.
 
 Respuesta `200`:
 
@@ -407,7 +407,14 @@ Si la otra persona borró su cuenta, `{partner}` es el id de la conversación, q
 
 Todos los parámetros son opcionales y se combinan entre sí. La lista completa, con sus límites, está en la documentación OpenAPI; aquí, lo que no se deduce de ella.
 
-**Orden** (`sort_by`, con `sort_order=asc|desc`; por defecto, `vote_avg` y `desc`):
+**Búsqueda** (`search`, igual en los votos propios y en la administración): por el título o el título original, sin distinguir tildes, mayúsculas ni signos.
+
+- Los números del 0 al 20 valen en cifras o en letras, en español e inglés («doce» y «12»), y en romanos desde el II si no son la primera palabra («Rocky II», pero no «V de Vendetta»).
+- Encuentra los títulos con todas las palabras, en cualquier orden, y los parecidos: con alguna palabra que falta o con erratas. Una palabra en común no basta: «toy story» no encuentra «Love Story».
+- Erratas: una letra cambiada o que falta en palabras de seis letras o más («avater»). En las más cortas, en general no. Dos letras intercambiadas se toleran al final de la palabra («naruot») y, en las de once letras o más, en cualquier posición («intesrtellar»); en el interior de las más cortas, no («barcelnoa»). Con todas las palabras de menos de cuatro letras no se buscan parecidos.
+- Sin `sort_by`, ordena por exactitud: título idéntico, empieza por el texto, contiene la frase, contiene todas las palabras y parecido. A igual exactitud, el más popular.
+
+**Orden** (`sort_by`, con `sort_order=asc|desc`; por defecto, `vote_avg` y `desc`, o la exactitud si hay `search`):
 
 | `sort_by` | Ordena por |
 |---|---|
