@@ -410,7 +410,8 @@ Todos los parámetros son opcionales y se combinan entre sí. La lista completa,
 **Búsqueda** (`search`, igual en los votos propios y en la administración): por el título o el título original, sin distinguir tildes, mayúsculas ni signos.
 
 - Los números del 0 al 20 valen en cifras o en letras, en español e inglés («doce» y «12»), y en romanos desde el II si no son la primera palabra («Rocky II», pero no «V de Vendetta»).
-- Encuentra los títulos con todas las palabras, en cualquier orden, y los parecidos: cada palabra con una errata, o alguna que falta. Una palabra en común no basta: «toy story» no encuentra «Love Story». Con todas las palabras de menos de cuatro letras no se buscan parecidos.
+- Encuentra los títulos con todas las palabras, en cualquier orden, y los parecidos: con alguna palabra que falta o con erratas. Una palabra en común no basta: «toy story» no encuentra «Love Story».
+- Erratas: una letra cambiada o que falta en palabras de seis letras o más («avater»). En las más cortas, en general no. Dos letras intercambiadas solo se toleran al final de la palabra («naruot», pero no «barcelnoa»). Con todas las palabras de menos de cuatro letras no se buscan parecidos.
 - Sin `sort_by`, ordena por exactitud: título idéntico, empieza por el texto, contiene la frase, contiene todas las palabras y parecido. A igual exactitud, el más popular.
 
 **Orden** (`sort_by`, con `sort_order=asc|desc`; por defecto, `vote_avg` y `desc`, o la exactitud si hay `search`):

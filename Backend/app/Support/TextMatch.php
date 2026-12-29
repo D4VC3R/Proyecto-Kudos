@@ -9,6 +9,18 @@ namespace App\Support;
 final class TextMatch
 {
     /**
+     * El parecido desde el que <<% da una fila por buena usando el índice. Lo fija la conexión (config/database.php):
+     * con el 0,5 de pg_trgm, una letra cambiada en una palabra de seis ya no se encuentra.
+     */
+    public const INDEX_SIMILARITY = 0.4;
+
+    /** Parecido mínimo de cada palabra. Con menos, «invasion» encontraría «evasión». */
+    private const MIN_WORD_SIMILARITY = 0.5;
+
+    /** Las longitudes a las que les basta INDEX_SIMILARITY: una errata deja en ellas menos trigramas iguales. */
+    private const LENIENT_LENGTHS = [5, 6, 7];
+
+    /**
      * Parecido mínimo del texto completo cuando alguna palabra no se parece a ninguna del título. Con menos, una
      * palabra larga en común basta: «toy story» encontraría «Love Story».
      */
@@ -45,13 +57,26 @@ final class TextMatch
             return [$allWords, $bindings];
         }
 
-        // <<% usa el índice y exige un parecido de 0,5 (pg_trgm.strict_word_similarity_threshold por defecto)
-        $similarWords = implode(' AND ', array_fill(0, count($words), "? <<% {$this->column}"));
+        $similarWords = [];
+        foreach ($words as $word) {
+            $isLenient = in_array(mb_strlen($word), self::LENIENT_LENGTHS, true);
+            [$similarWords[], $wordBindings] = $this->similar($word, $isLenient ? self::INDEX_SIMILARITY : self::MIN_WORD_SIMILARITY);
+            array_push($bindings, ...$wordBindings);
+        }
+        [$similarText, $textBindings] = $this->similar($this->variants[0], self::MIN_TEXT_SIMILARITY);
 
         return [
-            "({$allWords} OR ({$similarWords}) OR (? <<% {$this->column} AND strict_word_similarity(?, {$this->column}) >= ?))",
-            [...$bindings, ...$words, $this->variants[0], $this->variants[0], self::MIN_TEXT_SIMILARITY],
+            "({$allWords} OR (".implode(' AND ', $similarWords).") OR ({$similarText}))",
+            [...$bindings, ...$textBindings],
         ];
+    }
+
+    /** @return array{string, list<string|float>} */
+    private function similar(string $text, float $minimum): array
+    {
+        return $minimum > self::INDEX_SIMILARITY
+            ? ["? <<% {$this->column} AND strict_word_similarity(?, {$this->column}) >= ?", [$text, $text, $minimum]]
+            : ["? <<% {$this->column}", [$text]];
     }
 
     /**

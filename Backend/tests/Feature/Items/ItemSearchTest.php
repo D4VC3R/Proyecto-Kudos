@@ -238,6 +238,8 @@ class ItemSearchTest extends TestCase
     #[TestWith(['rocky ii', 'Rocky 2'])]
     #[TestWith(['hary poter', 'Harry Potter y la piedra filosofal'])]
     #[TestWith(['interestelar', 'Interstellar'])]
+    #[TestWith(['avater', 'Avatar'])]
+    #[TestWith(['nauto', 'Naruto'])]
     #[TestWith(['千尋', '千と千尋の神隠し'])]
     public function test_encuentra_el_titulo_escrito_de_otra_forma(string $search, string $title): void
     {
