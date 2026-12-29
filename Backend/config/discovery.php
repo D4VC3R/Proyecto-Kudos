@@ -59,6 +59,14 @@ return [
         'limit' => 24,
     ],
 
+    // Personas en la búsqueda de ítems (GET /api/items?search=, PeopleSearchService).
+    'people_search' => [
+        // Personas por búsqueda: de ellas salen también los títulos.
+        'limit' => 3,
+        // Primeros del reparto que cuentan como papel principal, además de dirigir o crear.
+        'main_cast' => 5,
+    ],
+
     // Filtros del catálogo (GET /api/categories/{slug}/filters, CategoryFiltersService).
     'filters' => [
         // Minutos que se cachean los valores de cada atributo. No se borran al importar ni al moderar: el

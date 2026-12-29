@@ -45,6 +45,12 @@ class ItemListResource extends JsonResource
                     'voted_at' => $item->userVote->created_at?->toIso8601String(),
                 ]
             ),
+            // Solo en GET /api/items?search=: por quién sale el ítem.
+            'searched_person' => $this->whenLoaded('searchedCredit', fn () => [
+                'name' => $item->searchedCredit->person->name,
+                /** @var 'director'|'creator'|'cast' */
+                'role' => $item->searchedCredit->role,
+            ]),
 
             'category' => new CategoryResource($this->whenLoaded('category')),
             'creator' => $this->whenLoaded('creator', fn () => [

@@ -540,6 +540,15 @@ class CatalogImporterTest extends TestCase
         $this->assertSame('keanu-reeves', Person::query()->sole()->slug);
     }
 
+    public function test_guarda_el_texto_de_busqueda_de_las_personas_al_crearlas_y_al_actualizarlas(): void
+    {
+        $this->importer()->import($this->data(['people' => [$this->person(5, 'cast', 0, name: 'Penélope')]]));
+        $this->assertSame("\n penelope \n", Person::query()->sole()->search_text);
+
+        $this->importer()->import($this->data(['people' => [$this->person(5, 'cast', 0, name: 'Penélope Cruz')]]));
+        $this->assertSame("\n penelope cruz \n", Person::query()->sole()->search_text);
+    }
+
     public function test_si_otro_proceso_crea_a_la_misma_persona_a_la_vez_se_repite_sin_duplicarla(): void
     {
         $attempts = 0;

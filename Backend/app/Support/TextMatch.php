@@ -26,6 +26,12 @@ final class TextMatch
      */
     private const MIN_TEXT_SIMILARITY = 0.7;
 
+    /**
+     * Parecido mínimo del texto completo con el nombre de una persona. Con menos, entre cien mil nombres siempre hay uno:
+     * «matrix» encontraría a alguien apellidado «Matrita».
+     */
+    private const MIN_NAME_SIMILARITY = 0.55;
+
     private const MIN_SIMILAR_LENGTH = 4;
 
     /** @var list<string> */
@@ -49,7 +55,7 @@ final class TextMatch
      */
     public function condition(): array
     {
-        [$allWords, $bindings] = $this->allWords();
+        [$allWords, $bindings] = $this->allWords($this->wordPattern(...));
 
         // En una palabra corta no se distingue una errata de otra palabra, y son las que más filas recorren
         $words = $this->wordsOf($this->variants[0]);
@@ -71,6 +77,50 @@ final class TextMatch
         ];
     }
 
+    /**
+     * Todas las palabras, completas y en cualquier orden.
+     *
+     * @return array{string, list<string>}
+     */
+    public function completeWords(): array
+    {
+        return $this->allWords(fn (string $word) => "% {$word} %");
+    }
+
+    /**
+     * Para una columna con nombres de personas: como completeWords(), pero una sola palabra tiene que ser el nombre entero
+     * («Zendaya») o un apellido. Uno de menos de cuatro letras no vale: también lo son «de» o «van».
+     *
+     * @return array{string, list<string>}
+     */
+    public function fullName(): array
+    {
+        [$sql, $bindings] = $this->completeWords();
+
+        $singleWords = array_filter($this->variants, fn (string $variant) => ! str_contains($variant, ' '));
+        if (count($singleWords) < count($this->variants)) {
+            return [$sql, $bindings];
+        }
+
+        // Delante de la primera palabra de cada línea hay un salto
+        $names = array_map(
+            fn (string $word) => (mb_strlen($word) < self::MIN_SIMILAR_LENGTH ? '' : "[^\n] {$word} |")."\n {$word} \n",
+            $singleWords,
+        );
+
+        return ["{$this->column} ~ ?", [implode('|', $names)]];
+    }
+
+    /**
+     * Para una columna con nombres de personas: un nombre a medias o con erratas.
+     *
+     * @return array{string, list<string|float>}
+     */
+    public function similarName(): array
+    {
+        return $this->similar($this->variants[0], self::MIN_NAME_SIMILARITY);
+    }
+
     /** @return array{string, list<string|float>} */
     private function similar(string $text, float $minimum): array
     {
@@ -90,7 +140,7 @@ final class TextMatch
         [$identical, $identicalBindings] = $this->anyVariant(fn (string $variant) => "%\n {$variant} \n%");
         [$starts, $startsBindings] = $this->anyVariant(fn (string $variant) => "%\n {$variant}".$this->closing($variant).'%');
         [$phrase, $phraseBindings] = $this->anyVariant(fn (string $variant) => "% {$variant}".$this->closing($variant).'%');
-        [$allWords, $wordsBindings] = $this->allWords();
+        [$allWords, $wordsBindings] = $this->allWords($this->wordPattern(...));
 
         return [
             "CASE WHEN {$identical} THEN 0 WHEN {$starts} THEN 1 WHEN {$phrase} THEN 2 WHEN {$allWords} THEN 3
@@ -111,15 +161,18 @@ final class TextMatch
         ];
     }
 
-    /** @return array{string, list<string>} */
-    private function allWords(): array
+    /**
+     * @param  callable(string): string  $pattern
+     * @return array{string, list<string>}
+     */
+    private function allWords(callable $pattern): array
     {
         $conditions = [];
         $bindings = [];
         foreach ($this->variants as $variant) {
             $words = $this->wordsOf($variant);
             $conditions[] = implode(' AND ', array_fill(0, count($words), "{$this->column} LIKE ?"));
-            array_push($bindings, ...array_map($this->wordPattern(...), $words));
+            array_push($bindings, ...array_map($pattern, $words));
         }
 
         return ['(('.implode(') OR (', $conditions).'))', $bindings];

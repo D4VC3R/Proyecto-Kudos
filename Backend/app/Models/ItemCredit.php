@@ -42,6 +42,20 @@ class ItemCredit extends Model
         return $this->person()->withProfile();
     }
 
+    /** Dirección, creación y los primeros del reparto. */
+    public function scopeMain(Builder $query): Builder
+    {
+        return $query->where(fn ($credit) => $credit->where('role', '!=', self::ROLE_CAST)
+            ->orWhere('position', '<', config('discovery.people_search.main_cast')));
+    }
+
+    /** Lo mismo que scopeMain(), en un papel ya cargado. */
+    public function isMain(): bool
+    {
+        return $this->role !== self::ROLE_CAST
+            || ($this->position !== null && $this->position < config('discovery.people_search.main_cast'));
+    }
+
     /** Los de la ficha del ítem: dirección, creación y reparto (el orden alfabético inverso de los papeles). */
     public function scopeForItemDetail(Builder $query): Builder
     {
