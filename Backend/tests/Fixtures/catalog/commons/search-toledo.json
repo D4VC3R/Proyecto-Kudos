@@ -1,0 +1,91 @@
+{
+    "batchcomplete": true,
+    "query": {
+        "pages": [
+            {
+                "pageid": 164197079,
+                "ns": 6,
+                "title": "File:FP Toledo Cathedral 2025 - Skyline.jpg",
+                "index": 2,
+                "imageinfo": [
+                    {
+                        "user": "Fernando",
+                        "width": 5797,
+                        "height": 3865,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/FP_Toledo_Cathedral_2025_-_Skyline.jpg/1280px-FP_Toledo_Cathedral_2025_-_Skyline.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:FP_Toledo_Cathedral_2025_-_Skyline.jpg",
+                        "extmetadata": {
+                            "Categories": {
+                                "value": "Self-published work|Files with coordinates missing SDC location of creation|Tower of the Cathedral of Toledo|Views of the Cathedral of Toledo",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Fernando\" title=\"User:Fernando\">Fernando</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY-SA 4.0",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            },
+            {
+                "pageid": 1583924,
+                "ns": 6,
+                "title": "File:Toledo Skyline Panorama, Spain - Dec 2006.jpg",
+                "index": 1,
+                "imageinfo": [
+                    {
+                        "user": "Diliff",
+                        "width": 4215,
+                        "height": 2002,
+                        "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Toledo_Skyline_Panorama%2C_Spain_-_Dec_2006.jpg/1280px-Toledo_Skyline_Panorama%2C_Spain_-_Dec_2006.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+                        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Toledo_Skyline_Panorama,_Spain_-_Dec_2006.jpg",
+                        "extmetadata": {
+                            "Categories": {
+                                "value": "GFDL|Cultural tourism in Spain|License migration redundant|Self-published work|Featured pictures on Wikipedia, English|Skylines in Spain|Featured pictures of Castile-La Mancha|Featured pictures on Wikipedia, Persian|Featured pictures on Wikipedia, Spanish|Featured pictures on Wikipedia, Turkish|Featured pictures on Wikipedia, Vietnamese|Photographs by User:Diliff|Featured pictures by User:Diliff|December 2006 in the province of Toledo|Files with coordinates missing SDC location of creation|Spain photographs taken on 2006-12-28|2006 in Toledo, Spain|Sunrises of Castile-La Mancha|Civil twilights|Featured pictures of skylines|Foreglow|Panoramics in Toledo, Spain|Panoramic photographs of sunrises|Sunrise skylines",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Assessments": {
+                                "value": "featured|potd|poty",
+                                "source": "commons-categories",
+                                "hidden": ""
+                            },
+                            "Artist": {
+                                "value": "<a href=\"//commons.wikimedia.org/wiki/User:Diliff\" title=\"User:Diliff\">Diliff</a>",
+                                "source": "commons-desc-page"
+                            },
+                            "LicenseShortName": {
+                                "value": "CC BY 2.5",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            },
+                            "AttributionRequired": {
+                                "value": "true",
+                                "source": "commons-desc-page",
+                                "hidden": ""
+                            }
+                        },
+                        "mime": "image/jpeg"
+                    }
+                ]
+            }
+        ]
+    }
+}

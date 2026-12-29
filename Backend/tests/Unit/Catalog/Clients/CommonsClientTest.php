@@ -3,6 +3,7 @@
 namespace Tests\Unit\Catalog\Clients;
 
 use App\Catalog\Clients\CommonsClient;
+use App\Catalog\Clients\WikimediaBusyException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -121,6 +122,36 @@ class CommonsClientTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => $request['titles'] === 'File:Prado.jpg|File:No existe.jpg'
             && (int) $request['iiurlwidth'] === 960);
+    }
+
+    public function test_search_devuelve_las_fotos_por_relevancia_con_su_credito_y_sus_miniaturas(): void
+    {
+        Http::fake([self::COMMONS => Http::response($this->fixture('catalog/commons/search-toledo.json'))]);
+
+        $photos = app(CommonsClient::class)->search('nearcoord:10km,39.8567,-4.0244 skyline', 50);
+
+        $this->assertSame(['Toledo Skyline Panorama, Spain - Dec 2006.jpg', 'FP Toledo Cathedral 2025 - Skyline.jpg'], array_column($photos, 'file_name'));
+        $this->assertSame([true, false], array_column($photos, 'has_badge'));
+        $this->assertSame('CC BY 2.5', $photos[0]['license']);
+        $this->assertSame('Diliff', $photos[0]['author']);
+        $this->assertSame([4215, 2002, 'image/jpeg'], [$photos[0]['width'], $photos[0]['height'], $photos[0]['mime']]);
+        $this->assertContains('Skylines in Spain', $photos[0]['categories']);
+        $base = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/FP_Toledo_Cathedral_2025_-_Skyline.jpg/';
+        $this->assertSame("{$base}1280px-FP_Toledo_Cathedral_2025_-_Skyline.jpg", $photos[1]['large']);
+        $this->assertSame("{$base}500px-FP_Toledo_Cathedral_2025_-_Skyline.jpg", $photos[1]['thumb']);
+        Http::assertSent(fn (Request $request) => $request['generator'] === 'search'
+            && (int) $request['gsrnamespace'] === 6
+            && (int) $request['gsrlimit'] === 50
+            && (int) $request['iiurlwidth'] === 1280);
+    }
+
+    public function test_search_con_el_buscador_saturado_lanza_su_propia_excepcion(): void
+    {
+        Http::fake([self::COMMONS => Http::response(['error' => ['code' => 'cirrussearch-too-busy-error', 'info' => 'Search is currently too busy. Please try again later.']])]);
+
+        $this->expectException(WikimediaBusyException::class);
+
+        app(CommonsClient::class)->search('Toledo', 50);
     }
 
     public function test_file_path_url_codifica_el_nombre_y_fija_el_ancho(): void

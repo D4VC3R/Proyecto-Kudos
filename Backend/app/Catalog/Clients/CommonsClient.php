@@ -10,6 +10,8 @@ use RuntimeException;
 /**
  * Cliente de Wikimedia Commons (fuentes-externas §4): licencia, autor y página de un archivo, con el límite
  * compartido de Wikimedia. Las fotos se descargan desde Special:FilePath (DownloadItemImagesJob).
+ *
+ * @phpstan-type Photo array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string, file_name: string, large: string, thumb: string, width: int, height: int, mime: string, has_badge: bool, categories: list<string>}
  */
 final class CommonsClient
 {
@@ -22,6 +24,14 @@ final class CommonsClient
     public const FILE_PAGE_URL = 'https://commons.wikimedia.org/wiki/File:';
 
     public const AUTHOR_MAX_LENGTH = 250;
+
+    /**
+     * Anchos de las fotos enlazadas. La CDN de Wikimedia solo sirve los de
+     * https://www.mediawiki.org/wiki/Common_thumbnail_sizes (…, 500, 960, 1280…); con cualquier otro responde 400.
+     */
+    private const THUMB_WIDTH = 500;
+
+    private const LARGE_WIDTH = 1280;
 
     /**
      * Licencia (LicenseShortName), autor (Artist en texto plano), si la licencia exige atribución (AttributionRequired),
@@ -79,23 +89,127 @@ final class CommonsClient
     }
 
     /**
+     * Fotos que encuentra el buscador de Commons, de más a menos relevante (50 como mucho). $query admite sus filtros:
+     * `nearcoord:`, `filetype:`…
+     *
+     * @return list<Photo>
+     *
+     * @throws WikimediaBusyException si el buscador está saturado
+     * @throws RequestException ante un 429/5xx persistente
+     * @throws RuntimeException si la API devuelve otro error
+     */
+    public function search(string $query, int $limit): array
+    {
+        $pages = $this->queryPhotos([
+            'generator' => 'search',
+            'gsrsearch' => $query,
+            'gsrnamespace' => 6,
+            'gsrlimit' => $limit,
+        ]);
+
+        return collect($pages)->sortBy('index')->map(self::toPhoto(...))->filter()->values()->all();
+    }
+
+    /**
+     * Una foto con los mismos datos que las de search(), o null si el archivo no existe.
+     *
+     * @return Photo|null
+     *
+     * @throws RequestException ante un 429/5xx persistente
+     * @throws RuntimeException si la API devuelve un error
+     */
+    public function photo(string $fileName): ?array
+    {
+        $page = $this->queryPhotos(['titles' => 'File:'.self::normalize($fileName)])[0] ?? null;
+
+        return $page !== null ? self::toPhoto($page) : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $selection
+     * @return list<array<string, mixed>>
+     */
+    private function queryPhotos(array $selection): array
+    {
+        return $this->queryPages([
+            'iiprop' => 'extmetadata|url|user|size|mime',
+            'iiextmetadatafilter' => 'LicenseShortName|Artist|AttributionRequired|Assessments|Categories',
+            'iiurlwidth' => self::LARGE_WIDTH,
+            ...$selection,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     * @return Photo|null
+     */
+    private static function toPhoto(array $page): ?array
+    {
+        $info = $page['imageinfo'][0] ?? null;
+
+        if (! is_string($info['thumburl'] ?? null)) {
+            return null;
+        }
+
+        $fileName = self::normalize($page['title']);
+        $large = Str::before($info['thumburl'], '?');
+
+        return [
+            ...self::credit($info, $fileName),
+            'file_name' => $fileName,
+            'large' => $large,
+            'thumb' => str_replace('/'.self::LARGE_WIDTH.'px-', '/'.self::THUMB_WIDTH.'px-', $large),
+            'width' => $info['width'],
+            'height' => $info['height'],
+            'mime' => $info['mime'],
+            // «quality», «featured», «valued»…: los distintivos que le ha dado la comunidad.
+            'has_badge' => filled($info['extmetadata']['Assessments']['value'] ?? null),
+            'categories' => explode('|', $info['extmetadata']['Categories']['value'] ?? ''),
+        ];
+    }
+
+    /**
      * @param  list<string>  $fileNames
      * @param  array<string, mixed>  $extra
      * @return list<array<string, mixed>> una página por archivo, sin orden fijo
      */
     private function queryImageInfo(array $fileNames, array $extra = []): array
     {
-        $data = $this->mediaWiki(self::API_URL, [
-            'action' => 'query',
-            'prop' => 'imageinfo',
+        return $this->queryPages([
             'iiprop' => 'extmetadata|url|user',
             'iiextmetadatafilter' => 'LicenseShortName|Artist|AttributionRequired',
             'titles' => implode('|', array_map(fn (string $fileName) => 'File:'.$fileName, $fileNames)),
-            'formatversion' => 2,
             ...$extra,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     */
+    private function queryPages(array $query): array
+    {
+        $data = $this->mediaWiki(self::API_URL, ['action' => 'query', 'prop' => 'imageinfo', 'formatversion' => 2, ...$query]);
 
         return $data['query']['pages'] ?? [];
+    }
+
+    /**
+     * Crédito con el que se puede publicar una foto de Commons, o null si le falta la licencia o un autor obligatorio. Sin
+     * autor vale el usuario que la subió, y si Commons no exige atribución (dominio público) no hace falta ninguno.
+     *
+     * @param  array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string}  $info
+     * @return array{license: string, author: ?string, source_url: string}|null
+     */
+    public static function publishableCredit(array $info): ?array
+    {
+        $author = $info['author'] ?? ($info['attribution_required'] ? $info['uploader'] : null);
+
+        if ($info['license'] === null || ($author === null && $info['attribution_required'])) {
+            return null;
+        }
+
+        return ['license' => $info['license'], 'author' => $author, 'source_url' => $info['source_url']];
     }
 
     /**
