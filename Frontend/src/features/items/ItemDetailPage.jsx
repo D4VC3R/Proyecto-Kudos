@@ -37,7 +37,7 @@ const ItemDetailPage = () => {
   // Toda la ventana en cualquier estado (carga, error o ficha): el pie no entra en la primera pantalla al cambiar.
   return (
     <div className={arrivedWithTransition ? 'min-h-loading pb-6' : 'animate-fade-in min-h-loading pb-6'}>
-      {/* Un enlace y no «atrás» en el historial, que tras abrir otra ficha no llevaría a la votación. */}
+      {/* Un enlace y no «atrás»: lleva a la votación sea cual sea el historial. */}
       {state?.isFromDiscover && (
         <Button as={Link} to={`/${categorySlug}/descubrir`} variant="ghost" icon={ArrowLeft} className="mb-4 w-fit">
           Volver a Descubrir
