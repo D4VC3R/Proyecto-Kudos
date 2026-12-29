@@ -1,18 +1,15 @@
 import { Link } from 'react-router-dom';
 import { Rss } from 'lucide-react';
-import EditorialListCard from '../lists/EditorialListCard.jsx';
+import FeaturedLists from '../lists/FeaturedLists.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
 import Avatar from '../../components/ui/Avatar.jsx';
 import { useFollowSuggestions } from './useFollowQueries.js';
-import { useHome } from '../home/useHomeQueries.js';
-
-const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
 
 const SuggestedProfiles = ({ people }) => (
   <PageSection id="activity-suggestions" title="Perfiles con gustos parecidos a los tuyos">
-    <ul className={GRID}>
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {people.map((person) => (
         <li key={person.id}>
           <Card as={Link} to={`/u/${person.username}`} variant="interactive" className="flex items-center gap-3">
@@ -24,21 +21,6 @@ const SuggestedProfiles = ({ people }) => (
     </ul>
   </PageSection>
 );
-
-const EditorialLists = () => {
-  const { data: home } = useHome();
-  if (!home?.editorial_lists?.length) return null;
-
-  return (
-    <PageSection id="activity-lists" title="Mientras tanto, echa un vistazo a estas listas">
-      <ul className={GRID}>
-        {home.editorial_lists.map((list) => (
-          <li key={list.id}><EditorialListCard list={list} /></li>
-        ))}
-      </ul>
-    </PageSection>
-  );
-};
 
 // Sin actividad: propone perfiles afines o, si no hay, las listas de la portada.
 const ActivityEmptyState = () => {
@@ -54,7 +36,9 @@ const ActivityEmptyState = () => {
         isBoxed
       />
       {people?.length > 0 && <SuggestedProfiles people={people} />}
-      {!isPending && !people?.length && <EditorialLists />}
+      {!isPending && !people?.length && (
+        <FeaturedLists id="activity-lists" title="Mientras tanto, echa un vistazo a estas listas" />
+      )}
     </div>
   );
 };

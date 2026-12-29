@@ -1,10 +1,33 @@
+import { Link } from 'react-router-dom';
 import { resolveCategoryIcon } from '../../lib/categoryIcons.js';
+import { FOCUS_RING } from '../../components/ui/styles.js';
 
-// Piezas de la línea de datos de una lista. Son `span` porque también van dentro de un `<a>`.
+// Piezas de la línea de datos de una lista. Menos `ListByline`, que lleva un enlace, también van dentro de un `<a>`.
 
 export const ListItemCount = ({ count }) => (
   <>
     <span className="tabular-nums">{count}</span> {count === 1 ? 'elemento' : 'elementos'}
+  </>
+);
+
+// De quién es y cuántos elementos tiene. Sin autor ni ser editorial es de alguien con el perfil privado, y no se dice.
+export const ListByline = ({ list, count }) => (
+  <>
+    {list.author ? (
+      <>
+        Lista de{' '}
+        <Link
+          to={`/u/${list.author.username}`}
+          className={`relative text-accent underline decoration-1 underline-offset-3 hover:decoration-2 ${FOCUS_RING}`}
+        >
+          @{list.author.username}
+        </Link>
+      </>
+    ) : (
+      list.is_editorial && 'Lista editorial'
+    )}
+    {(list.author || list.is_editorial) && ' · '}
+    <ListItemCount count={count} />
   </>
 );
 
