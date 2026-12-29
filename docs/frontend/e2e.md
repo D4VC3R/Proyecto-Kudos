@@ -10,7 +10,7 @@ Un archivo por flujo en `Frontend/e2e/`, en carpetas por función. El detalle es
 |---|---|
 | `auth/` | Registro, inicio y cierre de sesión, «Recordarme», recuperar la cuenta, cookie CSRF, formularios de cuenta y onboarding |
 | `votes/` | «Descubrir», el dial, votar desde la ficha y desde «Mis votos», la *wishlist*, importar notas y el aviso de kudos con «Tus kudos» |
-| `catalog/` | Portada con «Completa tu Kudos», «Explorar» y sus filtros, el ranking de una categoría y sus curiosidades, elegir las plataformas propias, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
+| `catalog/` | Portada con «Completa tu Kudos», «Explorar» y sus filtros, la búsqueda de títulos y de personas, el ranking de una categoría y sus curiosidades, elegir las plataformas propias, la ficha con su galería, los lugares de interés y el clima de un destino, su tráiler, dónde verla y sus relaciones con otros ítems (con axe en claro y oscuro) y sus comentarios, el reparto y la página de cada persona, propuestas y administración |
 | `social/` | Comparaciones, «Almas gemelas», conexiones, chat, recomendaciones, «Qué vemos juntos», «Qué opinan los tuyos», ADN, estadísticas, «Ajustes», avisos *push*, listas, perfil público, seguir y bloquear, el ranking de personas y sus curiosidades, y los niveles e insignias |
 | `ui/` | Lo común a todas las páginas: navegación, scroll y foco, `Modal`, desplegables, movimiento reducido, modo oscuro y la aplicación instalable (instalación y página sin conexión), y «Cómo funciona» |
 
@@ -35,7 +35,7 @@ La primera orden levanta la base de datos y la API, instala las dependencias en 
 ## 3. Piezas
 
 - **`Backend/scripts/e2e-api.sh`:** rehace la base de datos y sirve la API. Se niega a ejecutarse si la base de datos no es `kudos_e2e`.
-- **`Database\Seeders\E2eSeeder`:** categorías, roles, una cuenta con correo y una administradora, que ningún test debe modificar, y diez ítems con ID fijo, repetidos en `e2e/support/env.js`. Lo cubre `tests/Feature/Site/E2eSeederTest.php`.
+- **`Database\Seeders\E2eSeeder`:** categorías, roles, una cuenta con correo y una administradora, que ningún test debe modificar, diez ítems con ID fijo y una persona con página, repetidos en `e2e/support/env.js`. Lo cubre `tests/Feature/Site/E2eSeederTest.php`.
 - **`Frontend/playwright.config.js`:** compila la SPA en `dist-e2e/`, sin pisar `dist/`, y la sirve contra esa API.
 - **`Frontend/e2e/support/fixtures.js`:** el `test` de los E2E y lo que comparten los specs. Las páginas del test y las de `openPage` cortan cualquier petición que no vaya a la SPA o a la API.
 
