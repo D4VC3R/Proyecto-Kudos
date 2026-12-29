@@ -1,11 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import axiosClient from '../../core/axiosClient.js';
 import { useSessionStore, selectIsAuthenticated, selectUserId } from '../../store/useSessionStore.js';
 
-// Listas públicas. La clave lleva el usuario: user_vote depende de la sesión.
+// Listas públicas y las que gustan. La clave lleva el usuario: user_vote depende de la sesión.
 export const LIST_KEYS = {
   all: ['lists'],
   detail: (slug, viewerId) => ['lists', slug, viewerId ?? 'guest'],
+  // Un objeto en el sitio del slug, para no chocar con ninguno.
+  liked: (viewerId, page) => ['lists', { likedBy: viewerId }, page],
 };
 
 export const useList = (slug) => {
@@ -16,6 +18,16 @@ export const useList = (slug) => {
     select: (response) => response.data,
     enabled: !!slug,
     retry: false,
+  });
+};
+
+// Página de listas que le gustan a quien mira, con su `meta`.
+export const useLikedLists = (page) => {
+  const viewerId = useSessionStore(selectUserId);
+  return useQuery({
+    queryKey: LIST_KEYS.liked(viewerId, page),
+    queryFn: () => axiosClient.get('/profile/lists/liked', { params: { page } }),
+    placeholderData: keepPreviousData,
   });
 };
 
