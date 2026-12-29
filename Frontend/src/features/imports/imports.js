@@ -1,6 +1,8 @@
 export const IMPORT_TEMPLATE_PATH = '/plantilla-notas.csv';
 export const IMPORT_SCALES = [5, 10, 100];
 export const IMPORT_ROWS_PER_PAGE = 20;
+// El máximo de la API: la lista completa puede tener miles.
+export const IMPORT_LIST_ROWS_PER_PAGE = 50;
 
 // De dónde se importa: cada servicio enseña solo sus pasos.
 export const IMPORT_SERVICES = [
@@ -51,6 +53,27 @@ export const IMPORT_SERVICES = [
 export const isImportRunning = (voteImport) => ['matching', 'importing'].includes(voteImport?.status);
 
 export const isImportActive = (voteImport) => isImportRunning(voteImport) || voteImport?.status === 'ready';
+
+// Lo que se puede consultar antes de confirmar. Las dudosas van aparte, porque hay que elegir.
+const IMPORT_GROUPS = [
+  { id: 'found', label: 'Para importar', statuses: ['found', 'discarded'] },
+  {
+    id: 'already_rated',
+    label: 'Ya las tenías',
+    statuses: ['already_rated'],
+    reason: 'No se importan porque ya las tienes en Kudos, votadas o en tu wishlist.',
+  },
+  {
+    id: 'not_found',
+    label: 'No están',
+    statuses: ['not_found'],
+    reason: 'No se importan porque no hemos encontrado a qué título corresponden.',
+  },
+];
+
+export const getImportGroups = (counts) => IMPORT_GROUPS
+  .map((group) => ({ ...group, count: group.statuses.reduce((total, status) => total + counts[status], 0) }))
+  .filter(({ count }) => count > 0);
 
 // Filas hechas y totales de la fase en curso. Las filas pasan de `pending` a su resultado al buscar, y de `found` a
 // `imported` o `not_imported` al guardar.

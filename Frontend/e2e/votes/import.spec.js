@@ -1,8 +1,9 @@
-import { test, expect, login, patchJson, registerUser, sendLoginForm } from '../support/fixtures.js';
+import { test, expect, expectAccessible, login, patchJson, registerUser, sendLoginForm, storeMode } from '../support/fixtures.js';
 import { API_URL, APP_URL } from '../support/env.js';
 
 const NO_COUNTS = {
   total: 0, episodes: 0, invalid: 0, pending: 0, found: 0, doubtful: 0, not_found: 0, already_rated: 0, imported: 0, not_imported: 0,
+  discarded: 0,
 };
 
 const newImport = (changes = {}) => ({
@@ -27,6 +28,11 @@ const DOUBTFUL_ROW = {
   candidates: [candidate('Solaris', 1972), candidate('Solaris', 2002)],
 };
 
+const listRow = (row, title, changes = {}) => ({
+  row, title, year: 1979, category: 'peliculas', rating: 9, saved_rating: 90, status: 'found', item_id: null,
+  match: { name: title, year: 1979, thumb: null }, candidates: null, ...changes,
+});
+
 const CSV = { name: 'notas.csv', mimeType: 'text/csv', buffer: Buffer.from('Título;Nota\nAlien;9\n') };
 const UNRECOGNIZED = {
   status: 422,
@@ -42,18 +48,30 @@ const UNRECOGNIZED = {
 const TMDB_APPROVAL_URL = 'https://www.themoviedb.org/auth/access?request_token=e2e';
 
 // API de importaciones simulada: buscar los títulos llamaría a servicios externos. `api.current` es la importación que
-// devuelve la lista, `api.upload` responde a cada subida y a la vuelta de TMDB, y `api.sent` guarda lo que se envía.
+// devuelve la lista, `api.rows` sus filas, `api.upload` responde a cada subida y a la vuelta de TMDB, y `api.sent` guarda
+// lo que se envía.
 const mockImports = async (page, initial = null) => {
-  const api = { current: initial, upload: () => ({ status: 201, json: { data: api.current } }), sent: [] };
+  const api = { current: initial, upload: () => ({ status: 201, json: { data: api.current } }), rows: [DOUBTFUL_ROW], sent: [] };
 
   await page.route(`${API_URL}/api/imports**`, async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname.replace('/api/imports', '');
+    const { pathname, searchParams } = new URL(request.url());
+    const path = pathname.replace('/api/imports', '');
     const method = request.method();
     if (method === 'OPTIONS') return route.fallback();
     if (method === 'GET') {
-      const data = path.endsWith('/rows') ? [DOUBTFUL_ROW] : [api.current].filter(Boolean);
-      return route.fulfill({ json: { data } });
+      if (!path.endsWith('/rows')) return route.fulfill({ json: { data: [api.current].filter(Boolean) } });
+      const search = (searchParams.get('search') ?? '').toLowerCase();
+      const matching = api.rows.filter(({ status, title }) => (
+        searchParams.get('status').split(',').includes(status) && title.toLowerCase().includes(search)
+      ));
+      const [current, perPage] = [Number(searchParams.get('page') ?? 1), Number(searchParams.get('per_page'))];
+      return route.fulfill({
+        json: {
+          data: matching.slice((current - 1) * perPage, current * perPage),
+          meta: { current_page: current, last_page: Math.max(1, Math.ceil(matching.length / perPage)), total: matching.length },
+        },
+      });
     }
 
     api.sent.push([method, path, path === '' ? request.postData() : request.postDataJSON()]);
@@ -61,7 +79,16 @@ const mockImports = async (page, initial = null) => {
     if (path === '' || path === '/tmdb/complete') return route.fulfill(await api.upload());
     if (method === 'DELETE') api.current = { ...api.current, status: 'cancelled' };
     else if (path.endsWith('/confirm')) api.current = { ...api.current, status: 'importing' };
-    else if (request.postDataJSON().choices) {
+    else if (request.postDataJSON().selection) {
+      const { selected, rows } = request.postDataJSON().selection;
+      api.rows = api.rows.map((row) => (
+        ['found', 'discarded'].includes(row.status) && (!rows || rows.includes(row.row))
+          ? { ...row, status: selected ? 'found' : 'discarded' }
+          : row
+      ));
+      const count = (status) => api.rows.filter((row) => row.status === status).length;
+      api.current = { ...api.current, counts: { ...api.current.counts, found: count('found'), discarded: count('discarded') } };
+    } else if (request.postDataJSON().choices) {
       // La única fila dudosa pasa a encontrada o, con «Ninguna de estas», a no encontrada.
       const [{ candidate: choice }] = request.postDataJSON().choices;
       const { counts } = initial;
@@ -123,7 +150,7 @@ test('un archivo reconocido se importa con un solo botón, con el teclado y sali
   await expect(heading(page, 'Esto es lo que hemos encontrado')).toBeVisible();
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Búsqueda terminada');
   await expect(page.getByRole('definition')).toHaveText(['7', '0', '1', '2']);
-  await page.getByRole('button', { name: 'Importar 7 encontradas' }).press('Enter');
+  await page.getByRole('button', { name: 'Importar 7 títulos' }).press('Enter');
 
   await expect(heading(page, 'Guardando tus títulos')).toBeFocused();
   api.current = newImport({ status: 'completed', counts: { total: 10, imported: 7, not_found: 1, already_rated: 2 } });
@@ -193,17 +220,120 @@ test('revisar las dudosas es opcional: la elegida se suma y se puede cambiar', a
   await login(page, await registerUser());
   await page.goto('/importar');
 
-  await expect(page.getByRole('button', { name: 'Importar 2 encontradas' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Importar 2 títulos' })).toBeEnabled();
   const row = page.getByRole('group', { name: 'Solaris' });
   await row.getByRole('button', { name: /1972/ }).press('Enter');
-  await expect(page.getByRole('button', { name: 'Importar 3 encontradas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Importar 3 títulos' })).toBeVisible();
   await expect(row.getByRole('button', { name: /1972/ })).toBeFocused();
   await expect(row.getByRole('button', { name: /1972/ })).toHaveAttribute('aria-pressed', 'true');
 
   await row.getByRole('button', { name: 'Ninguna de estas' }).click();
   await expect(row.getByRole('button', { name: 'Ninguna de estas' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Importar 2 encontradas' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Importar 2 títulos' })).toBeVisible();
   expect(api.sent.map(([, , body]) => body.choices)).toEqual([[{ row: 4, candidate: 0 }], [{ row: 4, candidate: null }]]);
+});
+
+test('se ve todo lo encontrado y se elige qué se importa, también tras recargar', async ({ page }) => {
+  const api = await mockImports(page, newImport({
+    status: 'ready', counts: { total: 63, found: 61, already_rated: 1, not_found: 1 },
+  }));
+  api.rows = [
+    listRow(1, 'Alien', { match: { name: 'Alien, el octavo pasajero', year: 1979, thumb: null } }),
+    listRow(2, 'Dune', { rating: null, saved_rating: null }),
+    ...Array.from({ length: 59 }, (_, index) => listRow(index + 3, `Película ${index + 3}`)),
+    listRow(62, 'Tron', { status: 'already_rated' }),
+    listRow(63, 'Un corto perdido', { status: 'not_found', match: null }),
+  ];
+  await login(page, await registerUser());
+  await page.goto('/importar');
+
+  const alien = page.getByRole('checkbox', { name: /Alien, el octavo pasajero.*1979 · Películas.*La tenías como «Alien».*90 de 100/ });
+  await expect(alien).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Dune.*Quiero verlo/ })).toBeChecked();
+  await alien.focus();
+  await page.keyboard.press('Space');
+  await expect(alien).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Importar 60 títulos' })).toBeVisible();
+
+  // Lo desmarcado sigue así al cambiar de página y al recargar.
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('checkbox', { name: /Película 60/ }).click();
+  await expect(page.getByRole('button', { name: 'Importar 59 títulos' })).toBeVisible();
+  await page.reload();
+  await expect(alien).not.toBeChecked();
+
+  // Todas de una vez, con una sola petición.
+  api.sent = [];
+  await page.getByRole('button', { name: 'Desmarcar todas' }).click();
+  await expect(page.getByRole('button', { name: 'Importar 0 títulos' })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Dune/ })).not.toBeChecked();
+  expect(api.sent).toEqual([['PATCH', '/import-e2e', { selection: { selected: false } }]]);
+  await page.getByRole('button', { name: 'Marcar todas', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Importar 61 títulos' })).toBeEnabled();
+
+  // Con un filtro, «todas» son las filtradas.
+  await page.getByRole('searchbox', { name: 'Título' }).fill('dune');
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  api.sent = [];
+  await page.getByRole('button', { name: 'Desmarcar estas 1' }).click();
+  await expect.poll(() => api.sent).toEqual([['PATCH', '/import-e2e', { selection: { selected: false, search: 'dune' } }]]);
+  await page.getByRole('searchbox', { name: 'Título' }).fill('');
+
+  await page.getByRole('tab', { name: 'Ya las tenías (1)' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tron' })).toBeVisible();
+  await expect(page.getByText('ya las tienes en Kudos')).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'No están (1)' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Un corto perdido' })).toBeVisible();
+});
+
+for (const mode of ['light', 'dark']) {
+  test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, la lista cabe en 320 px y no tiene fallos de axe`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 3, found: 1, discarded: 1, doubtful: 1 } }));
+    api.rows = [
+      listRow(1, 'El señor de los anillos: la comunidad del anillo', { title: 'The Lord of the Rings: The Fellowship of the Ring' }),
+      listRow(2, 'Dune', { status: 'discarded', saved_rating: null }),
+      DOUBTFUL_ROW,
+    ];
+    await login(page, await registerUser());
+    await storeMode(page, mode);
+    await page.goto('/importar');
+
+    await expect(page.getByRole('checkbox')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expectAccessible(page, '#contenido');
+  });
+}
+
+test('si no se guarda lo desmarcado, vuelve a verse marcado y no se importa', async ({ page }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 2 } }));
+  api.rows = [listRow(1, 'Alien'), listRow(2, 'Dune')];
+  await login(page, await registerUser());
+  await page.goto('/importar');
+  let fail;
+  const failure = new Promise((resolve) => { fail = resolve; });
+  await page.route(`${API_URL}/api/imports/import-e2e`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await failure;
+    return route.fulfill({ status: 500, json: { error: { code: 'server_error', message: 'Algo ha fallado.' } } });
+  });
+
+  const alien = page.getByRole('checkbox', { name: /Alien/ });
+  await alien.click();
+  await expect(alien).not.toBeChecked();
+  await page.getByRole('button', { name: 'Importar 2 títulos' }).click();
+  fail();
+  await expect(page.getByText('No se ha importado nada porque')).toBeVisible();
+  await expect(alien).toBeChecked();
+  expect(api.sent).toEqual([]);
+
+  // Con todo guardado, el resultado separa lo desmarcado de lo que no se ha podido importar.
+  await page.getByRole('button', { name: 'Importar 2 títulos' }).click();
+  await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
+  api.current = newImport({ status: 'completed', counts: { total: 3, imported: 1, not_imported: 1, discarded: 1 } });
+  await expect(page.getByText('Las que has dejado sin marcar: 1.')).toBeVisible();
+  await expect(page.getByText('Encontradas que no se han podido importar: 1.')).toBeVisible();
 });
 
 test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al terminar', async ({ page }) => {
@@ -218,7 +348,7 @@ test('si se sale mientras se guardan, «Mis votos» se vuelve a pedir al termina
   // Sin una importación en marcha, no se pregunta por ella.
   expect(countReads('/imports')).toBe(0);
   await page.getByRole('main').getByRole('link', { name: 'Importar notas' }).click();
-  await page.getByRole('button', { name: 'Importar 2 encontradas' }).click();
+  await page.getByRole('button', { name: 'Importar 2 títulos' }).click();
   await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
 
   // Por un enlace de la SPA: con `page.goto` se vaciaría la caché, y la lista se pediría siempre.
@@ -267,7 +397,7 @@ test('desde el onboarding, importar vuelve a su paso y con títulos para el ADN 
   await expect(page.getByText('Paso 2 de 5', { exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Seguir con la importación' }).click();
-  await page.getByRole('button', { name: 'Importar 10 encontradas' }).click();
+  await page.getByRole('button', { name: 'Importar 10 títulos' }).click();
   await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
   dna.missing = 0;
   api.current = newImport({ status: 'completed', counts: { total: 10, imported: 10 } });
@@ -322,7 +452,7 @@ test('las notas de TMDB se importan conectando la cuenta, y un permiso rechazado
 
   api.current = newImport({ source: 'tmdb', status: 'ready', counts: { total: 3, found: 3 } });
   await expect(page.getByText('entran en tu wishlist')).toBeVisible();
-  await page.getByRole('button', { name: 'Importar 3 encontradas' }).click();
+  await page.getByRole('button', { name: 'Importar 3 títulos' }).click();
   await expect(heading(page, 'Guardando tus títulos')).toBeVisible();
   api.current = newImport({ source: 'tmdb', status: 'completed', counts: { total: 3, imported: 3 } });
   await expect(heading(page, '3 títulos importados')).toBeVisible();

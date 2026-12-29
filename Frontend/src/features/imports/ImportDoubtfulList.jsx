@@ -1,23 +1,13 @@
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import FeedbackState from '../../components/ui/FeedbackState.jsx';
-import ItemPlaceholder from '../items/ItemPlaceholder.jsx';
+import ImportCover from './ImportCover.jsx';
 import PageSection from '../../components/ui/PageSection.jsx';
-import StorageImage from '../../components/ui/StorageImage.jsx';
 import { useCategories } from '../categories/useCategoryQueries.js';
 
 const CandidateButton = ({ candidate, categoryName, isChosen, onClick }) => (
   <Button variant="secondary" aria-pressed={isChosen} onClick={onClick} className="w-full justify-start gap-3 p-2 text-left">
-    <span className="block aspect-poster w-12 shrink-0 overflow-hidden rounded-sm border border-line">
-      <StorageImage
-        src={candidate.thumb}
-        alt=""
-        width={200}
-        height={300}
-        className="h-full w-full"
-        fallback={<ItemPlaceholder name={candidate.name} category={{ slug: candidate.category }} variant="thumb" decorative className="h-full w-full" />}
-      />
-    </span>
+    <ImportCover name={candidate.name} category={candidate.category} thumb={candidate.thumb} />
     <span className="flex min-w-0 flex-col gap-1">
       <span className="break-words">{candidate.name}</span>
       <span className="font-normal text-ink-muted">{[candidate.year, categoryName].filter(Boolean).join(' · ')}</span>
@@ -32,7 +22,7 @@ const ImportDoubtfulList = ({ rows, scale, onChoose, isLoading, isError, hasMore
 
   return (
     <PageSection id="import-doubtful" title="Revisa las dudosas">
-      <p className="text-body text-ink-muted">Es opcional: elige cuál es cada una y se sumará a las encontradas.</p>
+      <p className="text-body text-ink-muted">Es opcional: elige cuál es cada una y se sumará a las que vas a importar.</p>
 
       {isLoading && <FeedbackState isLoading description="Cargando las dudosas..." />}
       {isError && <p role="alert" className="text-body text-danger">No se han podido cargar las dudosas. Inténtalo más tarde.</p>}
