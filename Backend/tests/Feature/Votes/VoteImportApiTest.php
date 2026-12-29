@@ -206,6 +206,7 @@ class VoteImportApiTest extends TestCase
 
         // Se puede cambiar de opinión, pero no elegir lo que no se ha ofrecido.
         $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 2, 'candidate' => 5]]])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 99999999, 'candidate' => 0]]])->assertUnprocessable();
         $this->patchJson("/api/imports/{$import->id}", ['choices' => [['row' => 2, 'candidate' => 1 - $position]]])->assertOk();
 
         $this->postJson("/api/imports/{$import->id}/confirm")->assertOk();
@@ -310,6 +311,7 @@ class VoteImportApiTest extends TestCase
         $this->patchJson("/api/imports/{$import->id}", ['selection' => ['selected' => false, 'rows' => []]])->assertUnprocessable();
         $this->patchJson("/api/imports/{$import->id}", ['selection' => []])->assertUnprocessable();
         $this->patchJson("/api/imports/{$import->id}", ['selection' => ['rows' => [1]]])->assertUnprocessable();
+        $this->patchJson("/api/imports/{$import->id}", ['selection' => ['selected' => false, 'rows' => [99999999]]])->assertUnprocessable();
     }
 
     public function test_la_escala_solo_se_cambia_en_un_archivo_generico_y_si_caben_sus_notas(): void

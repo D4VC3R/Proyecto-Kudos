@@ -14,17 +14,20 @@ use Illuminate\Validation\Validator;
  */
 class UpdateVoteImportRequest extends FormRequest
 {
+    /** Lo que cabe en `position`: un número mayor daría un error de la base de datos. */
+    private const ROW = 'between:1,32767';
+
     public function rules(): array
     {
         return [
             'scale' => ['required_without_all:choices,selection', 'integer', Rule::in(VoteImport::SCALES)],
             'choices' => ['required_without_all:scale,selection', 'array', 'min:1', 'max:100'],
-            'choices.*.row' => ['required', 'integer', 'distinct'],
+            'choices.*.row' => ['required', 'integer', self::ROW, 'distinct'],
             'choices.*.candidate' => ['present', 'nullable', 'integer', 'min:0'],
             'selection' => ['sometimes', 'array', 'min:1'],
             'selection.selected' => ['required_with:selection', 'boolean'],
             'selection.rows' => ['sometimes', 'array', 'min:1', 'max:100'],
-            'selection.rows.*' => ['integer'],
+            'selection.rows.*' => ['integer', self::ROW],
             'selection.category' => ['sometimes', 'nullable', 'string', 'max:255'],
             'selection.search' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
