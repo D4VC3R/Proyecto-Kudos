@@ -182,6 +182,7 @@ Qué hace cada parte del producto y por qué, para no romper una decisión sin s
 - La tabla es `lists` y el modelo, `UserList` (`List` es una palabra reservada). Las editoriales solo las gestiona el admin; las de usuario, su dueño.
 - Las escrituras bloquean la lista y mantienen las posiciones 1..n e `items_count`. `likes_count` se recalcula sin tocar `updated_at`.
 - El aviso de «me gusta» sale como mucho una vez al día por lista.
+- Las listas que le gustan a alguien solo las ve esa persona, y solo mientras pueda abrirlas. La consulta de `ListLikeController::index` repite la regla de `UserListPolicy::view` para no comprobar las listas una a una: si cambia una, cambia la otra.
 
 ## Usuarios y perfil público
 

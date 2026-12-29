@@ -145,6 +145,7 @@ class UserBlockTest extends TestCase
         $this->assertSame($this->getJson('/api/lists/no-existe')->json(), $blocked->json());
         $this->postJson("/api/lists/{$list->id}/like")->assertNotFound();
         $this->deleteJson("/api/lists/{$list->id}/like")->assertNotFound();
+        $this->getJson('/api/profile/lists/liked')->assertOk()->assertJsonCount(0, 'data');
 
         $this->assertSame(1, $list->fresh()->likes_count);
     }

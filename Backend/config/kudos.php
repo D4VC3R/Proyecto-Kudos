@@ -145,10 +145,12 @@ return [
     // y de ítems por lista (este también vale para las listas editoriales).
     // preview_items: entradas que trae cada lista en los índices (Mis listas, perfil público) para el collage de su
     // tarjeta; el frontend pinta 4.
+    // liked_per_page: listas por página en las que le gustan a alguien.
     'lists' => [
         'max_per_user' => 50,
         'max_items' => 100,
         'preview_items' => 4,
+        'liked_per_page' => 24,
     ],
 
     // Perfil público (GET /api/users/{username}).

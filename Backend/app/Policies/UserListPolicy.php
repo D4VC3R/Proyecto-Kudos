@@ -37,7 +37,8 @@ class UserListPolicy
 
     /**
      * Las públicas y no listadas las ve cualquiera, también sin sesión; las privadas, solo su dueño, y ninguna si hay
-     * un bloqueo con él. La que no se puede ver responde 404, para no delatar que existe.
+     * un bloqueo con él. La que no se puede ver responde 404, para no delatar que existe. ListLikeController::index aplica
+     * la misma regla en su consulta.
      */
     public function view(?User $user, UserList $list): Response
     {
