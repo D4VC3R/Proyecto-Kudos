@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Items;
 
+use App\Models\Item;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesItems;
 use Tests\TestCase;
 
@@ -138,5 +140,47 @@ class ItemDetailTest extends TestCase
         $data = $this->getJson("/api/items/{$item->id}")->assertOk()->json('data');
         $this->assertArrayHasKey('climate', $data);
         $this->assertNull($data['climate']);
+    }
+
+    public function test_los_paises_de_produccion_llevan_a_su_destino_por_qid(): void
+    {
+        $places = $this->createCategory('destinos', 'Destinos');
+        $china = $this->createItem($places, ['name' => 'República Popular China', 'wikidata_id' => 'Q148']);
+        $spain = $this->createItem($places, ['name' => 'España', 'wikidata_id' => 'Q29']);
+        // El estado de EE. UU. y la ciudad se llaman igual que un país.
+        $this->createItem($places, ['name' => 'Georgia', 'wikidata_id' => 'Q1428']);
+        $this->createItem($places, ['name' => 'Luxemburgo', 'wikidata_id' => 'Q1842']);
+        $this->createItem($places, ['name' => 'Francia', 'wikidata_id' => 'Q142', 'status' => Item::STATUS_INACTIVE]);
+        $film = $this->createItem($this->createCategory(), [
+            'attributes' => ['countries' => ['España', 'China', 'Georgia', 'Luxemburgo', 'Francia', 'Italia']],
+        ]);
+
+        $data = $this->getJson("/api/items/{$film->id}")->assertOk()->json('data');
+
+        $this->assertEqualsCanonicalizing([
+            ['country' => 'España', 'id' => $spain->id, 'category' => ['slug' => 'destinos']],
+            ['country' => 'China', 'id' => $china->id, 'category' => ['slug' => 'destinos']],
+        ], $data['production_places']);
+        $this->assertSame(['España', 'China', 'Georgia', 'Luxemburgo', 'Francia', 'Italia'], $data['attributes']['countries']);
+        $this->getJson("/api/items/{$film->id}/relations")->assertOk()->assertJsonPath('data.set_in', []);
+    }
+
+    public function test_las_consultas_de_la_ficha_no_crecen_con_los_paises(): void
+    {
+        $places = $this->createCategory('destinos', 'Destinos');
+        foreach (['Q29', 'Q142', 'Q30'] as $qid) {
+            $this->createItem($places, ['wikidata_id' => $qid]);
+        }
+        $films = $this->createCategory();
+        $countQueries = function (array $countries) use ($films): int {
+            $film = $this->createItem($films, ['attributes' => ['countries' => $countries]]);
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $this->getJson("/api/items/{$film->id}")->assertOk()->assertJsonCount(count($countries), 'data.production_places');
+
+            return count(DB::getQueryLog());
+        };
+
+        $this->assertSame($countQueries(['España']), $countQueries(['España', 'Francia', 'Estados Unidos']));
     }
 }
