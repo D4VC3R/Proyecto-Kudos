@@ -17,8 +17,9 @@ class OnboardingItemResource extends ItemListResource
 
         return [
             ...parent::toArray($request),
+            // Sin las de los destinos: son de Commons y esta pantalla no enseña el crédito que exige su licencia.
             /** @var list<array{thumb: string, large: string}> */
-            'gallery' => $item->gallery ?? [],
+            'gallery' => array_values(array_filter($item->gallery ?? [], fn (array $image) => ! isset($image['license']))),
         ];
     }
 }
