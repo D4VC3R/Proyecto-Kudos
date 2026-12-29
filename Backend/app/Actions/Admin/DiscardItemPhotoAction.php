@@ -18,7 +18,7 @@ class DiscardItemPhotoAction
 
     public function execute(Item $item, User $admin, string $sourceUrl): Item
     {
-        $discarded = DB::transaction(function () use ($item, $admin, $sourceUrl) {
+        DB::transaction(function () use ($item, $admin, $sourceUrl) {
             $locked = Item::query()->lockForUpdate()->findOrFail($item->getKey());
 
             $locked->update([
@@ -29,12 +29,10 @@ class DiscardItemPhotoAction
             ]);
 
             $this->moderationAuditLogger->logItemModeration($locked, $admin, 'admin_discard_item_photo', ['source_url' => $sourceUrl]);
-
-            return $locked;
         });
 
         SyncPlacePhotosJob::dispatch($item->id);
 
-        return $discarded->fresh();
+        return $item->fresh();
     }
 }

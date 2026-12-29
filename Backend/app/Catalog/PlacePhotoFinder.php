@@ -27,7 +27,7 @@ final class PlacePhotoFinder
     private const NOT_A_PHOTO_CATEGORY = '/\b(maps?|mapas?|locators?|satellite|landsat|sentinel|copernicus|nasa|esa|iss|montages?|collages?|paintings)\b/iu';
 
     /** Fotos del lugar que no lo enseñan: retratos, detalles, interiores, actos, transporte o imágenes antiguas. */
-    private const NOT_A_VIEW = '/\b(portraits?|people|men|women|interiors?|interior|ceilings?|techos?|artesonados?|atlantes?|altars?|altarpieces?|retablos?|stained glass|details?|detalles?|doors|windows|inscriptions?|signs|plaques?|reliefs?|statues?|sculptures?|busts?|graves?|exhibitions?|sports?|football\w*|demonstrations|protests|food|cuisine|animals|mammals|birds|insects|flowers|automobiles|aircraft|locomotives|trains|trucks|ships|roads|agriculture|^reloj|train stations?|rail transport|buses|metro stations|black and white|pd-old\S*|images with (borders|watermarks)|(18\d\d|19\d\d)s? (photographs|photos)|historical images)\b/iu';
+    private const NOT_A_VIEW = '/\b(portraits?|people|men|women|interiors?|ceilings?|techos?|artesonados?|atlantes?|altars?|altarpieces?|retablos?|stained glass|details?|detalles?|doors|windows|inscriptions?|signs|plaques?|reliefs?|statues?|sculptures?|busts?|graves?|exhibitions?|sports?|football\w*|demonstrations|protests|food|cuisine|animals|mammals|birds|insects|flowers|automobiles|aircraft|locomotives|trains|trucks|ships|roads|agriculture|^reloj|train stations?|rail transport|buses|metro stations|black and white|pd-old\S*|images with (borders|watermarks)|(18\d\d|19\d\d)s? (photographs|photos)|historical images)\b/iu';
 
     /** Las imágenes destacadas de Commons son de cualquier tema (fauna, piezas de museo…): estas son las que enseñan el lugar. */
     private const VIEW = '/\b(landscapes?|cityscapes?|skylines?|panoram\w*|mountains|summits|volcan\w*|glaciers?|waterfalls?|lakes|rivers|coasts?|cliffs|beaches|castles?|palaces?|church(es)?|cathedrals?|monaster(y|ies)|mosques?|temples?|towers?|lighthouses?|bridges?|ruins|buildings|architecture|monuments?)\b/iu';
@@ -153,7 +153,7 @@ final class PlacePhotoFinder
             $this->commons->search($query, self::RESULTS),
             fn (array $photo) => self::isGood($photo)
                 && ($category === null || self::isOf($photo, $category))
-                && (! str_ends_with($query, self::FEATURED) || preg_match(self::VIEW, self::text($photo)) === 1),
+                && (! str_contains($query, self::FEATURED) || preg_match(self::VIEW, self::text($photo)) === 1),
         )));
     }
 
@@ -210,15 +210,7 @@ final class PlacePhotoFinder
      */
     private static function interleave(array $lists): array
     {
-        return collect($lists)
-            ->flatMap(fn (array $photos, int $list) => array_map(
-                fn (int $position, array $photo) => ['turn' => [$position, $list], 'photo' => $photo],
-                array_keys($photos),
-                $photos,
-            ))
-            ->sortBy('turn')
-            ->pluck('photo')
-            ->all();
+        return collect()->zip(...$lists)->flatten(1)->filter()->values()->all();
     }
 
     /**

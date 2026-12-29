@@ -56,8 +56,9 @@ class PeopleSearchService
             ->whereIn('id', ItemCredit::query()->main()->select('item_id')->whereColumn('person_id', 'people.id'))
             ->selectRaw('coalesce(sum(popularity), 0)');
 
+        [$rank, $rankBindings] = $match->rank();
         $candidates = Person::query()->select('people.*')
-            ->selectRaw($match->rank()[0].' AS exactness', $match->rank()[1])
+            ->selectRaw("{$rank} AS exactness", $rankBindings)
             ->selectSub($popularity, 'popularity')
             ->whereRaw(...$condition);
 

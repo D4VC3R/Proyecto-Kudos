@@ -18,7 +18,7 @@ trait HasSearchText
         static::saving(function (Model $model) {
             $hasNoSearchText = array_key_exists('search_text', $model->getAttributes()) && $model->search_text === null;
             if ($hasNoSearchText || $model->isDirty(self::SEARCHABLE)) {
-                $model->search_text = SearchText::index(...array_values($model->only(self::SEARCHABLE)));
+                $model->search_text = SearchText::index(...$model->only(self::SEARCHABLE));
             }
         });
     }
@@ -32,7 +32,7 @@ trait HasSearchText
 
         DB::table($table)->whereNull('search_text')->select(['id', ...self::SEARCHABLE])
             ->chunkById(1000, function ($rows) use ($table, $idType) {
-                $bindings = $rows->flatMap(fn ($row) => [$row->id, SearchText::index(...array_values(Arr::except((array) $row, 'id')))])->all();
+                $bindings = $rows->flatMap(fn ($row) => [$row->id, SearchText::index(...Arr::except((array) $row, 'id'))])->all();
                 $values = implode(', ', array_fill(0, count($rows), "(?::{$idType}, ?)"));
 
                 DB::update("UPDATE {$table} t SET search_text = v.search_text FROM (VALUES {$values}) AS v(id, search_text) WHERE t.id = v.id", $bindings);

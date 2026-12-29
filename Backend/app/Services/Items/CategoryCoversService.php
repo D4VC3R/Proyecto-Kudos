@@ -28,7 +28,9 @@ class CategoryCoversService
             fn () => $this->popularIds($category),
         )]);
 
-        $items = Item::query()->active()->whereKey($ids->flatten())->get()->keyBy('id');
+        $items = Item::query()->active()->whereKey($ids->flatten())
+            ->get(['id', 'name', 'images', 'vote_avg', 'vote_count']) // lo que usa ItemMinimalResource
+            ->keyBy('id');
 
         return $categories->each(fn (Category $category) => $category->setRelation(
             'covers',
