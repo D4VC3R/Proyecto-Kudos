@@ -15,7 +15,7 @@ const DiscoverPage = () => {
 
   return (
     <div className="flex min-h-discover flex-col" aria-busy={isLoading}>
-      <div className="mx-auto flex w-full max-w-content flex-col gap-x-5 gap-y-1 px-4 py-4 md:flex-row md:items-baseline md:px-6">
+      <div className="flex flex-col gap-x-5 gap-y-1 pb-4 md:flex-row md:items-baseline">
         <h1 className="font-display text-h2">Descubrir</h1>
         <p className="text-small text-ink-muted">Te enseñamos fichas que aún no has valorado.</p>
       </div>
@@ -37,10 +37,10 @@ const DiscoverPage = () => {
           title="Error"
           description="No se han podido cargar las categorías. Inténtalo de nuevo en unos minutos."
           iconColorClass="bg-danger text-canvas"
-          customLayoutClass="grow justify-center px-4"
+          customLayoutClass="grow justify-center"
         />
       ) : (
-        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" customLayoutClass="grow justify-center px-4" />
+        <FeedbackState icon={Compass} titleAs="h2" title="Todavía no hay categorías" customLayoutClass="grow justify-center" />
       )}
     </div>
   );

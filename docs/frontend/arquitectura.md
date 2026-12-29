@@ -62,7 +62,7 @@ La lista está en `routes/routes.jsx`. Reglas:
 
 **Modo oscuro y temas.** `useTheme` guarda `{palette, mode}` en `localStorage['kudos.theme']` y lo aplica en `<html>` (`data-palette` y la clase `dark`). Un `<script>` en línea de `index.html` hace lo mismo antes del primer pintado para que no parpadee: **si cambia uno, cambia el otro.** La cascada va en el orden `:root`, `.dark`, `[data-palette]` y `.dark[data-palette]`. El cambio se anima con una transición de vista y es instantáneo si el navegador no la admite o se pide menos movimiento.
 
-**Anchos de página:** los elige `App.jsx` según la ruta (panel, lectura o contenido, y de borde a borde en `/descubrir`); una página no pone el suyo.
+**Anchos de página:** los elige `App.jsx` según la ruta (panel, lectura o contenido); una página no pone el suyo.
 
 ## 4. Decisiones de UI
 
@@ -94,7 +94,7 @@ Lo que no se deduce del código o sería fácil deshacer sin querer.
 - **El dial de votación (`RatingDial`).** Fuera de «Descubrir» y del onboarding se abre en `RateModal`. La nota no se envía hasta pulsar «Confirmar 84»: un dedo que resbala no vota. El 0 es una nota y sin nota se pinta «–», así que se compara con `null`. El teclado y los lectores de pantalla usan un `<input type="range">` invisible, que trae las teclas y los gestos del móvil; el puntero, el anillo, con 46 px de zona táctil. `touch-action: none` va solo en el dibujo, para que arrastrar no desplace la página. El ángulo, el tope entre el 100 y el 0 y las cifras escritas se calculan en `features/votes/ratingDial.js`. No se anima.
 - **Colores del dial.** `rating-low`, `rating-mid` y `rating-high`, iguales en las cuatro paletas. Contrastan 3:1 con `surface` y con `line`; por eso el amarillo es ocre en claro. El color nunca va solo: el centro dice la nota y su palabra.
 - **«La quiero» dice el estado, no la acción.** Lleva `aria-pressed`; un texto como «Quitar» lo contradiría. Con nota va desactivado, porque la API no convierte una nota en `want`.
-- **Elegir categoría en «Descubrir» (`/descubrir`).** Un panel por categoría, de borde a borde, que juntos llenan justo la ventana. Cada una compone sus portadas de una forma propia (`SCENES` de `CategoryPanel`): carteles, escalera, tiras o postal; una categoría nueva va como una mano de cartas hasta que se le dé la suya. El nombre va siempre sobre un color liso, nunca sobre una imagen: así contrasta en las cuatro paletas sea cual sea la foto. Es la única página sin el ancho ni los márgenes de las demás.
+- **Elegir categoría en «Descubrir» (`/descubrir`).** Un panel por categoría, que juntos llenan justo la ventana. Cada una compone sus portadas de una forma propia (`SCENES` de `CategoryPanel`): carteles, escalera, tiras o postal; una categoría nueva va como una mano de cartas hasta que se le dé la suya. El nombre va siempre sobre un color liso, nunca sobre una imagen: así contrasta en las cuatro paletas sea cual sea la foto.
 - **Los botones no se desactivan mientras se vota.** Perderían el foco: se ignoran los clics repetidos.
 - **Quitar de la *wishlist* no pide confirmación.** Se deshace desde el *toast*, que no caduca si se quitó con el teclado o un lector de pantalla.
 - **«Elige por mí» lo resuelve la API.** Elige entre toda la *wishlist*, no entre las páginas cargadas.

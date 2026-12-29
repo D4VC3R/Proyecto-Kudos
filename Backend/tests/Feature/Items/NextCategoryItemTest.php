@@ -44,6 +44,8 @@ class NextCategoryItemTest extends TestCase
             if ($attempt === 1) {
                 $response->assertJsonPath('meta.remaining', 2);
             }
+
+            $this->postJson('/api/votes', ['item_id' => $response->json('data.id'), 'type' => 'want'])->assertCreated();
         }
 
         $this->assertEqualsCanonicalizing(array_column($eligible, 'id'), $returnedIds);
@@ -72,12 +74,24 @@ class NextCategoryItemTest extends TestCase
         $this->getJson('/api/categories/peliculas/next-item')->assertNoContent();
     }
 
+    public function test_la_cola_repite_el_item_servido_mientras_no_se_vote(): void
+    {
+        [$servedId, $otherId] = $this->cachedQueue();
+
+        $this->postJson('/api/votes', ['item_id' => $otherId, 'type' => 'want'])->assertCreated();
+
+        $this->getJson('/api/categories/peliculas/next-item')
+            ->assertOk()
+            ->assertJsonPath('data.id', $servedId)
+            ->assertJsonPath('meta.remaining', 0);
+    }
+
     #[TestWith([['type' => 'vote', 'rating' => 70]])]
     #[TestWith([['type' => 'not_interested']])]
     #[TestWith([['type' => 'want']])]
     public function test_la_cola_no_ofrece_un_item_del_lote_votado_desde_la_ficha(array $payload): void
     {
-        [$votedId, $otherId] = $this->cachedQueueAfterFirstItem();
+        [$votedId, $otherId] = $this->cachedQueue();
 
         $this->postJson('/api/votes', ['item_id' => $votedId, ...$payload])->assertCreated();
 
@@ -89,7 +103,7 @@ class NextCategoryItemTest extends TestCase
 
     public function test_la_cola_no_ofrece_un_item_del_lote_que_pasa_a_inactivo(): void
     {
-        [$changedId, $otherId] = $this->cachedQueueAfterFirstItem();
+        [$changedId, $otherId] = $this->cachedQueue();
 
         Item::findOrFail($changedId)->update(['status' => Item::STATUS_INACTIVE]);
 
@@ -101,7 +115,7 @@ class NextCategoryItemTest extends TestCase
 
     public function test_la_cola_no_ofrece_un_item_del_lote_que_pasa_a_ficha_pobre(): void
     {
-        [$changedId, $otherId] = $this->cachedQueueAfterFirstItem();
+        [$changedId, $otherId] = $this->cachedQueue();
 
         $item = Item::findOrFail($changedId);
         $item->update(['images' => [], 'description' => 'Item importado.']);
@@ -269,20 +283,20 @@ class NextCategoryItemTest extends TestCase
     }
 
     /**
-     * Crea tres ítems elegibles, pide el primero de la cola y devuelve el lote que queda en la caché (2 IDs, en orden).
+     * Crea dos ítems elegibles, pide el siguiente y devuelve el lote de la caché (2 IDs, el servido primero).
      */
-    private function cachedQueueAfterFirstItem(): array
+    private function cachedQueue(): array
     {
         $user = $this->actingAsUser();
         $peliculas = $this->createCategory();
 
-        foreach (range(1, 3) as $n) {
+        foreach (range(1, 2) as $n) {
             $this->createItem($peliculas, ['name' => "Elegible {$n}"]);
         }
 
         $this->getJson('/api/categories/peliculas/next-item')
             ->assertOk()
-            ->assertJsonPath('meta.remaining', 2);
+            ->assertJsonPath('meta.remaining', 1);
 
         $queue = Cache::get("next-item-queue:{$user->id}:{$peliculas->id}");
         $this->assertCount(2, $queue);
@@ -291,15 +305,13 @@ class NextCategoryItemTest extends TestCase
     }
 
     /**
-     * Pide el primer ítem de la cola y devuelve el lote completo en orden: el ítem servido más lo que queda en la caché.
+     * Pide el siguiente ítem y devuelve el lote que deja en la caché, en orden.
      */
     private function batchOrder(User $user, Category $category): array
     {
-        $first = $this->getJson("/api/categories/{$category->slug}/next-item")
-            ->assertOk()
-            ->json('data.id');
+        $this->getJson("/api/categories/{$category->slug}/next-item")->assertOk();
 
-        return array_merge([$first], Cache::get("next-item-queue:{$user->id}:{$category->id}", []));
+        return Cache::get("next-item-queue:{$user->id}:{$category->id}");
     }
 
     /**

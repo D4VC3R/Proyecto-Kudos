@@ -34,7 +34,7 @@ const CategoryPanel = ({ category }) => {
             <StorageImage
               src={photo?.variants?.banner}
               srcSet={buildItemSrcSet(photo, getStorageUrl)}
-              sizes="(min-width: 48rem) 60vw, 100vw"
+              sizes="(min-width: 75rem) 42rem, (min-width: 48rem) 60vw, 100vw"
               alt=""
               // Es la imagen más grande de la página: que no espere a las carátulas.
               loading="eager"
