@@ -14,8 +14,6 @@ class ItemRelation extends Model
 
     public const TYPE_BASED_ON = 'based_on';
 
-    public const TYPE_INSPIRED_BY = 'inspired_by';
-
     public const TYPE_SAGA = 'saga';
 
     public $incrementing = false;

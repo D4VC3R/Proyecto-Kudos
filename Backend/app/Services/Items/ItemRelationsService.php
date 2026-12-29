@@ -27,17 +27,16 @@ class ItemRelationsService
         $targets = fn (string $type) => $targetIds->has($type)
             ? Item::query()->whereIn('wikidata_id', $targetIds[$type])
             : null;
-        $sources = fn (string ...$types) => $sourceTypes->intersect($types)->isNotEmpty()
-            ? $this->sources($types, [$item->wikidata_id])
+        $sources = fn (string $type) => $sourceTypes->contains($type)
+            ? $this->sources($type, [$item->wikidata_id])
             : null;
 
         $groups = [
             'set_in' => $targets(ItemRelation::TYPE_SET_IN),
             'based_on' => $targets(ItemRelation::TYPE_BASED_ON),
-            'inspired_by' => $targets(ItemRelation::TYPE_INSPIRED_BY),
-            'adaptations' => $sources(ItemRelation::TYPE_BASED_ON, ItemRelation::TYPE_INSPIRED_BY),
+            'adaptations' => $sources(ItemRelation::TYPE_BASED_ON),
             'saga' => $targetIds->has(ItemRelation::TYPE_SAGA)
-                ? $this->sources([ItemRelation::TYPE_SAGA], $targetIds[ItemRelation::TYPE_SAGA])->orderBy('released_at')
+                ? $this->sources(ItemRelation::TYPE_SAGA, $targetIds[ItemRelation::TYPE_SAGA])->orderBy('released_at')
                 : null,
             'set_here' => $sources(ItemRelation::TYPE_SET_IN),
         ];
@@ -59,15 +58,14 @@ class ItemRelationsService
     }
 
     /**
-     * Los ítems que apuntan con esos tipos a alguna de esas entidades.
+     * Los ítems que apuntan con ese tipo a alguna de esas entidades.
      *
-     * @param  list<string>  $types
      * @param  iterable<string>  $targetIds
      */
-    private function sources(array $types, iterable $targetIds): Builder
+    private function sources(string $type, iterable $targetIds): Builder
     {
         return Item::query()->whereIn('id', ItemRelation::query()
-            ->whereIn('type', $types)
+            ->where('type', $type)
             ->whereIn('target_wikidata_id', $targetIds)
             ->select('item_id'));
     }

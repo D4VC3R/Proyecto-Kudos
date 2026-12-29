@@ -57,6 +57,30 @@ return [
     'relations' => [
         // Ítems por grupo.
         'limit' => 24,
+
+        // Lo que está mal en Wikidata y catalog:sync-relations no guarda. Un cambio aquí se aplica en su siguiente pasada.
+        // Entidades que no relacionan a nadie: las «sagas» que son el catálogo de un estudio, una lista o una franja de televisión.
+        'excluded_targets' => [
+            'Q26705935', // Las 100 mejores películas del siglo XXI según la BBC
+            'Q56070713', // Películas de Walt Disney Animation Studios
+            'Q906232', // Renacimiento de Disney
+            'Q1247718', // Antología televisiva de Disney
+            'Q71532350', // Disney Channel Premiere Films
+            'Q2732470', // Películas de Pixar
+            'Q26196748', // Películas de DreamWorks Animation
+            'Q65071834', // Producciones de Sony Pictures Animation
+            'Q65120698', // Películas de Illumination
+            'Q104830727', // Películas de Studio Ghibli
+            'Q6619965', // Películas basadas en dibujos de Hanna-Barbera
+            'Q5433076', // Family Classics
+            'Q1138628', // Asadora
+            'Q1200935', // Taiga drama
+            'Q8011140', // Nichiyō Gekijō
+            'Q285491', // noitaminA
+        ],
+        // Relaciones sueltas: el QID de la ficha que la declara => los QID a los que apunta (una obra, un lugar o una saga).
+        // Por ejemplo: 'Q1' => ['Q2', 'Q3'].
+        'excluded_pairs' => [],
     ],
 
     // Personas en la búsqueda de ítems (GET /api/items?search=, PeopleSearchService).

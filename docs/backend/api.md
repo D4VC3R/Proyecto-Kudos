@@ -320,8 +320,8 @@ Los ítems del catálogo relacionados con este según Wikidata, por grupos, con 
 | Grupo | Qué contiene |
 |---|---|
 | `set_in` | Los destinos donde está ambientado |
-| `based_on`, `inspired_by` | Las obras en las que se basa o se inspira |
-| `adaptations` | Las obras que se basan o se inspiran en él |
+| `based_on` | Las obras en las que se basa |
+| `adaptations` | Las obras que se basan en él |
 | `saga` | Los demás ítems de sus sagas, por orden de estreno |
 | `set_here` | Las obras ambientadas en él, si es un destino |
 

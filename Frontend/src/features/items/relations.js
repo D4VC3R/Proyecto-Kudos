@@ -16,7 +16,6 @@ export const getRelatedRows = ({ categorySlug, relations = {}, similarItems = []
   return [
     { id: 'set-in-items', title: `Ambientad${ending} en`, items: relations.set_in },
     { id: 'based-on-items', title: `Basad${ending} en`, items: relations.based_on },
-    { id: 'inspired-by-items', title: `Inspirad${ending} en`, items: relations.inspired_by },
     { id: 'adaptations-items', title: 'Adaptaciones', items: relations.adaptations },
     { id: 'saga-items', title: 'De la misma saga', items: relations.saga },
     { id: 'set-here-items', title: 'Ambientadas aquí', items: relations.set_here },
