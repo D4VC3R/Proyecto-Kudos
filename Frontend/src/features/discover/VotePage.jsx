@@ -36,7 +36,7 @@ const VotePage = () => {
   if (!item) return <div className="min-h-loading"><EmptyVoteState /></div>;
 
   const { remainingCount } = state;
-  const counter = remainingCount !== null && (
+  const counter = remainingCount > 0 && (
     <>
       {remainingCount === 1 ? 'Queda 1' : `Quedan ${formatCount(remainingCount)}`}
       <span className="max-md:sr-only"> por descubrir</span>

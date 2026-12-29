@@ -33,7 +33,9 @@ const OnboardingRatingStep = ({ comparisonCode, onNext }) => {
 
   return (
     <VoteCard item={item} headingAs="h2">
-      <VoteStepHeader counter={`${state.index + 1} de ${state.total}`}>¿Qué te ha parecido?</VoteStepHeader>
+      <VoteStepHeader counter={<span aria-live="polite">{`${state.index + 1} de ${state.total}`}</span>}>
+        ¿Qué te ha parecido?
+      </VoteStepHeader>
       <RatingInput input={state.ratingInput} onConfirm={actions.confirmRating} />
       <Button onClick={actions.skipItem} variant="secondary" isFullWidth className="mt-3">
         No lo conozco
