@@ -206,6 +206,7 @@ final class WikidataPlaceProvider implements CatalogProvider
             wikidataId: $externalId,
             sourceUrl: Sources::WIKIDATA_ENTITY_URL.$externalId,
             images: $this->images($externalId, $fileName),
+            gallery: null,
             landmarks: SoftFail::orNull(
                 fn () => $kind === self::KIND_COUNTRY
                     ? $this->landmarks(WikidataPlaceQueries::countryLandmarks([$externalId, ...(self::CITY_COUNTRY_ALIASES[$externalId] ?? [])]))
@@ -227,6 +228,19 @@ final class WikidataPlaceProvider implements CatalogProvider
         $capital = $country !== null ? $this->capital($country) : null;
 
         return $capital !== null ? $this->coordinates($capital) : null;
+    }
+
+    /**
+     * Nombre con el que Commons clasifica las fotos de un lugar (P373), que distingue a los homónimos («Toledo, Spain»). Si
+     * no lo tiene, su etiqueta en inglés, el idioma de las categorías. Las excepciones de Wikidata se propagan.
+     */
+    public function commonsName(string $qid): ?string
+    {
+        $entity = $this->wikidata->getEntity($qid);
+
+        return $entity !== null
+            ? $this->stringValue($entity, 'P373') ?? $this->text($entity['labels']['en']['value'] ?? null)
+            : null;
     }
 
     /**
@@ -726,7 +740,7 @@ final class WikidataPlaceProvider implements CatalogProvider
             return [];
         }
 
-        $credit = $this->credit($info);
+        $credit = CommonsClient::publishableCredit($info);
 
         if ($credit === null) {
             Log::warning('Catálogo: la foto de Commons no tiene licencia o autor; no se guarda.', ['qid' => $qid, 'file' => $fileName]);
@@ -741,23 +755,6 @@ final class WikidataPlaceProvider implements CatalogProvider
             $credit['author'],
             $credit['source_url'],
         )];
-    }
-
-    /**
-     * Crédito con el que se puede publicar una foto de Commons, o null si le falta la licencia o un autor obligatorio.
-     *
-     * @param  array{license: ?string, author: ?string, attribution_required: bool, uploader: ?string, source_url: string}  $info
-     * @return array{license: string, author: ?string, source_url: string}|null
-     */
-    private function credit(array $info): ?array
-    {
-        $author = $info['author'] ?? ($info['attribution_required'] ? $info['uploader'] : null);
-
-        if ($info['license'] === null || ($author === null && $info['attribution_required'])) {
-            return null;
-        }
-
-        return ['license' => $info['license'], 'author' => $author, 'source_url' => $info['source_url']];
     }
 
     /**
@@ -799,7 +796,7 @@ final class WikidataPlaceProvider implements CatalogProvider
 
         foreach ($candidates as $file => $candidate) {
             $photo = $photos[$file] ?? null;
-            $credit = $photo !== null ? $this->credit($photo) : null;
+            $credit = $photo !== null ? CommonsClient::publishableCredit($photo) : null;
 
             if ($credit !== null) {
                 $landmarks[] = [...$candidate, 'image_url' => $photo['thumb_url'], ...$credit];
