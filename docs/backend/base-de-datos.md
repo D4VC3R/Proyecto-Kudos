@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, que usa el ID de TMDB, las que relacionan a dos (`follows`, `user_blocks`, `list_likes`, `item_relations`…), con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
+PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, con un entero interno y el UUID en `uuid`, las que relacionan a dos (`follows`, `user_blocks`, `list_likes`, `item_relations`…) y `person_sources`, con clave compuesta, `vote_import_rows`, con un entero, y `comparison_uses`, con el día. La extensión `pg_trgm` se crea en `0001_01_01_000000_create_users_table.php`.
 
 ## 1. Principios
 
@@ -16,7 +16,7 @@ PostgreSQL 18. Clave primaria UUID en las tablas del dominio, salvo `people`, qu
 |---|---|
 | `users`, `profiles` | La cuenta y su perfil, 1:1 |
 | `categories`, `items`, `item_sources` | El catálogo, y de qué fuente viene cada ítem |
-| `people`, `item_credits` | Quién dirige, crea o actúa en las películas y series, y en cuáles |
+| `people`, `person_sources`, `item_credits` | Quién dirige, crea o actúa en las películas y series, de qué fuente viene y en cuáles |
 | `item_relations` | Con qué obras, lugares y sagas de Wikidata se relaciona cada ítem |
 | `proposals` | Ítems propuestos por usuarios: la misma forma que `items`, más la revisión |
 | `votes` | Notas, *wishlist* y descartados, una fila por usuario e ítem |
@@ -76,8 +76,11 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 - `is_primary`: el proveedor que manda; uno por ítem. `steam` es siempre secundaria, solo para la descripción, y `wikidata` lo es salvo en destinos.
 - `url`: la ficha pública en la fuente.
 
-### Personas (`people`, `item_credits`)
+### Personas (`people`, `person_sources`, `item_credits`)
 
+- `uuid` es el id que sale de la aplicación. `id` es interno, solo para las relaciones: en las personas más antiguas coincide con el de TMDB, pero nunca se usa como tal.
+- `person_sources` tiene el ID de la persona en cada fuente (hoy, solo TMDB), y por él se la reconoce al importar. `(provider, external_id)` es único, y cada persona tiene uno por fuente.
+- El disparador `people_add_tmdb_source` solo sirve a la versión de la aplicación anterior a `person_sources`, que guarda a las personas con su ID de TMDB. Se quita, con su función, cuando ya no haya que volver a ella.
 - `slug`: se pone con la primera ficha y ya no cambia, aunque la ficha se vacíe, para no romper los enlaces. Que haya `slug` no significa que haya ficha: eso lo dice `Person::withProfile()` (ficha pedida y `catalog.people.min_titles` títulos visibles).
 - `last_synced_at` es la última vez que TMDB dio el nombre y la foto, y `profile_synced_at`, la última vez que dio la ficha. La purga mira las dos por separado.
 - `biography_source`: `tmdb` o `wikipedia_es`. Nunca se guarda en inglés.

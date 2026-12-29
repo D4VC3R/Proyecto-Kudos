@@ -56,7 +56,7 @@ Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/C
    - si falla la consulta de los lugares de interés, `data.landmarks` es `null` y el destino conserva los que tenía; una lista vacía sí los borra;
    - `item_sources`: el proveedor principal (`is_primary = true`, y es la única primaria del ítem) y, si lo hay, Wikidata (`is_primary = false`). Si el proveedor es Wikidata (destinos), su fuente es la principal y no se añade ni se borra otra de Wikidata;
    - además, las **fuentes secundarias** del proveedor (`data.secondarySources`; por ejemplo, la página de Steam de un juego de IGDB), siempre con `is_primary = false`. Si la fuente ya pertenece a otro ítem no se mueve (aviso en el log); si el proveedor da otro ID para el mismo proveedor secundario, sustituye al anterior. Un proveedor que deja de tenerla la manda a `null` y se borra: un juego que pierde su appid pierde su fuente `steam`. Las de otros proveedores no se tocan.
-   - `people` e `item_credits`: las personas del detalle (`data.people`). Quien deja de salir en él conserva el título en su filmografía, sin posición: puede haber bajado del décimo puesto del reparto. Si ya no participa, lo quita el refresco de su ficha.
+   - `people`, `person_sources` e `item_credits`: las personas del detalle (`data.people`), a las que se reconoce por su ID en la fuente, nunca por el nombre. Quien deja de salir en él conserva el título en su filmografía, sin posición: puede haber bajado del décimo puesto del reparto. Si ya no participa, lo quita el refresco de su ficha.
 4. **Imágenes** (póster y banner), fuera de la transacción. Las de la galería y las de los lugares de interés no se descargan: se enlazan desde el CDN de la fuente.
    - las hace `DownloadItemImagesJob(itemId, images)`; solo se descargan si cambian o faltan (la ruta lleva el hash de la URL: `items/{categoría}/{id}/{md5(url)}-{thumb|banner}.webp`);
    - con `RemoteImageDownloader::downloadToTemp()` + `MediaManager::processItemVariants()`;
@@ -65,7 +65,7 @@ Cada fuente implementa [`CatalogProvider`](../../Backend/app/Catalog/Providers/C
    - las imágenes que ya no están en la lista se borran del disco (solo las de `items/{categoría}/{id}/`).
 5. **`quality_score`** lo recalcula el hook `saving` del modelo; sin descripción nunca llega al umbral.
 6. **Idempotente:** el mismo DTO dos veces no crea filas ni vuelve a descargar.
-7. **Importación concurrente:** si otro proceso (el worker o una importación bajo demanda) crea la misma fuente o el mismo QID entre la búsqueda y el INSERT, salta `UniqueConstraintViolationException`, la transacción se deshace y `import()` se repite una vez: la búsqueda encuentra ya el ítem y lo actualiza. La fuente primaria nueva se inserta sin `updateOrCreate` para que la colisión salte en lugar de moverse a un ítem duplicado.
+7. **Importación concurrente:** si otro proceso (el worker o una importación bajo demanda) crea la misma fuente, el mismo QID o la misma persona entre la búsqueda y el INSERT, salta `UniqueConstraintViolationException`, la transacción se deshace y `import()` se repite una vez: la búsqueda encuentra ya el ítem y lo actualiza. La fuente primaria nueva se inserta sin `updateOrCreate` para que la colisión salte en lugar de moverse a un ítem duplicado.
 
 ## 5. Refresco y cumplimiento de TMDB
 

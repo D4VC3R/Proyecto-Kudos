@@ -108,7 +108,7 @@ En juegos de mesa no hay lista de populares sin BGG. Wikidata conoce 5.524 juego
 |---|---|---|---|
 | Un título es | El álbum (*release group*), no cada edición. Sin sencillos | La obra, no cada edición | El juego base, sin expansiones |
 | Atributos (**filtro**) | **Año**, **género**, **tipo** (estudio, directo, recopilatorio, banda sonora), artista | **Año**, **género**, **idioma original**, autor, saga, páginas | **Jugadores**, **duración**, **edad**, **mecánicas**, año, autor |
-| Personas | Artista. Muchos son grupos, que no encajan en `people`: empezar con un atributo de texto | Autor. Sí encaja en `people`, con ids que no sean de TMDB | Autor, poco conocido: atributo de texto |
+| Personas | Artista. Muchos son grupos, que no encajan en `people`: empezar con un atributo de texto | Autor. Sí encaja en `people`, con su fuente en `person_sources` | Autor, poco conocido: atributo de texto |
 | Relaciones | Bandas sonoras con películas, series y videojuegos | Las mejores: 4.503 obras de Open Library en Wikidata tienen una adaptación con ficha en TMDB o IGDB | Pocas |
 
 **Cuántos títulos sin relleno**, contando solo los que tienen artículo en Wikipedia ES:
@@ -169,7 +169,7 @@ El importador de votos lee cualquier CSV con título y nota, pero solo reconoce 
 6. **Importar notas:** columna de artista y emparejamiento por título y artista.
 7. **Relaciones:** bandas sonoras con películas, series y videojuegos.
 
-Las páginas de artista quedan para después: necesitan que `people` admita grupos e ids que no sean de TMDB.
+Las páginas de artista quedan para después: necesitan que `people` admita grupos.
 
 ## 7. No comprobado
 
