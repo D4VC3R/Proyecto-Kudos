@@ -4,7 +4,6 @@ import {
   buildItemUrl,
   buildSearchUrl,
   getImportedItemId,
-  groupItemsByCategory,
   normalizeSearchTerm,
 } from '../../src/lib/search.js';
 
@@ -37,29 +36,6 @@ test('buildItemUrl construye la ficha con la categoría', () => {
 
 test('buildItemUrl devuelve null sin categoría', () => {
   assert.equal(buildItemUrl({ id: 5 }), null);
-});
-
-test('groupItemsByCategory respeta el orden de primera aparición', () => {
-  const peli = { slug: 'peliculas' };
-  const libro = { slug: 'libros' };
-  const items = [
-    { id: 1, category: peli },
-    { id: 2, category: libro },
-    { id: 3, category: peli },
-  ];
-  assert.deepEqual(groupItemsByCategory(items), [
-    { key: 'peliculas', category: peli, items: [items[0], items[2]] },
-    { key: 'libros', category: libro, items: [items[1]] },
-  ]);
-});
-
-test('groupItemsByCategory agrupa los ítems sin categoría bajo la clave vacía', () => {
-  const item = { id: 1 };
-  assert.deepEqual(groupItemsByCategory([item]), [{ key: '', category: null, items: [item] }]);
-});
-
-test('groupItemsByCategory sin argumentos devuelve una lista vacía', () => {
-  assert.deepEqual(groupItemsByCategory(), []);
 });
 
 test('getImportedItemId lee data.id (201)', () => {

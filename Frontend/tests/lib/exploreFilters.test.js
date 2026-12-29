@@ -40,6 +40,14 @@ test('un orden desconocido, o que la categoría no tiene, es el de por defecto',
   assert.equal(sortOf(SCHEMA, ''), 'Mejor valorados');
 });
 
+test('con texto, el orden por defecto es la exactitud y no se le pide otro a la API', () => {
+  const sortOf = (isSearching, query) => readSort(getSorts(SCHEMA, isSearching), new URLSearchParams(query));
+  assert.deepEqual(sortOf(true, ''), { value: '', label: 'Más parecidos' });
+  assert.equal(sortOf(true, 'sort=rated').sort_by, 'vote_avg');
+  assert.equal(sortOf(true, 'sort=oldest').label, 'Estreno más antiguo');
+  assert.equal(sortOf(false, 'sort=rated').label, 'Mejor valorados');
+});
+
 test('readActive lee cada filtro de la URL e ignora los demás parámetros', () => {
   assert.deepEqual(
     read('genres=Drama&genres=Terror&year_from=1990&runtime_max=120&min_score=70&unrated=1&my_platforms=1&director=Ana&utm_source=x'),

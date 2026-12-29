@@ -160,6 +160,7 @@ test('la búsqueda va en la URL y sobrevive a la recarga, junto con los filtros'
 
   await page.reload();
   await expect(search).toHaveValue(FILTER_ITEM.name);
+  await expect(sortSelect(page).locator('option:checked')).toHaveText('Más parecidos');
   await expectOnly(page, FILTER_ITEM, OTHER_FILTER_ITEM);
 });
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\TextMatch;
+
 return [
     'connections' => [
         // Una conexión no se mezcla con la del framework: va entera.
@@ -15,6 +17,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            'server_options' => ['pg_trgm.strict_word_similarity_threshold' => TextMatch::INDEX_SIMILARITY],
             'sslmode' => env('DB_SSLMODE', 'prefer'),
             // Los valores de una consulta fallida pueden ser el texto de un mensaje privado, y el error acaba en los logs.
             'mask_bindings_in_exception_messages' => true,

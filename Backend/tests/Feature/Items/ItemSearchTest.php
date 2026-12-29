@@ -103,11 +103,12 @@ class ItemSearchTest extends TestCase
     }
 
     /**
-     * Los comodines de LIKE (%, _ y \) se tratan como texto literal. En /api/items "search" exige al menos 2 caracteres,
-     * así que ahí se prueba con "0%" y "_1"; los comodines sueltos, en /api/admin/items, que no tiene mínimo.
+     * Los comodines de LIKE (%, _ y \) no hacen de comodín: junto a letras o números son un signo más, que se ignora,
+     * y solos se buscan tal cual. Un comodín suelto solo cabe en /api/admin/items, que no tiene mínimo de caracteres.
      */
-    #[TestWith(['/api/items', '0%', 'Descuento del 100%', 'Episodio 1000'])]
-    #[TestWith(['/api/items', '_1', 'Pack_1', 'Pack 1'])]
+    #[TestWith(['/api/items', '1%0', 'Descuento del 1%0', 'Episodio 1990'])]
+    #[TestWith(['/api/items', 'Pack_1', 'Pack 1', 'Packs 21'])]
+    #[TestWith(['/api/items', '%%', 'Rebajas 100%%', 'Matrix'])]
     #[TestWith(['/api/admin/items', '%', 'Rebajas 100%', 'Matrix'])]
     #[TestWith(['/api/admin/items', '_', 'snake_case', 'Matrix'])]
     #[TestWith(['/api/admin/items', '\\', 'C:\\Juegos', 'Rebajas 100%'])]
@@ -177,5 +178,140 @@ class ItemSearchTest extends TestCase
 
         $response->assertOk();
         $this->assertSame(['El caballero oscuro'], $response->json('data.*.item.name'));
+    }
+
+    /**
+     * Crea los ítems en orden inverso al esperado y con más popularidad cuanto más atrás: si el orden es el esperado,
+     * no viene ni de la popularidad ni de la fecha.
+     *
+     * @param  list<string>  $names
+     */
+    private function createCatalog(array $names): void
+    {
+        $category = $this->createCategory();
+        foreach (array_reverse($names, true) as $position => $name) {
+            $this->createItem($category, ['name' => $name, 'popularity' => $position]);
+        }
+    }
+
+    /** @param  list<string>  $expected */
+    private function assertFinds(string $search, array $expected): void
+    {
+        $response = $this->getJson('/api/items?'.http_build_query(['search' => $search]))->assertOk();
+
+        $this->assertSame($expected, $response->json('data.*.name'), "Al buscar «{$search}».");
+    }
+
+    public function test_ordena_por_exactitud(): void
+    {
+        $this->createCatalog([
+            'Invasión', 'Invasión extraterrestre', 'Invasión a la Tierra', 'Shin Chan: La invasión', 'Postinvasión', 'Invasin', 'La evasión', 'Matrix',
+        ]);
+
+        $order = ['Invasión', 'Invasión a la Tierra', 'Invasión extraterrestre', 'Shin Chan: La invasión', 'Postinvasión', 'Invasin'];
+        $this->assertFinds('invasion', $order);
+        $this->assertFinds('INVASIÓN', $order);
+        $this->assertFinds('invas', ['Invasin', 'Invasión a la Tierra', 'Invasión extraterrestre', 'Invasión', 'Shin Chan: La invasión', 'Postinvasión']);
+        $this->assertFinds('invacion', ['Shin Chan: La invasión', 'Invasión a la Tierra', 'Invasión extraterrestre', 'Invasión']);
+    }
+
+    public function test_las_palabras_pueden_ir_en_otro_orden_o_faltar(): void
+    {
+        $this->createCatalog(['Shin Chan: La invasión', 'La casa de papel', 'Toy Story', 'Love Story', 'Star Trek']);
+
+        $this->assertFinds('invasion shin chan', ['Shin Chan: La invasión']);
+        $this->assertFinds('la invasión de Shin-Chan', ['Shin Chan: La invasión']);
+        $this->assertFinds('casa papel', ['La casa de papel']);
+        $this->assertFinds('la casa del papel', ['La casa de papel']);
+        // Una palabra en común no basta
+        $this->assertFinds('toy story', ['Toy Story']);
+        $this->assertFinds('star wars', []);
+    }
+
+    #[TestWith(['spiderman', 'Spider-Man'])]
+    #[TestWith(['spider man', 'Spider-Man'])]
+    #[TestWith(['oceans eleven', 'Ocean’s Eleven'])]
+    #[TestWith(['12 hombres sin piedad', 'Doce hombres sin piedad'])]
+    #[TestWith(['doce hombres sin piedad', '12 hombres sin piedad'])]
+    #[TestWith(['twelve monkeys', '12 Monkeys'])]
+    #[TestWith(['rocky 2', 'Rocky II'])]
+    #[TestWith(['rocky ii', 'Rocky 2'])]
+    #[TestWith(['hary poter', 'Harry Potter y la piedra filosofal'])]
+    #[TestWith(['interestelar', 'Interstellar'])]
+    #[TestWith(['avater', 'Avatar'])]
+    #[TestWith(['nauto', 'Naruto'])]
+    #[TestWith(['千尋', '千と千尋の神隠し'])]
+    public function test_encuentra_el_titulo_escrito_de_otra_forma(string $search, string $title): void
+    {
+        $this->createCatalog([$title, 'Sin piedad', 'Matrix', '2001: Una odisea del espacio']);
+
+        $this->assertFinds($search, [$title]);
+    }
+
+    public function test_un_numero_en_letras_no_encuentra_las_cifras_de_otro(): void
+    {
+        $this->createCatalog(['Los dos papas', 'Toy Story 2', '2001: Una odisea del espacio']);
+
+        $this->assertFinds('dos', ['Toy Story 2', 'Los dos papas']);
+    }
+
+    public function test_a_igual_exactitud_manda_la_popularidad_y_las_paginas_no_repiten(): void
+    {
+        $category = $this->createCategory();
+        foreach (range(1, 5) as $popularity) {
+            $this->createItem($category, ['name' => "Zelda parte {$popularity}", 'popularity' => $popularity]);
+        }
+        $this->createItem($category, ['name' => 'Zelda parte 6', 'popularity' => 5]);
+
+        $names = [];
+        foreach (range(1, 3) as $page) {
+            array_push($names, ...$this->getJson("/api/items?search=zelda&per_page=2&page={$page}")->assertOk()->json('data.*.name'));
+        }
+
+        $this->assertEqualsCanonicalizing(['Zelda parte 5', 'Zelda parte 6'], array_slice($names, 0, 2));
+        $this->assertSame(['Zelda parte 4', 'Zelda parte 3', 'Zelda parte 2', 'Zelda parte 1'], array_slice($names, 2));
+    }
+
+    #[TestWith(['/api/items?search=dark&sort_by=name&sort_order=asc'])]
+    #[TestWith(['/api/admin/items?search=dark&sort_by=name&sort_direction=asc'])]
+    public function test_con_un_orden_elegido_no_ordena_por_exactitud(string $uri): void
+    {
+        $this->actingAsAdmin();
+        $this->createCatalog(['Dark', 'After Dark']);
+
+        $this->assertSame(['After Dark', 'Dark'], $this->getJson($uri)->assertOk()->json('data.*.name'));
+    }
+
+    public function test_el_admin_y_mis_votos_ordenan_por_exactitud(): void
+    {
+        $admin = $this->actingAsAdmin();
+        $this->createCatalog(['Dark', 'Darkman', 'After Dark']);
+        Item::query()->orderBy('popularity')->get()->each(fn (Item $item) => Vote::factory()->byUser($admin)->forItem($item)->create());
+
+        $this->assertSame(['Dark', 'Darkman', 'After Dark'], $this->getJson('/api/admin/items?search=dark')->assertOk()->json('data.*.name'));
+        $this->assertSame(['Dark', 'Darkman', 'After Dark'], $this->getJson('/api/votes/my-votes?search=dark')->assertOk()->json('data.*.item.name'));
+    }
+
+    public function test_al_cambiar_el_titulo_se_busca_por_el_nuevo(): void
+    {
+        $item = $this->createItem($this->createCategory(), ['name' => 'Matrix']);
+        $item->update(['name' => 'Origen']);
+
+        $this->assertFinds('origen', ['Origen']);
+        $this->assertFinds('matrix', []);
+    }
+
+    public function test_rellena_los_titulos_que_no_tienen_texto_de_busqueda(): void
+    {
+        $this->createCatalog(['Amélie', 'Matrix']);
+        DB::table('items')->update(['search_text' => null]);
+        $this->assertFinds('amelie', []);
+
+        // Lo que hace un refresco del catálogo con un ítem que escribió la versión anterior
+        Item::query()->firstWhere('name', 'Matrix')->save();
+        $this->assertFinds('matrix', ['Matrix']);
+
+        Item::fillMissingSearchText();
+        $this->assertFinds('amelie', ['Amélie']);
     }
 }

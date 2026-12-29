@@ -42,7 +42,11 @@ class ItemController extends Controller
             ->with(['category', 'creator:id,username'])
             ->withUserVote($user)
             ->applyFilters($filters)
-            ->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc')
+            ->when(
+                isset($validated['search']) && ! isset($validated['sort_by']),
+                fn ($query) => $query->orderByExactness($validated['search']),
+                fn ($query) => $query->applySorting($validated['sort_by'] ?? 'vote_avg', $validated['sort_order'] ?? 'desc'),
+            )
             ->simplePaginate((int) ($validated['per_page'] ?? 15));
 
         return $this->respondList(
