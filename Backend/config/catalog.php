@@ -202,7 +202,7 @@ return [
             'min_cover_size' => 1000,
             // Las fotos se enlazan: de vez en cuando se vuelven a buscar, porque en Commons se borran y se renombran.
             'refresh_days' => 180,
-            // Destinos que encola cada catalog:sync-place-photos.
+            // Destinos que encola cada catalog:sync-place-photos: a uno cada 30 s, unas 4 horas.
             'batch' => 500,
         ],
     ],
