@@ -311,9 +311,15 @@ class SyncPlacePhotosCommandTest extends TestCase
         $this->assertSame($current !== null ? [self::FILE_PAGE.$current] : null, $fresh->discarded_photos);
     }
 
-    public function test_una_portada_buena_o_puesta_por_un_admin_se_queda(): void
+    #[TestWith(['Madrid'])]
+    #[TestWith(['Ljubljana Castle|Buildings with flags in Slovenia'])]
+    #[TestWith(['Santa Clara, Cuba|Photos from the book «Cuba»'])]
+    public function test_una_portada_buena_o_puesta_por_un_admin_se_queda(string $categories): void
     {
-        $this->fakeCommons(fn () => [$this->photo('Cibeles.jpg')], $this->photo('Portada.jpg', ['width' => 1024, 'height' => 587]));
+        $this->fakeCommons(
+            fn () => [$this->photo('Cibeles.jpg')],
+            $this->photo('Portada.jpg', ['width' => 1024, 'height' => 587], ['Categories' => $categories]),
+        );
         $good = $this->place();
         $byAdmin = $this->place(['wikidata_id' => 'Q29', 'images' => [['variants' => ['thumb' => 'a.webp', 'banner' => 'b.webp']]]]);
 

@@ -145,7 +145,7 @@ class SyncPlacePhotosJob implements ShouldBeUnique, ShouldQueue
         $photo = $commons->photo(rawurldecode(Str::after($cover, CommonsClient::FILE_PAGE_URL)));
 
         // null: la han borrado de Commons.
-        if ($photo === null || PlacePhotoFinder::isUnwanted($photo)) {
+        if ($photo === null || PlacePhotoFinder::isBadCover($photo)) {
             return $best;
         }
 

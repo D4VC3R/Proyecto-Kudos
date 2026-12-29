@@ -20,6 +20,12 @@ final class PlacePhotoFinder
     /** Lo que nunca es una foto del lugar. Se busca en el nombre del archivo y en sus categorías. */
     private const NOT_A_PHOTO = '/\b(maps?|mapas?|locators?|flags?|banderas?|coats? of arms|escudos?|insignia|seals|logos?|charts?|diagrams?|graphs?|documents?|manuscripts?|books?|stamps|banknotes|satellite|landsat|sentinel|copernicus|nasa|esa|iss|astronauts?|montages?|collages?|paintings?|drawings?|engravings?|postcards?)\b/iu';
 
+    /**
+     * Las categorías que bastan para saber que una portada no es una foto. Las demás palabras también salen en las de una
+     * buena: «Buildings with flags in Slovenia», «Photos from the book …».
+     */
+    private const NOT_A_PHOTO_CATEGORY = '/\b(maps?|mapas?|locators?|satellite|landsat|sentinel|copernicus|nasa|esa|iss|montages?|collages?|paintings)\b/iu';
+
     /** Fotos del lugar que no lo enseñan: retratos, detalles, interiores, actos, transporte o imágenes antiguas. */
     private const NOT_A_VIEW = '/\b(portraits?|people|men|women|interiors?|interior|ceilings?|techos?|artesonados?|atlantes?|altars?|altarpieces?|retablos?|stained glass|details?|detalles?|doors|windows|inscriptions?|signs|plaques?|reliefs?|statues?|sculptures?|busts?|graves?|exhibitions?|sports?|football\w*|demonstrations|protests|food|cuisine|animals|mammals|birds|insects|flowers|automobiles|aircraft|locomotives|trains|trucks|ships|roads|agriculture|^reloj|train stations?|rail transport|buses|metro stations|black and white|pd-old\S*|images with (borders|watermarks)|(18\d\d|19\d\d)s? (photographs|photos)|historical images)\b/iu';
 
@@ -89,13 +95,16 @@ final class PlacePhotoFinder
     }
 
     /**
-     * true si no es una foto del lugar, sino un mapa, una bandera, una imagen de satélite…
+     * true si la portada no es una foto del lugar, sino un mapa, una bandera, una imagen de satélite… Es menos estricto que
+     * isGood(): descartar una candidata buena no cuesta nada, y cambiar una portada buena, sí.
      *
      * @param  Photo  $photo
      */
-    public static function isUnwanted(array $photo): bool
+    public static function isBadCover(array $photo): bool
     {
-        return preg_match(self::NOT_A_PHOTO, self::text($photo)) === 1 || str_starts_with($photo['mime'], 'image/svg');
+        return str_starts_with($photo['mime'], 'image/svg')
+            || preg_match(self::NOT_A_PHOTO, self::title($photo)) === 1
+            || preg_match(self::NOT_A_PHOTO_CATEGORY, implode(' | ', $photo['categories'])) === 1;
     }
 
     /**
@@ -165,7 +174,7 @@ final class PlacePhotoFinder
             && $ratio >= $config['min_ratio']
             && $ratio <= $config['max_ratio']
             && CommonsClient::publishableCredit($photo) !== null
-            && ! self::isUnwanted($photo)
+            && preg_match(self::NOT_A_PHOTO, self::text($photo)) !== 1
             && preg_match(self::NOT_A_VIEW, self::text($photo)) !== 1
             && preg_match(self::OLD_PHOTO, $photo['file_name']) !== 1;
     }
@@ -184,7 +193,13 @@ final class PlacePhotoFinder
     /** @param  Photo  $photo */
     private static function text(array $photo): string
     {
-        return str_replace('_', ' ', $photo['file_name']).' | '.implode(' | ', $photo['categories']);
+        return self::title($photo).' | '.implode(' | ', $photo['categories']);
+    }
+
+    /** @param  Photo  $photo */
+    private static function title(array $photo): string
+    {
+        return str_replace('_', ' ', $photo['file_name']);
     }
 
     /**
