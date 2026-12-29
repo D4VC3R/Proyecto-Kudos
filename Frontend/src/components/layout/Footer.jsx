@@ -52,7 +52,7 @@ const Footer = () => {
           <ThemePicker />
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-line pb-6 pt-3 text-caption text-ink-muted sm:flex-row sm:items-center sm:gap-4">
+        <div className="flex flex-col gap-2 border-t border-line pb-6 pt-3 text-caption text-ink-muted sm:flex-row sm:items-center sm:gap-4 md:pb-10">
           <a
             href="https://www.themoviedb.org"
             target="_blank"
