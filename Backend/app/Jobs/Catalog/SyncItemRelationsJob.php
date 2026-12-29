@@ -18,10 +18,10 @@ class SyncItemRelationsJob implements ShouldQueue
 {
     use Queueable;
 
+    /** Sin P941 (inspirado en), que casi siempre es una influencia: relacionaba «Logan» con «El precio del poder». */
     private const TYPES = [
         'P840' => ItemRelation::TYPE_SET_IN,
         'P144' => ItemRelation::TYPE_BASED_ON,
-        'P941' => ItemRelation::TYPE_INSPIRED_BY,
         'P179' => ItemRelation::TYPE_SAGA,
     ];
 

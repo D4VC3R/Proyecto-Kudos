@@ -93,7 +93,7 @@ Lo que no se ve en el esquema: reglas, formatos, índices con un motivo y restri
 ### Relaciones (`item_relations`)
 
 - `target_wikidata_id` es el QID de destino, no un ítem, y puede no estar en el catálogo. El cruce con `items.wikidata_id` se hace al consultar: la misma fila sirve en los dos sentidos, y la relación aparece sola cuando el otro ítem se importa.
-- `type`: `set_in` (ambientada en), `based_on` (basada en), `inspired_by` (inspirada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
+- `type`: `set_in` (ambientada en), `based_on` (basada en) o `saga`. Una saga son los ítems que comparten el QID de tipo `saga`.
 - La única fuente es Wikidata: `catalog:sync-relations` sustituye las filas de cada ítem, así que cualquier otra se perdería.
 
 ### Propuestas

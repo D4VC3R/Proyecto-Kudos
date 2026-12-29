@@ -16,7 +16,6 @@ class ItemRelationsResource extends JsonResource
         return [
             'set_in' => ItemListResource::collection($this->resource['set_in']),
             'based_on' => ItemListResource::collection($this->resource['based_on']),
-            'inspired_by' => ItemListResource::collection($this->resource['inspired_by']),
             'adaptations' => ItemListResource::collection($this->resource['adaptations']),
             'saga' => ItemListResource::collection($this->resource['saga']),
             'set_here' => ItemListResource::collection($this->resource['set_here']),

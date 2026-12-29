@@ -29,7 +29,7 @@ for (const mode of ['light', 'dark']) {
 test('los similares esperan a las relaciones, que van antes, para no moverse', async ({ page, request }) => {
   const { data: place } = await (await request.get(`${API_URL}/api/items/${PLACE_ITEM.id}`)).json();
   await page.route(GAME_RELATIONS, (route) => route.fulfill({
-    json: { data: { set_in: [place], based_on: [], inspired_by: [], adaptations: [], saga: [], set_here: [] } },
+    json: { data: { set_in: [place], based_on: [], adaptations: [], saga: [], set_here: [] } },
   }));
   const release = await holdResponse(page, GAME_RELATIONS);
   const similar = page.waitForResponse(`${API_URL}/api/items/${FILTER_ITEM.id}/similar`);

@@ -74,15 +74,14 @@ class SyncRelationsCommandTest extends TestCase
         $this->assertNotContains($without->id, $batches->flatten());
     }
 
-    public function test_guarda_las_cuatro_propiedades_de_un_lote_con_una_sola_peticion(): void
+    public function test_guarda_las_tres_propiedades_de_un_lote_con_una_sola_peticion(): void
     {
         $film = $this->item('Q100');
         $game = $this->item('Q200');
         $this->fakeWikidata([
             ['Q100', 'P840', 'Q1'],
             ['Q100', 'P144', 'Q2'],
-            ['Q200', 'P941', 'Q3'],
-            ['Q200', 'P179', 'Q4'],
+            ['Q200', 'P179', 'Q3'],
             ['Q200', 'P840', 't1234'],
         ]);
 
@@ -91,8 +90,7 @@ class SyncRelationsCommandTest extends TestCase
         $this->assertSame([
             [$film->id, 'set_in', 'Q1'],
             [$film->id, 'based_on', 'Q2'],
-            [$game->id, 'inspired_by', 'Q3'],
-            [$game->id, 'saga', 'Q4'],
+            [$game->id, 'saga', 'Q3'],
         ], $this->relations());
         Http::assertSentCount(1);
     }
