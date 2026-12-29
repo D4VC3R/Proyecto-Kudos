@@ -66,10 +66,13 @@ export const useConnectTmdb = () => useStartMutation(
 
 export const useCompleteTmdbImport = () => useStartMutation(() => axiosClient.post('/imports/tmdb/complete'), useStoreImport());
 
+// Los cambios de una importación se guardan de uno en uno y en su orden, y confirmar espera a que acaben.
+const CHANGES_SCOPE = { id: 'import-changes' };
+
 // La escala cambia la nota de todas las filas.
 export const useUpdateImportScale = () => useImportMutation(
   ({ id, scale }) => axiosClient.patch(`/imports/${id}`, { scale }),
-  { invalidateKeys: [IMPORT_KEYS.allRows] },
+  { scope: CHANGES_SCOPE, invalidateKeys: [IMPORT_KEYS.allRows] },
 );
 
 export const useChooseCandidate = () => {
@@ -78,6 +81,7 @@ export const useChooseCandidate = () => {
   return useImportMutation(
     ({ id, row, candidate }) => axiosClient.patch(`/imports/${id}`, { choices: [{ row, candidate }] }),
     {
+      scope: CHANGES_SCOPE,
       invalidateKeys: [IMPORT_KEYS.allRows],
       onSuccessExtra: (_response, { id, row, candidate }) => queryClient.setQueryData(IMPORT_KEYS.doubtfulRows(id), (old) => old && ({
         ...old,
@@ -91,8 +95,6 @@ export const useChooseCandidate = () => {
 };
 
 const SELECTION_KEY = ['import-selection'];
-// Los cambios de selección se guardan de uno en uno y en su orden, y confirmar espera a que acaben.
-const SELECTION_SCOPE = { id: 'import-selection' };
 
 /**
  * Marca o desmarca las filas de `rows` o, sin él, todas las que cumplen los filtros. No usa `useBaseMutation` porque una
@@ -109,9 +111,11 @@ export const useSelectRows = () => {
 
   return useMutation({
     mutationKey: SELECTION_KEY,
-    scope: SELECTION_SCOPE,
+    scope: CHANGES_SCOPE,
     mutationFn: ({ id, ...selection }) => axiosClient.patch(`/imports/${id}`, { selection }),
-    onMutate: ({ rows, selected }) => {
+    onMutate: async ({ rows, selected }) => {
+      // La consulta que lanzó el cambio anterior traería estas filas como estaban.
+      await queryClient.cancelQueries({ queryKey: IMPORT_KEYS.allRows });
       if (rows) markRows(rows, selected);
     },
     onSuccess: storeImport,
@@ -132,17 +136,20 @@ export const useSelectRows = () => {
 export const useConfirmImport = () => {
   const queryClient = useQueryClient();
   const { mutate, isPending } = useImportMutation(({ id, unsaved }) => {
-    // Sin esto se importaría algo que la persona acaba de desmarcar.
+    // Sin esto se importaría sin lo último que se ha cambiado: por ejemplo, algo recién desmarcado.
     if (unsaved.some(({ state }) => state.status === 'error')) {
-      throw new Error('No se ha importado nada porque no se ha podido guardar tu selección. Revísala e inténtalo de nuevo.');
+      throw new Error('No se ha importado nada porque no se ha podido guardar tu último cambio. Revísalo e inténtalo de nuevo.');
     }
     return axiosClient.post(`/imports/${id}/confirm`);
-  }, { scope: SELECTION_SCOPE });
+  }, { scope: CHANGES_SCOPE });
 
   return {
     confirm: (id) => mutate({
       id,
-      unsaved: queryClient.getMutationCache().findAll({ mutationKey: SELECTION_KEY, status: 'pending' }),
+      unsaved: queryClient.getMutationCache().findAll({
+        status: 'pending',
+        predicate: ({ options }) => options.scope?.id === CHANGES_SCOPE.id,
+      }),
     }),
     isPending,
   };

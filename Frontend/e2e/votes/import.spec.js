@@ -275,7 +275,7 @@ test('se ve todo lo encontrado y se elige qué se importa, también tras recarga
   await page.getByRole('searchbox', { name: 'Título' }).fill('dune');
   await expect(page.getByRole('checkbox')).toHaveCount(1);
   api.sent = [];
-  await page.getByRole('button', { name: 'Desmarcar estas 1' }).click();
+  await page.getByRole('button', { name: 'Desmarcar las filtradas' }).click();
   await expect.poll(() => api.sent).toEqual([['PATCH', '/import-e2e', { selection: { selected: false, search: 'dune' } }]]);
   await page.getByRole('searchbox', { name: 'Título' }).fill('');
 
@@ -305,6 +305,66 @@ for (const mode of ['light', 'dark']) {
     await expectAccessible(page, '#contenido');
   });
 }
+
+test('al desmarcar varias seguidas, una respuesta anterior no vuelve a marcarlas', async ({ page }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 2 } }));
+  api.rows = [listRow(1, 'Alien'), listRow(2, 'Dune')];
+  await login(page, await registerUser());
+  await page.goto('/importar');
+  const alien = page.getByRole('checkbox', { name: /Alien/ });
+  const dune = page.getByRole('checkbox', { name: /Dune/ });
+  await expect(dune).toBeChecked();
+
+  // La lista que se pide tras el primer cambio llega con el segundo aún sin guardar.
+  let releaseRows;
+  const rowsHeld = new Promise((resolve) => { releaseRows = resolve; });
+  await page.route(`${API_URL}/api/imports/import-e2e/rows**`, async (route) => {
+    const json = { data: api.rows };
+    await rowsHeld;
+    return route.fulfill({ json });
+  }, { times: 1 });
+  const rowsRequest = page.waitForRequest(/\/rows/);
+  await alien.click();
+  await rowsRequest;
+
+  let releaseChange;
+  const changeHeld = new Promise((resolve) => { releaseChange = resolve; });
+  await page.route(`${API_URL}/api/imports/import-e2e`, async (route) => {
+    await changeHeld;
+    return route.fallback();
+  });
+  await dune.click();
+  await expect(dune).not.toBeChecked();
+  const rowsResponse = page.waitForResponse(/\/rows/);
+  releaseRows();
+  await (await rowsResponse).finished();
+  await page.waitForTimeout(200);
+  expect(await dune.isChecked()).toBe(false);
+
+  releaseChange();
+  await expect(page.getByRole('button', { name: 'Importar 0 títulos' })).toBeVisible();
+  await expect(alien).not.toBeChecked();
+  await expect(dune).not.toBeChecked();
+});
+
+test('si no se guarda la dudosa elegida, confirmar no importa nada', async ({ page }) => {
+  const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 1, doubtful: 1 } }));
+  await login(page, await registerUser());
+  await page.goto('/importar');
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(`${API_URL}/api/imports/import-e2e`, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await held;
+    return route.fulfill({ status: 500, json: { error: { code: 'server_error', message: 'Algo ha fallado.' } } });
+  });
+
+  await page.getByRole('group', { name: 'Solaris' }).getByRole('button', { name: /1972/ }).click();
+  await page.getByRole('button', { name: 'Importar 1 título' }).click();
+  release();
+  await expect(page.getByText('No se ha importado nada porque')).toBeVisible();
+  expect(api.sent).toEqual([]);
+});
 
 test('si no se guarda lo desmarcado, vuelve a verse marcado y no se importa', async ({ page }) => {
   const api = await mockImports(page, newImport({ status: 'ready', counts: { total: 2, found: 2 } }));

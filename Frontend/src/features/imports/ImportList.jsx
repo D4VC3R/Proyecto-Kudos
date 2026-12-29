@@ -27,8 +27,7 @@ const ImportList = ({ voteImport }) => {
     panelRef.current.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
-  // Con filtros, «todas» son las que se ven filtradas.
-  const target = state.isFiltered ? `estas ${formatCount(meta?.total ?? 0)}` : 'todas';
+  const target = state.isFiltered ? 'las filtradas' : 'todas';
 
   return (
     <PageSection id="import-list" title="Revisa la lista">
