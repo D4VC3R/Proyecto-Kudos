@@ -36,8 +36,8 @@ La primera orden levanta la base de datos y la API, instala las dependencias en 
 
 - **`Backend/scripts/e2e-api.sh`:** rehace la base de datos y sirve la API. Se niega a ejecutarse si la base de datos no es `kudos_e2e`.
 - **`Database\Seeders\E2eSeeder`:** categorías, roles, una cuenta con correo y una administradora, que ningún test debe modificar, diez ítems con ID fijo y una persona con página, repetidos en `e2e/support/env.js`. Lo cubre `tests/Feature/Site/E2eSeederTest.php`.
-- **`Frontend/playwright.config.js`:** compila la SPA en `dist-e2e/`, sin pisar `dist/`, y la sirve contra esa API.
-- **`Frontend/e2e/support/fixtures.js`:** el `test` de los E2E y lo que comparten los specs. Las páginas del test y las de `openPage` cortan cualquier petición que no vaya a la SPA o a la API.
+- **`Frontend/playwright.config.js`:** compila la SPA en `dist-e2e/`, sin pisar `dist/`, y la sirve contra esa API. El navegador no encuentra ningún otro host. No se corta con `context.route`, que a veces hace fallar un test que termina con peticiones en curso.
+- **`Frontend/e2e/support/fixtures.js`:** el `test` de los E2E y lo que comparten los specs.
 
 ## 4. Entorno de la API
 
