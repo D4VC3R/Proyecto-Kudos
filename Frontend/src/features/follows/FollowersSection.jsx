@@ -14,7 +14,7 @@ import { useFollowers } from './useFollowQueries.js';
 const FollowersSection = () => {
   const [page, setPage] = useState(1);
   const { data: response, isPlaceholderData, isError } = useFollowers(page);
-  const { contentRef, markRemoved } = useRemovableList({ response, isPlaceholderData, page, setPage });
+  const { contentRef, isPageGone, markRemoved } = useRemovableList({ response, isPlaceholderData, page, setPage });
   const { mutate: removeFollower, isPending: isRemoving, variables: removingId } = useRemoveFollower();
   const followers = response?.data;
 
@@ -23,7 +23,7 @@ const FollowersSection = () => {
       <p className="text-small text-ink-muted">Solo tú ves esta lista. Si quitas a alguien, no se lo decimos.</p>
       <div ref={contentRef} tabIndex={-1} className="focus:outline-hidden">
         {isError && <p role="alert" className="text-small text-danger">No se ha podido cargar la lista. Recarga la página.</p>}
-        {followers?.length === 0 && <p className="text-small text-ink">Todavía no te sigue nadie.</p>}
+        {followers?.length === 0 && !isPageGone && <p className="text-small text-ink">Todavía no te sigue nadie.</p>}
         {followers?.length > 0 && (
           <ul className="flex flex-col divide-y divide-line">
             {followers.map((follower) => (

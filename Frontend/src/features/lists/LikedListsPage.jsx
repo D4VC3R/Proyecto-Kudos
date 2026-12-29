@@ -15,7 +15,7 @@ const LikedListsPage = () => {
   const renderContent = () => {
     if (state.isError) return <LoadError title="No se han podido cargar las listas que te gustan" />;
     if (state.isLoading) return <FeedbackState isLoading description="Cargando..." />;
-    if (state.isEmpty) {
+    if (state.lists.length === 0) {
       return (
         <div className="flex flex-col gap-8">
           <FeedbackState

@@ -1,4 +1,4 @@
-import { test, expect, apiSession, content, expectAccessible, login, registerUser, submitLogin, userMenuButton } from '../support/fixtures.js';
+import { test, expect, apiSession, content, expectAccessible, holdResponse, login, registerUser, submitLogin, userMenuButton } from '../support/fixtures.js';
 import { API_URL, LIST_ITEM, itemPath } from '../support/env.js';
 
 test('crear una lista y añadirle un ítem desde su ficha', async ({ page }) => {
@@ -110,4 +110,19 @@ test('«Me gustan» se actualiza al dar «me gusta» en una lista, y desde ahí 
   await card.getByRole('button', { name: `Quitar me gusta de «${title}»` }).press('Enter');
   await expect(empty).toBeVisible();
   await expect(content(page).locator('[tabindex="-1"]').first()).toBeFocused();
+});
+
+test('«Me gustan» en una página que no existe pasa a la última, sin quedarse en blanco', async ({ page }) => {
+  const title = 'Lista ajena E2E';
+  const { id } = await (await apiSession(await registerUser())).post('/profile/lists', { title, visibility: 'public' });
+  const viewer = await registerUser();
+  await (await apiSession(viewer)).post(`/lists/${id}/like`);
+  await login(page, viewer);
+
+  const releaseLastPage = await holdResponse(page, /\/profile\/lists\/liked\?page=1$/);
+  await page.goto('/mis-listas/me-gustan?page=9');
+  await expect(page).toHaveURL(/\/mis-listas\/me-gustan$/);
+  await expect(content(page).getByText('Cargando...')).toBeVisible();
+  releaseLastPage();
+  await expect(content(page).getByRole('heading', { name: title })).toBeVisible();
 });

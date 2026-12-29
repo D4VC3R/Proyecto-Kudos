@@ -8,8 +8,8 @@ import { recoverFocus } from '../lib/focus.js';
  * @param {object} params
  * @param {object | undefined} params.response Respuesta de la API, con `data` y `meta`.
  * @param {boolean} params.isPlaceholderData Si `response` es aún la de la página anterior.
- * @returns {object} `contentRef` para el contenedor (con `tabIndex={-1}`) y `markRemoved({id})`, que se llama al quitar
- * un elemento.
+ * @returns {object} `contentRef` para el contenedor (con `tabIndex={-1}`), `markRemoved({id})`, que se llama al quitar un
+ * elemento, e `isPageGone`: la página ha dejado de existir y se está cargando la última. No es que no haya ninguno.
  */
 export const useRemovableList = ({ response, isPlaceholderData, page, setPage }) => {
   const contentRef = useRef(null);
@@ -29,6 +29,7 @@ export const useRemovableList = ({ response, isPlaceholderData, page, setPage })
 
   return {
     contentRef,
+    isPageGone: response?.data.length === 0 && response.meta.total > 0,
     markRemoved: ({ id }) => { removedIdRef.current = id; },
   };
 };
