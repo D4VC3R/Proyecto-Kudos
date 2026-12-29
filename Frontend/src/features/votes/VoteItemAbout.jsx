@@ -5,13 +5,13 @@ import { hasText } from '../../lib/text.js';
 
 // Lo que ayuda a reconocer el título: sus géneros o su lugar, la descripción y más imágenes. En escritorio va junto a la
 // imagen y mide lo mismo de alto.
-const OnboardingItemAbout = ({ item }) => {
+const VoteItemAbout = ({ item }) => {
   const [failed, setFailed] = useState(() => new Set());
   const stills = (item.gallery ?? []).filter(({ thumb }) => !failed.has(thumb)).slice(0, 2);
 
   return (
     <div className="flex h-full flex-col gap-4 *:first:mt-0">
-      {/* Sin la categoría no enlazan a Explorar, que sacaría del onboarding. */}
+      {/* Sin la categoría no enlazan a Explorar, que sacaría de la votación. */}
       <AttributeChips schema={item.category?.attribute_schema} attributes={item.attributes} />
       {hasText(item.description) && (
         <p className={clsx('max-w-prose whitespace-pre-line text-ink', stills.length > 0 ? 'lg:line-clamp-7' : 'lg:line-clamp-12')}>
@@ -38,4 +38,4 @@ const OnboardingItemAbout = ({ item }) => {
   );
 };
 
-export default OnboardingItemAbout;
+export default VoteItemAbout;

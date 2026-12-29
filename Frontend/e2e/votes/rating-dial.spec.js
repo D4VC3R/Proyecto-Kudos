@@ -1,10 +1,12 @@
-import { test, expect, login, patchJson, recordWrites, registerUser } from '../support/fixtures.js';
-import { API_URL, VOTE_ITEM } from '../support/env.js';
+import { test, expect, expectAccessible, login, patchJson, recordWrites, registerUser, storeMode } from '../support/fixtures.js';
+import { API_URL, FILTER_ITEM, MOBILE, VOTE_ITEM } from '../support/env.js';
 import { ratingToAngle } from '../../src/features/votes/ratingDial.js';
 
 const dial = (page) => page.getByRole('slider', { name: 'Tu nota' });
 const confirmButton = (page) => page.getByRole('button', { name: /^Confirmar/ });
 const dialStep = (page) => page.getByRole('heading', { name: '¿Qué te ha parecido?' });
+const interestStep = (page) => page.getByRole('heading', { name: '¿Te interesa?' });
+const unknownButton = (page) => page.getByRole('button', { name: /^No lo conozco/ });
 
 // Punto de la ventana, en mitad del anillo, que corresponde a una nota.
 const pointOf = async (page, rating) => {
@@ -17,13 +19,9 @@ const pointOf = async (page, rating) => {
 const openDial = async (page) => {
   await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
-  await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dialStep(page)).toBeVisible();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Sin nota');
   await expect(confirmButton(page)).toBeDisabled();
-  // La entrada desplaza el dial: hasta que termina, las posiciones medidas no valen.
-  await page.locator('[data-vote-question]').evaluate((el) =>
-    Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
 };
 
 // El mismo gesto con el ratón y con un dedo: `press`, `move` y `release` reciben una nota del anillo.
@@ -51,7 +49,7 @@ const touchPointer = async (page) => {
 };
 
 const DEVICES = [
-  { name: 'en un móvil de 360 × 640', use: { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true }, pointer: touchPointer },
+  { name: 'en un móvil de 360 × 740', use: { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, pointer: touchPointer },
   { name: 'en escritorio', use: {}, pointer: mousePointer },
 ];
 
@@ -87,18 +85,80 @@ for (const { name, use, pointer } of DEVICES) {
   });
 }
 
-test.describe('en un móvil de 360 × 640', () => {
-  test.use(DEVICES[0].use);
+for (const viewport of [{ width: 360, height: 740 }, MOBILE]) {
+  test.describe(`en un móvil de ${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport, isMobile: true, hasTouch: true });
 
-  test('el paso de la nota cabe entre la cabecera y la barra inferior', async ({ page }) => {
-    await openDial(page);
-    const [header, step, nav] = await Promise.all([
-      page.locator('[data-site-header]'), page.locator('[data-vote-question]'), page.getByRole('navigation', { name: 'Principal' }),
-    ].map((locator) => locator.boundingBox()));
-    expect(step.y).toBeGreaterThanOrEqual(header.y + header.height);
-    // Con 1 px de margen: el desplazamiento se redondea a píxeles enteros.
-    expect(step.y + step.height).toBeLessThanOrEqual(nav.y + 1);
+    test('el dial se ve sin desplazarse y sigue en el mismo sitio con otro título, aunque se llegue desplazado', async ({ page }) => {
+      // Sin la entrada de cada paso: mientras se mueve el botón, Playwright desplaza la página para pulsarlo.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      let isFirst = true;
+      // El primero, con lo mínimo; el segundo, con textos que podrían empujar el dial.
+      await patchJson(page, `${API_URL}/api/categories/${FILTER_ITEM.category}/next-item`, (item) => {
+        if (!isFirst) Object.assign(item, { name: 'Un nombre larguísimo '.repeat(8), description: 'Una descripción larga. '.repeat(60) });
+      });
+      await login(page, await registerUser());
+      await page.goto(`/${FILTER_ITEM.category}/descubrir`);
+      await expect(page.getByText('Quedan 2 por descubrir')).toBeVisible();
+      const ring = page.locator('[data-dial-ring]');
+      const [position, header, nav] = await Promise.all([
+        ring, page.locator('[data-site-header]'), page.getByRole('navigation', { name: 'Principal' }),
+      ].map((locator) => locator.boundingBox()));
+      expect(position.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect(position.y + position.height).toBeLessThanOrEqual(nav.y);
+
+      isFirst = false;
+      await page.evaluate(() => window.scrollTo(0, 250));
+      await unknownButton(page).click();
+      await expect(interestStep(page)).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await page.getByRole('button', { name: 'Volver', exact: true }).click();
+      await dial(page).fill('84');
+      await page.evaluate(() => window.scrollTo(0, 250));
+      await confirmButton(page).click();
+      await expect(page.getByRole('heading', { level: 1, name: /^Un nombre larguísimo/ })).toBeVisible();
+      await expect(page.getByText('Queda 1 por descubrir')).toBeVisible();
+      expect(await ring.boundingBox()).toEqual(position);
+    });
   });
+}
+
+for (const mode of ['light', 'dark']) {
+  test(`en modo ${mode === 'light' ? 'claro' : 'oscuro'}, los dos pasos caben en 320 px y no tienen fallos de axe`, async ({ page }) => {
+    await storeMode(page, mode);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openDial(page);
+    const expectStep = async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expectAccessible(page, '#contenido');
+    };
+
+    await expectStep();
+    await unknownButton(page).click();
+    await expect(interestStep(page)).toBeVisible();
+    await expectStep();
+  });
+}
+
+test('«No lo conozco» pregunta si interesa, con vuelta atrás, también con el teclado', async ({ page }) => {
+  const votes = recordWrites(page, '/votes');
+  await openDial(page);
+
+  await unknownButton(page).click();
+  await expect(interestStep(page)).toBeFocused();
+  await page.getByRole('button', { name: /^Volver Esc/ }).click();
+  await expect(dialStep(page)).toBeFocused();
+
+  await page.keyboard.press('n');
+  await expect(interestStep(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialStep(page)).toBeFocused();
+  expect(votes).toEqual([]);
+
+  await page.keyboard.press('n');
+  await page.keyboard.press('1');
+  await expect(page.getByRole('heading', { name: '¡Todo al día!' })).toBeVisible();
+  expect(votes).toEqual([['POST', { item_id: VOTE_ITEM.id, type: 'want' }]]);
 });
 
 test('con el teclado: cifras, flechas y Intro', async ({ page }) => {
@@ -141,7 +201,6 @@ test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar'
   await login(page, await registerUser());
   await page.goto(`/${VOTE_ITEM.category}/descubrir`);
 
-  await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', '72 de 100, Muy bien');
   await dial(page).fill('84');
   await page.getByRole('button', { name: 'Confirmar 84' }).click();
@@ -150,10 +209,9 @@ test('con una nota anterior, el dial empieza en ella y la deja cambiar y quitar'
   expect(votes).toEqual([['PUT', { type: 'vote', rating: 84 }]]);
 
   await page.reload();
-  await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', '84 de 100, Muy bien');
   await page.getByRole('button', { name: 'Quitar nota' }).click();
-  await page.getByRole('button', { name: /^Sí/ }).click();
   await expect(dial(page)).toHaveAttribute('aria-valuetext', 'Sin nota');
   await expect(page.getByRole('button', { name: 'Quitar nota' })).toHaveCount(0);
+  await expect(dialStep(page)).toBeFocused();
 });

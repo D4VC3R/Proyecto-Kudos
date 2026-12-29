@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import RatingInput from './RatingInput.jsx';
-import VoteStepTitle from '../discover/VoteStepTitle.jsx';
+import VoteStepTitle from './VoteStepTitle.jsx';
 import { useRatingInput } from './useRatingInput.js';
 
 // Aparte del modal porque se monta cada vez que se abre: la nota elegida y sin confirmar no pasa de una vez a otra.

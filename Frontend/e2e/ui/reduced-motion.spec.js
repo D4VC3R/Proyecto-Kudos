@@ -42,13 +42,14 @@ for (const expected of CASES) {
 
       await test.step('el paso de la votación', async () => {
         await page.goto(`/${VOTE_ITEM.category}/descubrir`);
-        const step = page.getByRole('heading', { level: 2, name: '¿Lo conoces?' }).locator('..');
+        await page.getByRole('button', { name: /^No lo conozco/ }).click();
+        const step = page.locator('[data-vote-question] > div').filter({ has: page.getByRole('heading', { name: '¿Te interesa?' }) });
         await expect(step).toBeVisible();
         expect(await computed(step, 'animationName')).toBe(expected.step);
       });
 
       await test.step('el toast de votar', async () => {
-        await page.getByRole('button', { name: /^Sí/ }).click();
+        await page.getByRole('button', { name: /^Volver Esc/ }).click();
         await page.getByRole('slider', { name: 'Tu nota' }).press('End');
         await page.getByRole('button', { name: 'Confirmar 100' }).click();
 

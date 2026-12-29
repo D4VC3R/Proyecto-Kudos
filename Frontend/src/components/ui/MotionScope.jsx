@@ -1,6 +1,6 @@
 import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 
-// Ámbito de lo que se sigue animando con motion: el arrastre (la votación y el orden de las listas) y la recompensa
+// Ámbito de lo que se sigue animando con motion: el arrastre (el orden de las listas) y la recompensa
 // diaria. Solo lo montan piezas que se cargan bajo demanda, así que motion no viaja en la carga inicial; dentro se usan
 // los componentes `m`, que toman las funciones de `LazyMotion` (`domMax`, porque hay arrastre y animaciones de layout).
 // `Reorder` es la excepción: por dentro usa `motion`, con todas las funciones, pero solo lo carga la edición de listas.

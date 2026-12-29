@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNextCategoryItem } from '../categories/useCategoryQueries.js';
 import { useRatingInput } from '../votes/useRatingInput.js';
@@ -6,19 +6,19 @@ import { useCreateVote, useDeleteVote, useUpdateVote } from '../votes/useVoteMut
 import { useSessionStore } from '../../store/useSessionStore.js';
 import { isTextField } from '../../lib/shortcuts.js';
 
-// Pasos de la votación: «¿Lo conoces?» y, después, valorar o interés.
-export const VOTE_STEPS = { KNOW: 'know', RATE: 'rate', INTEREST: 'interest' };
+// Pasos de la votación: la nota y, si no se conoce el título, el interés.
+export const VOTE_STEPS = { RATE: 'rate', INTEREST: 'interest' };
 
 // Las teclas de atajo no se aplican mientras se escribe (p. ej., en los comentarios).
 const isTypingTarget = (target) => isTextField(target) || target.tagName === 'SELECT';
 
-// Teclado: S/N en el paso 1; las cifras de la nota e Intro para confirmarla al valorar; 1/2 en el paso de interés; Esc
-// vuelve al paso 1. La nota elegida no se envía hasta confirmarla.
+// Teclado: las cifras de la nota, Intro para confirmarla y N para «No lo conozco»; en el paso de interés, 1/2 y Esc para
+// volver a la nota, que no se envía hasta confirmarla.
 // Al guardarse el voto se muestra «¡Hecho!» (con los kudos ganados) hasta que llega el ítem siguiente.
 export const useVotePage = () => {
   const { categorySlug } = useParams();
   const [showComments, setShowComments] = useState(false);
-  const [step, setStep] = useState(VOTE_STEPS.KNOW);
+  const [step, setStep] = useState(VOTE_STEPS.RATE);
   const ratingInput = useRatingInput();
   // Voto guardado del ítem en pantalla (`{ itemId, kudosAwarded }`) y si ya se ha pulsado algo (para llevar el foco a la pregunta).
   const [done, setDone] = useState(null);
@@ -42,21 +42,28 @@ export const useVotePage = () => {
   const remainingTotal = data?.meta?.remaining_total;
   const remainingCount = typeof remainingTotal === 'number' ? Math.max(0, remainingTotal - (isDone ? 1 : 0)) : null;
 
-  useEffect(() => {
+  // Antes de pintar: si no, el ítem nuevo saldría un instante con la nota o el paso del anterior.
+  useLayoutEffect(() => {
     setShowComments(false);
-    setStep(VOTE_STEPS.KNOW);
+    setStep(VOTE_STEPS.RATE);
     ratingInput.change(savedRating);
     // Solo al cambiar de ítem o de voto guardado: `ratingInput` es otro en cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, savedRating]);
 
+  // En un móvil bajo hay que desplazarse para llegar a los botones: sin volver arriba, el paso o el título siguiente
+  // saldría con la pregunta fuera de la vista.
+  useLayoutEffect(() => {
+    if (hasInteracted) window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.id, step]);
+
   const goTo = (nextStep) => {
     setHasInteracted(true);
     setStep(nextStep);
   };
-  const handleKnown = () => goTo(VOTE_STEPS.RATE);
   const handleUnknown = () => goTo(VOTE_STEPS.INTEREST);
-  const handleBack = () => goTo(VOTE_STEPS.KNOW);
+  const handleBack = () => goTo(VOTE_STEPS.RATE);
 
   const submit = (payload) => {
     const itemId = item.id;
@@ -70,7 +77,10 @@ export const useVotePage = () => {
   };
 
   const handleConfirm = () => submit({ type: 'vote', rating: ratingInput.rating });
-  const handleRemove = () => deleteVote(item.user_vote.id);
+  const handleRemove = () => {
+    setHasInteracted(true);
+    deleteVote(item.user_vote.id);
+  };
   const handleWant = () => submit({ type: 'want' });
   const handleNotInterested = () => submit({ type: 'not_interested' });
   const toggleComments = () => setShowComments((prev) => !prev);
@@ -84,13 +94,12 @@ export const useVotePage = () => {
 
       const key = event.key.toLowerCase();
 
-      if (step === VOTE_STEPS.KNOW) {
-        if (key === 's') {
-          event.preventDefault();
-          handleKnown();
-        } else if (key === 'n') {
+      if (step === VOTE_STEPS.RATE) {
+        if (key === 'n') {
           event.preventDefault();
           handleUnknown();
+        } else {
+          ratingInput.handleKey(event, handleConfirm);
         }
         return;
       }
@@ -98,15 +107,7 @@ export const useVotePage = () => {
       if (key === 'escape') {
         event.preventDefault();
         handleBack();
-        return;
-      }
-
-      if (step === VOTE_STEPS.RATE) {
-        ratingInput.handleKey(event, handleConfirm);
-        return;
-      }
-
-      if (key === '1') {
+      } else if (key === '1') {
         event.preventDefault();
         handleWant();
       } else if (key === '2') {
@@ -125,7 +126,7 @@ export const useVotePage = () => {
       item,
       step,
       ratingInput,
-      hasSavedRating: savedRating !== null,
+      savedRating,
       showComments,
       isLoading,
       isNotFound: error?.status === 404,
@@ -138,7 +139,6 @@ export const useVotePage = () => {
       remainingCount,
     },
     actions: {
-      handleKnown,
       handleUnknown,
       handleBack,
       handleConfirm,

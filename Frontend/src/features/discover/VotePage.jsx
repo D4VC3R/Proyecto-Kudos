@@ -1,22 +1,17 @@
 import clsx from 'clsx';
 // Componentes
 import CommentBox from '../comments/CommentBox.jsx';
-import ItemDetailPoster from '../items/ItemDetailPoster.jsx';
-import ItemHeading from '../items/ItemHeading.jsx';
+import VoteCard from '../votes/VoteCard.jsx';
 import VoteActionButtons from './VoteActionButtons.jsx';
-import SwipeVoteCard from './SwipeVoteCard.jsx';
-import VoteKnowStep from './VoteKnowStep.jsx';
 import VoteRatingStep from './VoteRatingStep.jsx';
 import VoteInterestStep from './VoteInterestStep.jsx';
 import VoteDoneStep from './VoteDoneStep.jsx';
 import EmptyVoteState from "./EmptyVoteState.jsx";
-import AnimatedItem from "../../components/ui/AnimatedItem.jsx";
 import FeedbackState from "../../components/ui/FeedbackState.jsx";
 import KudosBadge from '../../components/ui/KudosBadge.jsx';
 import ErrorPage from '../../components/ui/ErrorPage.jsx';
 // Hooks
 import { useVotePage, VOTE_STEPS } from './useVotePage.js';
-import { hasText } from '../../lib/text.js';
 import { formatCount } from '../../lib/formatters.js';
 
 const VotePage = () => {
@@ -40,103 +35,85 @@ const VotePage = () => {
 
   if (!item) return <div className="min-h-loading"><EmptyVoteState /></div>;
 
+  const { remainingCount } = state;
+  const counter = remainingCount !== null && (
+    <>
+      {remainingCount === 1 ? 'Queda 1' : `Quedan ${formatCount(remainingCount)}`}
+      <span className="max-md:sr-only"> por descubrir</span>
+    </>
+  );
+
   return (
     <div className="min-h-loading">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
-        <div>
-          <p className="text-caption font-semibold uppercase tracking-widest text-kicker">
-            Descubrir · {item.category?.name}
-          </p>
-          {state.remainingCount > 0 && (
-            <p className="mt-1 text-small tabular-nums text-ink-muted">
-              {state.remainingCount === 1 ? 'Queda 1 por descubrir' : `Quedan ${formatCount(state.remainingCount)} por descubrir`}
-            </p>
-          )}
-        </div>
-        <p className="flex items-center gap-2 text-small text-ink-muted">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6">
+        <p className="text-caption font-semibold uppercase tracking-wide text-kicker md:tracking-widest">
+          Descubrir · {item.category?.name}
+        </p>
+        {/* En el móvil, los kudos están justo encima, en la cabecera: sin ellos aquí, el dial queda más arriba. */}
+        <p className="flex items-center gap-2 text-caption text-ink-muted md:text-small">
           Cada voto suma kudos
-          <KudosBadge value={state.kudos} />
+          <KudosBadge value={state.kudos} className="max-md:hidden" />
         </p>
       </div>
 
-      <AnimatedItem key={item.id}>
-        <div
-          className={clsx(
-            'grid w-full gap-6 pt-6 transition-opacity duration-300 md:grid-cols-vote md:items-start md:gap-10 lg:grid-cols-vote-lg lg:gap-14',
-            state.isBackgroundUpdating && !state.isDone && 'opacity-50',
-            state.isBusy && 'pointer-events-none',
+      <div
+        className={clsx(
+          'transition-opacity duration-300',
+          state.isBackgroundUpdating && !state.isDone && 'opacity-50',
+          state.isBusy && 'pointer-events-none',
+        )}
+      >
+        <VoteCard item={item} headingAs="h1">
+          <section data-vote-question aria-live="polite" aria-label="Tu voto">
+            {state.isDone && (
+              <VoteDoneStep counter={counter} kudosAwarded={state.kudosAwarded} autoFocus={state.hasInteracted} />
+            )}
+            {!state.isDone && state.step === VOTE_STEPS.RATE && (
+              // Al quitar la nota se monta de nuevo: el botón pulsado desaparece y el foco pasa a la pregunta.
+              <VoteRatingStep
+                key={state.savedRating}
+                counter={counter}
+                input={state.ratingInput}
+                onConfirm={actions.handleConfirm}
+                onUnknown={actions.handleUnknown}
+                onRemove={state.savedRating !== null ? actions.handleRemove : undefined}
+                isPending={state.isBusy}
+                autoFocus={state.hasInteracted}
+              />
+            )}
+            {!state.isDone && state.step === VOTE_STEPS.INTEREST && (
+              <VoteInterestStep
+                counter={counter}
+                onWant={actions.handleWant}
+                onNotInterested={actions.handleNotInterested}
+                onBack={actions.handleBack}
+                isPending={state.isBusy}
+                autoFocus={state.hasInteracted}
+              />
+            )}
+          </section>
+        </VoteCard>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <VoteActionButtons
+            itemUrl={`/${state.categorySlug}/item/${item.id}`}
+            showComments={state.showComments}
+            onToggleComments={actions.toggleComments}
+            commentsId="vote-comments"
+          />
+          {state.step === VOTE_STEPS.RATE && (
+            <p className="hidden text-caption text-ink-muted md:block">
+              Atajos: escribe la nota con los números, ajústala con las flechas y confírmala con Intro
+            </p>
           )}
-        >
-          <SwipeVoteCard
-            enabled={state.step === VOTE_STEPS.KNOW && !state.isBusy && !state.isDone}
-            onSwipeRight={actions.handleKnown}
-            onSwipeLeft={actions.handleUnknown}
-          >
-            <ItemDetailPoster item={item} showCredit={false} />
-          </SwipeVoteCard>
-
-          <div className="min-w-0">
-            <ItemHeading item={item} className="mb-3" />
-            {hasText(item.description) && (
-              <p className="max-w-prose line-clamp-4 text-ink-muted">{item.description}</p>
-            )}
-
-            <section
-              data-vote-question
-              aria-live="polite"
-              aria-label="Tu voto"
-              className="mt-6 rounded-md border border-line bg-surface p-5"
-            >
-              {state.isDone ? (
-                <VoteDoneStep kudosAwarded={state.kudosAwarded} autoFocus={state.hasInteracted} />
-              ) : (
-                <>
-                  {state.step === VOTE_STEPS.KNOW && (
-                    <VoteKnowStep
-                      onYes={actions.handleKnown}
-                      onNo={actions.handleUnknown}
-                      isPending={state.isBusy}
-                      autoFocus={state.hasInteracted}
-                    />
-                  )}
-                  {state.step === VOTE_STEPS.RATE && (
-                    <VoteRatingStep
-                      input={state.ratingInput}
-                      onConfirm={actions.handleConfirm}
-                      onBack={actions.handleBack}
-                      onRemove={state.hasSavedRating ? actions.handleRemove : undefined}
-                      isPending={state.isBusy}
-                      autoFocus={state.hasInteracted}
-                    />
-                  )}
-                  {state.step === VOTE_STEPS.INTEREST && (
-                    <VoteInterestStep
-                      onWant={actions.handleWant}
-                      onNotInterested={actions.handleNotInterested}
-                      onBack={actions.handleBack}
-                      isPending={state.isBusy}
-                      autoFocus={state.hasInteracted}
-                    />
-                  )}
-                </>
-              )}
-            </section>
-
-            <VoteActionButtons
-              itemUrl={`/${state.categorySlug}/item/${item.id}`}
-              showComments={state.showComments}
-              onToggleComments={actions.toggleComments}
-              commentsId="vote-comments"
-            />
-
-            {state.showComments && (
-              <div id="vote-comments" className="mt-6 border-t border-line pt-6">
-                <CommentBox itemId={item.id} />
-              </div>
-            )}
-          </div>
         </div>
-      </AnimatedItem>
+
+        {state.showComments && (
+          <div id="vote-comments" className="mt-6 border-t border-line pt-6">
+            <CommentBox itemId={item.id} />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
