@@ -1,5 +1,5 @@
 /*
- * «Descubrir»: un panel de borde a borde por categoría, con las carátulas compuestas de una forma distinta en cada uno
+ * «Descubrir»: un panel por categoría, con las carátulas compuestas de una forma distinta en cada uno
  * (`data-scene`). Las medidas van en `cqh` y `cqw`, las del propio panel: la composición es la misma en la franja baja
  * del móvil y en el panel alto del escritorio. El fondo de cada escena es siempre un color liso con su pareja de texto:
  * ningún nombre va encima de una imagen.

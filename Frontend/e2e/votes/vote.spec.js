@@ -73,11 +73,15 @@ test('«/descubrir» lista las categorías y cada una lleva a su cola', async ({
   await page.goto('/descubrir');
   await expect(page.getByRole('heading', { level: 1, name: 'Descubrir' })).toBeVisible();
   const categories = page.getByRole('navigation', { name: 'Categorías' });
-  // Los paneles llegan justo al borde de la ventana: su alto descuenta a mano el de la cabecera.
+  // Los paneles ocupan el ancho de la cabecera y llegan justo al margen inferior de la ventana: su alto descuenta a mano
+  // lo demás.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const logo = await page.getByRole('banner').getByRole('link', { name: 'Kudos' }).first().boundingBox();
   await expect.poll(async () => {
-    const { y, height } = await categories.boundingBox();
-    return Math.round(y + height);
-  }).toBe(page.viewportSize().height);
+    const { x, y, height } = await categories.boundingBox();
+    return { left: Math.round(x), bottom: Math.round(y + height) };
+  }).toEqual({ left: Math.round(logo.x), bottom: 1080 - 32 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920);
   await categories.getByRole('link', { name: /^Series/ }).click();
 
   await expect(page).toHaveURL(`/${VOTE_ITEM.category}/descubrir`);

@@ -219,10 +219,10 @@
      quede fuera de la primera pantalla y no salte al cambiar de uno a otro. También el panel de las pestañas del
      perfil. `vh` y no `dvh`, que pide Chrome 108 (docs/frontend/arquitectura.md §6). */
   --min-height-loading: 100vh;
-  /* «Descubrir» llena justo lo que dejan la cabecera (64 px y su borde) y la barra inferior. `svh`, para que los
-     paneles no cambien de tamaño cuando el móvil esconde la barra de direcciones; un navegador que no la entienda los
-     pinta con su alto mínimo. */
-  --min-height-discover: calc(100svh - 4rem - 1px - var(--mobile-nav-space));
+  /* «Descubrir» llena justo lo que dejan la cabecera (64 px y su borde), los márgenes de `main` y la barra inferior.
+     `svh`, para que los paneles no cambien de tamaño cuando el móvil esconde la barra de direcciones; un navegador que
+     no la entienda los pinta con su alto mínimo. */
+  --min-height-discover: calc(100svh - 4rem - 1px - 4rem - var(--mobile-nav-space));
   /* Las páginas de una sola caja centrada: recuperar la cuenta. */
   --min-height-box: 70vh;
 }
